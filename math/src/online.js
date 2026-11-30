@@ -9,12 +9,14 @@ import { el, show } from "./ui.js";
 import { sfx } from "./audio.js";
 import { applyBalance } from "./balance.js";
 import { isTeacher, openLoginModal } from "./cloud.js";
+import { api, isApp, APP } from "./platform.js";
 
 /** 這個畫面是哪一版（打包時寫進 index.html；本地開發＝"dev"） */
 export const PAGE_VERSION = document.querySelector('meta[name="mosu-version"]')?.getAttribute("content") ?? "dev";
 const SEEN_NOTICE = "mosu-notice-seen";
 // App 外殼（2026-11-30 第 4 批）：Android／Windows App 打開時網址帶 ?app=android&shell=1 → 記住，後台可以要求最低版本
 const SHELL = (() => {
+  if (APP) return { app: APP.platform, shell: Number(APP.shell) || 1 };        // 純軟體版（遊戲內建在 App 裡）
   try {
     const q = new URLSearchParams(location.search), app = q.get("app"), shell = Number(q.get("shell"));
     if (app) sessionStorage.setItem("mosu-shell", JSON.stringify({ app, shell }));
@@ -31,7 +33,7 @@ export const hasPendingUpdate = () => pendingUpdate;
 async function fetchVersion() {
   try {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
-    const r = await fetch("/api/version", { cache: "no-store", signal: ctl.signal });
+    const r = await fetch(api("/api/version"), { cache: "no-store", signal: ctl.signal });
     clearTimeout(t);
     if (!r.ok) return null;
     const d = await r.json();
@@ -64,7 +66,25 @@ export async function bootOnline(game) {
   registerUpdater();
   if (SHELL && Number(info.minShell?.[SHELL.app] ?? 0) > SHELL.shell) await shellTooOld(scr);
   if (info.maintenance?.on && !isTeacher()) await maintenance(scr, game);
-  if (newer(info)) await runUpdate(scr, info.version);
+  if (newer(info)) await (isApp ? runAppUpdate(scr, info.version) : runUpdate(scr, info.version));
+}
+
+// ── 純軟體版的更新（2026-11-30）：下載改過的檔案存進 App 裡 → 重新載入就是新版本 ──
+async function runAppUpdate(scr, target) {
+  try { if (sessionStorage.getItem(RELOADED) === target) return; sessionStorage.setItem(RELOADED, target); } catch {}
+  const apply = APP.applyUpdate ?? (await import("./app-update.js")).applyUpdate;
+  scr.say("發現新版本，下載更新中…");
+  scr.progress(0);
+  try {
+    await apply(target, (p) => { scr.progress(p.done / p.total); scr.say(`下載更新中… ${p.done} / ${p.total}`); });
+    scr.say("更新完成！");
+    location.reload();
+    await new Promise(() => {});
+  } catch (e) {
+    console.warn("更新失敗", e);
+    scr.say("更新失敗，先用目前的版本玩。");
+    await new Promise((r) => setTimeout(r, 1500));
+  }
 }
 
 // ── App 外殼太舊：請去更新 App（網頁版不會遇到） ──
@@ -102,7 +122,7 @@ async function maintenance(scr, game) {
 // ── 更新 ──
 let reg = null, updating = false;
 function registerUpdater() {
-  if (!("serviceWorker" in navigator) || PAGE_VERSION === "dev") return;
+  if (!("serviceWorker" in navigator) || PAGE_VERSION === "dev" || isApp) return;     // App 版有自己的更新（下載更新包）
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => (reg = r)).catch(() => {});
   // 新的更新程式裝好會自己換上（2026-11-30）：玩到一半換上的話，回標題頁時重新載入，避免新舊檔案混在一起
   const had = !!navigator.serviceWorker.controller;
@@ -111,6 +131,7 @@ function registerUpdater() {
 
 /** 換成新版本：更新程式下載新檔案（顯示進度）→ 重新載入。重新載入過一次還是舊的就先照玩，不會一直重新整理 */
 export async function runUpdate(scr = null, target = info?.version) {
+  if (isApp) { if (!scr) { scr = bootScreen(); show(scr.root); } return runAppUpdate(scr, target); }
   try { if (sessionStorage.getItem(RELOADED) === target) return; sessionStorage.setItem(RELOADED, target); } catch {}
   updating = true;
   if (!scr) { scr = bootScreen(); show(scr.root); }

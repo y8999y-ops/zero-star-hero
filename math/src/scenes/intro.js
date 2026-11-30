@@ -5,12 +5,13 @@ import { sfx } from "../audio.js";
 import { resetSave, writeSave } from "../save.js";
 import { getStudent, isCloudAvailable, isTeacher, accountLabel, openLoginModal } from "../cloud.js";
 import { qrSvg } from "../../admin/qr.js";
+import { isApp, GAME_URL } from "../platform.js";
 import { onlineInfo, noticeUnseen, openNotice } from "../online.js";
 
 // 遊戲網址的 QR Code（2026-11-26 使用者：標題頁要能打開）：線上就用現在的網址；離線版（file://）用正式網址
-const GAME_URL = "https://mosu-academy.y8999y.workers.dev/math/";
 function openQr() {
-  const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : GAME_URL;
+  // 網頁版用現在的網址；App 版、離線版用正式網址
+  const url = /^https?:$/.test(location.protocol) && !isApp ? location.origin + location.pathname : GAME_URL;
   const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) back.remove(); } });
   const code = el("div.qrbox"); code.innerHTML = qrSvg(url, 220);
   back.append(el("div.panel.cloudmodal", {},

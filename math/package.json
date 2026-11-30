@@ -21,7 +21,8 @@
     "pack:only": "node tools/pack-deploy.mjs",
     "deploy:dev": "npx wrangler d1 execute mosu-db-dev --remote --file=worker/schema.sql --config worker/wrangler.toml --env dev && npx wrangler deploy --config worker/wrangler.toml --env dev",
     "android": "node app/android/build-apk.mjs",
-    "icons": "node tools/make-app-icon.mjs"
+    "icons": "node tools/make-app-icon.mjs",
+    "windows": "node app/windows/build.mjs"
   },
   "devDependencies": {
     "hyparquet": "^1.33.2",

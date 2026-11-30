@@ -2,6 +2,7 @@
 // 若目前是純靜態離線環境（沒有 /api/health），會自動安靜退回原本的 localStorage 模式。
 
 import { el } from "./ui.js";
+import { api, openExternal } from "./platform.js";
 import { sfx } from "./audio.js";
 import { freshSave, writeSave, migrateSave } from "./save.js";
 import { applySettings } from "./settings.js";
@@ -127,7 +128,7 @@ export const accountLabel = () => isTeacher() ? "老師 ▾" : auth?.student ? `
 export async function loginTeacher(password, game) {
   if (!password) return { ok: false, error: "請輸入密碼" };
   try {
-    const res = await fetch("/api/admin/login", {
+    const res = await fetch(api("/api/admin/login"), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ password }),
@@ -175,7 +176,7 @@ export async function initCloud(game) {
 
   // 偵測後端是否啟用（純靜態環境不報錯）
   try {
-    const res = await fetch("/api/health", { cache: "no-store" });
+    const res = await fetch(api("/api/health"), { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
       available = !!data?.ok;
@@ -198,7 +199,7 @@ export async function initCloud(game) {
   // 2. 既有登入憑證：拉最新雲端存檔
   if (auth?.token) {
     try {
-      const res = await fetch("/api/student/me", { headers: { authorization: `Bearer ${auth.token}` }, cache: "no-store" });
+      const res = await fetch(api("/api/student/me"), { headers: { authorization: `Bearer ${auth.token}` }, cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         saveAuth({ token: auth.token, student: data.student });
@@ -223,7 +224,7 @@ export async function loginWithCode(code, game) {
   if (!clean) return { ok: false, error: "請輸入代碼" };
   try {
     if (auth) await flushCloud(false);
-    const res = await fetch("/api/student/login", {
+    const res = await fetch(api("/api/student/login"), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ code: clean, device: deviceId() }),
@@ -304,7 +305,7 @@ export async function flushCloud(useBeacon = false) {
   };
   if (useBeacon && navigator.sendBeacon) {
     try {
-      const ok = navigator.sendBeacon("/api/student/sync", new Blob([JSON.stringify(payload)], { type: "text/plain" }));
+      const ok = navigator.sendBeacon(api("/api/student/sync"), new Blob([JSON.stringify(payload)], { type: "text/plain" }));
       if (ok) {
         if (session) lastSentSec = session.activeSec;
         pendingMistakes = [];
@@ -315,7 +316,7 @@ export async function flushCloud(useBeacon = false) {
     return;
   }
   try {
-    const res = await fetch("/api/student/sync", {
+    const res = await fetch(api("/api/student/sync"), {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${auth.token}` },
       body: JSON.stringify(payload),
@@ -347,7 +348,7 @@ export function openLoginModal(game, onDone) {
       el("div.ptitle", {}, "老師"),
       el("div.cloudcur", {}, el("b", {}, "已登入"), el("span", {}, "試玩不會記錄成學生的資料")),
       el("div.cloudbtns", {},
-        el("button.btn.gold", { onclick: () => { sfx("click"); location.href = "/admin/"; } }, "開啟後台"),
+        el("button.btn.gold", { onclick: () => { sfx("click"); openExternal(api("/admin/") || "/admin/"); } }, "開啟後台"),
         el("button.btn", { onclick: () => { sfx("click"); close(); } }, "試玩遊戲"),
         el("button.btn.red", { onclick: () => { sfx("click"); logoutTeacher(); close(true); } }, "登出")));
     return;

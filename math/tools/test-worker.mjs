@@ -222,4 +222,15 @@ assert.ok(svg.startsWith("<svg ") && svg.endsWith("</svg>") && svg.includes("<pa
   assert.equal((await call("POST", "/api/admin/login", { body: { password: "teacher-secret-2026" } })).status, 429);
 }
 
-console.log("ALL WORKER + D1 + QR TESTS PASSED! (11/11)");
+// 12. 純軟體版：App 連後台（CORS）
+{
+  const pre = await worker.fetch(new Request("https://mosu.example.com/api/student/login", { method: "OPTIONS", headers: { origin: "https://localhost", "access-control-request-method": "POST" } }), env);
+  assert.equal(pre.status, 204);
+  assert.equal(pre.headers.get("access-control-allow-origin"), "https://localhost");
+  const v = await worker.fetch(new Request("https://mosu.example.com/api/version", { headers: { origin: "app://mosu" } }), env);
+  assert.equal(v.headers.get("access-control-allow-origin"), "app://mosu");
+  const other = await worker.fetch(new Request("https://mosu.example.com/api/version", { headers: { origin: "https://evil.example" } }), env);
+  assert.equal(other.headers.get("access-control-allow-origin"), null);   // 其他網站不行
+}
+
+console.log("ALL WORKER + D1 + QR TESTS PASSED! (12/12)");

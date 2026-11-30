@@ -657,12 +657,33 @@ async function handleApi(req, env) {
   return err("找不到 API", 404);
 }
 
+// 純軟體版（2026-11-30）：遊戲內建在 App 裡，網址不是這個網站 → 允許 App 連後台（CORS）
+//   Android App（Capacitor）：https://localhost；Windows 軟體（Electron）：app://mosu
+const APP_ORIGINS = ["https://localhost", "http://localhost", "capacitor://localhost", "app://mosu"];
+function withCors(req, res) {
+  const o = req.headers.get("origin");
+  if (!o || !APP_ORIGINS.includes(o)) return res;
+  const r = new Response(res.body, res);
+  r.headers.set("access-control-allow-origin", o);
+  r.headers.set("access-control-allow-headers", "authorization, content-type");
+  r.headers.set("access-control-allow-methods", "GET, POST, DELETE, OPTIONS");
+  r.headers.set("access-control-max-age", "86400");
+  r.headers.append("vary", "origin");
+  return r;
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/api/")) {
-      try { return await handleApi(req, env); }
-      catch (e) { console.error(e); return err("伺服器錯誤：" + (e?.message ?? e), 500); }
+      if (req.method === "OPTIONS") return withCors(req, new Response(null, { status: 204 }));
+      try { return withCors(req, await handleApi(req, env)); }
+      catch (e) { console.error(e); return withCors(req, err("伺服器錯誤：" + (e?.message ?? e), 500)); }
+    }
+    // App 的更新包要讀檔案清單和檔案（跨網域）
+    if (url.pathname.startsWith("/math/") || url.pathname.startsWith("/pixelfx/")) {
+      if (req.method === "OPTIONS") return withCors(req, new Response(null, { status: 204 }));
+      if (env.ASSETS && req.headers.get("origin") && APP_ORIGINS.includes(req.headers.get("origin"))) return withCors(req, await env.ASSETS.fetch(req));
     }
     if (url.pathname === "/" || url.pathname === "") {
       return Response.redirect(new URL(`/math/${url.search}`, url), 302);

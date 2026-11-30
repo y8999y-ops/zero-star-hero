@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
+import crypto from "node:crypto";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
@@ -77,7 +78,14 @@ const cached = [];
     else cached.push("/" + path.relative(dist, p).split(path.sep).join("/"));
   }
 })(path.join(dist, "pixelfx"));
-const files = cached.filter((f) => f !== "/math/version.json" && f !== "/math/sw.js");
+const files = cached.filter((f) => f !== "/math/version.json" && f !== "/math/sw.js" && f !== "/math/files.json");
+// 更新包清單（2026-11-30 純軟體版）：每個檔案的指紋。App 開啟時比對，只下載改過的檔案（像線上手遊的「下載更新資源」）
+{
+  const hash = (f) => crypto.createHash("sha256").update(fs.readFileSync(path.join(dist, f.slice(1)))).digest("hex").slice(0, 16);
+  const list = cached.filter((f) => f !== "/math/sw.js" && f !== "/math/files.json");
+  const map = Object.fromEntries(list.map((f) => [f, hash(f)]));
+  fs.writeFileSync(path.join(dist, "math", "files.json"), JSON.stringify({ version, builtAt, files: map }));
+}
 const sw = fs.readFileSync(path.join(root, "tools", "sw-template.js"), "utf8").replace('"__VERSION__"', JSON.stringify(version)).replace("__FILES__", JSON.stringify(files));
 fs.writeFileSync(path.join(dist, "math", "sw.js"), sw);
 console.log(`版本 ${version}（更新程式會存 ${files.length} 個檔案）`);
