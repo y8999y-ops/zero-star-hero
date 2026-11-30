@@ -64,6 +64,14 @@ function serveStatic(reqUrl) {
   let pathname = decodeURIComponent(reqUrl.pathname);
   if (pathname.endsWith("/")) pathname += "index.html";
   let filePath = null;
+  // DIST=1：跟 Cloudflare 一樣讀打包好的 dist/（測試版本更新用）
+  if (process.env.DIST) {
+    const d = process.env.DIST === "1" ? path.join(root, "dist") : path.resolve(process.env.DIST);
+    filePath = path.join(d, pathname.slice(1));
+    if (!filePath.startsWith(d) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) return new Response("Not Found", { status: 404 });
+    const ext = path.extname(filePath).toLowerCase();
+    return new Response(fs.readFileSync(filePath), { headers: { "content-type": MIME[ext] || "application/octet-stream", "cache-control": "no-cache" } });
+  }
   if (pathname.startsWith("/admin/")) filePath = path.join(root, pathname.slice(1));
   else if (pathname.startsWith("/math/")) filePath = path.join(root, pathname.slice(6));
   else if (pathname.startsWith("/pixelfx/")) filePath = path.join(repoRoot, pathname.slice(1));
@@ -76,7 +84,7 @@ function serveStatic(reqUrl) {
 
 // 只有直接執行此檔案時才啟動監聽（供 test-worker.mjs 匯入 createD1Adapter）
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const sqlite = new DatabaseSync(dbPath);
+  const sqlite = new DatabaseSync(process.env.DB_FILE || dbPath);
   sqlite.exec(fs.readFileSync(schemaPath, "utf8"));
   const env = {
     DB: createD1Adapter(sqlite),

@@ -26,10 +26,17 @@ const procs = [];
 const cleanup = () => procs.forEach((p) => { try { p.kill(); } catch {} });
 process.on("exit", cleanup);
 
-// 1. 伺服器（本地雲端版：遊戲＋後台＋假的 D1）
-const server = spawn(process.execPath, [path.join(root, "tools/local-worker.mjs")], { env: { ...process.env, PORT: String(PORT), ADMIN_PASSWORD: "e2e-test" }, stdio: "ignore" });
-procs.push(server);
-for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/api/health`)).ok) break; } catch {} await sleep(200); }
+// 1. 伺服器（本地雲端版：遊戲＋後台＋假的 D1；資料庫用暫存檔，不碰開發用的 .local.sqlite）
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mosu-e2e-data-"));
+async function startServer(port, extra = {}) {
+  const p = spawn(process.execPath, [path.join(root, "tools/local-worker.mjs")], { env: { ...process.env, PORT: String(port), ADMIN_PASSWORD: "e2e-test", DB_FILE: path.join(tmp, `db-${port}.sqlite`), ...extra }, stdio: "ignore" });
+  procs.push(p);
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://127.0.0.1:${port}/api/health`)).ok) return p; } catch {} await sleep(200); }
+  throw new Error("伺服器沒有啟動");
+}
+await startServer(PORT);
+const adminToken = (await (await fetch(`http://127.0.0.1:${PORT}/api/admin/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: "e2e-test" }) })).json()).token;
+const ops = (port, body) => fetch(`http://127.0.0.1:${port}/api/admin/ops`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${adminToken}` }, body: JSON.stringify(body) });
 
 // 2. 無頭 Chrome
 const chromePath = findChrome();
@@ -89,6 +96,8 @@ await check("標題頁打得開、有開始按鈕和 QR Code", async () => {
   await open();
   await waitFor("!!document.querySelector('.screen.title .btn.gold.big')");
   assert(await js("!!document.querySelector('.titleqr')"), "沒有 QR Code 按鈕");
+  const pos = await js("(() => { const r = document.querySelector('.titleqr').getBoundingClientRect(); return [r.left, r.top]; })()");
+  assert(pos[0] < 80 && pos[1] < 60, `QR Code 按鈕不在左上角（${pos}）`);
 });
 
 await check("QR Code 彈窗：有圖、有網址、能關掉", async () => {
@@ -141,8 +150,55 @@ await check("王戰打完到結算、題目不會晃也不會被遮", async () =
   assert(!(await js("clearInterval(window.__mvIv), window.__seenMv")), "有干擾作答的招式");
 });
 
+await check("維護模式：學生看到「伺服器維護中」，結束後按重新檢查就能進標題", async () => {
+  await ops(PORT, { maintenance: { on: true, message: "e2e 維護測試" } });
+  await open().catch(() => {});
+  await waitFor("document.body.innerText.includes('伺服器維護中') && document.body.innerText.includes('e2e 維護測試')", 15);
+  await ops(PORT, { maintenance: { on: false } });
+  await js("document.querySelector('[data-act=retry]').click()");
+  await waitFor("!!document.querySelector('.screen.title')", 15);
+});
+
+await check("公告：發布後進標題頁自動跳出，左上角有「公告」按鈕", async () => {
+  await ops(PORT, { notice: { title: "e2e 公告", body: "內容測試" } });
+  await open();
+  await waitFor("!!document.querySelector('.notice') && document.querySelector('.ntitle').textContent === 'e2e 公告'", 10);
+  await js("document.querySelector('.notice .btn.gold').click()");
+  assert(await js("!!document.querySelector('.titlenotice') && !document.querySelector('.titlenotice.new')"), "公告按鈕不對");
+  await ops(PORT, { notice: null });
+});
+
+await check("數值調整：後台改的數字會套進遊戲", async () => {
+  await ops(PORT, { balance: { hpUnit: { g1: 77 } } });
+  await open();
+  assert((await js("import('/math/src/balance.js').then((m) => m.BALANCE.hpUnit.g1)")) === 77, "沒有套用");
+  await ops(PORT, { balance: null });
+});
+
+// 版本更新：用打包好的 dist（跟 Cloudflare 一樣）→ 先開一次（裝好更新程式）→ 伺服器換成新版本 → 再開，應該自動更新到新版本
+await check("版本更新：伺服器有新版本 → 下載更新 → 換成新版本", async () => {
+  const { execFileSync } = await import("node:child_process");
+  execFileSync(process.execPath, [path.join(root, "tools/pack-deploy.mjs")], { stdio: "ignore" });
+  const dist = path.join(tmp, "dist");
+  fs.cpSync(path.join(root, "dist"), dist, { recursive: true });
+  const P2 = PORT + 1;
+  await startServer(P2, { DIST: dist });
+  const v1 = JSON.parse(fs.readFileSync(path.join(dist, "math/version.json"), "utf8")).version;
+  await send("Page.navigate", { url: `http://127.0.0.1:${P2}/math/?mute` });
+  await waitFor("!!document.querySelector('.screen.title')", 20);
+  await waitFor("!!navigator.serviceWorker.controller", 60);              // 更新程式裝好了
+  assert((await js("document.querySelector('meta[name=mosu-version]').content")) === v1, "版本號不對");
+  // 換成新版本
+  const v2 = "e2e" + Date.now().toString(36);
+  const sub = (f, a, b) => fs.writeFileSync(path.join(dist, f), fs.readFileSync(path.join(dist, f), "utf8").replaceAll(a, b));
+  sub("math/version.json", v1, v2); sub("math/index.html", `content="${v1}"`, `content="${v2}"`); sub("math/sw.js", JSON.stringify(v1), JSON.stringify(v2));
+  await sleep(31_000);                                                    // 後台的版本號快取 30 秒
+  await send("Page.navigate", { url: `http://127.0.0.1:${P2}/math/?mute` });
+  await waitFor(`document.querySelector('meta[name=mosu-version]')?.content === '${v2}' && !!document.querySelector('.screen.title')`, 90);
+});
+
 ws.close(); cleanup();
 await sleep(500);
-try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}   // Windows 上 Chrome 剛關掉時資料夾可能還鎖著
+try { fs.rmSync(profile, { recursive: true, force: true }); fs.rmSync(tmp, { recursive: true, force: true }); } catch {}   // Windows 上 Chrome 剛關掉時資料夾可能還鎖著
 console.log(failed ? `\n${failed} 項失敗` : "\n全部通過");
 process.exit(failed ? 1 : 0);

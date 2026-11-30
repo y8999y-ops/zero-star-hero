@@ -62,3 +62,10 @@ CREATE INDEX IF NOT EXISTS idx_students_class ON students(class_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_student_time ON sessions(student_id, started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_mistakes_student_time ON mistakes(student_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_mistakes_branch ON mistakes(branch, resolved);
+
+-- 營運設定（2026-11-30 第 2 批）：維護模式、公告、數值調整、外殼最低版本。key → JSON
+CREATE TABLE IF NOT EXISTS app_config (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

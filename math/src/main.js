@@ -2,6 +2,7 @@
 
 import { loadSave, setSaveListener } from "./save.js";
 import { initCloud, queueSaveSync } from "./cloud.js";
+import { bootOnline, watchOnline, hasPendingUpdate, runUpdate } from "./online.js";
 import { autoFullscreen } from "./fullscreen.js";
 import { installUiArt } from "./ui-art.js";
 import { applySettings } from "./settings.js";
@@ -44,6 +45,8 @@ const game = {
     const s = this.save;
     // 還沒選外觀或屬性就先補完入學流程
     // 入學流程：開場動畫（選外觀）→ 學院全景，點共鳴之井（還沒有屬性也能點）→ 共鳴儀式 → 第一場戰鬥
+    // 玩到一半發現新版本：回到標題頁時更新（線上遊戲基礎，online.js）
+    if (scene === "title" && hasPendingUpdate()) { runUpdate(); return; }
     if (scene === "map" && !s.look) scene = "opening";
     if (scene === "map" && s.attr && !s.seenIntro) scene = "afterResonance";
     // 背景音樂：照畫面換（同一首不重來）
@@ -91,8 +94,12 @@ applySettings(game.save.settings);
 applyOutfit(game.save);           // 商店買的帽子、斗篷
 autoFullscreen();
 window.__game = game;   // 開發用：在主控台看存檔
-game.go("title");
-initCloud(game).then(() => {
-  // 掃碼或記住登入載入雲端存檔後，若還停在標題頁就刷新按鈕狀態
-  if (document.querySelector("#app > .screen.title")) game.show("title");
+// 先問伺服器（版本、維護、公告、數值）→ 標題頁 → 雲端登入（2026-11-30 第 2 批）
+bootOnline(game).then(() => {
+  game.go("title");
+  watchOnline();
+  initCloud(game).then(() => {
+    // 掃碼或記住登入載入雲端存檔後，若還停在標題頁就刷新按鈕狀態
+    if (document.querySelector("#app > .screen.title")) game.show("title");
+  });
 });

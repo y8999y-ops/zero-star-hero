@@ -174,4 +174,27 @@ assert.equal(detAfter.data.mistakes.length, 0);
 const svg = qrSvg(`https://mosu-academy.example.workers.dev/math/?code=${st1.loginCode}`, 96);
 assert.ok(svg.startsWith("<svg ") && svg.endsWith("</svg>") && svg.includes("<path d=\"M"));
 
-console.log("ALL WORKER + D1 + QR TESTS PASSED! (9/9)");
+// 10. 營運（第 2 批）：版本、維護、公告、數值調整
+{
+  const v0 = await call("GET", "/api/version");
+  assert.equal(v0.status, 200);
+  assert.equal(v0.data.version, "dev");                 // 沒有 version.json＝本地開發
+  assert.equal(v0.data.maintenance.on, false);
+  assert.equal(v0.data.notice, null);
+  assert.equal((await call("GET", "/api/admin/ops")).status, 401);   // 要老師登入
+  const set = await call("POST", "/api/admin/ops", { token: adminToken, body: { maintenance: { on: true, message: "更新題庫中" }, notice: { title: "新關卡", body: "分晶溫室開放了！" }, balance: { hpUnit: { g1: 45 } } } });
+  assert.equal(set.status, 200);
+  const v1 = await call("GET", "/api/version");
+  assert.deepEqual(v1.data.maintenance, { on: true, message: "更新題庫中" });
+  assert.equal(v1.data.notice.title, "新關卡");
+  assert.ok(v1.data.notice.id > 0);
+  assert.deepEqual(v1.data.balance, { hpUnit: { g1: 45 } });
+  const bad = await call("POST", "/api/admin/ops", { token: adminToken, body: { balance: [1, 2] } });
+  assert.equal(bad.status, 400);
+  const off = await call("POST", "/api/admin/ops", { token: adminToken, body: { maintenance: { on: false }, notice: null, balance: null } });
+  assert.equal(off.data.maintenance.on, false);
+  assert.equal(off.data.notice, null);
+  assert.equal(off.data.balance, null);
+}
+
+console.log("ALL WORKER + D1 + QR TESTS PASSED! (10/10)");

@@ -5,6 +5,7 @@ import { sfx } from "../audio.js";
 import { resetSave, writeSave } from "../save.js";
 import { getStudent, isCloudAvailable, isTeacher, accountLabel, openLoginModal } from "../cloud.js";
 import { qrSvg } from "../../admin/qr.js";
+import { onlineInfo, noticeUnseen, openNotice } from "../online.js";
 
 // 遊戲網址的 QR Code（2026-11-26 使用者：標題頁要能打開）：線上就用現在的網址；離線版（file://）用正式網址
 const GAME_URL = "https://mosu-academy.y8999y.workers.dev/math/";
@@ -51,7 +52,11 @@ export function titleScene(game) {
   const bar = needLogin ? el("button.loginbar", { onclick: login }, el("span.lbdot"), "還沒登入：進度只存在這台裝置", el("b", {}, "登入")) : null;
   if (needLogin) cloudBar?.classList.add("need");
   const qrBtn = el("button.btn.small.titleqr", { onclick: () => { sfx("click"); openQr(); } }, "QR Code");
-  show(el("div.screen.title", {}, bg, cloudBar, qrBtn,
+  // 公告（2026-11-30 第 2 批）：有新公告時按鈕有紅點，第一次進標題頁自動打開一次
+  const notice = onlineInfo()?.notice;
+  const noticeBtn = notice ? el(`button.btn.small.titlenotice${noticeUnseen() ? ".new" : ""}`, { onclick: () => { sfx("click"); openNotice(); noticeBtn.classList.remove("new"); } }, "公告") : null;
+  if (notice && noticeUnseen()) setTimeout(() => { if (document.querySelector("#app > .screen.title") && !document.querySelector(".cloudback")) { openNotice(); noticeBtn?.classList.remove("new"); } }, 600);
+  show(el("div.screen.title", {}, bg, cloudBar, el("div.titletl", {}, qrBtn, noticeBtn),
     el("div.logo", {}, el("span.l1", {}, "魔數"), el("span.l2", {}, "學院")),
     el("div.tag", {}, "數學是一種魔法"),
     who,

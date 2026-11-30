@@ -43,14 +43,46 @@ if (fs.existsSync(pixelfxSrc)) {
   process.exit(1);
 }
 
+// 4. 版本號、更新程式（2026-11-30 第 2 批：線上遊戲基礎）
+//   version.json：後台 /api/version 讀這個告訴遊戲「最新版本」
+//   index.html 加上 <meta name="mosu-version">：遊戲知道自己是哪一版
+//   sw.js：更新程式（tools/sw-template.js），存好這一版的全部檔案
+let version = (process.env.WORKERS_CI_COMMIT_SHA || "").slice(0, 7);
+if (!version) { try { version = execSync("git rev-parse --short=7 HEAD", { cwd: root }).toString().trim(); } catch {} }
+if (!version) version = "t" + Date.now().toString(36);
+const builtAt = new Date().toISOString();
+fs.writeFileSync(path.join(dist, "math", "version.json"), JSON.stringify({ version, builtAt }));
+const idx = path.join(dist, "math", "index.html");
+fs.writeFileSync(idx, fs.readFileSync(idx, "utf8").replace("<head>", `<head>
+  <meta name="mosu-version" content="${version}">`));
+const cached = [];
+(function list(d) {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) list(p);
+    else cached.push("/" + path.relative(dist, p).split(path.sep).join("/"));
+  }
+})(path.join(dist, "math"));
+(function list(d) {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) list(p);
+    else cached.push("/" + path.relative(dist, p).split(path.sep).join("/"));
+  }
+})(path.join(dist, "pixelfx"));
+const files = cached.filter((f) => f !== "/math/version.json" && f !== "/math/sw.js");
+const sw = fs.readFileSync(path.join(root, "tools", "sw-template.js"), "utf8").replace('"__VERSION__"', JSON.stringify(version)).replace("__FILES__", JSON.stringify(files));
+fs.writeFileSync(path.join(dist, "math", "sw.js"), sw);
+console.log(`版本 ${version}（更新程式會存 ${files.length} 個檔案）`);
+
 // 統計打包檔案數與大小
-let files = 0, bytes = 0;
+let nFiles = 0, bytes = 0;
 function walk(d) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, e.name);
     if (e.isDirectory()) walk(p);
-    else { files++; bytes += fs.statSync(p).size; }
+    else { nFiles++; bytes += fs.statSync(p).size; }
   }
 }
 walk(dist);
-console.log(`打包完成：dist/（${files} 個檔案，約 ${(bytes / 1024 / 1024).toFixed(2)} MB）`);
+console.log(`打包完成：dist/（${nFiles} 個檔案，約 ${(bytes / 1024 / 1024).toFixed(2)} MB）`);

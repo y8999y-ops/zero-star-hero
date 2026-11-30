@@ -59,7 +59,7 @@ async function api(path, opts = {}) {
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && path !== "/api/admin/login") {
     state.token = "";
-    sessionStorage.removeItem(TOKEN_KEY);
+    try { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); } catch {}
     render();
     throw new Error("登入已過期，請重新登入");
   }
@@ -262,6 +262,55 @@ function renderAnalytics() {
     </div>`;
 }
 
+// ── 營運（2026-11-30 第 2 批：線上遊戲基礎）：維護模式、公告、數值調整 ──
+async function loadOps() {
+  state.ops = await api("/api/admin/ops");
+  render();
+}
+function renderOps() {
+  const o = state.ops;
+  if (!o) { loadOps().catch((e) => alert(e.message)); return `<div class="card"><div class="empty">讀取中…</div></div>`; }
+  const mt = o.maintenance ?? {}, n = o.notice;
+  return `
+    <div class="grid2">
+      <div class="card">
+        <h2>遊戲版本</h2>
+        <p>目前上線：<b class="code">${esc(o.version)}</b>${o.builtAt ? `（${esc(fmtTime(o.builtAt))} 打包）` : ""}</p>
+        <p class="muted">推上 GitHub 後約 1～2 分鐘自動更新；學生下次打開遊戲會先下載新版本。</p>
+      </div>
+      <div class="card">
+        <h2>維護模式 ${mt.on ? `<span class="tag bad">維護中</span>` : `<span class="tag ok">正常</span>`}</h2>
+        <p class="muted">打開後，學生進遊戲會看到「伺服器維護中」，不能玩；老師登入可以照玩。</p>
+        <div class="field"><label>維護訊息（學生看到的）</label><input id="opsMsg" value="${esc(mt.message ?? "")}" placeholder="例如：題庫更新中，預計 10:30 結束" style="width:100%"></div>
+        <div class="form-row" style="margin-top:10px">
+          <button class="btn ${mt.on ? "" : "danger"}" id="opsMaint">${mt.on ? "結束維護" : "開始維護"}</button>
+          ${mt.on ? `<button class="btn" id="opsMsgSave">只更新訊息</button>` : ""}
+        </div>
+      </div>
+      <div class="card">
+        <h2>公告</h2>
+        <p class="muted">發布後，學生下次進標題頁會跳出來一次，之後在左上角「公告」按鈕看。</p>
+        ${n ? `<p>現在的公告：<b>${esc(n.title)}</b>（${esc(fmtTime(new Date(n.id).toISOString()))} 發布）</p>` : `<p class="muted">目前沒有公告。</p>`}
+        <div class="field"><label>標題</label><input id="ntTitle" value="${esc(n?.title ?? "")}" maxlength="60" style="width:100%"></div>
+        <div class="field" style="margin-top:8px"><label>內容</label><textarea id="ntBody" rows="4" style="width:100%">${esc(n?.body ?? "")}</textarea></div>
+        <div class="form-row" style="margin-top:10px">
+          <button class="btn primary" id="ntPost">發布公告</button>
+          ${n ? `<button class="btn danger" id="ntClear">撤下公告</button>` : ""}
+        </div>
+      </div>
+      <div class="card">
+        <h2>數值調整（進階）</h2>
+        <p class="muted">蓋過遊戲裡 <code>src/balance.js</code> 的數字，不用改版。只寫要改的欄位，例如 <code>{"hpUnit":{"g1":45},"perfect":{"calcSec":5}}</code>。清空＝全部用預設值。</p>
+        <div class="field"><textarea id="balJson" rows="6" style="width:100%;font-family:ui-monospace,Consolas,monospace">${esc(o.balance ? JSON.stringify(o.balance, null, 2) : "")}</textarea></div>
+        <div class="form-row" style="margin-top:10px"><button class="btn primary" id="balSave">儲存數值</button></div>
+      </div>
+    </div>`;
+}
+async function saveOps(body, okMsg) {
+  try { const r = await api("/api/admin/ops", { method: "POST", body }); state.ops = { ...state.ops, ...r }; render(); if (okMsg) alert(okMsg); }
+  catch (e) { alert(e.message); }
+}
+
 function renderManage() {
   return `
     <div class="grid2">
@@ -456,8 +505,9 @@ function render() {
         <button class="tab ${state.tab === "overview" ? "on" : ""}" data-tab="overview">全班學習總覽</button>
         <button class="tab ${state.tab === "analytics" ? "on" : ""}" data-tab="analytics">全班弱點分析</button>
         <button class="tab ${state.tab === "manage" ? "on" : ""}" data-tab="manage">班級與學生管理</button>
+        <button class="tab ${state.tab === "ops" ? "on" : ""}" data-tab="ops">營運</button>
       </div>
-      ${state.tab !== "manage" ? `
+      ${state.tab !== "manage" && state.tab !== "ops" ? `
         <div class="filters">
           <select id="fClass">
             <option value="">全部班級</option>
@@ -471,13 +521,37 @@ function render() {
             <input id="fSearch" type="search" value="${esc(state.q)}" placeholder="搜尋姓名、座號或登入碼…">` : ""}
           <button class="btn" id="btnRefresh">重新整理</button>
         </div>` : ""}
-      ${state.tab === "overview" ? renderOverview() : state.tab === "analytics" ? renderAnalytics() : renderManage()}
+      ${state.tab === "overview" ? renderOverview() : state.tab === "analytics" ? renderAnalytics() : state.tab === "ops" ? renderOps() : renderManage()}
     </div>
     ${renderDetailDrawer()}
     ${renderPrintModal()}`;
 
   // ── 綁定事件 ──
-  root.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { state.tab = b.dataset.tab; render(); }));
+  root.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { state.tab = b.dataset.tab; if (state.tab === "ops") state.ops = null; render(); }));
+  // 營運
+  const opsMaint = root.querySelector("#opsMaint");
+  if (opsMaint) opsMaint.onclick = () => {
+    const on = !state.ops.maintenance?.on;
+    if (on && !confirm("開始維護？學生會暫時不能玩。")) return;
+    saveOps({ maintenance: { on, message: root.querySelector("#opsMsg").value } }, on ? "已開始維護。" : "已結束維護。");
+  };
+  const opsMsgSave = root.querySelector("#opsMsgSave");
+  if (opsMsgSave) opsMsgSave.onclick = () => saveOps({ maintenance: { on: true, message: root.querySelector("#opsMsg").value } }, "訊息已更新。");
+  const ntPost = root.querySelector("#ntPost");
+  if (ntPost) ntPost.onclick = () => {
+    const title = root.querySelector("#ntTitle").value.trim();
+    if (!title) { alert("請輸入公告標題。"); return; }
+    saveOps({ notice: { title, body: root.querySelector("#ntBody").value } }, "公告已發布。");
+  };
+  const ntClear = root.querySelector("#ntClear");
+  if (ntClear) ntClear.onclick = () => { if (confirm("撤下公告？")) saveOps({ notice: null }, "公告已撤下。"); };
+  const balSave = root.querySelector("#balSave");
+  if (balSave) balSave.onclick = () => {
+    const raw = root.querySelector("#balJson").value.trim();
+    let val = null;
+    if (raw) { try { val = JSON.parse(raw); } catch { alert("格式不對：要是 JSON，例如 {\"hpUnit\":{\"g1\":45}}"); return; } }
+    saveOps({ balance: val }, val ? "數值已儲存，學生下次打開遊戲生效。" : "已清空，全部用預設值。");
+  };
   root.querySelector("#btnLogout").onclick = () => { state.token = ""; try { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); } catch {} render(); };
   root.querySelector("#btnExpOverview").onclick = () => downloadCsv("overview");
   root.querySelector("#btnExpMistakes").onclick = () => downloadCsv("mistakes");

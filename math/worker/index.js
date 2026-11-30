@@ -156,6 +156,37 @@ async function createUniqueStudent(db, classId, classCode, groupName, seatNo, na
   throw new Error("無法產生不重複的登入碼");
 }
 
+// ── 營運設定（2026-11-30 第 2 批：線上遊戲基礎） ──
+//   maintenance { on, message }   維護模式：學生打開遊戲會看到「維護中」（老師登入可以照玩）
+//   notice      { id, title, body } 公告：標題頁跳一次，之後在「公告」按鈕看
+//   balance     { …balance.js 的欄位 } 數值調整：不用改版就能調平衡（只蓋有給的欄位）
+//   minShell    { android, windows } App 外殼的最低版本（第 4、5 批用）
+const CONFIG_KEYS = ["maintenance", "notice", "balance", "minShell"];
+async function readConfig(db) {
+  const out = { maintenance: { on: false, message: "" }, notice: null, balance: null, minShell: null };
+  try {
+    const { results } = await db.prepare(`SELECT key, value FROM app_config`).all();
+    for (const r of results ?? []) if (CONFIG_KEYS.includes(r.key)) { try { out[r.key] = JSON.parse(r.value); } catch {} }
+  } catch {}            // 還沒建表（舊資料庫）就用預設值
+  return out;
+}
+async function writeConfig(db, key, value) {
+  await db.prepare(`INSERT INTO app_config (key, value, updated_at) VALUES (?, ?, datetime('now'))
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`).bind(key, JSON.stringify(value)).run();
+}
+// 現在部署的遊戲版本：打包時寫在 dist/math/version.json（本地開發沒有這個檔＝"dev"）
+let versionCache = null;
+async function currentVersion(req, env) {
+  if (versionCache && Date.now() - versionCache.at < 30_000) return versionCache.v;
+  let v = { version: "dev", builtAt: null };
+  try {
+    const r = await env.ASSETS?.fetch(new Request(new URL("/math/version.json", req.url)));
+    if (r?.ok) { const d = await r.json(); if (d?.version) v = { version: String(d.version), builtAt: d.builtAt ?? null }; }
+  } catch {}
+  versionCache = { v, at: Date.now() };
+  return v;
+}
+
 // ── API 路由 ──
 async function handleApi(req, env) {
   const url = new URL(req.url);
@@ -165,6 +196,12 @@ async function handleApi(req, env) {
 
   if (m === "GET" && p === "/api/health") {
     return json({ ok: true, hasAdminPassword: !!env.ADMIN_PASSWORD });
+  }
+
+  // 遊戲啟動時問一次：最新版本、維護中嗎、公告、數值調整
+  if (m === "GET" && p === "/api/version") {
+    const [v, cfg] = await Promise.all([currentVersion(req, env), readConfig(db)]);
+    return json({ ok: true, ...v, ...cfg });
   }
 
   // ── 學生端 API ──
@@ -309,6 +346,33 @@ async function handleApi(req, env) {
   // ── 以下全部需要教師權限 ──
   if (p.startsWith("/api/admin/")) {
     if (!(await verifyAdmin(req, env))) return err("需要教師登入", 401);
+
+    // 營運：看設定／改設定（維護、公告、數值、外殼版本）
+    if (m === "GET" && p === "/api/admin/ops") {
+      const [v, cfg] = await Promise.all([currentVersion(req, env), readConfig(db)]);
+      return json({ ok: true, ...v, ...cfg });
+    }
+    if (m === "POST" && p === "/api/admin/ops") {
+      const body = await readBody(req);
+      if (!body || typeof body !== "object") return err("格式錯誤");
+      if ("maintenance" in body) {
+        const mt = body.maintenance ?? {};
+        await writeConfig(db, "maintenance", { on: !!mt.on, message: String(mt.message ?? "").slice(0, 300) });
+      }
+      if ("notice" in body) {
+        const n = body.notice;
+        if (!n || !String(n.title ?? "").trim()) await writeConfig(db, "notice", null);
+        else await writeConfig(db, "notice", { id: Date.now(), title: String(n.title).trim().slice(0, 60), body: String(n.body ?? "").slice(0, 1000) });
+      }
+      if ("balance" in body) {
+        const b = body.balance;
+        if (b !== null && (typeof b !== "object" || Array.isArray(b))) return err("數值調整要是 JSON 物件，例如 {\"hpUnit\":{\"g1\":40}}");
+        await writeConfig(db, "balance", b);
+      }
+      if ("minShell" in body) await writeConfig(db, "minShell", body.minShell ?? null);
+      const cfg = await readConfig(db);
+      return json({ ok: true, ...cfg });
+    }
 
     // 班級列表／新增／刪除
     if (m === "GET" && p === "/api/admin/classes") {
