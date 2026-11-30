@@ -63,7 +63,10 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin") || url.pathname.startsWith("/.well-known/")) return;
   e.respondWith((async () => {
-    const key = req.mode === "navigate" || url.pathname === "/math/index.html" ? PAGE : url.pathname;
+    // 遊戲頁面（/math/、/math/index.html、/math/?code=…）一律用存好的頁面；其他頁面（像隱私權政策）照原本的網址
+    const isGame = url.pathname === PAGE || url.pathname === "/math/index.html";
+    if (req.mode === "navigate" && !isGame) return fetch(req);
+    const key = isGame ? PAGE : url.pathname;
     let cache = null;
     try {
       cache = await caches.open(CACHE);
