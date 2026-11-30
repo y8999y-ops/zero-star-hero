@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const crypto = require("node:crypto");
 
 const SERVER = "https://mosu-academy.y8999y.workers.dev";
-const SHELL = 1;                                  // 外殼版本（後台「App 最低版本」的 windows 比這個大就要求更新軟體）
+const SHELL = 2;                                  // 外殼版本（後台「App 最低版本」的 windows 比這個大就要求更新軟體）
 
 protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 
@@ -40,7 +40,8 @@ function serve(req) {
   let body = fs.readFileSync(file);
   // 告訴遊戲：這是 Windows 版、外殼第幾版、後台在哪裡
   if (p === "/math/index.html") body = Buffer.from(body.toString("utf8").replace("<head>", `<head>\n  <meta name="mosu-api" content="${SERVER}">\n  <meta name="mosu-shell" content="${SHELL}">`));
-  return new Response(body, { headers: { "content-type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream" } });
+  // no-store：更新之後重新載入一定讀到新的檔案（2026-11-30：沒加的話會用快取裡的舊程式，新功能沒生效）
+  return new Response(body, { headers: { "content-type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream", "cache-control": "no-store" } });
 }
 
 // ── 更新：比對伺服器的 files.json，只下載改過的檔案 ──
@@ -83,6 +84,7 @@ async function applyUpdate(win, target) {
     const prev = cur !== bundled ? cur : null;
     fs.writeFileSync(activeFile(), JSON.stringify({ version: remote.version, dir }));
     if (prev && prev !== dir) fs.rmSync(prev, { recursive: true, force: true });       // 刪掉上一版
+    try { await win.webContents.session.clearCache(); await win.webContents.session.clearCodeCaches({}); } catch {}   // 清掉舊程式的快取
     return remote.version;
   })().finally(() => { updating = null; });
   return updating;
@@ -109,7 +111,9 @@ function createWindow() {
   return win;
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  // 外殼更新後（或上次更新到一半）第一次開：清一次快取，確保讀到現在這一版的檔案
+  try { const { session } = require("electron"); await session.defaultSession.clearCache(); await session.defaultSession.clearCodeCaches({}); } catch {}
   protocol.handle("app", serve);
   ipcMain.handle("mosu-info", () => ({ platform: "windows", shell: SHELL, version: readManifest(activeDir())?.version ?? "dev" }));
   ipcMain.handle("mosu-update", (e, target) => applyUpdate(BrowserWindow.fromWebContents(e.sender), target));

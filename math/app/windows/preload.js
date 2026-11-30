@@ -6,7 +6,7 @@ ipcRenderer.on("mosu-progress", (e, p) => listeners.forEach((fn) => fn(p)));
 
 contextBridge.exposeInMainWorld("mosuApp", {
   platform: "windows",
-  shell: 1,
+  shell: 2,
   info: () => ipcRenderer.invoke("mosu-info"),
   /** 下載新版本（只下載改過的檔案）；onProgress({done, total}) */
   applyUpdate: (target, onProgress) => {

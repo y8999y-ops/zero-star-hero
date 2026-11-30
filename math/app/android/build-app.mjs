@@ -100,6 +100,7 @@ public class MainActivity extends BridgeActivity {
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    if (getBridge() != null) getBridge().getWebView().clearCache(true);   // 每次打開都讀現在這一版的遊戲檔案（更新後不會用到舊程式）
     immersive();
   }
   @Override
