@@ -22,7 +22,7 @@ fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
 
 // 1. 遊戲本體 -> dist/math/
-for (const rel of ["index.html", "manifest.json", "style.css", "src", "fx", "assets", "data/questions/built", "data/quiz"]) {
+for (const rel of ["index.html", "privacy.html", "manifest.json", "style.css", "src", "fx", "assets", "data/questions/built", "data/quiz"]) {
   copy(path.join(root, rel), path.join(dist, "math", rel));
 }
 

@@ -6,7 +6,7 @@ import { resetSave, writeSave } from "../save.js";
 import { getStudent, isCloudAvailable, isTeacher, accountLabel, openLoginModal } from "../cloud.js";
 import { qrSvg } from "../../admin/qr.js";
 import { isApp, GAME_URL } from "../platform.js";
-import { onlineInfo, noticeUnseen, openNotice } from "../online.js";
+import { onlineInfo, noticeUnseen, openNotice, isOffline } from "../online.js";
 
 // 遊戲網址的 QR Code（2026-11-26 使用者：標題頁要能打開）：線上就用現在的網址；離線版（file://）用正式網址
 function openQr() {
@@ -50,6 +50,8 @@ export function titleScene(game) {
     document.querySelector("#app").append(back);
   };
   const who = st ? el("div.titlewho", {}, "歡迎回來，", el("b", {}, st.name)) : isTeacher() ? el("div.titlewho", {}, el("b", {}, "老師"), "試玩中") : null;
+  // 離線中（2026-11-30 斷網測試）：告訴玩家進度先存在這台裝置，有網路時會自動同步
+  const offBar = !isCloudAvailable() && isOffline() ? el("div.loginbar.offline", {}, el("span.lbdot.off"), st ? "離線中：進度先存在這台裝置，有網路時會自動同步" : "離線中：可以先玩，有網路時再登入") : null;
   const bar = needLogin ? el("button.loginbar", { onclick: login }, el("span.lbdot"), "還沒登入：進度只存在這台裝置", el("b", {}, "登入")) : null;
   if (needLogin) cloudBar?.classList.add("need");
   const qrBtn = el("button.btn.small.titleqr", { onclick: () => { sfx("click"); openQr(); } }, "QR Code");
@@ -64,7 +66,7 @@ export function titleScene(game) {
     el("button.btn.gold.big", { onclick: start }, started ? "繼續冒險" : "開始入學"),
     el("button.btn", { onclick: () => game.go("settings", { from: "title" }) }, "設定"),
     started ? el("button.btn.red.small", { onclick: () => { if (confirm("確定要重新入學嗎？所有進度都會清除。")) { game.save = resetSave(); game.go("opening"); } } }, "重新入學") : null,
-    bar,
+    bar ?? offBar,
   ));
   titleBackground(bg);
 }

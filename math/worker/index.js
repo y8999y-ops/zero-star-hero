@@ -30,6 +30,8 @@ async function lockedFor(db, keys) {
 }
 async function recordFail(db, keys) {
   const now = Date.now();
+  // 隱私：超過一天的失敗紀錄（裝置編號、網路位址）直接刪掉
+  await db.prepare(`DELETE FROM login_fail WHERE first_at < ?`).bind(now - 24 * 60 * 60 * 1000).run().catch(() => {});
   for (const k of keys) {
     await db.prepare(`INSERT INTO login_fail (key, count, first_at) VALUES (?, 1, ?)
       ON CONFLICT(key) DO UPDATE SET count = CASE WHEN ? - login_fail.first_at >= ? THEN 1 ELSE login_fail.count + 1 END,

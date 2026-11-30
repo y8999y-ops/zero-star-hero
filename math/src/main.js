@@ -5,6 +5,7 @@ import { initCloud, queueSaveSync } from "./cloud.js";
 import { bootOnline, watchOnline, hasPendingUpdate, runUpdate } from "./online.js";
 import { autoFullscreen } from "./fullscreen.js";
 import { stableViewport } from "./stable-viewport.js";
+import { uiScale } from "./ui-scale.js";
 import { installUiArt } from "./ui-art.js";
 import { applySettings } from "./settings.js";
 import { settingsScene } from "./scenes/settings.js";
@@ -94,6 +95,7 @@ installUiArt();                   // 像素外框、按鈕（變成 CSS 變數�
 applySettings(game.save.settings);
 applyOutfit(game.save);           // 商店買的帽子、斗篷
 stableViewport();                 // 叫出系統列時畫面不亂跳（2026-11-30）
+uiScale();                        // 大螢幕介面等比例放大（2026-11-30）
 autoFullscreen();
 window.__game = game;   // 開發用：在主控台看存檔
 // 先問伺服器（版本、維護、公告、數值）→ 標題頁 → 雲端登入（2026-11-30 第 2 批）

@@ -3,6 +3,7 @@
 import { el, show } from "../ui.js";
 import { enterFullscreen } from "../fullscreen.js";
 import { writeSave, resetSave } from "../save.js";
+import { isApp, GAME_URL, openExternal } from "../platform.js";
 import { applySettings } from "../settings.js";
 import { sfx } from "../audio.js";
 
@@ -58,7 +59,9 @@ export function settingsScene(game, { from = "title" } = {}) {
     group("其他",
       el("button.btn", { onclick: () => game.go("opening", { replay: true, back: from }) }, "重看開場動畫"),
       s.attr ? el("button.btn", { onclick: () => game.go("resonance", { retest: true }) }, "重新做共鳴儀式") : null,
-      clearBtn),
+      clearBtn,
+      // 隱私權政策（2026-11-30）：App 版、離線版用系統瀏覽器開正式網站的那一頁
+      el("button.btn", { onclick: () => (isApp ? openExternal(GAME_URL + "privacy.html") : window.open(/^https?:$/.test(location.protocol) ? "privacy.html" : GAME_URL + "privacy.html", "_blank")) }, "隱私權政策")),
     el("button.btn.gold.big", { onclick: () => { sfx("click"); game.go(from); } }, "完成"),
   ));
 }

@@ -504,6 +504,7 @@ function render() {
       <div class="brand">魔數學院 <span>教師管理後台</span></div>
       <div class="top-actions">
         <a class="btn ghost" href="/math/" style="text-decoration:none;">試玩遊戲</a>
+        <a class="btn ghost" href="/math/privacy.html" target="_blank" style="text-decoration:none;">隱私權政策</a>
         <button class="btn ghost" id="btnPrintCards">列印登入小卡</button>
         <button class="btn ghost" id="btnExpOverview">下載總表</button>
         <button class="btn ghost" id="btnExpMistakes">下載錯題</button>

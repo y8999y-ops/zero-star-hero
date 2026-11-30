@@ -30,9 +30,13 @@ let info = null, lastCheck = 0, pendingUpdate = false;
 export const onlineInfo = () => info;
 export const hasPendingUpdate = () => pendingUpdate;
 
+/** 離線中（App 版或正式網站連不上伺服器）：標題頁顯示「離線中」 */
+let offline = false;
+export const isOffline = () => offline;
 async function fetchVersion() {
+  if (navigator.onLine === false) return null;                     // 沒網路：不用等
   try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 3000);
     const r = await fetch(api("/api/version"), { cache: "no-store", signal: ctl.signal });
     clearTimeout(t);
     if (!r.ok) return null;
@@ -61,7 +65,8 @@ export async function bootOnline(game) {
   show(scr.root);
   info = await fetchVersion();
   lastCheck = Date.now();
-  if (!info) return;                                   // 沒有後台：照舊玩
+  offline = !info && (isApp || /workers\.dev$/.test(location.hostname));
+  if (!info) return;                                   // 沒有後台（或離線）：照舊玩
   applyBalance(info.balance);
   registerUpdater();
   if (isApp && !APP.applyUpdate) import("./app-update.js").then((m) => m.cleanOld(PAGE_VERSION)).catch(() => {});   // Android：刪掉舊版本的資料夾
@@ -166,6 +171,7 @@ export function watchOnline() {
     lastCheck = Date.now();
     const d = await fetchVersion();
     if (!d) return;
+    offline = false;
     info = d; applyBalance(d.balance);
     if (newer(d) && !pendingUpdate) { pendingUpdate = true; toast("有新版本，回到標題頁就會自動更新"); }
   });

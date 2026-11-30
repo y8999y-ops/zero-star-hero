@@ -206,6 +206,18 @@ await check("手機叫出系統列（畫面小一點點）時遊戲不縮、不�
   await send("Emulation.setEmitTouchEventsForMouse", { enabled: false });
 });
 
+await check("大螢幕（2560×1440 放大 150%）：介面等比例放大填滿；手機大小不放大", async () => {
+  await send("Emulation.setDeviceMetricsOverride", { width: 1707, height: 960, deviceScaleFactor: 1, mobile: false });
+  await open();
+  const big = await js("[Number(getComputedStyle(document.documentElement).getPropertyValue('--zoom')), document.querySelector('.btn.gold.big').getBoundingClientRect().width, document.querySelector('#app').getBoundingClientRect().width]");
+  await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
+  await open();
+  const small = await js("[document.documentElement.classList.contains('uizoom'), document.querySelector('.btn.gold.big').getBoundingClientRect().width]");
+  assert(big[0] >= 1.9 && big[0] <= 2, `放大倍數不對：${big[0]}`);
+  assert(Math.abs(big[2] - 1707) < 2, `放大後沒有填滿：${big[2]}`);
+  assert(!small[0] && big[1] > small[1] * 1.8, `大螢幕按鈕沒有放大：${big[1]} vs ${small[1]}`);
+});
+
 await check("一個帳號只能一台：別台登入後，這台跳「已經在其他裝置登入」並登出", async () => {
   const A = (m, u, body) => fetch(`http://127.0.0.1:${PORT}${u}`, { method: m, headers: { "content-type": "application/json", authorization: `Bearer ${adminToken}` }, body: body && JSON.stringify(body) }).then((r) => r.json());
   const c = await A("POST", "/api/admin/classes", { code: "E2E", name: "測試班" });
@@ -222,6 +234,44 @@ await check("一個帳號只能一台：別台登入後，這台跳「已經在�
   await waitFor("document.body.innerText.includes('已經在其他裝置登入')", 10);
   assert(!(await js("!!localStorage.getItem('mosu-academy-cloud-v1')")), "這台還是登入狀態");
   await js("document.querySelectorAll('.cloudback').forEach((b) => b.remove())");
+  await A("DELETE", `/api/admin/classes/${c.id}`);
+});
+
+await check("斷網：很快進標題、能打完一場；離線玩的進度在有網路時傳上去（不會被雲端舊存檔蓋掉）", async () => {
+  const A = (m, u, body) => fetch(`http://127.0.0.1:${PORT}${u}`, { method: m, headers: { "content-type": "application/json", authorization: `Bearer ${adminToken}` }, body: body && JSON.stringify(body) }).then((r) => r.json());
+  const c = await A("POST", "/api/admin/classes", { code: "OFF", name: "離線班" });
+  const st = (await A("POST", "/api/admin/students/bulk", { classId: c.id, rows: [{ group: "1", seat: "02", name: "離線生" }] })).created[0];
+  await open();
+  await waitFor("!!document.querySelector('.titleacct')", 10);
+  await js("document.querySelector('.titleacct').click()");
+  await waitFor("!!document.querySelector('.cloudinput')", 5);
+  await js(`document.querySelector('.cloudinput').value = '${st.loginCode}'; document.querySelector('.cloudbtns .btn.gold').click(); 1`);
+  await waitFor("document.querySelector('.titleacct')?.textContent.includes('離線生')", 10);
+  // 斷網（App 版的遊戲檔案在 App 裡，連不到的只有伺服器 → 擋掉 /api/）→ 重新打開：很快到標題頁
+  await send("Network.enable");
+  await send("Network.setBlockedURLs", { urls: ["*/api/*"] });
+  let coins = 0;
+  try {
+  const t0 = Date.now();
+  await send("Page.reload");
+  await waitFor("!!document.querySelector('#app > .screen.title')", 15);
+  const took = Date.now() - t0;
+  assert(took < 5000, `斷網時進標題太慢（${took} ms）`);
+  // 離線玩：打完一場、晶幣變多
+  await js(`(() => { Object.assign(window.__game.save, { look: 'girl', attr: 'fire', seenIntro: true }); window.__game.go('battle', { grade: 'g1', mode: 'stage', stage: 0 }); return 1; })()`);
+  await waitFor("!!document.querySelector('.battle')", 15);
+  assert((await js(PLAY)) === "result", "斷網時打不完一場");
+  coins = await js("window.__game.save.coins");
+  assert(coins > 0, "沒拿到晶幣");
+  // 網路回來 → 重新打開：雲端存檔要是離線玩的那份
+  } finally { await send("Network.setBlockedURLs", { urls: [] }); }
+  await open();
+  await waitFor("document.querySelector('.titleacct')?.textContent.includes('離線生')", 10);
+  await sleep(1500);
+  assert((await js("window.__game.save.coins")) === coins, "離線玩的進度被蓋掉了");
+  const det = await A("GET", `/api/admin/students/${st.id}`);
+  assert((det.save?.coins ?? det.student?.save?.coins ?? coins) === coins || JSON.stringify(det).includes(`"coins":${coins}`), "雲端沒有收到離線的進度");
+  await js("localStorage.clear(); 1");
   await A("DELETE", `/api/admin/classes/${c.id}`);
 });
 

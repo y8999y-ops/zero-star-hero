@@ -2,7 +2,7 @@
 // 若目前是純靜態離線環境（沒有 /api/health），會自動安靜退回原本的 localStorage 模式。
 
 import { el } from "./ui.js";
-import { api, openExternal } from "./platform.js";
+import { api, openExternal, isApp } from "./platform.js";
 import { sfx } from "./audio.js";
 import { freshSave, writeSave, migrateSave } from "./save.js";
 import { applySettings } from "./settings.js";
@@ -71,6 +71,7 @@ function loadAuth() {
 
 function saveAuth(next) {
   auth = next;
+  if (!next) { try { localStorage.removeItem("mosu-cloud-unsynced"); } catch {} }   // 登出了：沒有要傳的進度
   try {
     if (next) localStorage.setItem(AUTH_KEY, JSON.stringify(next));
     else localStorage.removeItem(AUTH_KEY);
@@ -174,9 +175,26 @@ export async function initCloud(game) {
   });
   addEventListener("pagehide", () => { if (auth) flushCloud(true); });
 
-  // 偵測後端是否啟用（純靜態環境不報錯）
+  // 斷網後網路回來：自動重新連線、把離線時的進度傳上去（2026-11-30 斷網測試）
+  addEventListener("online", () => reconnect(game));
+  setInterval(() => { if (!available && (auth || isApp)) reconnect(game); }, 60_000);
+  await connect(game);
+}
+
+let connecting = null;
+function reconnect(game) {
+  if (available || connecting) return;
+  connecting = connect(game).finally(() => { connecting = null; });
+  connecting.then(() => { if (available && document.querySelector("#app > .screen.title")) game.show("title"); });
+}
+
+/** 偵測後端（純靜態環境、沒網路就安靜退回本機存檔）→ 處理掃碼登入、記住的登入 */
+async function connect(game) {
+  if (navigator.onLine === false) { available = false; return; }
   try {
-    const res = await fetch(api("/api/health"), { cache: "no-store" });
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+    const res = await fetch(api("/api/health"), { cache: "no-store", signal: ctl.signal });
+    clearTimeout(t);
     if (res.ok) {
       const data = await res.json();
       available = !!data?.ok;
@@ -196,7 +214,14 @@ export async function initCloud(game) {
     if (r.ok) return;
   }
 
-  // 2. 既有登入憑證：拉最新雲端存檔
+  // 2. 既有登入憑證：離線時玩的進度先傳上去（不然會被雲端比較舊的存檔蓋掉），再拉雲端存檔
+  if (auth?.token && unsynced()) {
+    latestSave = game.save;
+    if (!session) startSession();
+    dirty = true;
+    await flushCloud(false);
+    if (!auth) return;                 // 傳的時候發現已經在別台登入（被登出）
+  }
   if (auth?.token) {
     try {
       const res = await fetch(api("/api/student/me"), { headers: { authorization: `Bearer ${auth.token}` }, cache: "no-store" });
@@ -260,10 +285,16 @@ export async function logoutCloud(game, { stay = false } = {}) {
   if (!stay) game.go("title");
 }
 
+// 有沒有還沒傳上去的進度（存在裝置上：關掉 App、斷網都記得）
+const UNSYNCED = "mosu-cloud-unsynced";
+const unsynced = () => { try { return localStorage.getItem(UNSYNCED) === "1"; } catch { return false; } };
+const markUnsynced = (on) => { try { if (on) localStorage.setItem(UNSYNCED, "1"); else localStorage.removeItem(UNSYNCED); } catch {} };
+
 /** writeSave 自動觸發的防抖同步 */
 export function queueSaveSync(s) {
   latestSave = s;
   if (!auth) return;
+  markUnsynced(true);
   dirty = true;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => flushCloud(false), 2500);
@@ -323,6 +354,7 @@ export async function flushCloud(useBeacon = false) {
     });
     if (res.ok) {
       if (session) lastSentSec = session.activeSec;
+      if (payload.save) markUnsynced(false);
       pendingMistakes = pendingMistakes.slice(payload.mistakes.length);
       payload.resolvedKeys.forEach((k) => pendingResolved.delete(k));
       dirty = false;
