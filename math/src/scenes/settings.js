@@ -55,6 +55,7 @@ export function settingsScene(game, { from = "title" } = {}) {
     group("畫面",
       toggle("畫面晃動", "shake"),
       choice("閃光效果", "flash", [["full", "開"], ["soft", "減弱"]]),
+      choice("介面動畫", "motion", [["full", "完整"], ["less", "減少"]]),
       el("button.btn", { onclick: () => enterFullscreen() }, "進入全螢幕")),
     group("其他",
       el("button.btn", { onclick: () => game.go("opening", { replay: true, back: from }) }, "重看開場動畫"),

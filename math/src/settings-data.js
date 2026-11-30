@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS = {
   // 畫面
   shake: true,              // 畫面晃動
   flash: "full",            // full 閃光、soft 減弱
+  motion: "full",           // 介面動畫：full 完整、less 減少（開場、彈窗、數字跑動都不播；2026-11-30）
 };
 
 export function withDefaults(s) {

@@ -3,6 +3,7 @@
 // 點建築、點人、點地上的東西就觸發：許願、院長、書頁、寶箱、墨水小點、布告欄、溫室盆栽；五座學院點了直接進去練數學（scenes/academy.js）。
 // 版面單位：畫面高 270 格（跟以前的地圖畫面一樣），1 格＝畫面高 / 270。建築和小物件是原圖平滑縮小；人物、怪物是程式畫的像素（放大、方方的）。
 
+import { countUp, celebrate } from "../motion.js";
 import { el, show } from "../ui.js";
 import { sfx } from "../audio.js";
 import { ATTRS, RANKS, GRADES, MAX_LV, expToNext } from "../data.js";
@@ -232,7 +233,14 @@ export function hubScene(game, { from } = {}) {
     const fn = !s.attr ? (t.id === "well" || t.id === "dean" ? ceremony : remind) : EVENTS[t.id] ?? PREFIX[t.id.split("_")[0]];
     try { await (fn ?? (() => {}))(t); } finally { busy = false; label.hidden = true; refreshCoins(); }
   }
-  function refreshCoins() { const c = hud.querySelector(".wpcoin"); if (c) c.firstChild.textContent = `${s.coins}`; }
+  // 晶幣、經驗變了：數字跑動、經驗條滑過去；升級時放慶祝（2026-11-30 動態介面）
+  let shownCoins = s.coins, shownLv = s.lv;
+  function refreshCoins() {
+    const c = hud.querySelector(".wpcoin");
+    if (c && shownCoins !== s.coins) { const tx = document.createTextNode(""); c.firstChild.replaceWith(tx); countUp(tx, s.coins, { from: shownCoins, ms: 600 }); shownCoins = s.coins; }
+    const bar = hud.querySelector(".wpexp i"); if (bar) bar.style.width = s.lv >= MAX_LV ? "100%" : `${(100 * s.exp) / expToNext(s.lv)}%`;
+    if (s.lv !== shownLv) { const lvb = hud.querySelector(".wpname b"); if (lvb) lvb.textContent = ` Lv${s.lv}`; if (s.lv > shownLv) { celebrate("升級！", `Lv${s.lv}`); sfx("level"); } shownLv = s.lv; }
+  }
   const say = (lines, choices) => talk(root, lines, choices);
   const D = (text) => ({ who: "dean", name: "圓周院長", text });
   const pick = (a) => a[Math.floor(Math.random() * a.length)];

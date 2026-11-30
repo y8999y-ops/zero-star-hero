@@ -5,6 +5,7 @@
 //   4. 數值調整 → 套到 src/balance.js（不用改版就能調平衡）
 // 沒有後台（GitHub Pages 靜態版、離線版 html、連不上）就照舊直接玩。
 
+import { toast, slideIn } from "./motion.js";
 import { el, show } from "./ui.js";
 import { sfx } from "./audio.js";
 import { applyBalance } from "./balance.js";
@@ -189,32 +190,29 @@ export function watchOnline() {
     if (!d) return;
     offline = false;
     info = d; applyBalance(d.balance);
-    if (newer(d) && !pendingUpdate) { pendingUpdate = true; toast("有新版本，回到標題頁就會自動更新"); }
+    if (newer(d) && !pendingUpdate) { pendingUpdate = true; toast("有新版本，回到標題頁就會自動更新", { ms: 4000 }); }
   });
 }
 
-function toast(text) {
-  const t = el("div.ontoast", {}, text);
-  document.querySelector("#app")?.append(t);
-  setTimeout(() => t.remove(), 4000);
-}
 
 // ── 公告（2026-11-30 使用者：標題頁做一個公告）：「公告」（後台發的）＋「更新內容」（src/changelog.js）兩頁 ──
 const SEEN_LOG = "mosu-changelog-seen";
 const seen = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const markSeen = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const noticeNew = () => !!info?.notice && seen(SEEN_NOTICE) !== String(info.notice.id);
-const logNew = () => !!CHANGELOG[0] && seen(SEEN_LOG) !== CHANGELOG[0].date;
+const logNew = () => !!CHANGELOG[0] && seen(SEEN_LOG) !== (CHANGELOG[0].id ?? CHANGELOG[0].date);
 /** 有沒看過的公告或更新內容（標題頁的「公告」按鈕顯示紅點） */
 export const noticeUnseen = () => noticeNew() || logNew();
 export function openNotice(tab = noticeNew() || (info?.notice && !logNew()) ? "notice" : "log") {
   const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) back.remove(); } });
   const body = el("div.nboard");
   const tabs = el("div.cloudtabs");
+  let prev = null;
   const draw = (t) => {
-    tab = t;
+    const dir = prev && prev !== t ? (t === "log" ? 1 : -1) : 0;
+    prev = tab = t;
     if (t === "notice" && info?.notice) markSeen(SEEN_NOTICE, String(info.notice.id));
-    if (t === "log" && CHANGELOG[0]) markSeen(SEEN_LOG, CHANGELOG[0].date);
+    if (t === "log" && CHANGELOG[0]) markSeen(SEEN_LOG, CHANGELOG[0].id ?? CHANGELOG[0].date);
     if (!noticeUnseen()) document.querySelectorAll(".titlenotice.new").forEach((b) => b.classList.remove("new"));   // 標題頁可能重畫過，紅點一律拿掉
     tabs.replaceChildren(
       el(`button.cloudtab${t === "notice" ? ".on" : ""}`, { onclick: () => { sfx("click"); draw("notice"); } }, "公告"),
@@ -224,6 +222,7 @@ export function openNotice(tab = noticeNew() || (info?.notice && !logNew()) ? "n
       ? n ? [el("div.ntitle", {}, n.title), el("div.nbody", {}, n.body || "")] : [el("div.nbody.nempty", {}, "目前沒有公告。")]
       : CHANGELOG.map((c) => el("div.nlog", {}, el("div.ntitle", {}, c.title, el("small", {}, c.date)), el("ul", {}, ...c.items.map((x) => el("li", {}, x)))))));
     body.scrollTop = 0;
+    slideIn(body, dir);
   };
   back.append(el("div.panel.cloudmodal.notice", {},
     el("div.ptitle", {}, "公告"), tabs, body,

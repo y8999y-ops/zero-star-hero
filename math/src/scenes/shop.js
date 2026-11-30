@@ -1,6 +1,7 @@
 // 學院商店（企劃書 3.7、8.8）：用晶幣買帽子顏色、斗篷顏色、宿舍家具。買了的外觀可以隨時換。
 // 外觀會畫在主角身上（fx/hero.js 的 OUTFIT），家具擺在宿舍房間（scenes/dorm.js）。
 
+import { slideIn } from "../motion.js";
 import { el, show } from "../ui.js";
 import { sfx } from "../audio.js";
 import { writeSave } from "../save.js";
@@ -47,11 +48,12 @@ function preview(s) {
   return c;
 }
 
-export function shopScene(game, { tab = "hat" } = {}) {
+const SHOP_TABS = ["hat", "robe", "furniture"];
+export function shopScene(game, { tab = "hat", from = null } = {}) {
   const s = game.save;
   s.owned ??= []; s.outfit ??= {};
   applyOutfit(s);
-  const tabs = el("div.shoptabs", {}, ...[["hat", "帽子"], ["robe", "斗篷"], ["furniture", "家具"]].map(([k, t]) => el(`button.btn.small${k === tab ? ".gold" : ""}`, { onclick: () => shopScene(game, { tab: k }) }, t)));
+  const tabs = el("div.shoptabs", {}, ...[["hat", "帽子"], ["robe", "斗篷"], ["furniture", "家具"]].map(([k, t]) => el(`button.btn.small${k === tab ? ".gold" : ""}`, { onclick: () => { if (k !== tab) shopScene(game, { tab: k, from: tab }); } }, t)));
   const item = (it) => {
     const own = s.owned.includes(it.id);
     const worn = tab !== "furniture" && s.outfit[tab] === it.id;
@@ -68,6 +70,7 @@ export function shopScene(game, { tab = "hat" } = {}) {
       el("div.shopleft", {}, preview(s)),
       el("div.shopright", {}, tabs, el("div.shoplist", {}, ...SHOP[tab].map(item)))),
     el("button.btn.gold", { onclick: () => game.go("map") }, "離開商店")));
+  if (from) slideIn(document.querySelector("#app .shoplist"), Math.sign(SHOP_TABS.indexOf(tab) - SHOP_TABS.indexOf(from)));
 }
 
 export { ALL as SHOP_ALL };

@@ -3,6 +3,7 @@
 
 import { setSound, setVolume } from "./audio.js";
 import { setMusic } from "./music.js";
+import { setMotion } from "./motion.js";
 
 export { DEFAULT_SETTINGS, withDefaults } from "./settings-data.js";
 import { DEFAULT_SETTINGS, withDefaults } from "./settings-data.js";
@@ -16,4 +17,5 @@ export function applySettings(st) {
   const app = document.querySelector("#app");
   app.classList.toggle("bigtext", !!st.bigText);
   app.classList.toggle("lefty", !!st.lefty);
+  setMotion(st.motion);
 }

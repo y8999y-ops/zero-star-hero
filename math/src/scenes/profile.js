@@ -3,6 +3,7 @@
 
 import { el, mathText } from "../ui.js";
 import { sfx } from "../audio.js";
+import { slideIn } from "../motion.js";
 import { ATTRS, GRADES, RANKS, UNIT_NAME, expToNext, MAX_LV, LEVEL_REWARDS, crystalLevel, maxHp } from "../data.js";
 import { bookChapters, pagePageForm } from "../growth.js";
 import { reviewUnits, ACADEMY_OF, ACADEMIES, unitStars } from "../practice.js";
@@ -21,11 +22,15 @@ export function profilePanel(game, tab = "me", onClose) {
     el("div.ptabs", {}, ...tabBtns, el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); close(); } }, "✕")),
     body);
   const leaveTo = (scene, arg) => { p.remove(); onClose?.(true); game.go(scene, arg); };
+  let cur = null;
   function go(id) {
+    const ix = (t) => TABS.findIndex(([x]) => x === t), dir = cur && cur !== id ? Math.sign(ix(id) - ix(cur)) : 0;
+    cur = id;
     TABS.forEach(([t], i) => tabBtns[i].classList.toggle("on", t === id));
     body.replaceChildren(...(id === "review" ? reviewBody(s, leaveTo) : id === "diary" ? diaryBody(s) : meBody(s)));
     body.scrollTop = 0;
     if (id === "diary") animateBars(body);
+    slideIn(body, dir);
   }
   go(tab);
   document.querySelector("#app").append(p);

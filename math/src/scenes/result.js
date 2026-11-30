@@ -4,6 +4,7 @@ import { el, show, mathText } from "../ui.js";
 import { BRANCHES, UNIT_NAME, LEVEL_REWARDS, GRADES } from "../data.js";
 import { BRANCH_MAGIC } from "../battle/branch-magic.js";
 import { sfx } from "../audio.js";
+import { reduced, countUp, celebrate } from "../motion.js";
 import { ACADEMIES } from "../practice.js";
 
 export function resultScene(game, r) {
@@ -24,18 +25,53 @@ export function resultScene(game, r) {
     if (e.kind === "crystal") tags.push(`數晶 Lv${e.lv}`);
   }
   if (r.mode === "exam" && r.passed) tags.push("升階！");
-  if (r.ups.length) sfx("level"); else sfx("good");
   const again = r.mode === "challenge" ? { grade: "g34", mode: "challenge" } : r.mode === "practice" ? { grade: r.gradeId, mode: "practice", practice: r.practice } : r.mode === "boss" ? { grade: r.gradeId, mode: "boss" } : r.mode === "exam" ? { grade: r.gradeId, mode: "exam" } : { grade: r.gradeId, mode: "stage", stage: r.stageIdx };
-  show(el("div.screen.result", {},
-    el("div.rescard", {},
-      el("h2.restitle", {}, title),
-      r.mode !== "exam" && r.mode !== "challenge" && r.hp > 0 ? el("div.bigstars", {}, "★".repeat(r.stars) + "☆".repeat(3 - r.stars)) : null,
-      el("div.resstats", {}, ...stats.map(([v, k]) => el("div.resstat", {}, el("b", {}, String(v)), el("span", {}, k)))),
-      tags.length ? el("div.restags", {}, ...tags.slice(0, 3).map((t) => el("span", {}, t))) : null,
-      el("div.resbtns", {},
-        r.wrongs?.length ? el("button.btn", { onclick: () => { sfx("click"); wrongPanel(game, r); } }, "錯題講解", el("span.cnt", {}, String(r.wrongs.length))) : null,
-        ...endButtons(game, r, again))),
-  ));
+  const head = el("h2.restitle", {}, title);
+  const stars = r.mode !== "exam" && r.mode !== "challenge" && r.hp > 0
+    ? el("div.bigstars", {}, ...[0, 1, 2].map((i) => el(`span.rstar${i < r.stars ? "" : ".off"}`, {}, i < r.stars ? "★" : "☆"))) : null;
+  const statEls = stats.map(([v, k]) => el("div.resstat", {}, el("b", {}, String(v)), el("span", {}, k)));
+  const statRow = el("div.resstats", {}, ...statEls);
+  const tagRow = tags.length ? el("div.restags", {}, ...tags.slice(0, 3).map((t) => el("span", {}, t))) : null;
+  const btnRow = el("div.resbtns", {},
+    r.wrongs?.length ? el("button.btn", { onclick: () => { sfx("click"); wrongPanel(game, r); } }, "錯題講解", el("span.cnt", {}, String(r.wrongs.length))) : null,
+    ...endButtons(game, r, again));
+  const card = el("div.rescard", {}, head, stars, statRow, tagRow, btnRow);
+  show(el("div.screen.result", {}, card));
+  resultShow(r, { card, head, stars, statEls, tagRow, btnRow });
+}
+
+// 結算依序出現（2026-11-30 動態介面）：標題掉下來 → 星星一顆一顆彈出（有音效）→ 數字跑上去 → 標籤 → 按鈕升上來；
+//   升級時中間放「升級！」慶祝。點卡片任何地方就直接跳到最後。減少動畫時全部直接顯示。
+function resultShow(r, { card, head, stars, statEls, tagRow, btnRow }) {
+  const levelUp = () => { if (r.ups.length) { celebrate("升級！", `Lv${r.ups.at(-1)}`); sfx("level"); } };
+  if (reduced()) { sfx(r.ups.length ? "level" : "good"); return; }
+  const anims = [], timers = [];
+  const A = (node, kf, opt) => { if (node) anims.push(node.animate(kf, { fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)", ...opt })); };
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  sfx("good");
+  A(head, [{ opacity: 0, transform: "translateY(-30px) scale(1.15)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.3,1.5,.5,1)" });
+  let t = 380;
+  if (stars) [...stars.children].forEach((s, i) => {
+    const on = !s.classList.contains("off");
+    A(s, [{ opacity: 0, transform: "scale(0) rotate(-90deg)" }, { opacity: 1, transform: "scale(1.45) rotate(10deg)", offset: 0.65 }, { opacity: on ? 1 : 0.35, transform: "none" }], { delay: t + i * 260, duration: 380 });
+    if (on) later(t + i * 260 + 120, () => sfx("blip"));
+  });
+  if (stars) t += 3 * 260 + 120;
+  statEls.forEach((s, i) => {
+    A(s, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { delay: t + i * 90, duration: 320 });
+    const b = s.firstChild, m = /^＋(\d+)$/.exec(b.textContent);
+    if (m) countUp(b, Number(m[1]), { delay: t + i * 90, ms: 650, fmt: (v) => `＋${v}`, onTick: (v) => { if (v % 3 === 0) sfx("tick"); } });
+  });
+  t += statEls.length * 90 + 450;
+  if (tagRow) { A(tagRow, [{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "none" }], { delay: t, duration: 360, easing: "cubic-bezier(.3,1.5,.5,1)" }); later(t, levelUp); t += 300; }
+  else later(t, levelUp);
+  A(btnRow, [{ opacity: 0, transform: "translateY(22px)" }, { opacity: 1, transform: "none" }], { delay: t, duration: 400, easing: "cubic-bezier(.3,1.4,.5,1)" });
+  // 點一下直接看完（按鈕要等出現後才按得到，避免誤按）
+  btnRow.style.pointerEvents = "none";
+  later(t + 200, () => { btnRow.style.pointerEvents = ""; });
+  const finish = () => { anims.forEach((a) => { try { a.finish(); } catch {} }); btnRow.style.pointerEvents = ""; card.removeEventListener("pointerdown", finish); };
+  card.addEventListener("pointerdown", finish);
+  later(t + 450, () => card.removeEventListener("pointerdown", finish));
 }
 
 // 錯題講解（2026-11-26 使用者：戰鬥中不直接跳出來，戰鬥結束後可以查看）：這場答錯的每一題＋你選的＋答案＋講解

@@ -6,6 +6,15 @@
 <title>魔數學院｜隱私權政策</title>
 <meta name="description" content="《魔數學院》收集哪些資料、用來做什麼、存在哪裡、怎麼刪除。">
 <style>
+/* 像素卷軸（全遊戲統一，2026-11-30）：方角、深紫軌道＋細金邊、水晶紫拉桿（左上亮、右下暗的像素階），按住變金；沒有箭頭鈕 */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #1a1430; box-shadow: inset 0 0 0 2px #120d24, inset 0 0 0 3px #5a4520; }
+::-webkit-scrollbar-thumb { background: #8a6cff; border-radius: 0; box-shadow: inset 2px 2px 0 #c9b8ff, inset -2px -2px 0 #5a40c0, inset 0 0 0 1px #2a1d5e; }
+::-webkit-scrollbar-thumb:hover { background: #9d82ff; }
+::-webkit-scrollbar-thumb:active { background: #f2c24a; box-shadow: inset 2px 2px 0 #fff0a8, inset -2px -2px 0 #c08a2e, inset 0 0 0 1px #5a3a10; }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; background: transparent; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #8a6cff #1a1430; } }
+
   :root { --bg: #f7f5fc; --card: #ffffff; --text: #241c3d; --dim: #5d5578; --line: #e3def0; --accent: #6b4fd8; --gold: #b8860b; }
   @media (prefers-color-scheme: dark) { :root { --bg: #17122a; --card: #211a3b; --text: #efeafd; --dim: #b3aacf; --line: #3a3058; --accent: #b6a3ff; --gold: #f2c24a; } }
   /* 在遊戲裡的視窗打開（iframe）：一律用遊戲的深色，邊距小一點 */

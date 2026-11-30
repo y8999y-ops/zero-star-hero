@@ -132,3 +132,12 @@ td.wrap { white-space: normal; min-width: 220px; max-width: 420px; }
 .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle; }
 .tag.ok { background: #dcfce7; color: #166534; }
 .tag.bad { background: #fee2e2; color: #991b1b; }
+
+/* 像素卷軸（全遊戲統一，2026-11-30）：方角、深紫軌道＋細金邊、水晶紫拉桿（左上亮、右下暗的像素階），按住變金；沒有箭頭鈕 */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #1a1430; box-shadow: inset 0 0 0 2px #120d24, inset 0 0 0 3px #5a4520; }
+::-webkit-scrollbar-thumb { background: #8a6cff; border-radius: 0; box-shadow: inset 2px 2px 0 #c9b8ff, inset -2px -2px 0 #5a40c0, inset 0 0 0 1px #2a1d5e; }
+::-webkit-scrollbar-thumb:hover { background: #9d82ff; }
+::-webkit-scrollbar-thumb:active { background: #f2c24a; box-shadow: inset 2px 2px 0 #fff0a8, inset -2px -2px 0 #c08a2e, inset 0 0 0 1px #5a3a10; }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; background: transparent; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #8a6cff #1a1430; } }
