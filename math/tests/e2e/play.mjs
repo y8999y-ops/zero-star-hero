@@ -175,6 +175,25 @@ await check("數值調整：後台改的數字會套進遊戲", async () => {
   await ops(PORT, { balance: null });
 });
 
+await check("一個帳號只能一台：別台登入後，這台跳「已經在其他裝置登入」並登出", async () => {
+  const A = (m, u, body) => fetch(`http://127.0.0.1:${PORT}${u}`, { method: m, headers: { "content-type": "application/json", authorization: `Bearer ${adminToken}` }, body: body && JSON.stringify(body) }).then((r) => r.json());
+  const c = await A("POST", "/api/admin/classes", { code: "E2E", name: "測試班" });
+  const st = (await A("POST", "/api/admin/students/bulk", { classId: c.id, rows: [{ group: "1", seat: "01", name: "測試生" }] })).created[0];
+  await open();
+  await waitFor("!!document.querySelector('.titleacct')", 10);
+  await js("document.querySelector('.titleacct').click()");
+  await waitFor("!!document.querySelector('.cloudinput')", 5);
+  await js(`document.querySelector('.cloudinput').value = '${st.loginCode}'; document.querySelector('.cloudbtns .btn.gold').click(); 1`);
+  await waitFor("document.querySelector('.titleacct')?.textContent.includes('測試生')", 10);
+  // 「另一台」登入
+  await fetch(`http://127.0.0.1:${PORT}/api/student/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: st.loginCode, device: "other" }) });
+  await js("import('/math/src/cloud.js').then((m) => m.flushCloud(false))");
+  await waitFor("document.body.innerText.includes('已經在其他裝置登入')", 10);
+  assert(!(await js("!!localStorage.getItem('mosu-academy-cloud-v1')")), "這台還是登入狀態");
+  await js("document.querySelectorAll('.cloudback').forEach((b) => b.remove())");
+  await A("DELETE", `/api/admin/classes/${c.id}`);
+});
+
 // 版本更新：用打包好的 dist（跟 Cloudflare 一樣）→ 先開一次（裝好更新程式）→ 伺服器換成新版本 → 再開，應該自動更新到新版本
 await check("版本更新：伺服器有新版本 → 下載更新 → 換成新版本", async () => {
   const { execFileSync } = await import("node:child_process");

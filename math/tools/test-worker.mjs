@@ -93,7 +93,7 @@ const stToken = stLogin.data.token;
 // 6. Sync Idempotency（活躍時間、場次、錯題與畢業）
 const save1 = {
   lv: 4,
-  practice: { "big-0": 3, "big-1": 3, "frac-0": 3 }, // (6+3)/60 = 15%
+  practice: { "big-0": 3, "big-1": 3, "frac-0": 3 }, // 每個單元 3 星＝1：big、frac 兩個單元 → 2/10 = 20%
   review: { "frac-e": { left: 3, sample: "2/5 ＋ 1/5 ＝ ？", grade: "g2", branch: "frac" } },
   branches: { frac: { best: 2, recent: [] } },
 };
@@ -132,7 +132,7 @@ assert.equal(st1Ov.sessionCount, 1);
 assert.equal(st1Ov.totalPlaySec, 120);
 assert.equal(st1Ov.totalAnswered, 8);
 assert.equal(st1Ov.totalCorrect, 7);
-assert.equal(st1Ov.progressPct, 15);
+assert.equal(st1Ov.progressPct, 20);
 assert.equal(st1Ov.reviewCount, 0);
 
 const det = await call("GET", `/api/admin/students/${st1.id}`, { token: adminToken });
@@ -197,4 +197,29 @@ assert.ok(svg.startsWith("<svg ") && svg.endsWith("</svg>") && svg.includes("<pa
   assert.equal(off.data.balance, null);
 }
 
-console.log("ALL WORKER + D1 + QR TESTS PASSED! (10/10)");
+// 11. 帳號安全（第 3 批）：一個帳號同時只能一台、登入次數限制
+{
+  const code = regenAll.data.count ? (await call("GET", `/api/admin/students/${st2.id}`, { token: adminToken })).data.student.loginCode : st2.loginCode;
+  const a = await call("POST", "/api/student/login", { body: { code, device: "devA" } });
+  assert.equal(a.status, 200);
+  assert.equal((await call("POST", "/api/student/sync", { token: a.data.token, body: { save: { lv: 2 } } })).status, 200);
+  const b = await call("POST", "/api/student/login", { body: { code, device: "devB" } });
+  assert.notEqual(b.data.token, a.data.token);                       // 換了一張新憑證
+  const kicked = await call("POST", "/api/student/sync", { token: a.data.token, body: { save: { lv: 3 } } });
+  assert.equal(kicked.status, 401);                                    // 舊裝置被登出
+  assert.equal(kicked.data.code, "replaced");
+  assert.equal((await call("GET", "/api/student/me", { token: a.data.token })).data.code, "replaced");
+  assert.equal((await call("GET", "/api/student/me", { token: b.data.token })).status, 200);
+  // 同一台裝置亂猜 8 次 → 第 9 次被擋（就算猜對也擋）
+  for (let i = 0; i < 8; i++) assert.equal((await call("POST", "/api/student/login", { body: { code: "0000x", device: "guesser" } })).status, 404);
+  const blocked = await call("POST", "/api/student/login", { body: { code, device: "guesser" } });
+  assert.equal(blocked.status, 429);
+  assert.match(blocked.data.error, /分鐘後再試/);
+  // 別台裝置（同一間教室）照樣能登入
+  assert.equal((await call("POST", "/api/student/login", { body: { code, device: "classmate" } })).status, 200);
+  // 老師密碼錯 10 次 → 被擋
+  for (let i = 0; i < 10; i++) await call("POST", "/api/admin/login", { body: { password: "nope" } });
+  assert.equal((await call("POST", "/api/admin/login", { body: { password: "teacher-secret-2026" } })).status, 429);
+}
+
+console.log("ALL WORKER + D1 + QR TESTS PASSED! (11/11)");

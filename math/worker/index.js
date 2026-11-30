@@ -11,7 +11,34 @@ const UNIT_NAME = {
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
 
-const err = (msg, status = 400) => json({ ok: false, error: msg }, status);
+const err = (msg, status = 400, extra = {}) => json({ ok: false, error: msg, ...extra }, status);
+
+// ── 登入次數限制（2026-11-30 第 3 批）──
+// 學生：同一台裝置 10 分鐘內輸錯 8 次就暫停；同一個網路位址（整間教室共用）40 次。老師：同一個網路位址 10 次。
+const FAIL_WINDOW = 10 * 60 * 1000;
+const FAIL_MAX = { dev: 8, ip: 40, a: 10 };
+const clientIp = (req) => req.headers.get("cf-connecting-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "local";
+async function lockedFor(db, keys) {
+  const now = Date.now();
+  let wait = 0;
+  for (const k of keys) {
+    const row = await db.prepare(`SELECT count, first_at FROM login_fail WHERE key = ?`).bind(k).first().catch(() => null);
+    const max = FAIL_MAX[k.split(":")[0]] ?? 8;
+    if (row && now - row.first_at < FAIL_WINDOW && row.count >= max) wait = Math.max(wait, FAIL_WINDOW - (now - row.first_at));
+  }
+  return Math.ceil(wait / 1000);
+}
+async function recordFail(db, keys) {
+  const now = Date.now();
+  for (const k of keys) {
+    await db.prepare(`INSERT INTO login_fail (key, count, first_at) VALUES (?, 1, ?)
+      ON CONFLICT(key) DO UPDATE SET count = CASE WHEN ? - login_fail.first_at >= ? THEN 1 ELSE login_fail.count + 1 END,
+                                     first_at = CASE WHEN ? - login_fail.first_at >= ? THEN ? ELSE login_fail.first_at END`)
+      .bind(k, now, now, FAIL_WINDOW, now, FAIL_WINDOW, now).run().catch(() => {});
+  }
+}
+async function clearFail(db, keys) { for (const k of keys) await db.prepare(`DELETE FROM login_fail WHERE key = ?`).bind(k).run().catch(() => {}); }
+const lockMsg = (sec) => `輸錯太多次了，請 ${Math.max(1, Math.ceil(sec / 60))} 分鐘後再試。`;
 
 function normCode(raw) {
   return String(raw ?? "").toUpperCase().replace(/[\s\-_－—]+/g, "");
@@ -50,7 +77,8 @@ function buildLoginCode() {
 function calcProgressPct(save) {
   if (!save || typeof save !== "object") return 0;
   const p = save.practice ?? {};
-  const sum = ALL_BRANCHES.reduce((acc, b) => acc + (Math.min(3, Number(p[`${b}-0`]) || 0) + Math.min(3, Number(p[`${b}-1`]) || 0)) / 6, 0);
+  // 2026-11-26 簡單困難合併成一關：每個單元 3 星＝100%（舊存檔的 -1 取比較高的）
+  const sum = ALL_BRANCHES.reduce((acc, b) => acc + Math.min(3, Math.max(Number(p[`${b}-0`]) || 0, Number(p[`${b}-1`]) || 0)) / 3, 0);
   return Math.round((sum / ALL_BRANCHES.length) * 100);
 }
 
@@ -210,17 +238,24 @@ async function handleApi(req, env) {
     if (!body) return err("格式錯誤");
     const key = normCode(body.code);
     if (!key) return err("請輸入學生代碼");
+    const dev = String(body.device ?? "").slice(0, 40);
+    const limitKeys = [`ip:${clientIp(req)}`, ...(dev ? [`dev:${dev}`] : [])];
+    const wait = await lockedFor(db, limitKeys);
+    if (wait) return err(lockMsg(wait), 429, { retryAfter: wait });
     const row = await db.prepare(
       `SELECT s.*, c.code AS class_code, c.name AS class_name
        FROM students s JOIN classes c ON c.id = s.class_id
        WHERE s.login_key = ?`
     ).bind(key).first();
-    if (!row) return err("找不到這個代碼，請再檢查一次！", 404);
+    if (!row) { await recordFail(db, limitKeys); return err("找不到這個代碼，請再檢查一次！", 404); }
+    if (dev) await clearFail(db, [`dev:${dev}`]);
+    // 一個帳號同時只能在一台裝置玩（2026-11-30 第 3 批）：每次登入都換一張新的憑證，舊裝置下次同步就會被登出
     const now = new Date().toISOString();
-    await db.prepare(`UPDATE students SET last_seen_at = ? WHERE id = ?`).bind(now, row.id).run();
+    const token = randToken();
+    await db.prepare(`UPDATE students SET token = ?, last_seen_at = ? WHERE id = ?`).bind(token, now, row.id).run();
     let save = null;
     if (row.save_json) { try { save = JSON.parse(row.save_json); } catch {} }
-    return json({ ok: true, token: row.token, student: formatStudentRow({ ...row, last_seen_at: now }), save });
+    return json({ ok: true, token, student: formatStudentRow({ ...row, last_seen_at: now }), save });
   }
 
   if (m === "GET" && p === "/api/student/me") {
@@ -232,7 +267,7 @@ async function handleApi(req, env) {
        FROM students s JOIN classes c ON c.id = s.class_id
        WHERE s.token = ?`
     ).bind(token).first();
-    if (!row) return err("登入已失效，請重新輸入代碼", 401);
+    if (!row) return err("這個帳號已經在其他裝置登入（或老師重發了代碼），請重新輸入代碼。", 401, { code: "replaced" });
     let save = null;
     if (row.save_json) { try { save = JSON.parse(row.save_json); } catch {} }
     return json({ ok: true, student: formatStudentRow(row), save });
@@ -245,7 +280,7 @@ async function handleApi(req, env) {
     const token = (auth.startsWith("Bearer ") ? auth.slice(7).trim() : "") || String(body.token ?? "");
     if (!token) return err("未登入", 401);
     const st = await db.prepare(`SELECT * FROM students WHERE token = ?`).bind(token).first();
-    if (!st) return err("憑證無效", 401);
+    if (!st) return err("這個帳號已經在其他裝置登入（或老師重發了代碼），請重新輸入代碼。", 401, { code: "replaced" });
 
     const now = new Date().toISOString();
     let deltaSec = 0, deltaSessions = 0, deltaAns = 0, deltaOk = 0;
@@ -337,8 +372,12 @@ async function handleApi(req, env) {
   if (m === "POST" && p === "/api/admin/login") {
     const secret = env.ADMIN_PASSWORD || "";
     if (!secret) return err("尚未設定 ADMIN_PASSWORD，請先於 Cloudflare Secret 或 .dev.vars 設定教師密碼。", 503);
+    const aKey = [`a:${clientIp(req)}`];
+    const wait = await lockedFor(db, aKey);
+    if (wait) return err(lockMsg(wait), 429, { retryAfter: wait });
     const body = await readBody(req);
-    if (!body || !safeEq(String(body.password ?? ""), secret)) return err("密碼錯誤", 401);
+    if (!body || !safeEq(String(body.password ?? ""), secret)) { await recordFail(db, aKey); return err("密碼錯誤", 401); }
+    await clearFail(db, aKey);
     const token = await makeAdminToken(secret);
     return json({ ok: true, token });
   }

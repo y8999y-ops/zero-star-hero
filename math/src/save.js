@@ -35,10 +35,44 @@ const KEY = "mosu-academy-save-v1";
  * @property {Record<string, any>} settings
  */
 
+// ── 存檔版本升級（2026-11-30 第 3 批）──
+// 改存檔的格式時：SAVE_VERSION 加 1，在 MIGRATIONS 寫「從上一版怎麼轉過來」。
+// 讀存檔（本機或雲端）時會一版一版升到最新，舊玩家的進度不會讀壞。
+export const SAVE_VERSION = 2;
+/** @type {Record<number, (d: any) => void>} 從第 n 版升到第 n+1 版 */
+const MIGRATIONS = {
+  // 1 → 2：學院訓練的簡單、困難合併成一關（2026-11-26）→ 星星合併到「單元-0」；限時設定取消（2026-11-26）
+  1: (d) => {
+    const p = d.practice ?? {};
+    for (const k of Object.keys(p)) {
+      if (!k.endsWith("-1")) continue;
+      const b = k.slice(0, -2);
+      p[`${b}-0`] = Math.min(3, Math.max(p[`${b}-0`] ?? 0, p[k] ?? 0));
+      delete p[k];
+    }
+    if (d.settings) { delete d.settings.timer; delete d.settings.timerEase; }
+  },
+};
+
+/**
+ * 把任何版本的存檔（本機、雲端）升到最新版，缺的欄位補上預設值
+ * @param {any} raw
+ * @returns {Save}
+ */
+export function migrateSave(raw) {
+  const f = freshSave();
+  if (!raw || typeof raw !== "object") return f;
+  const d = JSON.parse(JSON.stringify(raw));
+  let v = Number(d.ver) || 1;
+  while (v < SAVE_VERSION) { MIGRATIONS[v]?.(d); v++; }
+  d.ver = SAVE_VERSION;
+  return { ...f, ...d, crystals: { ...f.crystals, ...(d.crystals ?? {}) }, branches: { ...f.branches, ...(d.branches ?? {}) }, settings: withDefaults(d.settings) };   // 新加的魔法種類、屬性補上
+}
+
 /** @returns {Save} */
 export function freshSave() {
   return {
-    ver: 1,
+    ver: SAVE_VERSION,
     look: null,          // "girl" | "boy"
     attr: null,          // 屬性 id
     mood: 0,             // 心情題緊張程度 0～3（取兩題較高的）
@@ -59,7 +93,7 @@ export function freshSave() {
 export function loadSave() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) { const d = JSON.parse(raw), f = freshSave(); return { ...f, ...d, branches: { ...f.branches, ...(d.branches ?? {}) }, settings: withDefaults(d.settings) }; }   // 新加的魔法種類補上
+    if (raw) return migrateSave(JSON.parse(raw));
   } catch {}
   return freshSave();
 }

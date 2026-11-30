@@ -54,3 +54,22 @@ test("存檔：寫入再讀回一樣；新加的欄位會補上預設值", () =>
   assert.equal(fixed.settings.magic, "full");
   resetSave();
 });
+
+test("存檔版本升級：第 1 版 → 最新版（訓練星星合併、限時設定拿掉、欄位補齊）", async () => {
+  const { migrateSave, SAVE_VERSION } = await import("../src/save.js");
+  const old = { ver: 1, lv: 5, coins: 40, practice: { "frac-0": 1, "frac-1": 3, "dec-1": 2, "mul-0": 2 }, settings: { timer: true, timerEase: "loose", music: 30 }, branches: { frac: { recent: [], best: 3 } } };
+  const m = migrateSave(old);
+  assert.equal(m.ver, SAVE_VERSION);
+  assert.deepEqual(m.practice, { "frac-0": 3, "dec-0": 2, "mul-0": 2 });
+  assert.equal(m.settings.timer, undefined);
+  assert.equal(m.settings.music, 30);
+  assert.equal(m.lv, 5);
+  assert.ok(m.branches.seq, "補上沒有的分支");
+  assert.equal(old.practice["frac-1"], 3, "不改到原本的物件");
+  // 沒有版本號的很舊存檔、空的存檔
+  assert.equal(migrateSave({ lv: 2 }).ver, SAVE_VERSION);
+  assert.equal(migrateSave(null).lv, 1);
+  // 已經是最新版就不動
+  const cur = migrateSave(m);
+  assert.deepEqual(cur.practice, m.practice);
+});

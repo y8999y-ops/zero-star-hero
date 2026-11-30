@@ -3,7 +3,7 @@
 
 import { el } from "./ui.js";
 import { sfx } from "./audio.js";
-import { freshSave, writeSave } from "./save.js";
+import { freshSave, writeSave, migrateSave } from "./save.js";
 import { applySettings } from "./settings.js";
 import { applyOutfit } from "./scenes/shop.js";
 
@@ -24,6 +24,42 @@ let dirty = false;
 let syncTimer = null;
 let listeners = new Set();
 let initialized = false;
+let gameRef = null;            // 被別台裝置登入時要回標題頁
+
+// 這台裝置的編號（登入次數限制用：同一台輸錯太多次才擋，不會擋到同一間教室的其他人）
+function deviceId() {
+  try {
+    let d = localStorage.getItem("mosu-device-id");
+    if (!d) { d = makeId("d"); localStorage.setItem("mosu-device-id", d); }
+    return d;
+  } catch { return ""; }
+}
+
+/** 一個帳號同時只能在一台裝置玩（2026-11-30 第 3 批）：後台說憑證被換掉了 → 這台登出、回標題、跳提示 */
+function kicked(msg) {
+  if (!auth) return;
+  saveAuth(null);
+  session = null;
+  pendingMistakes = [];
+  pendingResolved.clear();
+  const game = gameRef;
+  if (!game) return;
+  game.save = freshSave();
+  writeSave(game.save, { silent: true });
+  applySettings(game.save.settings);
+  applyOutfit(game.save);
+  game.go("title");
+  setTimeout(() => {
+    const back = el("div.cloudback");
+    back.append(el("div.panel.cloudmodal", {},
+      el("div.ptitle", {}, "已經在其他裝置登入"),
+      el("div.loginwarn", {}, msg || "這個帳號在別台裝置登入了，這台已經登出。要在這台繼續玩，請重新輸入代碼。"),
+      el("div.cloudbtns", {},
+        el("button.btn.gold", { onclick: () => { back.remove(); openLoginModal(game, (c) => { if (c) game.show("title"); }); } }, "重新登入"),
+        el("button.btn", { onclick: () => back.remove() }, "知道了"))));
+    document.querySelector("#app")?.append(back);
+  }, 700);
+}
 
 function loadAuth() {
   try {
@@ -57,16 +93,8 @@ function startSession() {
   lastActivity = Date.now();
 }
 
-function hydrateSave(raw) {
-  const f = freshSave();
-  if (!raw || typeof raw !== "object") return f;
-  return {
-    ...f,
-    ...raw,
-    branches: { ...f.branches, ...(raw.branches ?? {}) },
-    settings: { ...f.settings, ...(raw.settings ?? {}) },
-  };
-}
+// 雲端存檔也走同一套版本升級（save.js 的 migrateSave）
+const hydrateSave = (raw) => migrateSave(raw);
 
 function applyLoadedSave(game, cloudSave) {
   game.save = hydrateSave(cloudSave);
@@ -126,6 +154,7 @@ export function formatStudentLabel(st) {
 export async function initCloud(game) {
   if (initialized) return;
   initialized = true;
+  gameRef = game;
 
   const bump = () => { lastActivity = Date.now(); };
   for (const ev of ["pointerdown", "keydown", "touchstart", "click"]) addEventListener(ev, bump, { passive: true });
@@ -178,7 +207,8 @@ export async function initCloud(game) {
         startSession();
         flushCloud(false);
       } else if (res.status === 401) {
-        saveAuth(null);
+        const d = await res.json().catch(() => ({}));
+        if (d.code === "replaced") { gameRef = game; kicked(); } else saveAuth(null);
       }
     } catch {}
   } else {
@@ -196,7 +226,7 @@ export async function loginWithCode(code, game) {
     const res = await fetch("/api/student/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ code: clean }),
+      body: JSON.stringify({ code: clean, device: deviceId() }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) return { ok: false, error: data.error || "登入失敗，請再試一次" };
@@ -295,6 +325,9 @@ export async function flushCloud(useBeacon = false) {
       pendingMistakes = pendingMistakes.slice(payload.mistakes.length);
       payload.resolvedKeys.forEach((k) => pendingResolved.delete(k));
       dirty = false;
+    } else if (res.status === 401) {
+      const d = await res.json().catch(() => ({}));
+      if (d.code === "replaced") kicked();
     }
   } catch {}
 }

@@ -287,6 +287,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
 
   if (aborted) return;
   running = false; stopSpeak();
+  if (game.save !== s) return;          // 打到一半被別台裝置登入（已登出、回標題）：這場不結算、不寫存檔
   s.flags = { ...(s.flags ?? {}), seenTrait: [...seenTrait] };
   if (!tut) s.energy = energy;          // 按了大招但沒用到：數晶還給你
   if (tut) {

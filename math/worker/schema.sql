@@ -69,3 +69,10 @@ CREATE TABLE IF NOT EXISTS app_config (
   value TEXT NOT NULL,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- 登入失敗次數（2026-11-30 第 3 批）：防止亂猜 4 位數代碼、老師密碼。key＝dev:裝置／ip:網路位址／a:老師
+CREATE TABLE IF NOT EXISTS login_fail (
+  key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL DEFAULT 0,
+  first_at INTEGER NOT NULL
+);
