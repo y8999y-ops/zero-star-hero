@@ -3,14 +3,18 @@
 import { daily } from "../world/island-life.js";
 import { el, show, floatText, wait, mathText } from "../ui.js";
 import { Stage, fitWidth } from "./stage.js";
-import { withChoices } from "../questions/pool.js";
-import { ACADEMIES, MODES, buildPractice, buildArea, buildReview, buildChallenge } from "../practice.js";
+import { ACADEMIES, buildPractice, buildArea, buildReview, buildChallenge } from "../practice.js";
 import { talk } from "../world/talk.js";
 import { speak, stopSpeak, canSpeak } from "../speak.js";
-import { BRANCH_MAGIC, learnedMagic } from "./branch-magic.js";
+import { learnedMagic } from "./branch-magic.js";
+import { createAutoMagic } from "./auto-magic.js";
+import { monsterHp, monsterDamage, bossDamage, segmentsFor, perfectSecFor, starsFor, coinsFor } from "./damage.js";
+import { TUT_Q, tutorialQuestions, comboName, skillPop, visLen, hintOf } from "./battle-data.js";
+import { BALANCE as B } from "../balance.js";
+import * as strikeMod from "../../../pixelfx/src/fx/lightning/chain-lightning.js";
 import { ULT } from "./spells.js";
 import { UNIT_NAME } from "../data.js";
-import { ATTRS, GRADES, spellTier, maxHp, crystalLevel, EXP, STAGE_LEN, RANKS } from "../data.js";
+import { ATTRS, GRADES, spellTier, maxHp, crystalLevel, EXP, STAGE_LEN } from "../data.js";
 import { recordAnswer, addExp, pagePageLevel } from "../growth.js";
 import { writeSave } from "../save.js";
 import { trackAnswer, flushCloud } from "../cloud.js";
@@ -20,45 +24,10 @@ import { loadAreaArt, loadBattleHD } from "./areaart.js";
 
 // 題數（2026-11-25 使用者：遊戲裡要有 3、5、10 題的關）：每一區第 1 關 3 題、第 2 關 5 題、第 3 關 10 題；王 5 格護盾
 const COUNT = 3;
+const EXAM = B.exam.count;      // 升階考核題數（答對 B.exam.pass 題通過）
+// 戰鬥的拆法（2026-11-30 工程整理）：這個檔只管「流程」；數值在 src/balance.js、計算在 damage.js、
+// 自動魔法的次數在 auto-magic.js、教學題目與跳字在 battle-data.js
 
-// 第一場戰鬥（教學，企劃書 3.6）：5 題一年級加減法，頁頁一題教一件事。glow：要發光的地方
-const TUT_Q = [[2, 3, "+"], [4, 4, "+"], [6, 3, "+"], [5, 5, "+"], [7, 2, "-"]];
-// 2026-11-25 使用者：學系能力取消，五種屬性只差造型和攻擊特效
-const TUT_ATTR = (attr) => ({ text: `你是${ATTRS[attr]?.school ?? "赤焰系"}，每次施法都有不同變化喔！`, glow: "combo" });
-function tutorialQuestions(attr) {
-  const rnd = Math.random;
-  return TUT_Q.map(([a, b, op], i) => {
-    const r = op === "+" ? a + b : a - b;
-    const q = withChoices({
-      kind: "calc", grade: "g1", branch: "big", type: op === "+" ? "add10" : "sub10", typeKey: op === "+" ? "add10" : "sub10",
-      text: `${a} ${op === "+" ? "＋" : "－"} ${b} ＝ ？`, answer: `${r}`, wrong: [`${r + 1}`, `${Math.max(0, r - 1)}`, `${r + 2}`],
-      explain: `${a}${op === "+" ? "＋" : "－"}${b}＝${r}`, math: { op: op === "+" ? "+" : "-", a, b },
-    }, rnd);
-    q.tut = [
-      { text: "墨水怪頭上就是題目，點下面四個答案施法！", glow: "answers" },
-      { text: "算式成立就會化作魔法！再來一題！", glow: "answers" },
-      { text: "連續答對會累積連擊，魔法會越變越華麗！", glow: "combo" },
-      TUT_ATTR(attr),
-      { text: "最後一題！算錯也只是咒語散掉，我們再算一次就好。", glow: "answers" },
-    ][i];
-    return q;
-  });
-}
-// 怪物個性（2026-11-25 使用者：遊戲性不夠 → 照建議做「怪物有個性」）：每種墨水怪打法不一樣，第一次出現時頁頁提醒一句
-//   hp：要答對幾題才會散開；combo：要「連續」答對（答錯就黏回去）；shield：第一題只打破盾（shuffle、blot 2026-11-26 取消）
-const TRAITS = {
-  pages: { hp: 2, combo: true, line: "散頁怪要「連續」答對兩題才會散開，答錯它會黏回去！" },
-  shade: { hp: 2, line: "負號影有一個分身，要答對兩題！" },
-  bug: { hp: 2, shield: true, line: "碎晶蟲身上有水晶盾，第一題先打破盾！" },
-  // 2026-11-26 使用者：選項換位置、選項塗黑會干擾作答 → 取消（亂針鐘、塗鴉蝙蝠只剩外型和台詞）
-  tick: { line: "亂針鐘的指針轉個不停，別被滴答聲嚇到，慢慢算！" },
-  bat: { line: "塗鴉蝙蝠在亂飛，專心看題目就打得到！" },
-};
-// 屬性組合技（有副屬性時，連擊每 3 下）：兩個屬性合成一招
-const COMBO_NAME = { "fire+water": "沸騰蒸氣", "fire+ice": "冰火交響", "fire+forest": "燎原花火", "fire+thunder": "爆炎雷", "water+ice": "冰晶浪潮",
-  "water+forest": "春雨新芽", "water+thunder": "雷雨漩渦", "ice+forest": "霜花森林", "ice+thunder": "冰雷閃光", "forest+thunder": "雷鳴森羅" };
-const comboName = (a, b) => COMBO_NAME[`${a}+${b}`] ?? COMBO_NAME[`${b}+${a}`] ?? "雙屬性魔法";
-const EXAM = 10;      // 升階考核題數，答對 7 題通過
 
 /**
  * mode："stage"（stage 0～2）、"boss"、"exam"、"practice"（學院練習：practice＝{ academy, branch, level }）。onEnd(result) 回到地圖或重玩。
@@ -71,12 +40,11 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
 
   // 2026-11-26 使用者：時間限制全部取消（挑戰模式也是）；完美詠唱保留，但不顯示時間條
   let slowNext = false;               // 慢流：下一題完美詠唱時間多一倍
-  const limit = 0;
   const sub = s.subAttr && s.subAttr !== s.attr && s.lv >= 20 ? s.subAttr : null;   // 副屬性（Lv20）：只用在組合技的特效
 
   const shield = boss ? g.boss : 0;
   const prevBossStars = s.stars[`${gradeId}-boss`] ?? 0;          // 第一次打倒這一區的王（最終戰打完要接結局）
-  const total = tut ? TUT_Q.length : exam ? EXAM : boss ? shield + 6 : prac ? (practice.count ?? COUNT) : chal ? 60 : (STAGE_LEN[stageIdx] ?? COUNT);   // 王：5 格護盾＝答對 5 題，答錯的會多出一題補上
+  const total = tut ? TUT_Q.length : exam ? EXAM : boss ? shield + B.bossExtraQuestions : prac ? (practice.count ?? COUNT) : chal ? B.challenge.count : (STAGE_LEN[stageIdx] ?? COUNT);   // 王：5 格護盾＝答對 5 題，答錯的會多出一題補上
   const [qs] = await Promise.all([tut ? tutorialQuestions(s.attr) : chal ? buildChallenge(s) : prac ? (practice.review ? buildReview(s, total) : buildPractice(s, practice.branch, practice.level, total)) : buildArea(s, gradeId, stageIdx, total, boss, exam),
     loadBattleHD(gradeId, AC?.area).then((hd) => hd ?? loadAreaArt(gradeId))]);
 
@@ -112,8 +80,8 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   let cur = null;          // 現在這一題（分支魔法、副屬性要用）
   // 數晶大招：答對一題集一顆（最多 3 顆），集滿可以按「大招」，下一題答對放終極魔法
   let energy = tut ? 0 : Math.min(3, s.energy ?? 0);      // 數晶跨場保留（一般關卡只有 3 題）
-  // 王分階段：護盾剩一半時變身，招式變多（每 2 題一次、多一招「調換選項」）
-  let phase = 1, curMove = null;
+  // 王分階段：護盾剩一半時變身（2026-11-26 起王沒有干擾作答的招式，只剩演出）
+  let phase = 1;
   const events = [];
   let running = true;
 
@@ -150,18 +118,11 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     ultPips.classList.toggle("full", energy >= 3);
   }
   // 分支魔法自動施放（2026-11-26 使用者）：情況到了就自己發動，每招每場一次（王戰兩次）
-  const uses = Object.fromEntries(magic.map((b) => [b, boss ? 2 : 1]));
-  function useMagic(fx) {
-    const b = magic.find((k) => BRANCH_MAGIC[k].fx === fx && uses[k] > 0);
-    if (!b) return false;
-    uses[b]--; sfx("combo");
-    skillPop(wrap, BRANCH_MAGIC[b].name, fx);
-    stage.skillFx(fx);
-    return true;
-  }
+  const auto = createAutoMagic(magic, boss, (name, fx) => { sfx("combo"); skillPop(wrap, name, fx); stage.skillFx(fx); });
+  const useMagic = (fx) => auto.use(fx);
 
   if (boss) sfx("boss");
-  say(chal ? "挑戰：連答到底，答錯就結束" : exam ? "升階考核：答對 7 題通過" : "");
+  say(chal ? "挑戰：連答到底，答錯就結束" : exam ? `升階考核：答對 ${B.exam.pass} 題通過` : "");
 
   // 最終戰（地下禁書庫的墨水大王・真身，世界觀第 7 節第 4 點）：開打前、打到一半、最後一題都有對話
   const final = boss && gradeId === "jh";
@@ -182,7 +143,6 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   let saidHalf = false, saidLast = false;
 
   const seenTrait = new Set(s.flags?.seenTrait ?? []);
-  let curTrait = null;
   let qi = 0;
   for (; qi < qs.length && hp > 0; qi++) {
     if (boss && shieldLeft <= 0) break;
@@ -191,21 +151,17 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     // 上一隻還在散開（die）時也要叫新的一隻出來，不然這題會沒有怪物、沒有題目泡泡
     if (!stage.monster || stage.monster.state === "die") {
       stage.spawn(boss, tut ? "ink" : null);
-      const T = !boss && TRAITS[stage.monster.kind];
+      const T = !boss && B.traits[stage.monster.kind];
       if (!boss) {
-        // 2026-11-26 使用者：怪不能打一下就死 → 一隻要打 2～3 下（照剩下的題數分配，最後一隻剛好打完）
-        const rem = (exam ? EXAM : qs.length) - qi;
-        const hits = rem >= 2 ? Math.max(T?.hp ?? 1, hitsFor(rem)) : 1;
-        // 2026-11-26 使用者：血量改成數值 → 每一下的份量（unit）照區域和怪物種類；血量＝要打幾下 × unit
-        const unit = Math.round((HP_UNIT[gradeId] ?? 50) * (KIND_MUL[stage.monster.kind] ?? 1));
+        // 2026-11-26 使用者：怪不能打一下就死 → 一隻要打 2～3 下（照剩下的題數分配，最後一隻剛好打完）；血量是數值
+        const { unit, hits, hp: mhp } = monsterHp(gradeId, stage.monster.kind, (exam ? EXAM : qs.length) - qi);
         stage.monster.unit = unit;
-        stage.monster.hp = stage.monster.maxHp = hits * unit;
+        stage.monster.hp = stage.monster.maxHp = mhp;
         stage.monster.qLeft = hits;          // 分給這隻的題數：用完還沒打倒就縮回墨水裡（換下一隻）
       }
       if (T && !seenTrait.has(stage.monster.kind)) { seenTrait.add(stage.monster.kind); await talk(wrap, [{ who: "page", name: "頁頁", text: T.line }]); }
     }
-    const mon = stage.monster, trait = !boss && mon ? TRAITS[mon.kind] : null;
-    curTrait = trait;                    // 答題（askOne）要用：換選項、塗黑
+    const mon = stage.monster, trait = !boss && mon ? B.traits[mon.kind] : null;
     drawHud();
     // 王變身（第二階段）：護盾剩一半
     if (boss && phase === 1 && shieldLeft <= Math.ceil(shield / 2) && shieldLeft < shield && stage.monster) {
@@ -216,13 +172,6 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     }
     if (final && !saidHalf && shieldLeft <= Math.ceil(shield / 2)) { saidHalf = true; await scene([K("明明這麼難、這麼多……你為什麼不放棄？"), PG("不會就去圖書館學，學會了再回來算。我們才不會說「算了」！")]); }
     if (final && !saidLast && shieldLeft === 1) { saidLast = true; await scene([K("最後這一題……是創校以來最早被丟進來的，幾百年都沒人算完。"), PG("小魔數師，一起為它畫下句點吧！")]); }
-    // 王的招式（企劃書 E8）：第一階段每三題一次（晃動、墨水霧）；變身後每兩題一次，多一招「調換選項」
-    // 2026-11-26 使用者：王的招式（調換選項、搖搖晃晃、墨水霧）都會干擾作答 → 全部取消；王只剩變身演出
-    const move = null;
-    curMove = move;
-    bubble.classList.remove("mv-shake", "mv-ink");
-    wordPanel.classList.remove("mv-shake", "mv-ink");
-    if (move) { sfx("boss"); stage.flinch(); say(move === "shake" ? "墨水大王使出「搖搖晃晃」！題目在晃……穩住！" : "墨水大王噴出「墨水霧」！等它散開再看清楚。"); }
 
     wrap.classList.remove("casting");
     // 題目：計算題用大字泡泡；應用題用寬面板（都在 .qstack 裡，完美詠唱條自動排在下方不重疊）
@@ -232,16 +181,13 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     wordPanel.hidden = !isWord;
     wordPanel.replaceChildren(...(isWord ? [el("div.wtext", {}, mathText(q.text))] : []));
     speakText = q.text;
-    if (s.settings.voice) setTimeout(() => speak(q.text, s.settings.mute), move ? 1700 : 250);
-    const qBox = isWord ? wordPanel : bubble;
-    if (move && move !== "swap") { qBox.classList.add(`mv-${move}`); if (move === "ink") setTimeout(() => qBox.classList.remove("mv-ink"), 1600); }
+    if (s.settings.voice) setTimeout(() => speak(q.text, s.settings.mute), 250);
     if (q.tut) { say(q.tut.text); glow(q.tut.glow); }
-    else if (move) {}
     else if (qi === 0 && !isWord && !q.prefix) {}             // 第一題：留著開場說明（練習、挑戰、特訓的說明）
     else if (qi > 0) say("");
 
     // 完美詠唱：計算題 4 秒、應用題 9 秒內答對（2026-11-26 使用者：保留，但不顯示時間條）
-    const perfectSec = (isWord ? 9 : 4) * (slowNext ? 2 : 1);   // 慢流發動過：這一題的完美詠唱時間多一倍
+    const perfectSec = perfectSecFor(isWord, slowNext);   // 慢流發動過：這一題的完美詠唱時間多一倍
     slowNext = false;
     const t0 = performance.now();
     const result = await askOne(q);
@@ -263,12 +209,12 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       let tier = ult || comboTech ? 4 : Math.min(4, spellTier(combo) + (perfect ? 1 : 0));
       if (ult) energy = 0;
       else if (!tut) { energy = Math.min(3, energy + 1); if (energy === 3) setTimeout(() => say("數晶集滿了！下一題答對就放大招！"), 1800); }
-      if (perfect) { floatText(wrap, "完美詠唱！", "exp"); gained += 5; }
+      if (perfect) { floatText(wrap, "完美詠唱！", "exp"); gained += B.perfect.exp; }
       else if (!tut && !ult && useMagic("slow")) slowNext = true;   // 慢流（2026-11-26 沒有限時了）：答對但不夠快 → 下一題完美詠唱時間多一倍
       if (tier > spellTier(combo - 1)) setTimeout(() => sfx("combo"), 120);   // 連擊升級（魔法變強）
       sparks += 1 + tier;
       // 分身：連擊到 3 自動發動，這一下打兩格（王：多打掉一格護盾）
-      const dbl = combo === 3 && !ult && useMagic("double");
+      const dbl = combo === B.autoMagic.doubleAtCombo && !ult && useMagic("double");
       sfx(`cast_${s.attr}`);
       bubble.textContent = "";
       wordPanel.hidden = true;
@@ -296,29 +242,20 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       sfx("hit");
       const crit = perfect || tier >= 3 || dbl || ult || comboTech;
       // 多段數字：魔法越強段數越多（第 1 級 2 段 … 第 4 級 5 段；分身多 2 段；組合技 6 段；大招 8 段）
-      const segs = ult ? 8 : comboTech ? 6 : Math.min(7, tier + 1 + (dbl ? 2 : 0));
-      const roll = (u) => Math.round(u * (TIER_MUL[tier] ?? 1) * (perfect ? 1.25 : 1) * (0.92 + Math.random() * 0.16));
+      const segs = segmentsFor(tier, dbl, ult, comboTech);
+      const hit = { tier, perfect, double: dbl, ult, comboTech: !!comboTech };
       if (boss) {
-        const before = shieldLeft;
-        shieldLeft--;
-        if ((ult || comboTech) && shieldLeft > 1) shieldLeft--;
-        if (dbl && shieldLeft > 1) shieldLeft--;
-        // 王的傷害數字：一格護盾＝bossUnit
-        const bu = Math.round((HP_UNIT[gradeId] ?? 50) * 2.2);
-        stage.damage((before - Math.max(0, shieldLeft)) * roll(bu) * (ult ? 2 : 1), crit ? "crit" : "hit", segs);
+        const r = bossDamage(gradeId, shieldLeft, hit);
+        shieldLeft = r.shieldLeft;
+        stage.damage(r.dmg, crit ? "crit" : "hit", segs);
         bossBar.classList.remove("hit"); void bossBar.offsetWidth; bossBar.classList.add("hit");
         stage.shake = 6;
         if (shieldLeft > 0) stage.flinch();
         if (shieldLeft <= 0) { stage.purify(); if (!s.stars[`${gradeId}-boss`]) { stage.restoreColor(); setTimeout(() => sfx("restore"), 400); s.flags = { ...(s.flags ?? {}), restore: gradeId }; } }
       } else if (mon) {
-        // 傷害＝unit × 魔法等級 × 完美詠唱 × 一點點隨機；分身兩倍；碎晶蟲第一下打在盾上只有一半；
-        // 大招、組合技、或這是分給這隻的最後一題：一定打倒（最後一隻剛好打完）
-        const unit = mon.unit ?? 50;
-        let dmg = roll(unit) * (dbl ? 2 : 1);
-        const shieldHit = trait?.shield && mon.hp === mon.maxHp;
-        if (shieldHit) dmg = Math.round(dmg * 0.5);
-        if (ult || comboTech) dmg = Math.max(Math.round(unit * 3.2), mon.hp);
-        else if (mon.qLeft <= 1) dmg = Math.max(dmg, mon.hp);
+        // 傷害（damage.js）：unit × 魔法等級 × 完美詠唱 × 隨機；分身兩倍；碎晶蟲第一下打在盾上只有一半；
+        // 大招、組合技、或分給這隻的最後一題：一定打倒
+        const { dmg, shieldHit } = monsterDamage({ unit: mon.unit ?? 50, hp: mon.hp, maxHp: mon.maxHp, qLeft: mon.qLeft }, { ...hit, shieldTrait: !!trait?.shield });
         mon.hp = Math.max(0, mon.hp - dmg);
         stage.damage(dmg, crit ? "crit" : "hit", segs);
         if (mon.hp <= 0) stage.purify();
@@ -361,12 +298,9 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     return;
   }
   // ── 結算 ──
-  const asked = right + wrong;
-  const acc = asked ? right / asked : 0;
   let stars = 0, passed = false;
-  if (exam) passed = right >= 7;
-  else if (hp > 0 && (!boss || shieldLeft <= 0)) stars = acc >= 0.9 ? 3 : acc >= 0.6 ? 2 : 1;   // 3、5 題要全對才 3 星；10 題可以錯 1 題
-  if (stars === 0 && !exam && hp > 0 && (!boss || shieldLeft <= 0)) stars = 1;   // 有打完就至少一顆星
+  if (exam) passed = right >= B.exam.pass;
+  else stars = starsFor({ right, wrong, hp, cleared: !boss || shieldLeft <= 0 });   // 3、5 題要全對才 3 星；10 題可以錯 1 題；有打完至少 1 星
   const key = `${gradeId}-${boss ? "boss" : stageIdx + 1}`;
   let newBest = false;
   if (chal) { newBest = right > (s.challengeBest ?? 0); s.challengeBest = Math.max(s.challengeBest ?? 0, right); stars = 0; }
@@ -380,8 +314,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   if (exam && passed) { s.rank++; bonus += EXP.rankUp; }
   gained += bonus;
   const ups = addExp(s, gained);
-  const lenMul = boss ? 1.5 : total >= 10 ? 2.5 : total >= 5 ? 1.5 : 1;      // 題目越多、晶幣越多
-  const coins = exam ? 0 : chal ? Math.min(40, right * 2) : Math.round((prac ? 5 + stars * 4 : 10 + stars * 7) * lenMul);
+  const coins = coinsFor({ mode: exam ? "exam" : chal ? "challenge" : prac ? "practice" : boss ? "boss" : "stage", stars, right, total });      // 題目越多、晶幣越多
   s.coins += coins;
   if (!prac && !chal) s.lastGrade = gradeId;
   writeSave(s);
@@ -391,11 +324,10 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   const missed = [...new Set(qs.slice(0, right + wrong).filter((q) => q.missed).map((q) => q.branch))];
   onEnd({ gradeId, mode, stageIdx, practice, missed, wrongs, firstClear, newBest, best2: s.challengeBest, stars, passed, right, wrong, best, hp, sparks, gained, coins, ups, events, gentle: hp <= 0 && (s.mood >= 3 || gradeId === "g1" || gradeId === "g2") });
 
-  // ── 一題：等玩家點答案或時間到 ──
+  // ── 一題：等玩家點答案 ──
   function askOne(q) {
     return new Promise((resolve) => {
       let done = false;
-      let start = performance.now();
       answers.replaceChildren(...q.options.map((o, i) => {
         const txt = q.unit && q.kind === "word" ? `${o} ${q.unit}` : String(o);
         const vl = visLen(txt);
@@ -416,17 +348,9 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       cur = { q, zap, done: () => done };
       drawSkills();
       // 自動魔法：想了 8 秒還沒選＝消去一個錯的選項；再 4 秒＝預知（說出第一步）
-      const think = setTimeout(() => { if (!done && !aborted && !q.tut && useMagic("cut")) zap(); }, 8000);
-      const think2 = setTimeout(() => { if (!done && !aborted && !q.tut && useMagic("hint")) say(`預知：${hintOf(q)}`); }, 12000);
-      let slowed = false;
-      const timer = limit ? setInterval(() => {
-        if (aborted) { clearInterval(timer); return; }
-        let frac = Math.min(1, (performance.now() - start) / 1000 / limit);
-        if (frac >= 0.5 && !slowed) { slowed = true; if (useMagic("slow")) { start += limit * 1000; frac = Math.min(1, (performance.now() - start) / 1000 / limit); } }   // 慢流：時間剩一半時，這題多一倍時間
-        stage.walkTo(frac);
-        if (frac >= 1) finish(false, true);
-      }, 100) : null;
-      stage.walkTo(limit ? 0 : null);
+      const think = setTimeout(() => { if (!done && !aborted && !q.tut && useMagic("cut")) zap(); }, B.autoMagic.cutAfterSec * 1000);
+      const think2 = setTimeout(() => { if (!done && !aborted && !q.tut && useMagic("hint")) say(`預知：${hintOf(q)}`); }, B.autoMagic.hintAfterSec * 1000);
+      stage.walkTo(null);          // 不限時：怪物停在原地等
 
       function pickOpt(o, b) {
         if (done || b.disabled) return;
@@ -446,7 +370,6 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
         if (done) return;
         done = true;
         clearTimeout(think); clearTimeout(think2); drawSkills();
-        if (timer) clearInterval(timer);
         removeEventListener("keydown", key);
         btns.forEach((x) => (x.disabled = true));
         resolve({ ok, timeout, pick });
@@ -463,32 +386,4 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
 
 }
 
-// 怪物血量（數值）：每一下的份量照區域，再乘上怪物種類；魔法等級越高、打越痛
-const HP_UNIT = { g1: 40, g2: 55, g34: 70, g56: 85, jh: 100 };
-const KIND_MUL = { ink: 1, flower: 1.1, pages: 0.9, bat: 0.95, tick: 1.05, bug: 1.25, shade: 1.15 };
-const TIER_MUL = [1, 1, 1.15, 1.35, 1.6];
-
-// 一隻怪要打幾下：照剩下的題數分配（3、5、10 題＝3／3＋2／3＋3＋2＋2），最後一隻剛好打完
-const hitsFor = (rem) => (rem === 4 || rem === 2 ? 2 : rem === 1 ? 1 : 3);
-
-// 技能發動的專屬跳字（2026-11-26 使用者：所有技能發動時都要有專屬跳字特效提示）：每種技能自己的顏色、圖示、動畫
-const SKILL_ICON = { heal: "✚", shield: "◆", block: "◆", double: "✦", cut: "✕", retry: "↺", slow: "◷", hint: "◉", combo: "✧", ult: "✦" };
-function skillPop(parent, name, kind, sub = "") {
-  parent.querySelector(`.skpop.k-${kind}`)?.remove();
-  const n = el(`div.skpop.k-${kind}`, {}, el("i.sico", {}, SKILL_ICON[kind] ?? "✧"), el("b.sname", {}, ...[...name].map((c, i) => el("span", { style: { animationDelay: `${i * 45}ms` } }, c))), sub ? el("small.ssub", {}, sub) : null);
-  parent.append(n);
-  setTimeout(() => n.remove(), kind === "ult" ? 2400 : 1700);
-}
-
-// 估算視覺字寬（全形＝2、半形＝1），用來決定題目不換行或答案字體縮小
-const visLen = (s) => [...String(s ?? "")].reduce((n, c) => n + (c.charCodeAt(0) > 127 ? 2 : 1), 0);
-
-function hintOf(q) {
-  // 把詳解裡的最後答案藏起來，只留想法
-  const e = String(q.explain);
-  const cut = e.lastIndexOf("＝");
-  return cut > 0 ? e.slice(0, cut + 1) + "？" : "把題目一句一句畫出來看看。";
-}
-
-import * as strikeMod from "../../../pixelfx/src/fx/lightning/chain-lightning.js";
 const stageFxStrike = () => strikeMod;

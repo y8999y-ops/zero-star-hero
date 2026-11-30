@@ -1,0 +1,37 @@
+# 《魔數學院》自動測試（2026-11-30）：推上 GitHub 或開 Pull Request 時，跑型別檢查、數值與出題測試、後台測試、整場遊戲測試。
+# 只看 math/ 的改動。沒通過會在 GitHub 上顯示紅叉；Cloudflare 那邊打包前也會先跑型別檢查與測試，沒過就不部署。
+name: 魔數學院 測試
+
+on:
+  push:
+    branches: [main]
+    paths: ["math/**", ".github/workflows/math-test.yml"]
+  pull_request:
+    paths: ["math/**", ".github/workflows/math-test.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: math
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true          # pixelfx 特效庫
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: math/package-lock.json
+      - run: npm ci
+      - name: 型別檢查
+        run: npm run typecheck
+      - name: 數值、出題、存檔
+        run: npm test
+      - name: 後台（Worker＋資料庫）
+        run: npm run test:cloud
+      - name: 整場遊戲（無頭 Chrome）
+        run: npm run test:e2e
+        env:
+          CHROME: /usr/bin/google-chrome

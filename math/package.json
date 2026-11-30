@@ -2,19 +2,30 @@
   "name": "mosu-academy",
   "private": true,
   "type": "module",
-  "description": "魔數學院：題庫轉換與檢查工具（遊戲本身不需要安裝套件）",
+  "description": "魔數學院：遊戲本身不用編譯；這裡是開發用的工具（題庫、測試、型別檢查、打包部署）",
   "scripts": {
     "extract": "node tools/extract-questions.mjs",
     "check": "node tools/check-rewrites.mjs",
     "sim": "node tools/sim-resonance.mjs",
     "build": "node tools/build-questions.mjs",
-    "pack": "node tools/pack-deploy.mjs",
+    "pack": "npm run verify && node tools/pack-deploy.mjs",
     "dev:cloud": "node tools/local-worker.mjs",
     "test:cloud": "node tools/test-worker.mjs",
     "deploy": "npx wrangler d1 execute mosu-db --remote --file=worker/schema.sql --config worker/wrangler.toml && npx wrangler deploy --config worker/wrangler.toml",
-    "offline": "node tools/build-offline.mjs"
+    "offline": "node tools/build-offline.mjs",
+    "typecheck": "tsc -p .",
+    "test": "node tests/run.mjs",
+    "test:e2e": "node tests/e2e/play.mjs",
+    "verify": "npm run typecheck && npm test",
+    "verify:all": "npm run verify && npm run test:cloud && npm run test:e2e",
+    "pack:only": "node tools/pack-deploy.mjs",
+    "deploy:dev": "npx wrangler d1 execute mosu-db-dev --remote --file=worker/schema.sql --config worker/wrangler.toml --env dev && npx wrangler deploy --config worker/wrangler.toml --env dev"
   },
   "devDependencies": {
-    "hyparquet": "^1.33.2"
+    "hyparquet": "^1.33.2",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

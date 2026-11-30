@@ -16,3 +16,19 @@ database_id = "ee33c757-8000-4b8b-bdea-a2691cdb966d"
 #   npx wrangler secret put ADMIN_PASSWORD
 # 本地測試可在 worker/.dev.vars 寫：
 #   ADMIN_PASSWORD=your-password
+
+# ── 測試環境（2026-11-30）：開發中的版本先放這裡，不碰學生的正式資料 ──
+#   網址：https://mosu-academy-dev.<帳號>.workers.dev
+#   部署：npm run deploy:dev（要先在 Cloudflare 建 D1「mosu-db-dev」，把 ID 填到下面）
+[env.dev]
+name = "mosu-academy-dev"
+
+[env.dev.assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "none"
+
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "mosu-db-dev"
+database_id = "REPLACE_WITH_DEV_D1_DATABASE_ID"

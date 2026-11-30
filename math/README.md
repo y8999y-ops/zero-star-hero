@@ -21,7 +21,7 @@
 
 ## 題庫工具
 
-遊戲本身不用裝任何東西；只有整理題庫的工具要先在 `math/` 底下跑一次 `npm install`。
+遊戲本身不用裝任何東西；整理題庫、測試、型別檢查的工具要先在 `math/` 底下跑一次 `npm install`。
 
 | 指令（在 math/ 底下） | 做什麼 |
 |---|---|
@@ -33,6 +33,16 @@
 | `node tools/test-generators.mjs` | 檢查計算題產生器：每個題型產生 2000 題，選項不重複、答案正確 |
 | `npm run check:maps` | 地圖自動檢查：每個門口、事件、NPC、墨水怪都走得到（推上去之前跑） |
 | `npm run sim` | 共鳴儀式模擬：三種作答習慣下五種屬性各出現幾成（目標 15～25%） |
+| `npm run typecheck` | 型別檢查（第一行有 `// @ts-check` 的檔案） |
+| `npm test` | 數值、出題、存檔的自動測試（`tests/*.test.mjs`） |
+| `npm run test:cloud` | 後台（Worker＋資料庫）測試 |
+| `npm run test:e2e` | 整場遊戲測試：開本地雲端版，用無頭 Chrome 真的玩一遍 |
+| `npm run verify:all` | 上面全部（推上去之前跑；GitHub 也會自動跑） |
+| `npm run dev:cloud` | 本地雲端版（遊戲＋教師後台＋假的資料庫）http://localhost:8787/math/ |
+| `npm run pack` | 先跑檢查，再打包給 Cloudflare 部署的 `dist/`（Cloudflare 自動部署就是跑這個） |
+| `npm run offline` | 打包離線版：整個遊戲一個 html（`offline/`） |
+
+戰鬥數值（怪物血量、傷害、完美詠唱秒數、晶幣、星星）都在 `src/balance.js`，只改數字就好，改完跑 `npm test`。
 
 ## 資料夾
 

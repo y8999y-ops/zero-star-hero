@@ -458,10 +458,6 @@ canvas.mgmentor { width: 80px; height: 120px; image-rendering: pixelated; }
 .bars.b30 .bar .bok { background: #8a7cff; width: 100%; }
 
 /* 王的招式：題目晃動、被墨水噴到 */
-.bubble.mv-shake, .word.mv-shake { animation: mvShake .35s ease-in-out infinite; }
-@keyframes mvShake { 0%, 100% { transform: rotate(0); } 25% { transform: translateX(-6px) rotate(-2deg); } 75% { transform: translateX(6px) rotate(2deg); } }
-.bubble.mv-ink, .word.mv-ink { color: transparent; text-shadow: 0 0 10px #1c1533; background: radial-gradient(circle at 30% 40%, #2d2350 0 22%, transparent 23%), radial-gradient(circle at 70% 60%, #2d2350 0 18%, transparent 19%), #fffaf0; transition: color .5s, text-shadow .5s; }
-.bubble.mv-ink .fr .fn, .word.mv-ink .fr .fn { border-color: transparent; }
 
 /* 結局 */
 #app:has(.endscr) { padding: 0; }
@@ -542,13 +538,7 @@ canvas.mgmentor { width: 80px; height: 120px; image-rendering: pixelated; }
 @keyframes qglow { 50% { filter: drop-shadow(0 0 10px #fff3b0) drop-shadow(0 0 4px #f2c24a) brightness(1.08); } }
 .hubpan.locked { overflow-x: hidden; touch-action: none; }
 /* 怪物個性：選項換位置、被塗黑 */
-.answers.shuffling .btn.answer { transform: scale(.85) rotate(-4deg); opacity: .4; transition: transform .18s, opacity .18s; }
-.btn.answer.blot { color: transparent !important; background: radial-gradient(circle at 40% 45%, #1c1533 0 38%, transparent 40%), radial-gradient(circle at 65% 60%, #2d2350 0 30%, transparent 32%) !important; }
-.btn.answer.blot .fr .fn { border-color: transparent; }
 /* 完美詠唱的時間條（排在 .qstack 題目正下方）、數晶、大招按鈕 */
-.pbar { width: min(65%, 300px); height: 6px; background: rgba(23, 18, 42, .6); border-radius: 3px; overflow: hidden; flex: none; pointer-events: none; }
-.pbar .pfill { height: 100%; width: 100%; background: linear-gradient(90deg, #fff3b0, #f2c24a); animation: pdrain linear forwards; transform-origin: left; }
-@keyframes pdrain { to { transform: scaleX(0); } }
 .energy { display: flex; gap: 3px; align-items: center; }
 .energy span { width: 10px; height: 10px; transform: rotate(45deg); background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .5); }
 .energy span.on { background: #9fe6f2; box-shadow: 0 0 6px #9fe6f2; }

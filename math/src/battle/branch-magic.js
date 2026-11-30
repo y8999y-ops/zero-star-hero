@@ -5,7 +5,7 @@
 //   double 分身：下一題答對，王的護盾多打掉一格（一般戰鬥：連擊多加一）
 //   cut    消去：劈掉這一題的一個錯誤選項
 //   retry  回流：這一題答錯可以再選一次
-//   slow   慢流：這一題的時間多一倍
+//   slow   慢流：下一題的完美詠唱時間多一倍（2026-11-26 取消限時後改的）
 //   hint   預知：頁頁說出這一題的第一步
 
 export const BRANCH_MAGIC = {
@@ -16,7 +16,7 @@ export const BRANCH_MAGIC = {
   frac: { name: "回流", fx: "retry", desc: "這一題答錯可以再選一次" },
   dec: { name: "回復", fx: "heal", desc: "魔力＋1" },
   shape: { name: "護陣", fx: "shield", desc: "下一次答錯不扣魔力" },
-  measure: { name: "慢流", fx: "slow", desc: "這一題的時間多一倍" },
+  measure: { name: "慢流", fx: "slow", desc: "下一題的完美詠唱時間多一倍" },
   round: { name: "消去", fx: "cut", desc: "劈掉這一題的一個錯誤選項" },
   seq: { name: "預知", fx: "hint", desc: "頁頁說出這一題的第一步" },
 };

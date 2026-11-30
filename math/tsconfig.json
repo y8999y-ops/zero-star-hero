@@ -1,0 +1,18 @@
+{
+  // 型別檢查（2026-11-30 工程整理）：程式還是一般的 JavaScript，不用編譯。
+  // 檔案第一行寫 // @ts-check 的才會被檢查；之後一個檔一個檔慢慢加上去。
+  // 執行：npm run typecheck
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": false,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["src/**/*.js", "worker/**/*.js"]
+}
