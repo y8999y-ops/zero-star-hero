@@ -59,7 +59,7 @@ Object.assign(m, {
   appVersionCode: APP.versionCode,
   appVersionName: APP.versionName,
   enableNotifications: false,
-  enableSiteSettingsShortcut: false,
+  enableSiteSettingsShortcut: true,      // 一定要開：Google 的 TWA 函式庫開機時會去找這個畫面，關掉會一打開就當掉（2026-11-30 實機閃退）
   fallbackType: "customtabs",
   signingKey: { path: keystore, alias: secret.alias },
   generatorApp: "mosu-build-apk",
