@@ -19,22 +19,28 @@ async function clean(r) {
   return new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers });
 }
 
+// 安裝：只先存頁面（很快）→ 馬上接手；其他檔案在背景補齊，也會在用到的時候順便存起來
+async function fill() {
+  const cache = await caches.open(CACHE);
+  const list = FILES.filter((f) => f !== "/math/index.html");
+  let done = 0;
+  const queue = [...list];
+  const worker = async () => {
+    while (queue.length) {
+      const f = queue.shift();
+      try { if (!(await cache.match(f))) { const r = await fetch(f, { cache: "no-store" }); if (r.ok) await cache.put(f, await clean(r)); } } catch {}
+      done++;
+      if (done % 10 === 0 || done === list.length) tell({ type: "mosu-progress", version: VERSION, done, total: list.length });
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+}
+
 self.addEventListener("install", (e) => {
+  self.skipWaiting();
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    const list = [PAGE, ...FILES.filter((f) => f !== "/math/index.html")];
-    let done = 0;
-    const queue = [...list];
-    const worker = async () => {
-      while (queue.length) {
-        const f = queue.shift();
-        try { const r = await fetch(f, { cache: "no-store" }); if (r.ok) await cache.put(f, await clean(r)); } catch {}
-        done++;
-        if (done % 10 === 0 || done === list.length) tell({ type: "mosu-progress", version: VERSION, done, total: list.length });
-      }
-    };
-    await Promise.all(Array.from({ length: 6 }, worker));
-    self.skipWaiting();          // 裝好就換上（舊版本有問題時也能馬上修好）
+    try { const r = await fetch(PAGE, { cache: "no-store" }); if (r.ok) await cache.put(PAGE, await clean(r)); } catch {}
   })());
 });
 
@@ -48,6 +54,7 @@ self.addEventListener("activate", (e) => {
     for (const k of await caches.keys()) if (k.startsWith("mosu-") && k !== CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
+  fill();                          // 背景補齊（不擋著畫面）
 });
 
 self.addEventListener("fetch", (e) => {
@@ -56,12 +63,16 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin") || url.pathname.startsWith("/.well-known/")) return;
   e.respondWith((async () => {
+    const key = req.mode === "navigate" || url.pathname === "/math/index.html" ? PAGE : url.pathname;
+    let cache = null;
     try {
-      const cache = await caches.open(CACHE);
-      const key = req.mode === "navigate" || url.pathname === "/math/index.html" ? PAGE : url.pathname;
+      cache = await caches.open(CACHE);
       const hit = await clean(await cache.match(key));
       if (hit) return hit;
     } catch {}
-    return fetch(req);
+    const r = await fetch(req);
+    // 用到的檔案順便存起來（下次從裝置讀）
+    if (cache && r.ok && !r.redirected && (key === PAGE || FILES.includes(key))) cache.put(key, r.clone()).catch(() => {});
+    return r;
   })());
 });
