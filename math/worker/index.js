@@ -226,6 +226,14 @@ async function handleApi(req, env) {
     return json({ ok: true, hasAdminPassword: !!env.ADMIN_PASSWORD });
   }
 
+  // App 的更新包：/api/files/math/…、/api/files/pixelfx/… → 遊戲檔案（走 /api/ 才有 CORS；靜態檔服務會比 Worker 先回應）
+  if (m === "GET" && p.startsWith("/api/files/")) {
+    const rest = p.slice("/api/files".length);
+    if (!/^\/(math|pixelfx)\//.test(rest) || rest.includes("..") || !env.ASSETS) return err("找不到檔案", 404);
+    const r = await env.ASSETS.fetch(new Request(new URL(rest, url)));
+    return new Response(r.body, { status: r.status, headers: { "content-type": r.headers.get("content-type") || "application/octet-stream", "cache-control": "no-store" } });
+  }
+
   // 遊戲啟動時問一次：最新版本、維護中嗎、公告、數值調整
   if (m === "GET" && p === "/api/version") {
     const [v, cfg] = await Promise.all([currentVersion(req, env), readConfig(db)]);
@@ -679,11 +687,6 @@ export default {
       if (req.method === "OPTIONS") return withCors(req, new Response(null, { status: 204 }));
       try { return withCors(req, await handleApi(req, env)); }
       catch (e) { console.error(e); return withCors(req, err("伺服器錯誤：" + (e?.message ?? e), 500)); }
-    }
-    // App 的更新包要讀檔案清單和檔案（跨網域）
-    if (url.pathname.startsWith("/math/") || url.pathname.startsWith("/pixelfx/")) {
-      if (req.method === "OPTIONS") return withCors(req, new Response(null, { status: 204 }));
-      if (env.ASSETS && req.headers.get("origin") && APP_ORIGINS.includes(req.headers.get("origin"))) return withCors(req, await env.ASSETS.fetch(req));
     }
     if (url.pathname === "/" || url.pathname === "") {
       return Response.redirect(new URL(`/math/${url.search}`, url), 302);

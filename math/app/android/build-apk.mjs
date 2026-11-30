@@ -1,3 +1,4 @@
+// ⚠ 舊做法（2026-11-30 改用純軟體版 build-app.mjs）：TWA＝App 打開線上網站、靠 Chrome。留著備用（npm run android:twa）。
 // 《魔數學院》Android 版打包（2026-11-30 第 4 批）：TWA＝Google 官方的「網頁變 App」，App 打開就是線上的遊戲網站。
 //   node app/android/build-apk.mjs        （在 math/ 底下跑）
 // 做的事：

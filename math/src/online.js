@@ -64,6 +64,7 @@ export async function bootOnline(game) {
   if (!info) return;                                   // 沒有後台：照舊玩
   applyBalance(info.balance);
   registerUpdater();
+  if (isApp && !APP.applyUpdate) import("./app-update.js").then((m) => m.cleanOld(PAGE_VERSION)).catch(() => {});   // Android：刪掉舊版本的資料夾
   if (SHELL && Number(info.minShell?.[SHELL.app] ?? 0) > SHELL.shell) await shellTooOld(scr);
   if (info.maintenance?.on && !isTeacher()) await maintenance(scr, game);
   if (newer(info)) await (isApp ? runAppUpdate(scr, info.version) : runUpdate(scr, info.version));

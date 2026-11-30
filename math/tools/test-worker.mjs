@@ -231,6 +231,10 @@ assert.ok(svg.startsWith("<svg ") && svg.endsWith("</svg>") && svg.includes("<pa
   assert.equal(v.headers.get("access-control-allow-origin"), "app://mosu");
   const other = await worker.fetch(new Request("https://mosu.example.com/api/version", { headers: { origin: "https://evil.example" } }), env);
   assert.equal(other.headers.get("access-control-allow-origin"), null);   // 其他網站不行
+  const f = await worker.fetch(new Request("https://mosu.example.com/api/files/math/files.json", { headers: { origin: "https://localhost" } }), env);
+  assert.equal(f.status, 200);
+  assert.equal(f.headers.get("access-control-allow-origin"), "https://localhost");
+  assert.equal((await worker.fetch(new Request("https://mosu.example.com/api/files/../worker/index.js"), env)).status, 404);
 }
 
 console.log("ALL WORKER + D1 + QR TESTS PASSED! (12/12)");
