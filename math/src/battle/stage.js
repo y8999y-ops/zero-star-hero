@@ -199,6 +199,7 @@ export class Stage {
     this.addFx(FX.spellCharge, { x: PX + 14, y: GROUND - 34, speed: 1.4 + tier * 0.2, dur: LEAD, opts: { palette: ramp } });
     for (const p of spell.parts) this.spawnPart(p, tx, LEAD, { light: crystalLight(crystalLv), ...(p.tint ? { palette: ramp } : {}) });
     this.crystalLv = crystalLv;
+    this.lastHit = LEAD + spell.hit;      // 開發用的定格頁要知道什麼時候打中
     return new Promise((res) => this.at(LEAD + spell.hit, () => { this.shake = (spell.shake ?? 2) + tier + (crystalLv >= 5 ? 2 : 0); this.impact(tier, spell); res(); }));
   }
 
@@ -207,7 +208,7 @@ export class Stage {
     const U = ULT[this.attr] ?? ULT.fire, ramp = rampOf(ATTRS[this.attr].color), m = this.monster, tx = m ? m.x : 270;
     const CH = 0.9;                         // 集氣多久
     this.castT = 0; this.castLead = CH; this.castRel = U.hit + 0.15; this.dimTo = 0.72; this.dimHold = CH + U.hit + 0.9;   // 主角整段都維持施法姿勢
-    this.addFx(FX.circleCast, { x: PX, y: GROUND + 4, speed: 2.2, dur: CH + U.hit, opts: { palette: ramp } });
+    this.addFx(FX.circleCast, { x: PX, y: GROUND + 4, speed: 2.2, dur: CH, opts: { palette: ramp.slice(0, 5), light: 0.35 } });   // 魔法陣只在集氣時出現，光調弱（以前一道白光柱把主角蓋住）
     this.addFx(FX.implosion, { x: PX + 8, y: GROUND - 30, speed: 1.25, opts: { palette: ramp } });    // 光被吸進杖頭，0.88 秒時炸開＝出手
     this.addFx(FX.spellCharge, { x: PX + 6, y: GROUND - 20, speed: 1.6, dur: CH, opts: { palette: ramp } });
     const o = { light: crystalLight(crystalLv) + 0.2 };
@@ -216,12 +217,11 @@ export class Stage {
     this.crystalLv = crystalLv;
     // 出手那一下：畫面淡淡閃一下屬性色、小晃
     this.at(CH, () => { this.flash(ramp[4], 0.14); this.shake = 4; });
+    this.lastHit = CH + U.hit;
     return new Promise((res) => this.at(CH + U.hit, () => {
       this.impact(4);
-      // 大招才有的收尾：光芒四射＋兩圈魔力爆發＋煙火、打擊停頓拉長、畫面晃很大、閃白
+      // 大招才有的收尾：只多一層光芒四射（其他跟一般打中一樣是三層），打擊停頓拉長、畫面晃很大
       this.addFx(FX.sunburst, { x: tx, y: GROUND - 28, speed: 2, dur: 0.75, opts: { palette: [...ramp, "#ffffff"].slice(-8), rays: 12 } });
-      this.addFx(FX.manaBurst, { x: tx, y: GROUND + 4, speed: 1.4, delay: 0.12, opts: { palette: [...ramp].reverse(), seed: 4 } });
-      this.addFx(FX.fireworkBurst, { x: tx, y: GROUND - 50, speed: 1.8, delay: 0.1, opts: { palette: ramp } });
       this.freezeT = 0.24; this.shake = 14 + (crystalLv >= 5 ? 3 : 0);
       this.flash(ramp[5], 0.26);          // 不閃全白：力道靠停頓、晃動和光芒的造型
       res();

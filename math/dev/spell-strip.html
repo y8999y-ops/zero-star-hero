@@ -22,32 +22,40 @@
 <div id="out"></div>
 <script type="module">
   import { Stage } from "../src/battle/stage.js";
-  import { SPELLS, ULT } from "../src/battle/spells.js";
+  import { SPELLS, ULT, UNIT_SPELL } from "../src/battle/spells.js";
   const q = new URLSearchParams(location.search);
   const attr = q.get("attr") ?? "fire", tier = Number(q.get("tier") ?? 1), ult = q.has("ult");
   const n = Number(q.get("n") ?? 8), cols = Number(q.get("cols") ?? 4);
   const LEAD = ult ? 0.9 : 0.26;
-  const list = ult ? [ULT[attr]] : SPELLS[attr][tier - 1];
+  // &units=1：同一招疊上每一種單元起手式（每列一種單元）
+  const units = q.has("units") ? Object.keys(UNIT_SPELL) : null;
+  const base = ult ? [ULT[attr]] : SPELLS[attr][tier - 1];
+  const list = units ? units.map(() => base[Number(q.get("v") ?? 0)]) : base;
   const only = q.has("v") ? Number(q.get("v")) : null;
   out.style.setProperty("--cols", cols);
   list.forEach((spell, vi) => {
-    if (only != null && vi !== only) return;
-    const hit = LEAD + spell.hit;
+    const unit = units ? units[vi] : q.get("unit"), pick = units ? Number(q.get("v") ?? 0) : vi;
+    if (!units && only != null && vi !== only) return;
+    // 先放一次，問舞台真正打中的時間（疊了單元招式時會比招式表晚）
+    const probe = new Stage(document.createElement("canvas"), "g34", "girl", attr, { shake: false });
+    probe.forceVariant = pick; probe.spawn(false, "ink");
+    if (ult) probe.ultimate(1); else probe.cast(tier, 1, unit);
+    const hit = probe.lastHit, span = hit - LEAD;
     // 時間點：蓄力一格、出手一格、飛行幾格、打中前後、收尾
     const times = [LEAD - 0.1, LEAD + 0.04];
     const mid = n - 5;
-    for (let i = 1; i <= mid; i++) times.push(LEAD + (spell.hit * i) / (mid + 1));
+    for (let i = 1; i <= mid; i++) times.push(LEAD + (span * i) / (mid + 1));
     times.push(hit + 0.02, hit + 0.3, hit + 0.75);
     const row = document.createElement("div"); row.className = "row"; out.append(row);
     for (const T of times) {
       const c = document.createElement("canvas");
       const d = document.createElement("div"); d.className = "cell";
-      d.append(c, Object.assign(document.createElement("span"), { textContent: `${attr}${ult ? " 大招" : ` ${tier}-${vi + 1}`}  ${T.toFixed(2)}s${Math.abs(T - hit - 0.02) < 0.001 ? " ★打中" : ""}` }));
+      d.append(c, Object.assign(document.createElement("span"), { textContent: `${units ? UNIT_SPELL[unit].name + "＋" : ""}${spell.name ?? attr}${ult ? " 大招" : ` ${tier}-${vi + 1}`}  ${T.toFixed(2)}s${Math.abs(T - hit - 0.02) < 0.001 ? " ★打中" : ""}` }));
       row.append(d);
       const s = new Stage(c, "g34", vi % 2 ? "boy" : "girl", attr, { shake: false });
-      s.gray = 0; s.forceVariant = vi;
+      s.gray = 0; s.forceVariant = pick;
       s.spawn(false, q.get("kind") ?? "ink"); s.monster.x = s.monster.target = 270; s.monster.maxHp = 10; s.monster.hp = 6;
-      if (ult) s.ultimate(Number(q.get("lv") ?? 3)); else s.cast(tier, Number(q.get("lv") ?? 3), q.get("unit"));
+      if (ult) s.ultimate(Number(q.get("lv") ?? 3)); else s.cast(tier, Number(q.get("lv") ?? 3), unit);
       for (let i = 0; i < Math.round(T * 60); i++) s.update(1 / 60);
       s.draw();
     }

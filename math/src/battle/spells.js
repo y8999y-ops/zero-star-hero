@@ -79,6 +79,11 @@ import * as bleeding from "../../../pixelfx/src/fx/status/bleeding.js";
 import * as bluntHit from "../../../pixelfx/src/fx/impacts/blunt-hit.js";
 import * as bigExplosion from "../../../pixelfx/src/fx/explosions/big-explosion.js";
 import * as waterfall from "../../../pixelfx/src/fx/water/waterfall.js";
+import * as healingBloom from "../../../pixelfx/src/fx/nature/healing-bloom.js";
+import * as featherBurst from "../../../pixelfx/src/fx/holy/feather-burst.js";
+import * as greatVine from "../../fx/spells/great-vine.js";
+import * as heavyLanding from "../../../pixelfx/src/fx/impacts/heavy-landing.js";
+import * as energyDisc from "../../../pixelfx/src/fx/projectiles/energy-disc.js";
 import { PAL } from "../../../pixelfx/src/core/index.js";
 
 export const FX = { castCircle, poof, xpOrb, hitFlash, slime, spellCharge, manaBurst, critHit, hitSpark, implosion, sunburst, healFx, divineShield, haste, slowed, circleCast, fireworkBurst, bluntHit };
@@ -101,7 +106,13 @@ const S = (mod, at, o = {}) => ({ mod, at, delay: 0, speed: 1, dur: Infinity, ..
 const BURST = new Map([
   [flamePillar, 0.55], [meteor, 0.65], [fireRing, 0.3], [geyser, 1.2], [splash, 0.2], [waveCrash, 1.25],
   [freeze, 0.95], [frostNova, 0.45], [iceShatter, 0.7], [icicleFall, 0.95], [snowBurst, 0.2],
+  [vineWhip, 0.6], [greatVine, greatVine.BURST], [thorns, 0.5], [rootSnare, 0.65], [sporeBurst, 0.85], [healingBloom, 0.95], [earthSpike, 0.35],
+  [strike, 0.76], [thunderclap, 0.15], [chainLightning, 0.2], [zapHit, 0.1],
+  [arcaneMissiles, 0.8], [smite, 0.55], [fireworkBurst, 0.45], [starFall, 1.0], [manaBurst, 0.25], [bigExplosion, 0.05],
 ]);
+// 森的顏色：葉子色的飛刃（原本是藍色能量鋸片）、帶綠的風（原本是灰色龍捲風）
+const WIND = ["#101c14", "#1c3222", "#2c4c34", "#44704a", "#6c9c6a", "#a4cc98", "#dcf4cc"];
+const LEAF = ["#0c2410", "#17481c", "#2f7a2a", "#56b84a", "#9be070", "#dcffb0", "#ffffff"];
 const when = (p) => p.delay + (p.hitAt ?? (p.at === "proj" || p.at === "sweep" ? p.dur : ((BURST.get(p.mod) ?? 0) - (p.skip ?? 0)) / p.speed));
 /** 一招：name＝主題，parts＝片段，o.main＝第幾個片段是打中的那個（預設第 0 個），o.plus＝再晚幾秒，o.shake＝晃多大 */
 const SP = (name, parts, o = {}) => ({ name, hit: Math.round((when(parts[o.main ?? 0]) + (o.plus ?? 0)) * 100) / 100, ...o, parts });
@@ -152,31 +163,33 @@ export const SPELLS = {
     [SP("冰河", [S(iceSpikes, "caster", { speed: 1.3, dur: 1.5, stretch: "reach", fit: 60, opts: { height: 84 } }), S(frostNova, "target", { delay: 0.3, speed: 1.3, dur: 1.5, opts: { reach: 120 } })], { main: 1, shake: 7 }),
      SP("絕對零度", [S(frostNova, "target", { speed: 1.2, dur: 1.7, opts: { reach: 150 } }), S(freeze, "target", { speed: 2.4, dur: 0.9 })], { shake: 7 })],
   ],
+  // 森：藤蔓、葉子、花、蘑菇（2026-11-30 以前打出來是石頭和地裂，看不出是森）
   forest: [
-    [{ hit: 0.45, parts: [S(vineWhip, "caster", { speed: 1.3 })] },
-     { hit: 0.5, parts: [S(rootSnare, "target", { speed: 2.2 })] },
-     { hit: 0.45, parts: [S(sporeBurst, "target", { speed: 2.4, x: -10, opts: { palette: PAL.leaf } })] }],
-    [{ hit: 0.55, parts: [S(thorns, "caster", { speed: 1.7 })] },
-     { hit: 0.55, parts: [S(earthSpike, "target", { speed: 2.4, opts: { height: 60 } })] },
-     { hit: 0.85, parts: [S(boulder, "caster", { speed: 1.7, x: -10 })] }],
-    [{ hit: 0.6, parts: [S(leafStorm, "target", { dur: 1.3, speed: 1.3 }), S(thorns, "caster", { speed: 2 })] },
-     { hit: 0.6, parts: [S(tornado, "target", { dur: 1.3, speed: 1.4, opts: { height: 90 } }), S(rootSnare, "target", { delay: 0.2, speed: 2.2 })] },
-     { hit: 0.6, parts: [S(rootSnare, "target", { speed: 2.2 }), S(sporeBurst, "target", { delay: 0.3, speed: 2.4, opts: { palette: PAL.leaf } })] }],
-    [{ hit: 0.7, shake: 5, parts: [S(thorns, "caster", { speed: 2.2 }), S(vineWhip, "caster", { speed: 1.5, delay: 0.1 }), S(leafStorm, "target", { dur: 1.6, delay: 0.25, speed: 1.4 })] },
-     { hit: 0.75, shake: 8, parts: [S(quake, "target", { speed: 2.2, x: -40 }), S(earthSpike, "target", { delay: 0.3, speed: 2.4, opts: { height: 80 } })] }],
+    [SP("藤鞭", [S(vineWhip, "target", { x: -104, speed: 1.5, dur: 0.9 })]),
+     SP("葉刃", [S(energyDisc, "proj", { dur: 0.32, opts: { palette: LEAF, size: 8, teeth: 6 } })]),
+     SP("蘑菇", [S(sporeBurst, "target", { x: -8, speed: 2.4, dur: 1.2, opts: { palette: PAL.leaf } })], { ownHit: true })],
+    [SP("參天藤", [S(greatVine, "target", { dur: 1.3, opts: { height: 112 } })]),
+     SP("花開", [S(healingBloom, "target", { speed: 2.1, dur: 1.4 })]),
+     SP("葉旋", [S(energyDisc, "proj", { dur: 0.3, opts: { palette: LEAF, size: 6, teeth: 6 } }), S(tornado, "target", { delay: 0.28, dur: 0.8, speed: 1.4, hitAt: 0.1, opts: { height: 100, palette: WIND } })], { main: 1 })],
+    [SP("荊棘", [S(thorns, "target", { x: -150, speed: 1.3, dur: 1.4, opts: { count: 7, palette: LEAF.slice(0, 4) } })]),
+     SP("蘑菇圈", [S(sporeBurst, "target", { x: -56, speed: 2.4, dur: 1.2, opts: { palette: PAL.leaf, seed: 3 } }), S(sporeBurst, "target", { x: 44, delay: 0.12, speed: 2.4, dur: 1.2, opts: { palette: PAL.leaf, seed: 6 } }), S(sporeBurst, "target", { x: -8, delay: 0.24, speed: 2.4, dur: 1.3, opts: { palette: PAL.leaf } })], { main: 2, ownHit: true }),
+     SP("雙藤", [S(vineWhip, "target", { x: -104, speed: 1.5, dur: 0.9 }), S(vineWhip, "target", { x: 104, delay: 0.14, speed: 1.5, dur: 0.9, opts: { flip: true, seed: 8 } })], { main: 1 })],
+    [SP("風捲殘葉", [S(tornado, "sweep", { dur: 0.6, hold: 0.6, past: 0, speed: 1.4, opts: { height: 130, palette: WIND } }), S(leafStorm, "target", { delay: 0.5, dur: 0.9, speed: 1.4 })], { shake: 6 }),
+     SP("巨木林", [S(greatVine, "target", { x: -104, dur: 1.2, opts: { height: 64, seed: 2 } }), S(greatVine, "target", { x: -52, delay: 0.14, dur: 1.2, opts: { height: 92, thick: 1.15, seed: 7 } }), S(greatVine, "target", { delay: 0.28, dur: 1.4, opts: { height: 128, thick: 1.35 } })], { main: 2, shake: 8 })],
   ],
+  // 雷：落雷真正劈下來是特效的第 0.76 秒（前面是天色變暗、先導電光），所以播快一點
   thunder: [
-    [{ hit: 0.45, parts: [S(ballLightning, "proj", { dur: 0.45, speed: 2, drop: 30 })] },
-     { hit: 0.4, parts: [S(sparkArc, "target", { dur: 0.8, speed: 2 }), S(zapHit, "target", { delay: 0.3, speed: 1.6, y: -20 })] },
-     { hit: 0.4, parts: [S(electrified, "target", { dur: 0.8, speed: 2 }), S(ballLightning, "proj", { dur: 0.4, speed: 2, drop: 30 })] }],
-    [{ hit: 0.35, parts: [S(chainLightning, "caster", { speed: 1.8 })] },
-     { hit: 0.5, parts: [S(plasmaBall, "target", { dur: 0.9, speed: 1.8 }), S(zapHit, "target", { delay: 0.4, speed: 1.6, y: -20 })] },
-     { hit: 0.45, parts: [S(stormCloud, "target", { dur: 0.9, speed: 1.6, y: 24 }), S(zapHit, "target", { delay: 0.35, speed: 1.6, y: -20 })] }],
-    [{ hit: 0.55, parts: [S(strike, "target", { speed: 2.2 })] },
-     { hit: 0.6, parts: [S(stormCloud, "target", { dur: 1.1, speed: 1.6, y: 24 }), S(strike, "target", { delay: 0.35, speed: 2.2 })] },
-     { hit: 0.5, parts: [S(chainLightning, "caster", { speed: 1.8 }), S(electrified, "target", { delay: 0.25, dur: 0.8, speed: 2 })] }],
-    [{ hit: 0.7, shake: 7, parts: [S(strike, "target", { speed: 2.2 }), S(strike, "target", { delay: 0.25, speed: 2.4, x: -30, opts: { seed: 3 } }), S(strike, "target", { delay: 0.45, speed: 2.4, x: 30, opts: { seed: 5 } }), S(ballLightning, "target", { dur: 1.2, delay: 0.3 })] },
-     { hit: 0.65, shake: 8, parts: [S(stormCloud, "target", { dur: 1.2, speed: 1.6, y: 24 }), S(thunderclap, "target", { delay: 0.3, speed: 1.8 }), S(strike, "target", { delay: 0.35, speed: 2.2 })] }],
+    [SP("雷球", [S(ballLightning, "proj", { dur: 0.34, speed: 2, drop: 24 })]),
+     SP("電弧", [S(chainLightning, "caster", { speed: 1.4, dur: 0.6, y: -20, hitAt: 0.14 })]),
+     SP("靜電", [S(electrified, "target", { dur: 0.6, speed: 2, y: 4, hitAt: 0.25 })])],
+    [SP("落雷", [S(strike, "target", { speed: 1.7, dur: 1.0 })]),
+     SP("引雷", [S(ballLightning, "proj", { dur: 0.4, speed: 2, drop: 24 }), S(strike, "target", { speed: 1.7, dur: 1.0, opts: { seed: 8 } })], { main: 1 }),
+     SP("雷雲", [S(stormCloud, "target", { dur: 0.95, speed: 1.6, y: 24 }), S(strike, "target", { delay: 0.12, speed: 1.7, dur: 1.0, opts: { seed: 3 } })], { main: 1 })],
+    [SP("雷鳴", [S(thunderclap, "target", { speed: 1.2, dur: 1.2, opts: { reach: 110 } })], { plus: 0.08 }),
+     SP("三連雷", [S(strike, "target", { x: -64, speed: 1.9, dur: 0.8, opts: { seed: 2 } }), S(strike, "target", { x: 56, delay: 0.13, speed: 1.9, dur: 0.8, opts: { seed: 6 } }), S(strike, "target", { delay: 0.26, speed: 1.9, dur: 1.0 })], { main: 2 }),
+     SP("連鎖雷", [S(chainLightning, "caster", { speed: 1.4, dur: 0.6, y: -20, hitAt: 0.14 }), S(thunderclap, "target", { delay: 0.12, speed: 1.2, dur: 1.2 })], { main: 1 })],
+    [SP("萬雷", [S(strike, "target", { x: -150, speed: 2, dur: 0.7, opts: { seed: 2 } }), S(strike, "target", { x: -100, delay: 0.1, speed: 2, dur: 0.7, opts: { seed: 4 } }), S(strike, "target", { x: -50, delay: 0.2, speed: 2, dur: 0.7, opts: { seed: 6 } }), S(strike, "target", { delay: 0.32, speed: 1.8, dur: 1.1 }), S(thunderclap, "target", { delay: 0.62, speed: 1.2, dur: 1.2, opts: { reach: 120 } })], { main: 3, shake: 8 }),
+     SP("雷雲壓境", [S(stormCloud, "sweep", { dur: 0.5, hold: 0.9, past: 0, speed: 1.6, y: 24 }), S(strike, "target", { delay: 0.34, speed: 1.7, dur: 1.1 }), S(thunderclap, "target", { delay: 0.66, speed: 1.2, dur: 1.2, opts: { reach: 120 } })], { main: 1, shake: 7 })],
   ],
 };
 
@@ -185,8 +198,8 @@ export const ATTR_HIT = {
   fire: S(smallExplosion, "target", { speed: 1.8, y: -8, opts: { size: 0.5, light: 0.5 } }),
   water: S(splash, "target", { speed: 1.8, skip: 0.15, opts: { light: 0.5 } }),
   ice: S(iceShatter, "target", { speed: 1.6, x: 18, skip: 0.66, opts: { light: 0.4 } }),       // skip：冰塊先立著那段跳過，直接碎開
-  forest: S(sporeBurst, "target", { speed: 2.8, dur: 0.8, opts: { palette: PAL.leaf } }),
-  thunder: S(zapHit, "target", { speed: 1.6, y: -20 }),
+  forest: S(featherBurst, "target", { speed: 1.6, y: -22, skip: 0.3, dur: 0.9, opts: { palette: LEAF, glow: "#d8ffb0", light: 0.5 } }),   // 羽毛四散的特效換成葉子色＝葉片被打飛
+  thunder: S(zapHit, "target", { speed: 1.4, y: -20, opts: { light: 0.6 } }),
 };
 
 // 每一級隨機挑一招，不跟上一次一樣
@@ -210,51 +223,60 @@ export { PAL };
 // 答對時打出的招式形狀看「這題是哪個單元」，顏色用自己的屬性色（stage.js 會把 palette 換成屬性色階）。
 // 連擊到第 3、4 級時，再疊上原本的屬性大招（SPELLS）。tint：true＝這個片段要換成屬性色。
 const U = (mod, at, o = {}) => ({ ...S(mod, at, o), tint: true });
+// 2026-11-30 特效優化第 3 批：單元招式改成短短的「起手式」——一個特效、0.5 秒內打完就收，
+// 後面接屬性招式當主招（stage.js 會讓屬性招式剛好在起手式之後爆開）。這樣一題還是有題目的味道，但畫面只有一個重點。
 export const UNIT_SPELL = {
-  // 大數與加減：兩顆光球從上下飛過去，在怪物身上合體
-  big: { hit: 0.5, parts: [U(arcaneOrb, "proj", { dur: 0.5, speed: 1.6, drop: 50 }), U(arcaneOrb, "proj", { dur: 0.5, speed: 1.6, drop: 80, delay: 0.05 })] },
-  // 乘法：一排魔法飛彈連發（分身）
-  mul: { hit: 0.7, parts: [U(arcaneMissiles, "caster", { speed: 1.5 })] },
+  // 大數與加減：兩顆光球一上一下飛過去，在怪物身上合在一起
+  big: SP("合", [U(arcaneOrb, "proj", { dur: 0.34, speed: 1.6, drop: 44 }), U(arcaneOrb, "proj", { dur: 0.34, speed: 1.6, drop: 70, delay: 0.04 })]),
+  // 乘法：一排魔法飛彈連發（一個變好幾個）
+  mul: SP("連發", [U(arcaneMissiles, "caster", { speed: 2, dur: 0.7, y: 0 })]),
   // 除法：一道光束把怪物切開
-  div: { hit: 0.4, parts: [U(arcaneBeam, "caster", { dur: 0.7, speed: 1.5, opts: { length: 0 } })] },
-  // 四則併式：先一顆光球、再一道天降光錘（兩段）
-  mix: { hit: 0.75, parts: [U(arcaneOrb, "proj", { dur: 0.45, speed: 1.6, drop: 66 }), U(smite, "target", { delay: 0.3, speed: 2.2 })] },
-  // 分數：怪物腳下展開魔法陣（像分成好幾份的圓）
-  frac: { hit: 0.6, parts: [U(circleCast, "target", { speed: 1.8 }), U(manaBurst, "target", { speed: 1.9, delay: 0.15 })] },
-  // 小數：光點煙火炸開
-  dec: { hit: 0.45, parts: [U(fireworkBurst, "target", { speed: 1.9, y: -40 })] },
-  // 面積、周長、角度：光柱從地上衝起來
-  shape: { hit: 0.6, parts: [U(holyPillar, "target", { speed: 2 })] },
-  // 時間與單位：時間停止的鐘環
-  measure: { hit: 0.6, parts: [U(timeStop, "target", { speed: 2.2 })] },
+  div: SP("切", [U(arcaneBeam, "caster", { dur: 0.4, speed: 1.5, hitAt: 0.14 })]),
+  // 四則併式：天上降下光錘（先乘除後加減：最後才落下）
+  mix: SP("光錘", [U(smite, "target", { speed: 1.6, dur: 0.8 })]),
+  // 分數：怪物腳下展開一個分成好幾份的圓
+  frac: SP("圓陣", [U(castCircle, "target", { dur: 0.5, speed: 2, y: 2, hitAt: 0.25 })]),
+  // 小數：小光點煙火炸開
+  dec: SP("光點", [U(fireworkBurst, "target", { speed: 1.6, dur: 0.8, y: -40, skip: 0.3 })]),
+  // 面積、周長、角度：地上一圈魔力往外推開（量出範圍）
+  shape: SP("量", [U(manaBurst, "target", { speed: 1.4, dur: 0.8, y: 4 })]),
+  // 時間與單位：時間停一下的鐘環
+  measure: SP("鐘環", [U(timeStop, "target", { speed: 2.2, dur: 0.55, hitAt: 0.3 })]),
   // 概數與估算：重重砸在地上的衝擊波（先抓大概）
-  round: { hit: 0.5, parts: [U(groundSlam, "target", { speed: 2.2, x: -20 })] },
+  round: SP("重擊", [U(heavyLanding, "target", { speed: 1.3, dur: 0.7, hitAt: 0.05 })]),
   // 數量規律：一串星星接連落下
-  seq: { hit: 0.7, parts: [U(starFall, "target", { speed: 1.8 })] },
+  seq: SP("星落", [U(starFall, "target", { speed: 2.2, dur: 0.9 })]),
 };
 
 
 // ── 數晶大招（2026-11-26 使用者：大招特效做的不夠好）──
 // 跟連擊的「終極魔法」分開：先集氣（畫面暗下來、杖頭把光吸進來），再一連串屬性大招轟下去，最後一圈光爆。
 // name＝跳字顯示的招式名；hit＝從轟炸開始算第幾秒打中。
+// 2026-11-30 第 3 批：每個大招一段有起承轉合的演出，最多三種特效，不是把大招疊在一起。
+//   起＝集氣（stage.js：畫面暗、腳下魔法陣、杖頭吸光）→ 承＝第一段鋪場 → 轉＝一拍一拍逼近 → 合＝最後一擊（hit）＋光芒
 export const ULT = {
-  fire: { name: "流星焚天", hit: 1.05, parts: [
-    S(meteor, "target", { speed: 1.9, x: -34, opts: { seed: 2 } }), S(meteor, "target", { delay: 0.18, speed: 1.9 }), S(meteor, "target", { delay: 0.34, speed: 1.9, x: 34, opts: { seed: 5 } }),
-    S(fireRing, "target", { delay: 0.85, speed: 2.2 }), S(flamePillar, "target", { delay: 0.9, x: -40, speed: 2.4, opts: { height: 120, seed: 3 } }), S(flamePillar, "target", { delay: 1.0, x: 40, speed: 2.4, opts: { height: 120, seed: 8 } })] },
-  water: { name: "萬潮歸海", hit: 0.95, parts: [
-    S(whirlpool, "target", { dur: 1.6, speed: 1.4 }), S(geyser, "target", { delay: 0.1, x: -40, speed: 2, dur: 1.2, opts: { seed: 2 } }), S(geyser, "target", { delay: 0.25, x: 40, speed: 2, dur: 1.2, opts: { seed: 6 } }),
-    S(waveCrash, "target", { delay: 0.3, speed: 1.8 }), S(splash, "target", { delay: 0.95, speed: 2.2 }), S(splash, "target", { delay: 1.1, x: 30, speed: 2.2, opts: { seed: 4 } })] },
-  ice: { name: "千冰封界", hit: 1.0, parts: [
-    S(iceSpikes, "caster", { speed: 2.4 }), S(icicleFall, "target", { speed: 1.6, x: -26 }), S(icicleFall, "target", { delay: 0.2, speed: 1.6, x: 26, opts: { seed: 4 } }),
-    S(blizzard, "target", { dur: 1.6, delay: 0.3, speed: 1.3 }), S(frostNova, "target", { delay: 0.85, speed: 1.8 }), S(iceShatter, "target", { delay: 1.0, speed: 2, x: 20 })] },
-  forest: { name: "萬木參天", hit: 1.0, parts: [
-    S(thorns, "caster", { speed: 2.2 }), S(quake, "target", { delay: 0.2, speed: 2.2, x: -40 }),
-    S(earthSpike, "target", { delay: 0.45, x: -30, speed: 2.4, opts: { height: 70, seed: 2 } }), S(earthSpike, "target", { delay: 0.6, x: 30, speed: 2.4, opts: { height: 70, seed: 6 } }), S(earthSpike, "target", { delay: 0.8, speed: 2.4, opts: { height: 96 } }),
-    S(leafStorm, "target", { dur: 1.6, delay: 0.3, speed: 1.4 })] },
-  thunder: { name: "九天雷鳴", hit: 1.0, parts: [
-    S(stormCloud, "target", { dur: 1.7, speed: 1.6, y: 24 }),
-    S(strike, "target", { delay: 0.3, speed: 2.4, x: -36, opts: { seed: 2 } }), S(strike, "target", { delay: 0.45, speed: 2.4, x: 36, opts: { seed: 4 } }), S(strike, "target", { delay: 0.6, speed: 2.4, x: -14, opts: { seed: 6 } }), S(strike, "target", { delay: 0.75, speed: 2.4, x: 14, opts: { seed: 8 } }),
-    S(strike, "target", { delay: 0.95, speed: 2.2 }), S(thunderclap, "target", { delay: 0.95, speed: 1.8 })] },
+  // 三顆流星：左、右、正中，一顆比一顆近，最後一顆落地炸開
+  fire: SP("流星焚天", [
+    S(meteor, "target", { x: -64, speed: 1.4, dur: 1.2, opts: { seed: 2 } }), S(meteor, "target", { x: 56, delay: 0.24, speed: 1.4, dur: 1.2, opts: { seed: 5 } }),
+    S(meteor, "target", { delay: 0.48, speed: 1.4, dur: 1.4 }), S(bigExplosion, "target", { delay: 0.92, speed: 1.6, dur: 1.8 })], { main: 2 }),
+  // 腳下先起漩渦，大浪從主角這邊一路捲過去，拍下去的那一刻三道水柱衝天
+  water: SP("萬潮歸海", [
+    S(whirlpool, "target", { dur: 1.9, speed: 1.5 }), S(waveCrash, "sweep", { delay: 0.2, dur: 0.69, hold: 0.8, past: 0, speed: 1.8 }),
+    S(geyser, "target", { x: -56, delay: 0.5, speed: 2.6, dur: 1.1, opts: { height: 90, seed: 2 } }), S(geyser, "target", { x: 56, delay: 0.6, speed: 2.6, dur: 1.1, opts: { height: 90, seed: 6 } }), S(geyser, "target", { delay: 0.43, speed: 2.6, dur: 1.3, opts: { height: 130 } })], { main: 1 }),
+  // 冰刺一路長過整個場地，怪物被凍成冰塊，最後一圈寒霜炸開
+  ice: SP("千冰封界", [
+    S(iceSpikes, "caster", { speed: 1.3, dur: 1.9, stretch: "reach", fit: 70, opts: { height: 90 } }), S(freeze, "target", { delay: 0.3, speed: 2.4, dur: 0.9 }),
+    S(frostNova, "target", { delay: 0.62, speed: 1.2, dur: 1.8, opts: { reach: 150 } })], { main: 2 }),
+  // 荊棘鋪路、巨木一根一根長出來，最後一根最高，花在頂上開
+  forest: SP("萬木參天", [
+    S(thorns, "target", { x: -150, speed: 1.4, dur: 1.6, opts: { count: 7, palette: LEAF.slice(0, 4) } }),
+    S(greatVine, "target", { x: -96, delay: 0.3, dur: 1.3, opts: { height: 70, seed: 2 } }), S(greatVine, "target", { x: 72, delay: 0.46, dur: 1.3, opts: { height: 92, thick: 1.15, seed: 7 } }),
+    S(greatVine, "target", { delay: 0.64, dur: 1.5, opts: { height: 138, thick: 1.5 } }), S(leafStorm, "target", { delay: 0.9, dur: 1.0, speed: 1.4 })], { main: 3 }),
+  // 雷雲壓過來，雷一道一道劈近，最後一道正中＋雷鳴
+  thunder: SP("九天雷鳴", [
+    S(stormCloud, "target", { dur: 1.9, speed: 1.6, y: 24 }),
+    S(strike, "target", { x: -110, delay: 0.25, speed: 2, dur: 0.7, opts: { seed: 2 } }), S(strike, "target", { x: 90, delay: 0.42, speed: 2, dur: 0.7, opts: { seed: 4 } }), S(strike, "target", { x: -50, delay: 0.59, speed: 2, dur: 0.7, opts: { seed: 6 } }),
+    S(strike, "target", { delay: 0.78, speed: 1.7, dur: 1.2 }), S(thunderclap, "target", { delay: 1.1, speed: 1.2, dur: 1.2, opts: { reach: 130 } })], { main: 4 }),
 };
 
 // 怪物被打中的屬性反應（2026-11-26 使用者：怪被打到要有對應特效表現）：火＝燒起來、冰＝結霜、雷＝觸電、水＝濕答答滴水、森＝冒孢子
