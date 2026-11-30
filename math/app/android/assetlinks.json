@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mosuacademy.game",
+      "sha256_cert_fingerprints": [
+        "87:D2:E9:75:AD:3B:80:F1:01:CF:15:D2:0D:18:D7:E9:3D:DD:E9:D3:94:F6:3F:6C:FE:E0:0E:15:BA:D7:17:2B"
+      ]
+    }
+  }
+]

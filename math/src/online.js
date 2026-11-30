@@ -13,6 +13,15 @@ import { isTeacher, openLoginModal } from "./cloud.js";
 /** 這個畫面是哪一版（打包時寫進 index.html；本地開發＝"dev"） */
 export const PAGE_VERSION = document.querySelector('meta[name="mosu-version"]')?.getAttribute("content") ?? "dev";
 const SEEN_NOTICE = "mosu-notice-seen";
+// App 外殼（2026-11-30 第 4 批）：Android／Windows App 打開時網址帶 ?app=android&shell=1 → 記住，後台可以要求最低版本
+const SHELL = (() => {
+  try {
+    const q = new URLSearchParams(location.search), app = q.get("app"), shell = Number(q.get("shell"));
+    if (app) sessionStorage.setItem("mosu-shell", JSON.stringify({ app, shell }));
+    return JSON.parse(sessionStorage.getItem("mosu-shell") || "null");
+  } catch { return null; }
+})();
+export const shellInfo = () => SHELL;
 const RELOADED = "mosu-update-reloaded";
 
 let info = null, lastCheck = 0, pendingUpdate = false;
@@ -53,8 +62,19 @@ export async function bootOnline(game) {
   if (!info) return;                                   // 沒有後台：照舊玩
   applyBalance(info.balance);
   registerUpdater();
+  if (SHELL && Number(info.minShell?.[SHELL.app] ?? 0) > SHELL.shell) await shellTooOld(scr);
   if (info.maintenance?.on && !isTeacher()) await maintenance(scr, game);
   if (newer(info)) await runUpdate(scr, info.version);
+}
+
+// ── App 外殼太舊：請去更新 App（網頁版不會遇到） ──
+async function shellTooOld(scr) {
+  const url = info.minShell?.[`${SHELL.app}Url`];
+  scr.box.replaceChildren(
+    el("div.ptitle", {}, "請更新 App"),
+    el("div.bootmsg", {}, "這個版本的 App 太舊了，請先更新再玩。"),
+    url ? el("div.cloudbtns", {}, el("a.btn.gold", { href: url, target: "_blank", rel: "noopener" }, "前往更新")) : null);
+  await new Promise(() => {});
 }
 
 // ── 維護中 ──

@@ -299,6 +299,16 @@ function renderOps() {
         </div>
       </div>
       <div class="card">
+        <h2>App 最低版本</h2>
+        <p class="muted">Android、Windows App 比這個版本舊，就會要求學生先更新 App（網頁版不受影響）。0＝不限制。</p>
+        <div class="form-row">
+          <div class="field"><label>Android</label><input id="shA" type="number" min="0" value="${esc(o.minShell?.android ?? 0)}" style="width:90px"></div>
+          <div class="field"><label>Windows</label><input id="shW" type="number" min="0" value="${esc(o.minShell?.windows ?? 0)}" style="width:90px"></div>
+          <div class="field" style="flex:1"><label>更新網址（Android，選填）</label><input id="shAU" value="${esc(o.minShell?.androidUrl ?? "")}" placeholder="例如 Google Play 的網址" style="width:100%"></div>
+          <button class="btn primary" id="shSave">儲存</button>
+        </div>
+      </div>
+      <div class="card">
         <h2>數值調整（進階）</h2>
         <p class="muted">蓋過遊戲裡 <code>src/balance.js</code> 的數字，不用改版。只寫要改的欄位，例如 <code>{"hpUnit":{"g1":45},"perfect":{"calcSec":5}}</code>。清空＝全部用預設值。</p>
         <div class="field"><textarea id="balJson" rows="6" style="width:100%;font-family:ui-monospace,Consolas,monospace">${esc(o.balance ? JSON.stringify(o.balance, null, 2) : "")}</textarea></div>
@@ -545,6 +555,8 @@ function render() {
   };
   const ntClear = root.querySelector("#ntClear");
   if (ntClear) ntClear.onclick = () => { if (confirm("撤下公告？")) saveOps({ notice: null }, "公告已撤下。"); };
+  const shSave = root.querySelector("#shSave");
+  if (shSave) shSave.onclick = () => saveOps({ minShell: { android: Number(root.querySelector("#shA").value) || 0, windows: Number(root.querySelector("#shW").value) || 0, androidUrl: root.querySelector("#shAU").value.trim() } }, "App 最低版本已儲存。");
   const balSave = root.querySelector("#balSave");
   if (balSave) balSave.onclick = () => {
     const raw = root.querySelector("#balJson").value.trim();

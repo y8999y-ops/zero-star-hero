@@ -175,6 +175,16 @@ await check("數值調整：後台改的數字會套進遊戲", async () => {
   await ops(PORT, { balance: null });
 });
 
+await check("App 外殼太舊：後台設最低版本 → Android App 看到「請更新 App」，網頁版照玩", async () => {
+  await ops(PORT, { minShell: { android: 5, windows: 0 } });
+  await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/math/?mute&app=android&shell=1` });
+  await waitFor("document.body.innerText.includes('請更新 App')", 15);
+  await js("sessionStorage.clear(); 1");
+  await open();                                      // 網頁版（沒有 app=）不受影響
+  await waitFor("!!document.querySelector('.screen.title')", 10);
+  await ops(PORT, { minShell: null });
+});
+
 await check("一個帳號只能一台：別台登入後，這台跳「已經在其他裝置登入」並登出", async () => {
   const A = (m, u, body) => fetch(`http://127.0.0.1:${PORT}${u}`, { method: m, headers: { "content-type": "application/json", authorization: `Bearer ${adminToken}` }, body: body && JSON.stringify(body) }).then((r) => r.json());
   const c = await A("POST", "/api/admin/classes", { code: "E2E", name: "測試班" });

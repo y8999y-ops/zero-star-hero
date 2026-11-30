@@ -43,6 +43,13 @@ if (fs.existsSync(pixelfxSrc)) {
   process.exit(1);
 }
 
+// 3b. Android App 的網站驗證檔（App 和網站互相認證，App 才會全螢幕、沒有網址列）
+const links = path.join(root, "app", "android", "assetlinks.json");
+if (fs.existsSync(links)) {
+  copy(links, path.join(dist, ".well-known", "assetlinks.json"));
+  copy(links, path.join(dist, "math", "assetlinks.json"));      // 備份一份：靜態檔服務不收「.」開頭的資料夾時，Worker 從這裡給
+}
+
 // 4. 版本號、更新程式（2026-11-30 第 2 批：線上遊戲基礎）
 //   version.json：後台 /api/version 讀這個告訴遊戲「最新版本」
 //   index.html 加上 <meta name="mosu-version">：遊戲知道自己是哪一版

@@ -667,6 +667,12 @@ export default {
     if (url.pathname === "/" || url.pathname === "") {
       return Response.redirect(new URL(`/math/${url.search}`, url), 302);
     }
+    // Android App 的網站驗證檔（App 和網站互相認證，App 才會全螢幕、沒有網址列）
+    if (url.pathname === "/.well-known/assetlinks.json" && env.ASSETS) {
+      let r = await env.ASSETS.fetch(req);
+      if (!r.ok) r = await env.ASSETS.fetch(new Request(new URL("/math/assetlinks.json", url)));
+      return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" } });
+    }
     if (url.pathname === "/admin") {
       return Response.redirect(new URL(`/admin/${url.search}`, url), 302);
     }
