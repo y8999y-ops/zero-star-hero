@@ -217,6 +217,10 @@ await check("版本更新：伺服器有新版本 → 下載更新 → 換成新
   await waitFor("!!document.querySelector('.screen.title')", 20);
   await waitFor("!!navigator.serviceWorker.controller", 60);              // 更新程式裝好了
   assert((await js("document.querySelector('meta[name=mosu-version]').content")) === v1, "版本號不對");
+  // 更新程式接手之後重新打開頁面（從裝置上讀）一定要打得開（2026-11-30：存到轉址過的頁面會變成「無法連上這個網站」）
+  await send("Page.navigate", { url: `http://127.0.0.1:${P2}/math/?mute&app=android&shell=1` });
+  await waitFor("!!document.querySelector('.screen.title')", 20);
+  await js("sessionStorage.clear(); 1");
   // 換成新版本
   const v2 = "e2e" + Date.now().toString(36);
   const sub = (f, a, b) => fs.writeFileSync(path.join(dist, f), fs.readFileSync(path.join(dist, f), "utf8").replaceAll(a, b));

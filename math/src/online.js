@@ -100,15 +100,19 @@ async function maintenance(scr, game) {
 }
 
 // ── 更新 ──
-let reg = null;
+let reg = null, updating = false;
 function registerUpdater() {
   if (!("serviceWorker" in navigator) || PAGE_VERSION === "dev") return;
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => (reg = r)).catch(() => {});
+  // 新的更新程式裝好會自己換上（2026-11-30）：玩到一半換上的話，回標題頁時重新載入，避免新舊檔案混在一起
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !updating) pendingUpdate = true; });
 }
 
 /** 換成新版本：更新程式下載新檔案（顯示進度）→ 重新載入。重新載入過一次還是舊的就先照玩，不會一直重新整理 */
 export async function runUpdate(scr = null, target = info?.version) {
   try { if (sessionStorage.getItem(RELOADED) === target) return; sessionStorage.setItem(RELOADED, target); } catch {}
+  updating = true;
   if (!scr) { scr = bootScreen(); show(scr.root); }
   scr.say("發現新版本，下載更新中…");
   scr.progress(0);

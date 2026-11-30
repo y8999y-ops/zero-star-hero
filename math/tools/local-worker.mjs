@@ -67,6 +67,8 @@ function serveStatic(reqUrl) {
   // DIST=1：跟 Cloudflare 一樣讀打包好的 dist/（測試版本更新用）
   if (process.env.DIST) {
     const d = process.env.DIST === "1" ? path.join(root, "dist") : path.resolve(process.env.DIST);
+    // 跟 Cloudflare 一樣：/math/index.html 轉址到 /math/（2026-11-30：更新程式存到轉址過的頁面會打不開，測試要抓得到）
+    if (/\/index\.html$/.test(reqUrl.pathname)) return new Response(null, { status: 307, headers: { location: reqUrl.pathname.replace(/index\.html$/, "") + reqUrl.search } });
     filePath = path.join(d, pathname.slice(1));
     if (!filePath.startsWith(d) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) return new Response("Not Found", { status: 404 });
     const ext = path.extname(filePath).toLowerCase();
