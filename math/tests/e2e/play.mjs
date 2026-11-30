@@ -185,6 +185,27 @@ await check("App 外殼太舊：後台設最低版本 → Android App 看到「�
   await ops(PORT, { minShell: null });
 });
 
+await check("手機叫出系統列（畫面小一點點）時遊戲不縮、不重排；轉方向或縮很多才跟著變", async () => {
+  await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  await send("Emulation.setEmitTouchEventsForMouse", { enabled: true, configuration: "mobile" });
+  await open();
+  assert(await js("matchMedia('(pointer: coarse)').matches && document.documentElement.classList.contains('stablevp')"), "沒有當成觸控手機");
+  const size = () => js("[document.querySelector('#app').clientWidth, document.querySelector('#app').clientHeight]");
+  const before = await size();
+  await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 350, deviceScaleFactor: 1, mobile: true });   // 系統列滑出來
+  await sleep(400);
+  const during = await size();
+  assert(during[0] === before[0] && during[1] === before[1], `系統列出現時畫面變了：${before} → ${during}`);
+  await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 250, deviceScaleFactor: 1, mobile: true });   // 縮很多（鍵盤）
+  await sleep(400);
+  assert((await size())[1] === 250, "縮很多時沒有跟著變");
+  await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
+  await sleep(400);
+  assert((await size())[1] === 390, "變回來時沒有跟著變");
+  await send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await send("Emulation.setEmitTouchEventsForMouse", { enabled: false });
+});
+
 await check("一個帳號只能一台：別台登入後，這台跳「已經在其他裝置登入」並登出", async () => {
   const A = (m, u, body) => fetch(`http://127.0.0.1:${PORT}${u}`, { method: m, headers: { "content-type": "application/json", authorization: `Bearer ${adminToken}` }, body: body && JSON.stringify(body) }).then((r) => r.json());
   const c = await A("POST", "/api/admin/classes", { code: "E2E", name: "測試班" });

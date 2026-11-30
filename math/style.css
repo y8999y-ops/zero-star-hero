@@ -805,3 +805,7 @@ canvas.mgmentor { width: 80px; height: 120px; image-rendering: pixelated; }
 .ntitle { font-size: 17px; font-weight: 700; color: var(--gold); }
 .nbody { font-size: 14px; line-height: 1.7; color: #e6dcff; white-space: pre-wrap; max-height: 45vh; overflow: auto; }
 .ontoast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 95; padding: 8px 16px; border-radius: 8px; background: rgba(14, 10, 28, .92); border: 2px solid #f2c24a; color: #fff; font-size: 14px; font-weight: 700; pointer-events: none; }
+
+/* 畫面大小固定（src/stable-viewport.js）：觸控裝置上，系統列滑出來時蓋在遊戲上面，遊戲不縮、不重排 */
+html.stablevp body { inset: 0 auto auto 0; width: var(--app-w, 100%); height: var(--app-h, 100%); }
+html.stablevp #app { inset: 0 auto auto 0; width: var(--app-w, 100%); height: var(--app-h, 100%); }
