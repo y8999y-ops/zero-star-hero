@@ -70,9 +70,9 @@ export function settingsScene(game, { from = "title" } = {}) {
 export function openPrivacy() {
   const src = location.protocol === "file:" ? GAME_URL + "privacy.html" : "privacy.html";
   const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) back.remove(); } });
+  // 標題列：左邊標題、右邊「關閉」（內容區放最大）
   back.append(el("div.panel.cloudmodal.privacy", {},
-    el("div.ptitle", {}, "隱私權政策"),
-    el("iframe.privframe", { src, title: "隱私權政策" }),
-    el("div.cloudbtns", {}, el("button.btn.gold", { onclick: () => { sfx("click"); back.remove(); } }, "關閉"))));
+    el("div.privhead", {}, el("div.ptitle", {}, "隱私權政策"), el("button.btn.gold.small", { onclick: () => { sfx("click"); back.remove(); } }, "關閉")),
+    el("iframe.privframe", { src, title: "隱私權政策" })));
   document.querySelector("#app").append(back);
 }
