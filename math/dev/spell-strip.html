@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>招式定格</title>
+<style>
+  body { margin: 0; background: #111; color: #ddd; font: 11px system-ui, sans-serif; }
+  .row { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: 2px; padding: 2px; border-bottom: 3px solid #333; }
+  .cell { position: relative; }
+  .cell span { position: absolute; left: 3px; top: 1px; text-shadow: 0 1px 0 #000; }
+  canvas { width: 100%; display: block; image-rendering: pixelated; background: #6f7fa6; }
+</style>
+</head>
+<body>
+<!-- 開發用：一招從蓄力到收尾的定格（每一列＝一種招式，由左到右是時間）。
+     ?attr=fire&tier=1          這個屬性這一級的每一種招式
+     ?attr=fire&ult=1           大招
+     &v=1                       只看第 2 種（從 0 算）
+     &cols=4&n=8                每列幾格、共幾格
+     &kind=bat&lv=3&unit=mul    怪物種類、數晶等級、疊上單元招式 -->
+<div id="out"></div>
+<script type="module">
+  import { Stage } from "../src/battle/stage.js";
+  import { SPELLS, ULT } from "../src/battle/spells.js";
+  const q = new URLSearchParams(location.search);
+  const attr = q.get("attr") ?? "fire", tier = Number(q.get("tier") ?? 1), ult = q.has("ult");
+  const n = Number(q.get("n") ?? 8), cols = Number(q.get("cols") ?? 4);
+  const LEAD = ult ? 0.9 : 0.26;
+  const list = ult ? [ULT[attr]] : SPELLS[attr][tier - 1];
+  const only = q.has("v") ? Number(q.get("v")) : null;
+  out.style.setProperty("--cols", cols);
+  list.forEach((spell, vi) => {
+    if (only != null && vi !== only) return;
+    const hit = LEAD + spell.hit;
+    // 時間點：蓄力一格、出手一格、飛行幾格、打中前後、收尾
+    const times = [LEAD - 0.1, LEAD + 0.04];
+    const mid = n - 5;
+    for (let i = 1; i <= mid; i++) times.push(LEAD + (spell.hit * i) / (mid + 1));
+    times.push(hit + 0.02, hit + 0.3, hit + 0.75);
+    const row = document.createElement("div"); row.className = "row"; out.append(row);
+    for (const T of times) {
+      const c = document.createElement("canvas");
+      const d = document.createElement("div"); d.className = "cell";
+      d.append(c, Object.assign(document.createElement("span"), { textContent: `${attr}${ult ? " 大招" : ` ${tier}-${vi + 1}`}  ${T.toFixed(2)}s${Math.abs(T - hit - 0.02) < 0.001 ? " ★打中" : ""}` }));
+      row.append(d);
+      const s = new Stage(c, "g34", vi % 2 ? "boy" : "girl", attr, { shake: false });
+      s.gray = 0; s.forceVariant = vi;
+      s.spawn(false, q.get("kind") ?? "ink"); s.monster.x = s.monster.target = 270; s.monster.maxHp = 10; s.monster.hp = 6;
+      if (ult) s.ultimate(Number(q.get("lv") ?? 3)); else s.cast(tier, Number(q.get("lv") ?? 3), q.get("unit"));
+      for (let i = 0; i < Math.round(T * 60); i++) s.update(1 / 60);
+      s.draw();
+    }
+  });
+  window.__done = true;
+</script>
+</body>
+</html>

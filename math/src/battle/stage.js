@@ -178,9 +178,10 @@ export class Stage {
   cast(tier, crystalLv = 1, branch = null, extraAttr = null) {
     // 題目決定招式：有單元的題目打那個單元的招式（屬性色）；連擊第 3、4 級再疊上屬性大招
     // 2026-11-25：五種法師只差造型和攻擊特效 → 每一級都打自己屬性的招式（好幾種隨機挑）；第 2 級起再疊上單元的招式（屬性色）
-    const base = pickSpell(this.attr, tier - 1), us = branch && UNIT_SPELL[branch];
+    const base = pickSpell(this.attr, tier - 1, this.forceVariant ?? null), us = branch && UNIT_SPELL[branch];
     const spell = !us || tier < 2 ? { ...base, parts: [...base.parts] }
-      : { hit: Math.max(us.hit + 0.1, base.hit + 0.2), shake: base.shake ?? tier, parts: [...us.parts, ...base.parts.map((p) => ({ ...p, delay: p.delay + 0.2 }))] };
+      : (() => { const late = Math.max(0.2, us.hit + 0.1 - base.hit);   // 屬性招式晚一點出來，剛好在單元招式之後爆開；打中的時間對準屬性招式
+          return { hit: base.hit + late, shake: base.shake ?? tier, parts: [...us.parts, ...base.parts.map((p) => ({ ...p, delay: p.delay + late }))] }; })();
     // 屬性組合技：再疊上副屬性的大魔法（它自己的顏色）
     if (extraAttr) {
       const ex = pickSpell(extraAttr, 2);
@@ -196,16 +197,9 @@ export class Stage {
     this.addFx(FX.castCircle, { x: PX, y: GROUND + 2, speed: 1.6, dur: 0.8, opts: { palette: ramp } });
     // 蓄力：杖頭聚一團光，出手那一刻就收掉（越強的魔法聚得越快越亮）
     this.addFx(FX.spellCharge, { x: PX + 14, y: GROUND - 34, speed: 1.4 + tier * 0.2, dur: LEAD, opts: { palette: ramp } });
-    for (const p of spell.parts) {
-      const o = { ...(p.opts ?? {}), light: crystalLight(crystalLv), ...(p.tint ? { palette: ramp } : {}) };
-      let x = 0, y = GROUND, from = null, to = null;
-      if (p.at === "caster") { x = PX + 15 + (p.x ?? 0); y = GROUND + (p.y ?? -(p.mod.meta.origin[1] < 40 ? 24 : 0)); if ("length" in (p.mod.meta.options ?? {})) o.length = Math.max(40, tx - PX - 15); }
-      else if (p.at === "target") { x = tx + (p.x ?? 0); y = GROUND + (p.y ?? 0); }
-      else { const dy = p.drop ?? 0; from = [PX + 18, GROUND - 27 + dy]; to = [tx - 6, GROUND - 21 + dy]; x = from[0]; y = from[1]; }
-      this.addFx(p.mod, { x, y, from, to, delay: LEAD + p.delay, speed: p.speed, dur: p.dur, opts: o });
-    }
+    for (const p of spell.parts) this.spawnPart(p, tx, LEAD, { light: crystalLight(crystalLv), ...(p.tint ? { palette: ramp } : {}) });
     this.crystalLv = crystalLv;
-    return new Promise((res) => this.at(LEAD + spell.hit, () => { this.shake = (spell.shake ?? 2) + tier + (crystalLv >= 5 ? 2 : 0); this.impact(tier); res(); }));
+    return new Promise((res) => this.at(LEAD + spell.hit, () => { this.shake = (spell.shake ?? 2) + tier + (crystalLv >= 5 ? 2 : 0); this.impact(tier, spell); res(); }));
   }
 
   /** 數晶大招：① 集氣 0.9 秒（畫面很暗、腳下大魔法陣、杖頭把光吸進來）② 一連串屬性大招 ③ 光爆＋長停頓＋大晃動。回傳 Promise：打中時 resolve */
@@ -217,12 +211,7 @@ export class Stage {
     this.addFx(FX.implosion, { x: PX + 8, y: GROUND - 30, speed: 1.25, opts: { palette: ramp } });    // 光被吸進杖頭，0.88 秒時炸開＝出手
     this.addFx(FX.spellCharge, { x: PX + 6, y: GROUND - 20, speed: 1.6, dur: CH, opts: { palette: ramp } });
     const o = { light: crystalLight(crystalLv) + 0.2 };
-    for (const p of U.parts) {
-      let x = p.at === "caster" ? PX + 15 + (p.x ?? 0) : tx + (p.x ?? 0), y = GROUND + (p.y ?? (p.at === "caster" && p.mod.meta.origin[1] < 40 ? -24 : 0));
-      const opts = { ...(p.opts ?? {}), ...o };
-      if (p.at === "caster" && "length" in (p.mod.meta.options ?? {})) opts.length = Math.max(40, tx - PX - 15);
-      this.addFx(p.mod, { x, y, delay: CH + p.delay, speed: p.speed, dur: p.dur, opts });
-    }
+    for (const p of U.parts) this.spawnPart(p, tx, CH, o);
     if (extraAttr) { const ex = pickSpell(extraAttr, 3); for (const p of ex.parts) if (p.at === "target") this.addFx(p.mod, { x: tx + (p.x ?? 0), y: GROUND + (p.y ?? 0), delay: CH + 0.2 + p.delay, speed: p.speed, dur: p.dur, opts: p.opts ?? {} }); }
     this.crystalLv = crystalLv;
     // 出手那一下：畫面淡淡閃一下屬性色、小晃
@@ -251,13 +240,13 @@ export class Stage {
 
   /** 打中的那一下（2026-11-25 使用者：攻擊動畫要更華麗）：
    *  屬性打擊、一道火花、腳下碎屑（最多三層），畫面淡淡閃一下屬性色、打擊停頓、怪物被擊退並閃白 */
-  impact(tier) {
+  impact(tier, spell = null) {
     const m = this.monster, x = m ? m.x : 270, ramp = rampOf(ATTRS[this.attr].color), lv = this.crystalLv ?? 1;
     // 2026-11-30 特效優化：打中那一下最多三層，各有各的位置，才看得出重點（以前同一點疊 6～10 層，糊成一團）
     //   ① 屬性自己的打擊（主角）  ② 一道火花：第 3 級起換成爆擊火花（數晶等級越高越長）  ③ 腳下：墨水碎屑，第 4 級換成一圈魔力爆發
     // 之後怪物身上留下屬性反應（燒、霜、電…），是打完的餘韻，晚一點才出現，不跟打擊搶畫面
     const H = ATTR_HIT[this.attr];
-    if (H) this.addFx(H.mod, { x: x + (H.x ?? 0), y: GROUND + (H.y ?? 0), speed: H.speed, dur: H.dur, opts: { light: 0.8, ...(H.opts ?? {}) } });
+    if (H && !spell?.ownHit) this.addFx(H.mod, { x: x + (H.x ?? 0), y: GROUND + (H.y ?? 0), speed: H.speed, dur: H.dur, skip: H.skip ?? 0, opts: { light: 0.8, ...(H.opts ?? {}) } });
     this.addFx(tier >= 3 ? FX.critHit : FX.hitSpark, { x: x - 6, y: GROUND - 18, speed: 1.3, opts: { palette: [...ramp, "#ffffff"], height: 16 + tier * 5 + lv * 2 } });
     if (tier >= 4) this.addFx(FX.manaBurst, { x, y: GROUND + 4, speed: lv >= 5 ? 1.4 : 1.7, opts: { palette: ramp } });
     else this.addFx(FX.bluntHit, { x: x + 4, y: GROUND, speed: 1.4, opts: { palette: INK, warm: ramp[4], dust: "#7a6cb0", clod: "#2d2350", height: 16 + tier * 3, seed: 3 + tier } });
@@ -275,8 +264,25 @@ export class Stage {
   /** 幾秒後做一件事。用舞台自己的時鐘（不是 setTimeout）：打擊停頓時一起停，畫面跑得慢時也不會比特效先到 */
   at(sec, fn) { this.events.push({ t: sec, fn }); }
 
-  addFx(mod, { x, y, from = null, to = null, delay = 0, speed = 1, dur = Infinity, opts = {} }) {
-    this.fx.push({ mod, x, y, from, to, delay, speed, dur, opts, inst: null, t: 0 });
+  addFx(mod, { x, y, from = null, to = null, arc = 10, delay = 0, speed = 1, dur = Infinity, hold = 0, skip = 0, tween = null, opts = {} }) {
+    this.fx.push({ mod, x, y, from, to, arc, delay, speed, dur, hold, skip, tween, opts, inst: null, t: 0 });
+  }
+
+  /** 把招式的一個片段放上舞台（spells.js 的 S(...)）。tx＝怪物的位置，base＝出手的時間，extra＝要蓋上去的 pixelfx 選項
+   *  at：caster 從主角身前、target 怪物腳下、proj 從杖頭飛到怪物（arc＝拋多高）、sweep 貼著地面從主角掃到怪物後面、screen 整個畫面 */
+  spawnPart(p, tx, base, extra = {}) {
+    const o = { ...(p.opts ?? {}), ...extra };
+    let x = 0, y = GROUND, from = null, to = null, arc = 0;
+    if (p.at === "caster") {
+      x = PX + 15 + (p.x ?? 0); y = GROUND + (p.y ?? -(p.mod.meta.origin[1] < 40 ? 24 : 0));
+      // 會伸長的特效（水柱的 length、冰刺的 reach）：剛好伸到怪物那裡（fit＝要多伸幾格）
+      if ("length" in (p.mod.meta.options ?? {})) o.length = Math.max(40, tx - x);
+      if (p.stretch) o[p.stretch] = Math.max(40, tx - x + (p.fit ?? 0));          // stretch＝要伸長的選項名稱
+    } else if (p.at === "target") { x = tx + (p.x ?? 0); y = GROUND + (p.y ?? 0); }
+    else if (p.at === "sweep") { from = [PX + 34, GROUND + (p.y ?? 0)]; to = [tx + (p.past ?? 36), GROUND + (p.y ?? 0)]; x = from[0]; y = from[1]; }
+    else if (p.at === "screen") { const [sw] = p.mod.meta.size, [ox, oy] = p.mod.meta.origin; x = Math.round((W - sw) / 2) + ox + (p.x ?? 0); y = oy + (p.y ?? 0); }
+    else { const dy = p.drop ?? 0; from = [PX + 26, GROUND - 18 + dy]; to = [tx - 6 + (p.x ?? 0), GROUND - 21 + dy + (p.y ?? 0)]; x = from[0]; y = from[1]; arc = p.arc ?? 8; }
+    this.addFx(p.mod, { x, y, from, to, arc, delay: base + p.delay, speed: p.speed, dur: p.dur, hold: p.hold ?? 0, skip: p.skip ?? 0, tween: p.tween ?? null, opts: o });
   }
 
   /** 怪物被淨化：散成光點，掉出靈感星 */
@@ -342,15 +348,16 @@ export class Stage {
     }
     for (const f of this.fx) {
       if (f.delay > 0) { f.delay -= dt; continue; }
-      if (!f.inst) f.inst = createFx(f.mod, { ...f.opts, x: f.x, y: f.y });
+      if (!f.inst) { f.inst = createFx(f.mod, { ...f.opts, x: f.x, y: f.y }); if (f.skip) f.inst.update(f.skip); }   // skip：跳過特效自己的前奏，直接從爆開那一刻開始播
       f.t += dt;
       f.inst.update(dt * f.speed);
       if (f.from) {
         const u = Math.min(1, f.t / f.dur);
         f.inst.options.x = f.from[0] + (f.to[0] - f.from[0]) * u;
-        f.inst.options.y = f.from[1] + (f.to[1] - f.from[1]) * u - Math.sin(u * Math.PI) * 10;
+        f.inst.options.y = f.from[1] + (f.to[1] - f.from[1]) * u - Math.sin(u * Math.PI) * f.arc;
       }
-      if (f.t >= f.dur) f.inst.stop();
+      if (f.tween) { const u = Math.min(1, f.t / f.tween.over), e = 1 - (1 - u) ** 3; for (const k in f.tween) if (k !== "over") f.inst.options[k] = Math.round(f.tween[k][0] + (f.tween[k][1] - f.tween[k][0]) * e); }
+      if (f.t >= f.dur + f.hold) f.inst.stop();
     }
     this.fx = this.fx.filter((f) => !f.inst || !f.inst.done());
     this.magic?.update(dt);

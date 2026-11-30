@@ -77,6 +77,8 @@ import * as frozenFx from "../../../pixelfx/src/fx/status/frozen.js";
 import * as poisoned from "../../../pixelfx/src/fx/status/poisoned.js";
 import * as bleeding from "../../../pixelfx/src/fx/status/bleeding.js";
 import * as bluntHit from "../../../pixelfx/src/fx/impacts/blunt-hit.js";
+import * as bigExplosion from "../../../pixelfx/src/fx/explosions/big-explosion.js";
+import * as waterfall from "../../../pixelfx/src/fx/water/waterfall.js";
 import { PAL } from "../../../pixelfx/src/core/index.js";
 
 export const FX = { castCircle, poof, xpOrb, hitFlash, slime, spellCharge, manaBurst, critHit, hitSpark, implosion, sunburst, healFx, divineShield, haste, slowed, circleCast, fireworkBurst, bluntHit };
@@ -88,47 +90,67 @@ export const INK_POOF = ["#1c1533", "#463a78", "#7a6cb0", "#b6a8f0", "#e8e2ff", 
 
 const S = (mod, at, o = {}) => ({ mod, at, delay: 0, speed: 1, dur: Infinity, ...o });
 
+// ── 2026-11-30 特效優化第 2 批：火、水、冰重整 ──
+// 使用者：每招做精、不要花，要有明確的主題與節奏。所以：
+//   ・每一招只有一個主題（名字就是主題），最多兩種特效；等級靠「輪廓」分，不靠疊更多層：
+//       第 1 級 小彈（比怪物小、飛過去）→ 第 2 級 柱（直的、比怪物高一倍）→ 第 3 級 範圍（橫的、鋪滿怪物四周）→ 第 4 級 全場（從天上來、或橫掃整個畫面）
+//   ・打中的時間不用手估：照「主片段」自己爆開的那一刻算（BURST 是量出來的，單位是特效自己的秒數）
+// 片段多了幾個欄位：arc＝飛的時候拋多高、skip＝跳過特效的前奏、hold＝飛到之後停留幾秒、hitAt＝這個片段開始後第幾秒打中（循環特效用）、
+//   stretch＝要伸長到怪物的選項名稱（fit＝多伸幾格）、tween＝{ 選項: [從, 到], over: 秒 }（讓特效的某個選項慢慢變，例如水柱長高）。
+//   招式的 ownHit＝這招自己就是打擊（不再另外加屬性火花）。at 多了 sweep（貼地掃過去）、screen（整個畫面）。
+const BURST = new Map([
+  [flamePillar, 0.55], [meteor, 0.65], [fireRing, 0.3], [geyser, 1.2], [splash, 0.2], [waveCrash, 1.25],
+  [freeze, 0.95], [frostNova, 0.45], [iceShatter, 0.7], [icicleFall, 0.95], [snowBurst, 0.2],
+]);
+const when = (p) => p.delay + (p.hitAt ?? (p.at === "proj" || p.at === "sweep" ? p.dur : ((BURST.get(p.mod) ?? 0) - (p.skip ?? 0)) / p.speed));
+/** 一招：name＝主題，parts＝片段，o.main＝第幾個片段是打中的那個（預設第 0 個），o.plus＝再晚幾秒，o.shake＝晃多大 */
+const SP = (name, parts, o = {}) => ({ name, hit: Math.round((when(parts[o.main ?? 0]) + (o.plus ?? 0)) * 100) / 100, ...o, parts });
+
 // 2026-11-25 使用者：學系能力取消，五種法師只差造型和攻擊特效 → 每一級有好幾種招式，每次隨機挑一種（不跟上一次一樣）
 // SPELLS[屬性][級數 0～3] ＝ 招式陣列
 export const SPELLS = {
   fire: [
-    [{ hit: 0.45, parts: [S(fireball, "proj", { dur: 0.5, opts: { radius: 7 } })] },
-     { hit: 0.4, parts: [S(flamethrower, "caster", { dur: 0.75, speed: 1.4, y: -20 })] },
-     { hit: 0.45, parts: [S(spiritFlame, "target", { dur: 0.9, speed: 2, opts: { palette: PAL.fire } }), S(fireball, "proj", { dur: 0.4, opts: { radius: 5 } })] }],
-    [{ hit: 0.55, parts: [S(flamePillar, "target", { speed: 2.6, opts: { height: 120 } })] },
-     { hit: 0.45, parts: [S(fireBreath, "caster", { dur: 0.9, speed: 1.4, y: -14 })] },
-     { hit: 0.5, parts: [S(fireRing, "target", { speed: 2.6 })] }],
-    [{ hit: 0.6, parts: [S(fireTornado, "target", { dur: 1.3, speed: 1.2 }), S(fireball, "proj", { dur: 0.45 })] },
-     { hit: 0.6, parts: [S(fireRing, "target", { speed: 2.4 }), S(flamePillar, "target", { delay: 0.25, speed: 2.6, opts: { height: 120 } })] },
-     { hit: 0.55, parts: [S(flamethrower, "caster", { dur: 0.9, speed: 1.4, y: -20 }), S(spiritFlame, "target", { delay: 0.3, dur: 0.9, speed: 2, opts: { palette: PAL.fire } })] }],
-    [{ hit: 1.0, shake: 6, parts: [S(meteor, "target", { speed: 1.9 })] },
-     { hit: 1.0, shake: 7, parts: [S(meteor, "target", { speed: 1.9 }), S(fireRing, "target", { delay: 0.75, speed: 2.4 })] },
-     { hit: 0.7, shake: 6, parts: [S(fireTornado, "target", { dur: 1.4, speed: 1.3 }), S(flamePillar, "target", { delay: 0.2, x: -26, speed: 2.6, opts: { height: 110, seed: 3 } }), S(flamePillar, "target", { delay: 0.35, x: 26, speed: 2.6, opts: { height: 110, seed: 7 } })] }],
+    // 第 1 級 小彈
+    [SP("火球", [S(fireball, "proj", { dur: 0.34, opts: { radius: 6 } })]),
+     SP("連珠火", [S(fireball, "proj", { dur: 0.3, drop: -8, opts: { radius: 4 } }), S(fireball, "proj", { delay: 0.13, dur: 0.3, drop: 6, opts: { radius: 4, seed: 9 } })]),
+     SP("鬼火", [S(spiritFlame, "proj", { dur: 0.42, arc: 30, drop: 24, speed: 1.5, opts: { palette: PAL.fire } })])],
+    // 第 2 級 柱
+    [SP("烈焰柱", [S(flamePillar, "target", { speed: 1.35, dur: 1.15, opts: { height: 130 } })]),
+     SP("火旋柱", [S(fireball, "proj", { dur: 0.3, opts: { radius: 4 } }), S(fireTornado, "target", { delay: 0.28, dur: 0.8, speed: 1.3, hitAt: 0.1, opts: { height: 110 } })], { main: 1 }),
+     SP("落地火", [S(fireball, "proj", { dur: 0.42, arc: 56, opts: { radius: 5 } }), S(flamePillar, "target", { delay: 0.02, speed: 1.35, dur: 1.0, opts: { height: 95, seed: 2 } })], { main: 1 })],
+    // 第 3 級 範圍
+    [SP("火環", [S(fireRing, "target", { speed: 1.8, dur: 1.2, opts: { reach: 96 } })], { plus: 0.1 }),
+     SP("火牆", [S(flamePillar, "target", { x: -92, speed: 1.5, dur: 0.8, opts: { height: 70, seed: 3 } }), S(flamePillar, "target", { x: -46, delay: 0.14, speed: 1.5, dur: 0.85, opts: { height: 95, seed: 7 } }), S(flamePillar, "target", { delay: 0.28, speed: 1.5, dur: 1.0, opts: { height: 125 } })], { main: 2 }),
+     SP("爆炎", [S(fireball, "proj", { dur: 0.32, opts: { radius: 7 } }), S(smallExplosion, "target", { delay: 0.3, speed: 1.5, dur: 1.2, y: -6, opts: { size: 1.4 } })])],
+    // 第 4 級 全場
+    [SP("隕石", [S(meteor, "target", { speed: 1.4, dur: 1.6 }), S(fireRing, "target", { delay: 0.4, speed: 1.3, dur: 1.3, opts: { reach: 110 } })], { shake: 7 }),
+     SP("火龍捲", [S(fireTornado, "sweep", { dur: 0.55, hold: 0.55, past: 0, speed: 1.3, opts: { height: 140 } }), S(fireRing, "target", { delay: 0.45, speed: 1.8, dur: 1.1, opts: { reach: 100 } })], { shake: 6 }),
+     SP("大爆炸", [S(fireball, "proj", { dur: 0.4, arc: 40, opts: { radius: 8 } }), S(bigExplosion, "target", { delay: 0.38, speed: 1.7, dur: 1.6 })], { shake: 8 })],
   ],
   water: [
-    [{ hit: 0.3, parts: [S(waterJet, "caster", { dur: 0.6, opts: { length: 0 } })] },
-     { hit: 0.45, parts: [S(waterOrb, "proj", { dur: 0.5, speed: 1.6, drop: 40, opts: { radius: 12 } }), S(splash, "target", { delay: 0.4, speed: 2.4 })] },
-     { hit: 0.35, parts: [S(splash, "target", { speed: 2.2 }), S(ripples, "target", { dur: 0.9, speed: 1.6, y: 2 })] }],
-    [{ hit: 0.45, parts: [S(geyser, "target", { speed: 1.8, dur: 1.4 })] },
-     { hit: 0.75, parts: [S(waterOrb, "proj", { dur: 0.45, speed: 1.6, drop: 40, opts: { radius: 13 } }), S(geyser, "target", { delay: 0.4, speed: 2, dur: 1.1 })] },
-     { hit: 0.5, parts: [S(waterOrb, "target", { dur: 0.9, speed: 1.8, opts: { radius: 14 } }), S(splash, "target", { delay: 0.35, speed: 2.4 })] }],
-    [{ hit: 0.6, parts: [S(whirlpool, "target", { dur: 1.2, speed: 1.4 }), S(geyser, "target", { delay: 0.3, speed: 2, dur: 1.1 })] },
-     { hit: 0.8, parts: [S(geyser, "target", { speed: 2, dur: 1.1, x: -24 }), S(geyser, "target", { delay: 0.15, speed: 2, dur: 1.1, x: 24, opts: { seed: 4 } }), S(splash, "target", { delay: 0.4, speed: 2.4 })] }],
-    [{ hit: 0.9, shake: 5, parts: [S(waveCrash, "target", { speed: 1.7 })] },
-     { hit: 0.85, shake: 6, parts: [S(whirlpool, "target", { dur: 1.3, speed: 1.4 }), S(waveCrash, "target", { delay: 0.2, speed: 1.8 }), S(splash, "target", { delay: 0.7, speed: 2.2 })] }],
+    [SP("水彈", [S(waterOrb, "proj", { dur: 0.36, speed: 1.6, drop: 30, opts: { radius: 11 } })]),
+     SP("水槍", [S(waterJet, "caster", { dur: 0.45, y: -18, hitAt: 0.18 })]),
+     SP("水花", [S(ripples, "target", { dur: 0.8, speed: 1.6, y: 2 }), S(splash, "target", { delay: 0.12, speed: 1.5, opts: { stone: false } })], { main: 1, ownHit: true })],
+    [SP("間歇泉", [S(geyser, "target", { speed: 2.4, dur: 1.1, opts: { height: 115 } })]),
+     SP("水幕", [S(waterfall, "target", { dur: 0.8, speed: 1.3, hitAt: 0.24, tween: { height: [8, 120], over: 0.24 }, opts: { height: 8, width: 16, ledge: false } })]),
+     SP("水球墜", [S(waterOrb, "proj", { dur: 0.45, arc: 60, speed: 1.6, drop: 30, opts: { radius: 13 } }), S(geyser, "target", { speed: 2.6, dur: 1.0, opts: { height: 75, seed: 2 } })], { main: 1 })],
+    [SP("漩渦", [S(whirlpool, "target", { dur: 1.2, speed: 1.5 }), S(geyser, "target", { delay: 0.1, speed: 2.4, dur: 1.0, opts: { height: 90 } })], { main: 1 }),
+     SP("三連泉", [S(geyser, "target", { x: -52, speed: 2.6, dur: 0.9, opts: { height: 70, seed: 2 } }), S(geyser, "target", { x: 52, delay: 0.12, speed: 2.6, dur: 0.9, opts: { height: 70, seed: 6 } }), S(geyser, "target", { delay: 0.24, speed: 2.6, dur: 1.0, opts: { height: 110 } })], { main: 2 })],
+    [SP("巨浪", [S(waveCrash, "sweep", { dur: 0.69, hold: 0.8, past: 0, speed: 1.8 })], { shake: 6 }),
+     SP("海嘯漩渦", [S(whirlpool, "target", { dur: 1.5, speed: 1.5 }), S(waveCrash, "sweep", { delay: 0.1, dur: 0.69, hold: 0.8, past: 0, speed: 1.8 })], { main: 1, shake: 7 })],
   ],
   ice: [
-    [{ hit: 0.4, parts: [S(iceLance, "proj", { dur: 0.45 })] },
-     { hit: 0.4, parts: [S(frostBreath, "caster", { dur: 0.75, speed: 1.4, y: -20 })] },
-     { hit: 0.45, parts: [S(iceCrystal, "target", { dur: 0.6, speed: 2 }), S(iceShatter, "target", { delay: 0.4, speed: 2.4, x: 20 })] }],
-    [{ hit: 0.5, parts: [S(iceSpikes, "caster", { speed: 2.4 })] },
-     { hit: 0.45, parts: [S(snowBurst, "target", { speed: 2.2 }), S(iceLance, "proj", { dur: 0.4 })] },
-     { hit: 0.45, parts: [S(iceLance, "proj", { dur: 0.4, drop: -12 }), S(iceLance, "proj", { dur: 0.4, delay: 0.1, drop: 12 }), S(iceShatter, "target", { delay: 0.45, speed: 2.4, x: 20 })] }],
-    [{ hit: 0.6, parts: [S(frostNova, "target", { speed: 2 })] },
-     { hit: 0.65, parts: [S(freeze, "target", { speed: 2.2 }), S(snowBurst, "target", { delay: 0.3, speed: 2.2 })] },
-     { hit: 0.55, parts: [S(icicleFall, "target", { speed: 1.7 }), S(frostBreath, "caster", { dur: 0.6, speed: 1.4, y: -20 })] }],
-    [{ hit: 0.75, shake: 6, parts: [S(frostNova, "target", { speed: 1.7 }), S(icicleFall, "target", { speed: 1.5, delay: 0.1 }), S(blizzard, "target", { dur: 1.4, delay: 0.4, speed: 1.3 })] },
-     { hit: 0.8, shake: 7, parts: [S(freeze, "target", { speed: 1.9 }), S(iceSpikes, "caster", { delay: 0.2, speed: 2.4 }), S(iceShatter, "target", { delay: 0.7, speed: 2, x: 20 })] }],
+    [SP("冰槍", [S(iceLance, "proj", { dur: 0.28 })]),
+     SP("雙冰槍", [S(iceLance, "proj", { dur: 0.28, drop: -10 }), S(iceLance, "proj", { delay: 0.12, dur: 0.28, drop: 8, opts: { seed: 5 } })]),
+     SP("冰晶", [S(iceCrystal, "target", { dur: 0.45, speed: 2, hitAt: 0.4, opts: { height: 38 } })])],
+    [SP("冰牙", [S(iceSpikes, "target", { x: -34, speed: 1.5, dur: 1.1, hitAt: 0.2, opts: { reach: 60, height: 100 } })]),
+     SP("冰封", [S(freeze, "target", { speed: 1.8, dur: 0.9 })]),
+     SP("冰錐墜", [S(icicleFall, "target", { speed: 1.9, dur: 1.1 })])],
+    [SP("霜環", [S(frostNova, "target", { speed: 1.15, dur: 1.6 })]),
+     SP("冰刺", [S(iceSpikes, "caster", { speed: 1.3, dur: 1.3, stretch: "reach", fit: 24, hitAt: 0.32, opts: { height: 60 } })]),
+     SP("冰牙夾擊", [S(iceSpikes, "caster", { speed: 1.3, dur: 1.2, stretch: "reach", fit: 0, hitAt: 0.32, opts: { height: 56 } }), S(iceSpikes, "target", { x: 96, speed: 1.3, dur: 1.2, opts: { reach: 96, height: 56, flip: true, seed: 8 } })])],
+    [SP("冰河", [S(iceSpikes, "caster", { speed: 1.3, dur: 1.5, stretch: "reach", fit: 60, opts: { height: 84 } }), S(frostNova, "target", { delay: 0.3, speed: 1.3, dur: 1.5, opts: { reach: 120 } })], { main: 1, shake: 7 }),
+     SP("絕對零度", [S(frostNova, "target", { speed: 1.2, dur: 1.7, opts: { reach: 150 } }), S(freeze, "target", { speed: 2.4, dur: 0.9 })], { shake: 7 })],
   ],
   forest: [
     [{ hit: 0.45, parts: [S(vineWhip, "caster", { speed: 1.3 })] },
@@ -160,17 +182,18 @@ export const SPELLS = {
 
 // 每種屬性打中時自己的火花（打擊感也跟著屬性變）
 export const ATTR_HIT = {
-  fire: S(smallExplosion, "target", { speed: 1.8, y: -8 }),
-  water: S(splash, "target", { speed: 2.6 }),
-  ice: S(iceShatter, "target", { speed: 2.4, x: 18 }),
+  fire: S(smallExplosion, "target", { speed: 1.8, y: -8, opts: { size: 0.5, light: 0.5 } }),
+  water: S(splash, "target", { speed: 1.8, skip: 0.15, opts: { light: 0.5 } }),
+  ice: S(iceShatter, "target", { speed: 1.6, x: 18, skip: 0.66, opts: { light: 0.4 } }),       // skip：冰塊先立著那段跳過，直接碎開
   forest: S(sporeBurst, "target", { speed: 2.8, dur: 0.8, opts: { palette: PAL.leaf } }),
   thunder: S(zapHit, "target", { speed: 1.6, y: -20 }),
 };
 
 // 每一級隨機挑一招，不跟上一次一樣
 const lastPick = {};
-export function pickSpell(attr, tierIdx) {
+export function pickSpell(attr, tierIdx, force = null) {   // force：指定第幾種（開發用的定格頁）
   const list = SPELLS[attr]?.[tierIdx] ?? SPELLS.fire[tierIdx];
+  if (force != null) return list[force % list.length];
   const key = `${attr}${tierIdx}`;
   let i = Math.floor(Math.random() * list.length);
   if (list.length > 1 && i === lastPick[key]) i = (i + 1) % list.length;
