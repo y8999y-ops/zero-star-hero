@@ -166,7 +166,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     // 王變身（第二階段）：護盾剩一半
     if (boss && phase === 1 && shieldLeft <= Math.ceil(shield / 2) && shieldLeft < shield && stage.monster) {
       phase = 2; stage.monster.phase2 = true;
-      sfx("boss"); stage.shake = 10; stage.flinch(); stage.flashC = "#b483ff"; stage.flashA = 0.5; stage.flashT = 0.4;
+      sfx("boss"); stage.shake = 10; stage.flinch(); stage.flash("#b483ff", 0.5, 0.4);
       say("墨水大王變身了！別慌，一題一題算！");
       await wait(900);
     }
@@ -232,7 +232,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
         sfx("combo"); setTimeout(() => sfx(`cast_${s.attr}`), 900);
         await stage.ultimate(crystalLevel(s.crystals[s.attr]), comboTech ? sub : null);
       } else {
-        if (comboTech) { skillPop(wrap, comboName(s.attr, sub), "combo"); stage.flashC = ATTRS[sub].color; stage.flashA = 0.45; stage.flashT = 0.35; }
+        if (comboTech) { skillPop(wrap, comboName(s.attr, sub), "combo"); stage.flash(ATTRS[sub].color, 0.45, 0.35); }
         await stage.cast(tier, crystalLevel(s.crystals[s.attr]), q.branch, comboTech ? sub : null);
       }
       stage.setPage("happy", 1.6);

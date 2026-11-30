@@ -16,6 +16,7 @@
 import { el, show } from "./ui.js";
 import { talk } from "./world/talk.js";
 import { sfx } from "./audio.js";
+import { fxPrefs } from "./fx-prefs.js";
 
 export const SKIP = Symbol("skip");
 const A = (p) => (p.startsWith("http") || p.startsWith("data:") ? p : new URL(`../assets/${p}`, import.meta.url).href);
@@ -116,8 +117,8 @@ export async function playCutscene(script, { skippable = true, className = "" } 
         parts.push(p);
       }
     },
-    flash(color = "#fff", sec = 0.4) { flashEl.style.transition = "none"; flashEl.style.background = color; flashEl.style.opacity = 1; requestAnimationFrame(() => { flashEl.style.transition = `opacity ${sec}s`; flashEl.style.opacity = 0; }); },
-    shake(a = 4, sec = 0.4) { shakeA = a; shakeT = sec; },
+    flash(color = "#fff", sec = 0.4) { flashEl.style.transition = "none"; flashEl.style.background = color; flashEl.style.opacity = fxPrefs.softFlash ? 0.3 : 0.6; requestAnimationFrame(() => { flashEl.style.transition = `opacity ${sec}s`; flashEl.style.opacity = 0; }); },   // 閃光不蓋到全白（設定「減弱」再降一半）
+    shake(a = 4, sec = 0.4) { if (!fxPrefs.shake) return; shakeA = a; shakeT = sec; },   // 設定關掉晃動時，劇情也不晃
     cam(p, sec = 1.5) {
       const from = { ...cam };
       return new Promise((res) => { const t0 = t; const step = () => { const k = EASE.inout(Math.min(1, (t - t0) / sec)); for (const key in p) cam[key] = from[key] + (p[key] - from[key]) * k; if (k >= 1 || skipped || !alive) res(); else requestAnimationFrame(step); }; step(); }).then(check);

@@ -33,6 +33,11 @@ const HEAD = { ink: 42, flower: 50, king: 96, slime: 110, pages: 34, bat: 48, ti
 import { MathMagic, PopNumber } from "./mathmagic.js";
 import { areaArtNow, battleHDNow } from "./areaart.js";
 import { Ambience } from "./ambience.js";
+import { flashCap } from "../fx-prefs.js";
+
+// 施法的節奏（2026-11-30 特效優化第 1 批）：蓄力 LEAD 秒 → 出手那一格維持 RELEASE 秒 → 收招 RECOVER 秒。
+// 招式的特效在「出手」那一刻才出現，所以 spells.js 裡的 delay、hit 都是從出手開始算。
+const LEAD = 0.26, RELEASE = 0.14, RECOVER = 0.3;
 
 // 高度固定 216；寬度跟著螢幕比例（手機比較寬、平板比較方），背景圖 384 寬放在中間，兩邊不夠就鏡射補上
 export let W = 384;
@@ -83,6 +88,8 @@ export class Stage {
     this.magic = null;        // 數學變魔法（mathmagic.js）
     this.pops = [];           // 打中時跳出的答案數字
     this.fx = [];            // { inst, x, y, from, to, delay, t, dur, speed, follow }
+    this.events = [];        // 排好時間要做的事 { t：還剩幾秒, fn }——跟特效用同一個時鐘（打擊停頓、畫面變慢時一起停、一起慢）
+    this.castLead = LEAD; this.castRel = RELEASE;
     this.monster = null;
     this.t = 0; this.shake = 0; this.hurtT = 0; this.castT = -1;
     this.gray = 1;           // 1＝被墨水弄灰，0＝恢復色彩
@@ -182,30 +189,30 @@ export class Stage {
     }
     const m = this.monster;
     const tx = m ? m.x : 270;
-    this.castT = 0;
+    this.castT = 0; this.castLead = LEAD; this.castRel = RELEASE;
     this.dimTo = [0, 0.25, 0.35, 0.45, 0.6][tier];
-    this.dimHold = 0.15 + spell.hit + 0.5;
+    this.dimHold = LEAD + spell.hit + 0.5;
     const ramp = rampOf(ATTRS[this.attr].color);
     this.addFx(FX.castCircle, { x: PX, y: GROUND + 2, speed: 1.6, dur: 0.8, opts: { palette: ramp } });
-    // 集氣：杖頭先聚一團光（越強的魔法聚越久、越大）
-    this.addFx(FX.spellCharge, { x: PX + 6, y: GROUND - 20, speed: 1.4 + tier * 0.2, dur: 0.15 + spell.hit * 0.5, opts: { palette: ramp } });
+    // 蓄力：杖頭聚一團光，出手那一刻就收掉（越強的魔法聚得越快越亮）
+    this.addFx(FX.spellCharge, { x: PX + 14, y: GROUND - 34, speed: 1.4 + tier * 0.2, dur: LEAD, opts: { palette: ramp } });
     for (const p of spell.parts) {
       const o = { ...(p.opts ?? {}), light: crystalLight(crystalLv), ...(p.tint ? { palette: ramp } : {}) };
       let x = 0, y = GROUND, from = null, to = null;
       if (p.at === "caster") { x = PX + 15 + (p.x ?? 0); y = GROUND + (p.y ?? -(p.mod.meta.origin[1] < 40 ? 24 : 0)); if ("length" in (p.mod.meta.options ?? {})) o.length = Math.max(40, tx - PX - 15); }
       else if (p.at === "target") { x = tx + (p.x ?? 0); y = GROUND + (p.y ?? 0); }
       else { const dy = p.drop ?? 0; from = [PX + 18, GROUND - 27 + dy]; to = [tx - 6, GROUND - 21 + dy]; x = from[0]; y = from[1]; }
-      this.addFx(p.mod, { x, y, from, to, delay: 0.15 + p.delay, speed: p.speed, dur: p.dur, opts: o });
+      this.addFx(p.mod, { x, y, from, to, delay: LEAD + p.delay, speed: p.speed, dur: p.dur, opts: o });
     }
     this.crystalLv = crystalLv;
-    return new Promise((res) => setTimeout(() => { this.shake = (spell.shake ?? 2) + tier + (crystalLv >= 5 ? 2 : 0); this.impact(tier); res(); }, (0.15 + spell.hit) * 1000));
+    return new Promise((res) => this.at(LEAD + spell.hit, () => { this.shake = (spell.shake ?? 2) + tier + (crystalLv >= 5 ? 2 : 0); this.impact(tier); res(); }));
   }
 
   /** 數晶大招：① 集氣 0.9 秒（畫面很暗、腳下大魔法陣、杖頭把光吸進來）② 一連串屬性大招 ③ 光爆＋長停頓＋大晃動。回傳 Promise：打中時 resolve */
   ultimate(crystalLv = 1, extraAttr = null) {
     const U = ULT[this.attr] ?? ULT.fire, ramp = rampOf(ATTRS[this.attr].color), m = this.monster, tx = m ? m.x : 270;
     const CH = 0.9;                         // 集氣多久
-    this.castT = 0; this.castHold = CH + U.hit + 0.3; this.dimTo = 0.72; this.dimHold = CH + U.hit + 0.9;   // 主角整段都維持施法姿勢
+    this.castT = 0; this.castLead = CH; this.castRel = U.hit + 0.15; this.dimTo = 0.72; this.dimHold = CH + U.hit + 0.9;   // 主角整段都維持施法姿勢
     this.addFx(FX.circleCast, { x: PX, y: GROUND + 4, speed: 2.2, dur: CH + U.hit, opts: { palette: ramp } });
     this.addFx(FX.implosion, { x: PX + 8, y: GROUND - 30, speed: 1.25, opts: { palette: ramp } });    // 光被吸進杖頭，0.88 秒時炸開＝出手
     this.addFx(FX.spellCharge, { x: PX + 6, y: GROUND - 20, speed: 1.6, dur: CH, opts: { palette: ramp } });
@@ -218,18 +225,18 @@ export class Stage {
     }
     if (extraAttr) { const ex = pickSpell(extraAttr, 3); for (const p of ex.parts) if (p.at === "target") this.addFx(p.mod, { x: tx + (p.x ?? 0), y: GROUND + (p.y ?? 0), delay: CH + 0.2 + p.delay, speed: p.speed, dur: p.dur, opts: p.opts ?? {} }); }
     this.crystalLv = crystalLv;
-    // 出手那一下：畫面閃屬性色、小晃
-    setTimeout(() => { this.flashT = 0.16; this.flashA = this.opt.softFlash ? 0.2 : 0.4; this.flashC = ramp[5]; this.shake = 4; }, CH * 1000);
-    return new Promise((res) => setTimeout(() => {
+    // 出手那一下：畫面淡淡閃一下屬性色、小晃
+    this.at(CH, () => { this.flash(ramp[4], 0.14); this.shake = 4; });
+    return new Promise((res) => this.at(CH + U.hit, () => {
       this.impact(4);
       // 大招才有的收尾：光芒四射＋兩圈魔力爆發＋煙火、打擊停頓拉長、畫面晃很大、閃白
       this.addFx(FX.sunburst, { x: tx, y: GROUND - 28, speed: 2, dur: 0.75, opts: { palette: [...ramp, "#ffffff"].slice(-8), rays: 12 } });
       this.addFx(FX.manaBurst, { x: tx, y: GROUND + 4, speed: 1.4, delay: 0.12, opts: { palette: [...ramp].reverse(), seed: 4 } });
       this.addFx(FX.fireworkBurst, { x: tx, y: GROUND - 50, speed: 1.8, delay: 0.1, opts: { palette: ramp } });
-      this.freezeT = 0.22; this.shake = 14 + (crystalLv >= 5 ? 3 : 0);
-      this.flashT = 0.16; this.flashA = this.opt.softFlash ? 0.3 : 0.75; this.flashC = "#ffffff";
+      this.freezeT = 0.24; this.shake = 14 + (crystalLv >= 5 ? 3 : 0);
+      this.flash(ramp[5], 0.26);          // 不閃全白：力道靠停頓、晃動和光芒的造型
       res();
-    }, (CH + U.hit) * 1000));
+    }));
   }
 
   /** 技能發動時角色身上的小特效（回復、護陣、慢流、分身…） */
@@ -243,32 +250,30 @@ export class Stage {
   }
 
   /** 打中的那一下（2026-11-25 使用者：攻擊動畫要更華麗）：
-   *  打擊火花（第 3、4 級是爆擊火花）、第 4 級多一圈魔力爆發、畫面閃一下屬性色、打擊停頓、怪物被擊退並閃白 */
+   *  屬性打擊、一道火花、腳下碎屑（最多三層），畫面淡淡閃一下屬性色、打擊停頓、怪物被擊退並閃白 */
   impact(tier) {
-    const m = this.monster, x = m ? m.x : 270, ramp = rampOf(ATTRS[this.attr].color), soft = this.opt.softFlash;
-    // 屬性自己的打擊火花
+    const m = this.monster, x = m ? m.x : 270, ramp = rampOf(ATTRS[this.attr].color), lv = this.crystalLv ?? 1;
+    // 2026-11-30 特效優化：打中那一下最多三層，各有各的位置，才看得出重點（以前同一點疊 6～10 層，糊成一團）
+    //   ① 屬性自己的打擊（主角）  ② 一道火花：第 3 級起換成爆擊火花（數晶等級越高越長）  ③ 腳下：墨水碎屑，第 4 級換成一圈魔力爆發
+    // 之後怪物身上留下屬性反應（燒、霜、電…），是打完的餘韻，晚一點才出現，不跟打擊搶畫面
     const H = ATTR_HIT[this.attr];
     if (H) this.addFx(H.mod, { x: x + (H.x ?? 0), y: GROUND + (H.y ?? 0), speed: H.speed, dur: H.dur, opts: { light: 0.8, ...(H.opts ?? {}) } });
-    this.addFx(tier >= 2 ? FX.critHit : FX.hitSpark, { x: x - 6, y: GROUND - 18, speed: 1.3, opts: { palette: [...ramp, "#ffffff"], height: 18 + tier * 5 } });
-    this.addFx(FX.hitFlash, { x, y: GROUND - 20, speed: 1.2, opts: { palette: ramp } });
-    // 2026-11-26 使用者：普通攻擊要更華麗、打怪反饋更強 → 每一下都有：墨水被打飛的碎屑、屬性反應、怪物被壓扁再彈回、打擊停頓加長
-    this.addFx(FX.bluntHit, { x: x + 4, y: GROUND, speed: 1.4, opts: { palette: INK, warm: ramp[4], dust: "#7a6cb0", clod: "#2d2350", height: 16 + tier * 3, seed: 3 + tier } });
-    if (tier >= 3) this.addFx(FX.manaBurst, { x, y: GROUND + 4, speed: 1.9, opts: { palette: ramp } });
+    this.addFx(tier >= 3 ? FX.critHit : FX.hitSpark, { x: x - 6, y: GROUND - 18, speed: 1.3, opts: { palette: [...ramp, "#ffffff"], height: 16 + tier * 5 + lv * 2 } });
+    if (tier >= 4) this.addFx(FX.manaBurst, { x, y: GROUND + 4, speed: lv >= 5 ? 1.4 : 1.7, opts: { palette: ramp } });
+    else this.addFx(FX.bluntHit, { x: x + 4, y: GROUND, speed: 1.4, opts: { palette: INK, warm: ramp[4], dust: "#7a6cb0", clod: "#2d2350", height: 16 + tier * 3, seed: 3 + tier } });
     const R0 = REACT[this.attr];
-    if (R0 && m) { this.addFx(R0.mod, { x, y: GROUND + R0.y, speed: 1.2, dur: R0.dur, opts: { ...(R0.opts ?? {}) } }); m.tintC = R0.tint; m.tintT = 0.55; m.jitter = R0.jitter ? 0.45 : 0; }
-    if (tier >= 4) this.addFx(FX.manaBurst, { x, y: GROUND + 4, speed: 1.6, delay: 0.1, opts: { palette: [...ramp].reverse() } });
-    // 數晶外觀進化（企劃書 8.7）：數晶等級越高，打中時多一層——Lv2 多一道閃光、Lv3 多一圈反方向的火花、
-    // Lv4 第 3 級魔法也有魔力爆發、Lv5 終極魔法換成第二型態（兩圈魔力爆發、畫面晃更大）
-    const lv = this.crystalLv ?? 1;
-    if (lv >= 2) this.addFx(FX.hitFlash, { x: x + 4, y: GROUND - 30, speed: 1.4, delay: 0.06, opts: { palette: ramp } });
-    if (lv >= 3) this.addFx(FX.hitSpark, { x: x + 6, y: GROUND - 10, speed: 1.2, delay: 0.08, opts: { palette: [...ramp, "#ffffff"], height: 16, seed: 9, flip: true } });
-    if (lv >= 4 && tier === 3) this.addFx(FX.manaBurst, { x, y: GROUND + 4, speed: 1.9, opts: { palette: ramp } });
-    if (lv >= 5 && tier >= 4) this.addFx(FX.manaBurst, { x, y: GROUND + 4, speed: 1.3, delay: 0.25, opts: { palette: [...ramp].reverse(), seed: 4 } });
-    this.flashT = 0.16; this.flashA = (soft ? 0.12 : 0.22) + tier * (soft ? 0.03 : 0.06); this.flashC = ramp[5];
+    if (R0 && m) { this.addFx(R0.mod, { x, y: GROUND + R0.y, speed: 1.2, delay: 0.14, dur: R0.dur, opts: { ...(R0.opts ?? {}) } }); m.tintC = R0.tint; m.tintT = 0.55; m.jitter = R0.jitter ? 0.45 : 0; }
+    this.flash(ramp[4], 0.08 + tier * 0.03);
     this.freezeT = 0.07 + tier * 0.035;                // 打擊停頓：畫面頓一下，打下去比較有重量
     if (m) { m.kb = 10 + tier * 5; m.whiteT = 0.16; m.squash = 1; }
     this.punch = 0.12 + tier * 0.03;                    // 畫面往前推一下（CSS 放大一點點再回來）
   }
+
+  /** 全螢幕閃一下。a 會被壓在上限以內（fx-prefs.js：一般 0.26、設定「減弱」0.12） */
+  flash(color, a, sec = 0.12) { this.flashC = color; this.flashA = a; this.flashT = this.flashDur = sec; }
+
+  /** 幾秒後做一件事。用舞台自己的時鐘（不是 setTimeout）：打擊停頓時一起停，畫面跑得慢時也不會比特效先到 */
+  at(sec, fn) { this.events.push({ t: sec, fn }); }
 
   addFx(mod, { x, y, from = null, to = null, delay = 0, speed = 1, dur = Infinity, opts = {} }) {
     this.fx.push({ mod, x, y, from, to, delay, speed, dur, opts, inst: null, t: 0 });
@@ -287,10 +292,10 @@ export class Stage {
   hurt() {
     const m = this.monster;
     if (m) { m.state = "bump"; m.t = 0; }
-    setTimeout(() => {
+    this.at(0.22, () => {
       this.hurtT = 0.6; this.shake = 4;
       this.addFx(FX.hitFlash, { x: PX + 6, y: GROUND - 9, flip: true, opts: { palette: INK_POOF } });
-    }, 220);
+    });
   }
 
   update(dt) {
@@ -298,7 +303,12 @@ export class Stage {
     if (this.freezeT > 0) { this.freezeT -= dt; this.shake = Math.max(0, this.shake - dt * 6); return; }
     this.t += dt;
     if (this.flashT > 0) this.flashT -= dt;
-    if (this.castT >= 0) { this.castT += dt; if (this.castT > (this.castHold ?? 0.6) && !this.magic?.active) { this.castT = -1; this.castHold = 0.6; } }
+    if (this.events.length) {
+      const due = [];
+      for (const e of this.events) { e.t -= dt; if (e.t <= 0) due.push(e); }
+      if (due.length) { this.events = this.events.filter((e) => e.t > 0); for (const e of due) e.fn(); }
+    }
+    if (this.castT >= 0 && !this.magic?.active) { this.castT += dt; if (this.castT > this.castLead + this.castRel + RECOVER) { this.castT = -1; this.castLead = LEAD; this.castRel = RELEASE; } }
     this.hurtT = Math.max(0, this.hurtT - dt);
     this.ambience?.update(dt);
     if (this.grayTo != null) { this.gray += (this.grayTo - this.gray) * Math.min(1, dt * 1.6); if (Math.abs(this.gray - this.grayTo) < 0.002) { this.gray = this.grayTo; this.grayTo = null; } }
@@ -358,13 +368,18 @@ export class Stage {
 
     // 見習魔數師（暫用 pixelfx 的標準角色＋帽子，M2 換正式圖）
     const blink = this.hurtT > 0 && Math.floor(this.hurtT * 20) % 2 === 0;
-    const pose = this.hurtT > 0 ? "hurt" : this.castT >= 0 ? "cast" : this.win ? "win" : "idle";
+    // 施法分三段：蓄力（算式變魔法的時候也是這個姿勢）→ 出手 → 收招
+    const castPose = this.magic?.active || this.castT < this.castLead ? "charge" : this.castT < this.castLead + this.castRel ? "cast" : "recover";
+    const pose = this.hurtT > 0 ? "hurt" : this.castT >= 0 ? castPose : this.win ? "win" : "idle";
+    // 出手那一格整個人往前踏、蓄力時往後縮一點（腳下的影子不動）
+    const hdx = this.hurtT > 0 || this.castT < 0 ? 0 : castPose === "charge" ? -1 : castPose === "cast" ? (this.castT - this.castLead < 0.07 ? 3 : 2) : 0;
+    this.heroDx = hdx;
     this.hero = blink ? null : this.heroSprite(pose, this.t);
     if (this.hero) {
       // 杖頭數晶的光
       p.place(0, 0, false, 0);
       const [gx, gy] = this.hero.glow;
-      p.glow(PX + (gx - this.hero.ox) * CS, GROUND + (gy - this.hero.oy) * CS, (this.castT >= 0 ? 7 : 4) + Math.max(0, (this.extra.crystalLv ?? 1) - 1), pfHex(ATTRS[this.attr]?.color ?? "#8a7cff"), this.castT >= 0 ? 0.7 : 0.35);
+      p.glow(PX + hdx + (gx - this.hero.ox) * CS, GROUND + (gy - this.hero.oy) * CS, (this.castT >= 0 ? 7 : 4) + Math.max(0, (this.extra.crystalLv ?? 1) - 1), pfHex(ATTRS[this.attr]?.color ?? "#8a7cff"), this.castT >= 0 ? 0.7 : 0.35);
     }
 
     const m = this.monster;
@@ -419,7 +434,7 @@ export class Stage {
       ctx.globalAlpha = 1;
     }
     const big = (c, x, y, ox, oy, k = CS) => ctx.drawImage(c, x - ox * k + sx, y - oy * k + sy, c.width * k, c.height * k);
-    if (this.hero) big(this.hero.canvas, PX, GROUND, this.hero.ox, this.hero.oy);
+    if (this.hero) big(this.hero.canvas, PX + (this.heroDx ?? 0), GROUND, this.hero.ox, this.hero.oy);
     // 頁頁：浮在主角左上方，表情跟著戰鬥變
     const pg = this.sprite("page", this.t > this.pageUntil ? "idle" : this.pagePose, this.t);
     big(pg.canvas, PX - 42, GROUND - 38, pg.ox, pg.oy);
@@ -453,7 +468,7 @@ export class Stage {
     composite(frame, this.img.data, null, this.opt.softFlash ? 0.55 : 1);
     this.lctx.putImageData(this.img, 0, 0);
     ctx.drawImage(this.layer, sx, sy);
-    if (this.flashT > 0) { ctx.globalAlpha = (this.flashT / 0.16) * this.flashA; ctx.fillStyle = this.flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    if (this.flashT > 0) { ctx.globalAlpha = Math.min(1, this.flashT / (this.flashDur ?? 0.16)) * Math.min(this.flashA, flashCap()); ctx.fillStyle = this.flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   }
 
   hpBar(cx, y, m) {
@@ -551,7 +566,7 @@ export class Stage {
 
   /** 主角某個姿勢、某一格的圖（12 格／秒，畫過就快取） */
   heroSprite(pose, t) {
-    const n = pose === "idle" || pose === "win" ? Math.floor((t % 1.6) * 12) : 0;
+    const n = pose === "idle" || pose === "win" ? Math.floor((t % 1.6) * 12) : pose === "charge" ? Math.floor(t * 12) % 2 : 0;
     const key = `${pose}:${n}`;
     let c = this.heroCache.get(key);
     if (!c) {

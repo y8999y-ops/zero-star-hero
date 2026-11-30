@@ -4,6 +4,7 @@
 import { setSound, setVolume } from "./audio.js";
 import { setMusic } from "./music.js";
 import { setMotion } from "./motion.js";
+import { setFxPrefs } from "./fx-prefs.js";
 
 export { DEFAULT_SETTINGS, withDefaults } from "./settings-data.js";
 import { DEFAULT_SETTINGS, withDefaults } from "./settings-data.js";
@@ -18,4 +19,5 @@ export function applySettings(st) {
   app.classList.toggle("bigtext", !!st.bigText);
   app.classList.toggle("lefty", !!st.lefty);
   setMotion(st.motion);
+  setFxPrefs(st);
 }

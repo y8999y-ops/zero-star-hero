@@ -11,6 +11,7 @@ import { withLoading } from "./loading.js";
 import { FONTS } from "../../pixelfx/src/core/index.js";
 import { ATTRS } from "./data.js";
 import { sfx } from "./audio.js";
+import { flashCap } from "./fx-prefs.js";
 
 const PX = 3;
 const INK = ["#05040a", "#0f0b1c", "#1c1533", "#2d2350", "#463a78"];
@@ -128,7 +129,7 @@ function drawCircle(g, W, H, t, col, colL, boss) {
       const mid = (a0 + a1) / 2, push = k * (30 + rand(i) * 40), spinA = k * (rand(i + 3) - 0.5) * 2;
       ring(g, cx + Math.cos(mid) * push, cy + Math.sin(mid) * push, R2, 3, k > 0 ? mix("#d8d0ff", "#463a78", k) : "#b6a8f0", a0 + spinA, a1 + spinA);
     }
-    if (k > 0 && k < 0.25) { g.fillStyle = "#ffffff"; g.globalAlpha = 1 - k * 4; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+    if (k > 0 && k < 0.25) { g.fillStyle = "#ffffff"; g.globalAlpha = (1 - k * 4) * flashCap() * 2; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
   }
   // 中心的光
   g.fillStyle = "#ffffff";

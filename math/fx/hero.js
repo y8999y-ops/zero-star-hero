@@ -4,7 +4,7 @@
 // 全身 16 色以內（黑外框＋15 色）。
 //
 // heroFrame(look, pose, t, attrHex) → { w, h, ox, oy, px: Uint32Array（0xAABBGGRR，0＝透明） , glow: [x, y]（水晶位置） }
-// pose：idle 待機（呼吸、帽尖晃、眨眼）、cast 施法（舉杖往前）、hurt 受傷（往後仰、閉眼）、win 勝利（舉杖跳）
+// pose：idle 待機（呼吸、帽尖晃、眨眼）、charge 蓄力（往後收、舉杖）、cast 出手（往前送、杖指前）、recover 收招、hurt 受傷（往後仰、閉眼）、win 勝利（舉杖跳）
 
 export const W = 32, H = 50, OX = 15, OY = 48;   // 格子大小與腳底原點
 
@@ -44,8 +44,15 @@ function poseOf(pose, t) {
     q.bob = ph < 0.5 ? 0 : 1;                       // 吸氣時頭和帽子往上 1 格
     q.tip = Math.round(Math.sin(ph * Math.PI * 2 - 0.8));   // 帽尖慢半拍晃
     q.blink = ph > 0.86 && ph < 0.93;
+  } else if (pose === "charge") {
+    // 蓄力：身體往後收、頭壓低、魔杖往後上方舉（跟出手的方向相反），杖頭每格抖一下
+    q.lean = -1; q.bob = -1; q.tip = -1; q.wand = Math.round(t * 12) % 2 ? "back2" : "back";
   } else if (pose === "cast") {
-    q.lean = 1; q.tip = -1; q.wand = "forward"; q.mouth = "open";
+    // 出手：整個人往前送、魔杖直直指向前，帽尖來不及跟上往後甩
+    q.lean = 2; q.tip = 2; q.wand = "thrust"; q.mouth = "open";
+  } else if (pose === "recover") {
+    // 收招：身體回正、魔杖放到一半，帽尖晃回來
+    q.lean = 1; q.tip = -1; q.wand = "forward";
   } else if (pose === "hurt") {
     q.lean = -2; q.tip = 2; q.bob = -1; q.eyesClosed = true; q.wand = "low"; q.mouth = "ouch";
   } else if (pose === "win") {
@@ -94,6 +101,8 @@ export function heroFrame(look, pose = "idle", t = 0, attrHex = "#8a7cff") {
   // ── 手與魔杖（在身體前面那隻手） ──
   let hx = 5 + L, hyHand = -7 + Y, tip;
   if (q.wand === "forward") { hx = 7 + L; hyHand = -10 + Y; tip = [13 + L, -12 + Y]; }
+  else if (q.wand === "thrust") { hx = 8 + L; hyHand = -11 + Y; tip = [13 + L, -11 + Y]; }
+  else if (q.wand === "back" || q.wand === "back2") { hx = 7 + L; hyHand = -13 + Y; tip = [11 + L, (q.wand === "back" ? -24 : -23) + Y]; }   // 杖舉在臉前面、高過帽簷（舉到頭後面會被帽子擋住）
   else if (q.wand === "up") { hx = 6 + L; hyHand = -13 + Y; tip = [9 + L, -21 + Y]; }
   else tip = [9 + L, -13 + Y];
   // 袖子：從肩膀接到手，手才不會飄在空中
