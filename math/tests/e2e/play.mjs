@@ -78,7 +78,7 @@ async function check(name, fn) {
 }
 const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
 const waitFor = async (expr, sec = 30) => { for (let i = 0; i < sec * 5; i++) { if (await js(expr)) return true; await sleep(200); } throw new Error(`等不到：${expr}`); };
-const open = async (q = "") => { await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/math/?mute${q}` }); await waitFor("!!window.__game && !!document.querySelector('#app > .screen')", 20); };
+const open = async (q = "") => { await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/math/?mute${q}` }); await waitFor("!!window.__game && !!document.querySelector('#app > .screen:not(.boot)')", 20); };
 // 打完整場：點掉對話、按第一個能按的答案，直到出現結算畫面
 const PLAY = `(async () => {
   const w = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -94,7 +94,7 @@ const SAVE = (extra = "") => `(() => { localStorage.clear(); const g = window.__
 
 await check("標題頁打得開、有開始按鈕和 QR Code", async () => {
   await open();
-  await waitFor("!!document.querySelector('.screen.title .btn.gold.big')");
+  await waitFor("!!document.querySelector('.screen.title .titlemenu .btn.gold')");
   assert(await js("!!document.querySelector('.titleqr')"), "沒有 QR Code 按鈕");
   const pos = await js("(() => { const r = document.querySelector('.titleqr').getBoundingClientRect(); return [r.left, r.top]; })()");
   assert(pos[0] < 80 && pos[1] < 60, `QR Code 按鈕不在左上角（${pos}）`);
@@ -106,6 +106,20 @@ await check("QR Code 彈窗：有圖、有網址、能關掉", async () => {
   assert((await js("document.querySelector('.qrurl').textContent")).includes("/math/"), "網址不對");
   await js("document.querySelector('.cloudmodal .btn.gold').click()");
   await waitFor("!document.querySelector('.qrbox')", 5);
+});
+
+await check("標題頁：三顆主按鈕一樣大；退出遊戲會先確認；隱私權政策在遊戲裡打開", async () => {
+  const sizes = await js("[...document.querySelectorAll('.titlemenu .btn')].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), b.textContent]; })");
+  assert(sizes.length === 3 && sizes.every((x) => x[0] === sizes[0][0] && x[1] === sizes[0][1]), `按鈕大小不一樣：${JSON.stringify(sizes)}`);
+  assert(sizes[2][2] === "退出遊戲", "沒有退出遊戲");
+  await js("[...document.querySelectorAll('.titlemenu .btn')][2].click(), 1");
+  await waitFor("document.body.innerText.includes('要離開魔數學院嗎')", 5);
+  await js("document.querySelector('.cloudback').remove(), 1");
+  await js("import('/math/src/scenes/settings.js').then((m) => m.openPrivacy()), 1");
+  await waitFor("!!document.querySelector('.privframe')", 5);
+  await sleep(800);
+  assert(await js("document.querySelector('.privframe').contentDocument?.body?.innerText.includes('隱私權政策')"), "隱私權政策沒有顯示");
+  await js("document.querySelector('.cloudback').remove(), 1");
 });
 
 await check("登入彈窗：學生／老師兩個分頁", async () => {
@@ -164,7 +178,14 @@ await check("公告：發布後進標題頁自動跳出，左上角有「公告�
   await open();
   await waitFor("!!document.querySelector('.notice') && document.querySelector('.ntitle').textContent === 'e2e 公告'", 10);
   await js("document.querySelector('.notice .btn.gold').click()");
-  assert(await js("!!document.querySelector('.titlenotice') && !document.querySelector('.titlenotice.new')"), "公告按鈕不對");
+  assert(await js("!!document.querySelector('.titlenotice')"), "沒有公告按鈕");
+  // 公告板的「更新內容」也看過 → 紅點消失
+  await js("document.querySelector('.titlenotice').click(), 1");
+  await waitFor("document.querySelectorAll('.notice .cloudtab').length === 2", 5);
+  await js("document.querySelectorAll('.notice .cloudtab')[1].click(), 1");
+  assert(await js("document.querySelectorAll('.nlog').length > 0"), "更新內容是空的");
+  await js("document.querySelector('.notice .btn.gold').click(), 1");
+  assert(await js("!document.querySelector('.titlenotice.new')"), "都看過了紅點還在");
   await ops(PORT, { notice: null });
 });
 
@@ -209,10 +230,10 @@ await check("手機叫出系統列（畫面小一點點）時遊戲不縮、不�
 await check("大螢幕（2560×1440 放大 150%）：介面等比例放大填滿；手機大小不放大", async () => {
   await send("Emulation.setDeviceMetricsOverride", { width: 1707, height: 960, deviceScaleFactor: 1, mobile: false });
   await open();
-  const big = await js("[Number(getComputedStyle(document.documentElement).getPropertyValue('--zoom')), document.querySelector('.btn.gold.big').getBoundingClientRect().width, document.querySelector('#app').getBoundingClientRect().width]");
+  const big = await js("[Number(getComputedStyle(document.documentElement).getPropertyValue('--zoom')), document.querySelector('.titlemenu .btn.gold').getBoundingClientRect().width, document.querySelector('#app').getBoundingClientRect().width]");
   await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
   await open();
-  const small = await js("[document.documentElement.classList.contains('uizoom'), document.querySelector('.btn.gold.big').getBoundingClientRect().width]");
+  const small = await js("[document.documentElement.classList.contains('uizoom'), document.querySelector('.titlemenu .btn.gold').getBoundingClientRect().width]");
   assert(big[0] >= 1.9 && big[0] <= 2, `放大倍數不對：${big[0]}`);
   assert(Math.abs(big[2] - 1707) < 2, `放大後沒有填滿：${big[2]}`);
   assert(!small[0] && big[1] > small[1] * 1.8, `大螢幕按鈕沒有放大：${big[1]} vs ${small[1]}`);

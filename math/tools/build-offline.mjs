@@ -54,7 +54,8 @@ for (const d of ["assets", "data/questions/built", "data/quiz"]) addDir(path.joi
 // ── 3. 組成 html ──
 const css = fs.readFileSync(path.join(root, "style.css"), "utf8");
 const indexHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const body = indexHtml.slice(indexHtml.indexOf("<body>") + 6, indexHtml.indexOf("<script"));
+// body 裡的內容（拿掉 <script>，程式另外塞）
+const body = indexHtml.slice(indexHtml.indexOf("<body>") + 6, indexHtml.indexOf("</body>")).replace(/<script[\s\S]*?<\/script>/g, "");
 const json = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
 
 const boot = `

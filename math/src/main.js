@@ -24,6 +24,7 @@ import { dormScene } from "./scenes/dorm.js";
 import { resultScene } from "./scenes/result.js";
 import { runBattle } from "./battle/battle.js";
 import { battleIn, battleOut } from "./transition.js";
+import { loadAreaArt } from "./battle/areaart.js";
 import { playMusic } from "./music.js";
 
 // 統一轉場（2026-11-25 使用者：所有介面切換都要有統一轉場）：深紫色蓋上、中間轉一個金色魔法陣 → 換畫面 → 打開。
@@ -99,7 +100,14 @@ uiScale();                        // 大螢幕介面等比例放大（2026-11-30
 autoFullscreen();
 window.__game = game;   // 開發用：在主控台看存檔
 // 先問伺服器（版本、維護、公告、數值）→ 標題頁 → 雲端登入（2026-11-30 第 2 批）
-bootOnline(game).then(() => {
+// 啟動時先載好的圖：標題頁背景（星芽花園）、學院大廳的大圖（跑條跟著走）
+const PRELOAD = ["assets/hub/floor.jpg", "assets/hub/lawn.jpg", "assets/battle-hd/garden/back.jpg", "assets/battle-hd/garden/mid.png", "assets/battle-hd/garden/ground.png"];
+const preload = async (onProgress) => {
+  let n = 0;
+  const one = (src) => new Promise((r) => { const im = new Image(); im.onload = im.onerror = () => { onProgress(++n / (PRELOAD.length + 1)); r(); }; im.src = src; });
+  await Promise.all([...PRELOAD.map(one), loadAreaArt("g1").then(() => onProgress(++n / (PRELOAD.length + 1)))]);
+};
+bootOnline(game, { preload }).then(() => {
   game.go("title");
   watchOnline();
   initCloud(game).then(() => {

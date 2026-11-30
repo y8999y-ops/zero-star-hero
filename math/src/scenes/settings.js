@@ -3,7 +3,7 @@
 import { el, show } from "../ui.js";
 import { enterFullscreen } from "../fullscreen.js";
 import { writeSave, resetSave } from "../save.js";
-import { isApp, GAME_URL, openExternal } from "../platform.js";
+import { GAME_URL } from "../platform.js";
 import { applySettings } from "../settings.js";
 import { sfx } from "../audio.js";
 
@@ -61,7 +61,18 @@ export function settingsScene(game, { from = "title" } = {}) {
       s.attr ? el("button.btn", { onclick: () => game.go("resonance", { retest: true }) }, "重新做共鳴儀式") : null,
       clearBtn,
       // 隱私權政策（2026-11-30）：App 版、離線版用系統瀏覽器開正式網站的那一頁
-      el("button.btn", { onclick: () => (isApp ? openExternal(GAME_URL + "privacy.html") : window.open(/^https?:$/.test(location.protocol) ? "privacy.html" : GAME_URL + "privacy.html", "_blank")) }, "隱私權政策")),
+      el("button.btn", { onclick: () => { sfx("click"); openPrivacy(); } }, "隱私權政策")),
     el("button.btn.gold.big", { onclick: () => { sfx("click"); game.go(from); } }, "完成"),
   ));
+}
+
+// 隱私權政策（2026-11-30 使用者：放在遊戲裡顯示，不要跳出去）：遊戲裡的視窗直接顯示 privacy.html（網頁版、App 都內建這個檔；離線 html 沒有，就顯示正式網站的那一頁）
+export function openPrivacy() {
+  const src = location.protocol === "file:" ? GAME_URL + "privacy.html" : "privacy.html";
+  const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) back.remove(); } });
+  back.append(el("div.panel.cloudmodal.privacy", {},
+    el("div.ptitle", {}, "隱私權政策"),
+    el("iframe.privframe", { src, title: "隱私權政策" }),
+    el("div.cloudbtns", {}, el("button.btn.gold", { onclick: () => { sfx("click"); back.remove(); } }, "關閉"))));
+  document.querySelector("#app").append(back);
 }

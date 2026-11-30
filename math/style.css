@@ -23,6 +23,10 @@ h2 { margin: 12px 0 6px; font-size: 22px; }
 p { line-height: 1.6; }
 
 /* ── 按鈕 ── */
+/* 點的時候不要有藍色大框閃一下（2026-11-30 使用者）：手機的點擊高亮、按鈕的焦點框都拿掉；用鍵盤 Tab 移動時才顯示金色框 */
+* { -webkit-tap-highlight-color: transparent; }
+button, a, input, select, textarea, canvas, [tabindex] { outline: none; }
+:focus-visible { outline: 2px solid var(--gold) !important; outline-offset: 2px; }
 .btn {
   font: inherit; font-size: 16px; color: var(--text); background: var(--btn);
   border: 0; border-bottom: 4px solid var(--btn-d); border-radius: 6px; padding: 10px 14px;
@@ -820,3 +824,51 @@ html.uizoom #app { zoom: var(--zoom); inset: 0 auto auto 0; width: calc((var(--a
 /* 標題頁下面有提示列（登入、離線）時，中間的按鈕往上留空間，不會被蓋到（2026-11-30 手機實測：蓋到「重新入學」） */
 .screen.title:has(.loginbar) { padding-bottom: 64px; }
 @media (max-height: 420px) { .screen.title:has(.loginbar) .logo { font-size: 44px; } .screen.title:has(.loginbar) .tag { margin-bottom: 6px; } .screen.title:has(.loginbar) .btn + .btn { margin-top: 2px; } }
+
+/* 標題頁（2026-11-30 使用者：按鈕都一樣大、要有退出遊戲） */
+.titlemenu { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.titlemenu .btn { width: 220px; height: 46px; padding: 0 12px; font-size: 18px; margin: 0 !important; display: flex; align-items: center; justify-content: center; }
+.titletl .btn, .titleacct { min-width: 88px; height: 34px; padding: 0 12px !important; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+@media (max-height: 420px) { .titlemenu { gap: 6px; } .titlemenu .btn { height: 40px; font-size: 17px; } }
+
+/* 公告板（公告＋更新內容） */
+.nboard { max-height: min(52vh, 260px); overflow-y: auto; text-align: left; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.nboard .ntitle small { font-size: 12px; color: #9a90b8; font-weight: 400; margin-left: 8px; }
+.nlog ul { margin: 4px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: #e6dcff; }
+.nempty { color: #9a90b8; text-align: center; padding: 20px 0; }
+
+/* 隱私權政策（遊戲裡的視窗） */
+.panel.cloudmodal.privacy { width: min(94vw, 760px); max-height: 92vh; }
+.privframe { width: 100%; height: min(64vh, 520px); border: 0; border-radius: 8px; background: #17122a; }
+
+/* 載入畫面（src/loading.js，2026-11-30）：金色像素格子條＋掃過的光＋小提示 */
+.loader { width: min(86vw, 460px); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ldmsg { font-size: 15px; font-weight: 700; color: #f1ecff; letter-spacing: 2px; text-shadow: 0 2px 0 #000; }
+.ldbar { position: relative; width: 100%; height: 22px; padding: 3px; background: #0e0a1c; border: 3px solid #f2c24a; box-shadow: 0 0 0 3px #0e0a1c, 0 4px 0 3px rgba(0,0,0,.35); overflow: hidden; image-rendering: pixelated; }
+.ldbar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, #ffd76a 0 10px, #f2c24a 10px 12px); box-shadow: inset 0 -2px 0 #a8761c, inset 0 2px 0 #fff0b0; }
+.ldbar b { position: absolute; inset: 3px; background: linear-gradient(100deg, transparent 0 40%, rgba(255,255,255,.45) 50%, transparent 60% 100%); background-size: 220% 100%; animation: ldshine 1.6s linear infinite; mix-blend-mode: overlay; pointer-events: none; }
+@keyframes ldshine { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+.ldpct { font-size: 13px; font-weight: 700; color: #ffd76a; font-variant-numeric: tabular-nums; }
+.ldtip { display: flex; align-items: flex-start; gap: 8px; width: 100%; margin-top: 4px; padding: 8px 10px; background: rgba(14, 10, 28, .8); border: 2px solid #3a3058; border-radius: 8px; text-align: left; }
+.ldtipk { flex: none; padding: 1px 8px; border-radius: 999px; background: #f2c24a; color: #2a1a05; font-size: 12px; font-weight: 800; line-height: 20px; }
+.ldtipt { font-size: 13px; line-height: 1.6; color: #e6dcff; transition: opacity .25s; }
+.ldtipt.out { opacity: 0; }
+/* 啟動畫面 */
+.screen.boot { position: relative; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 45%, #33285a 0%, #1b1433 45%, #0e0a1c 100%); }
+.bootglow { position: absolute; inset: -20%; background: radial-gradient(circle at 50% 42%, rgba(154, 124, 255, .35), transparent 42%); animation: bootpulse 3s ease-in-out infinite; pointer-events: none; }
+@keyframes bootpulse { 50% { opacity: .55; transform: scale(1.06); } }
+.bootpanel { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.bootpanel .logo { font-size: 56px; }
+.bootpanel .tag { margin-bottom: 18px; color: #e6dcff; text-shadow: 0 2px 0 #000; }
+@media (max-height: 420px) { .bootpanel .logo { font-size: 44px; } .bootpanel .tag { margin-bottom: 10px; } }
+/* 換場景、進戰鬥時蓋住畫面的載入畫面 */
+.loadover { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 50%, rgba(27, 20, 51, .92), rgba(14, 10, 28, .96)); animation: ldin .2s ease-out; transition: opacity .25s; }
+.loadover.out { opacity: 0; }
+.loadover .loader { zoom: var(--zoom, 1); }
+@keyframes ldin { from { opacity: 0; } }
+
+/* 一打開的載入畫面（index.html 的 #preboot）：程式還沒好時跑「不知道進度」的條 */
+#preboot { position: fixed; inset: 0; z-index: 70; transition: opacity .3s; }
+#preboot.out { opacity: 0; pointer-events: none; }
+.ldbar.indet i { width: 40%; animation: ldindet 1.4s ease-in-out infinite; }
+@keyframes ldindet { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }

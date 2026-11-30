@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const crypto = require("node:crypto");
 
 const SERVER = "https://mosu-academy.y8999y.workers.dev";
-const SHELL = 2;                                  // 外殼版本（後台「App 最低版本」的 windows 比這個大就要求更新軟體）
+const SHELL = 3;                                  // 外殼版本（後台「App 最低版本」的 windows 比這個大就要求更新軟體）
 
 protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 
@@ -118,6 +118,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("mosu-info", () => ({ platform: "windows", shell: SHELL, version: readManifest(activeDir())?.version ?? "dev" }));
   ipcMain.handle("mosu-update", (e, target) => applyUpdate(BrowserWindow.fromWebContents(e.sender), target));
   ipcMain.handle("mosu-open", (e, url) => { if (/^https?:/.test(url)) shell.openExternal(url); });
+  ipcMain.handle("mosu-quit", () => app.quit());               // 標題頁的「退出遊戲」
   ipcMain.handle("mosu-fullscreen", (e) => { const w = BrowserWindow.fromWebContents(e.sender); w.setFullScreen(!w.isFullScreen()); return w.isFullScreen(); });
   createWindow();
 });

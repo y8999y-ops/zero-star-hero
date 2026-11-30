@@ -10,6 +10,8 @@ import { sfx } from "./audio.js";
 import { applyBalance } from "./balance.js";
 import { isTeacher, openLoginModal } from "./cloud.js";
 import { api, isApp, APP } from "./platform.js";
+import { CHANGELOG } from "./changelog.js";
+import { loadingBar } from "./loading.js";
 
 /** 這個畫面是哪一版（打包時寫進 index.html；本地開發＝"dev"） */
 export const PAGE_VERSION = document.querySelector('meta[name="mosu-version"]')?.getAttribute("content") ?? "dev";
@@ -46,33 +48,47 @@ async function fetchVersion() {
 }
 const newer = (d) => !!d && PAGE_VERSION !== "dev" && d.version !== "dev" && d.version !== PAGE_VERSION;
 
-// ── 啟動畫面 ──
+// ── 啟動畫面（2026-11-30 使用者：開啟時要有好看的跑條與小提示） ──
 function bootScreen() {
-  const msg = el("div.bootmsg", {}, "連線中…");
-  const bar = el("i"), barBox = el("div.bootbar", { hidden: true }, bar);
-  const box = el("div.panel.bootpanel", {}, el("div.logo.small", {}, el("span.l1", {}, "魔數"), el("span.l2", {}, "學院")), msg, barBox);
-  const root = el("div.screen.boot", {}, box);
+  const bar = loadingBar({ label: "連線中…" });
+  const box = el("div.bootpanel", {}, el("div.logo", {}, el("span.l1", {}, "魔數"), el("span.l2", {}, "學院")), el("div.tag", {}, "數學是一種魔法"), bar.el);
+  const root = el("div.screen.boot", {}, el("div.bootglow"), box);
   return {
-    root, box,
-    say(t) { msg.textContent = t; },
-    progress(k) { barBox.hidden = false; bar.style.width = `${Math.round(k * 100)}%`; },
+    root, box, bar,
+    say(t) { bar.label(t); },
+    progress(k) { bar.set(k); },
   };
 }
 
 /** 遊戲開始前跑一次。回傳時就可以進標題頁 */
-export async function bootOnline(game) {
+export async function bootOnline(game, { preload } = {}) {
   const scr = bootScreen();
   show(scr.root);
+  const pre = document.getElementById("preboot");          // 換掉一打開時的載入畫面
+  if (pre) { pre.classList.add("out"); setTimeout(() => pre.remove(), 350); }
+  scr.progress(0.1);
   info = await fetchVersion();
+  scr.progress(0.35);
   lastCheck = Date.now();
   offline = !info && (isApp || /workers\.dev$/.test(location.hostname));
-  if (!info) return;                                   // 沒有後台（或離線）：照舊玩
+  if (!info) return finishBoot(scr, preload);          // 沒有後台（或離線）：照舊玩
   applyBalance(info.balance);
   registerUpdater();
   if (isApp && !APP.applyUpdate) import("./app-update.js").then((m) => m.cleanOld(PAGE_VERSION)).catch(() => {});   // Android：刪掉舊版本的資料夾
   if (SHELL && Number(info.minShell?.[SHELL.app] ?? 0) > SHELL.shell) await shellTooOld(scr);
   if (info.maintenance?.on && !isTeacher()) await maintenance(scr, game);
   if (newer(info)) await (isApp ? runAppUpdate(scr, info.version) : runUpdate(scr, info.version));
+  await finishBoot(scr, preload);
+}
+
+/** 最後一步：先把標題頁要用的圖載好（跑條走到滿），再進標題 */
+async function finishBoot(scr, preload) {
+  scr.say("準備學院中…");
+  scr.progress(0.5);
+  try { await Promise.race([preload?.((k) => scr.progress(0.5 + k * 0.45)), new Promise((r) => setTimeout(r, 6000))]); } catch {}
+  scr.say("準備好了！");
+  await scr.bar.done();
+  scr.bar.stop();
 }
 
 // ── 純軟體版的更新（2026-11-30）：下載改過的檔案存進 App 裡 → 重新載入就是新版本 ──
@@ -183,22 +199,35 @@ function toast(text) {
   setTimeout(() => t.remove(), 4000);
 }
 
-// ── 公告 ──
-export const noticeUnseen = () => {
-  const n = info?.notice;
-  if (!n) return false;
-  try { return localStorage.getItem(SEEN_NOTICE) !== String(n.id); } catch { return true; }
-};
-export function openNotice() {
-  const n = info?.notice;
-  if (!n) return;
-  try { localStorage.setItem(SEEN_NOTICE, String(n.id)); } catch {}
-  document.querySelectorAll(".titlenotice.new").forEach((b) => b.classList.remove("new"));   // 標題頁可能重畫過，紅點一律拿掉
+// ── 公告（2026-11-30 使用者：標題頁做一個公告）：「公告」（後台發的）＋「更新內容」（src/changelog.js）兩頁 ──
+const SEEN_LOG = "mosu-changelog-seen";
+const seen = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const markSeen = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const noticeNew = () => !!info?.notice && seen(SEEN_NOTICE) !== String(info.notice.id);
+const logNew = () => !!CHANGELOG[0] && seen(SEEN_LOG) !== CHANGELOG[0].date;
+/** 有沒看過的公告或更新內容（標題頁的「公告」按鈕顯示紅點） */
+export const noticeUnseen = () => noticeNew() || logNew();
+export function openNotice(tab = noticeNew() || (info?.notice && !logNew()) ? "notice" : "log") {
   const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) back.remove(); } });
+  const body = el("div.nboard");
+  const tabs = el("div.cloudtabs");
+  const draw = (t) => {
+    tab = t;
+    if (t === "notice" && info?.notice) markSeen(SEEN_NOTICE, String(info.notice.id));
+    if (t === "log" && CHANGELOG[0]) markSeen(SEEN_LOG, CHANGELOG[0].date);
+    if (!noticeUnseen()) document.querySelectorAll(".titlenotice.new").forEach((b) => b.classList.remove("new"));   // 標題頁可能重畫過，紅點一律拿掉
+    tabs.replaceChildren(
+      el(`button.cloudtab${t === "notice" ? ".on" : ""}`, { onclick: () => { sfx("click"); draw("notice"); } }, "公告"),
+      el(`button.cloudtab${t === "log" ? ".on" : ""}`, { onclick: () => { sfx("click"); draw("log"); } }, "更新內容"));
+    const n = info?.notice;
+    body.replaceChildren(...(t === "notice"
+      ? n ? [el("div.ntitle", {}, n.title), el("div.nbody", {}, n.body || "")] : [el("div.nbody.nempty", {}, "目前沒有公告。")]
+      : CHANGELOG.map((c) => el("div.nlog", {}, el("div.ntitle", {}, c.title, el("small", {}, c.date)), el("ul", {}, ...c.items.map((x) => el("li", {}, x)))))));
+    body.scrollTop = 0;
+  };
   back.append(el("div.panel.cloudmodal.notice", {},
-    el("div.ptitle", {}, "公告"),
-    el("div.ntitle", {}, n.title),
-    el("div.nbody", {}, n.body || ""),
+    el("div.ptitle", {}, "公告"), tabs, body,
     el("div.cloudbtns", {}, el("button.btn.gold", { onclick: () => { sfx("click"); back.remove(); } }, "知道了"))));
   document.querySelector("#app").append(back);
+  draw(tab);
 }

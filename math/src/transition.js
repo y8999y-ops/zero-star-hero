@@ -7,6 +7,7 @@
 // 打贏離開（約 0.7 秒）：光點爆開、圓形收起來 → 換畫面 → 打開。
 // 畫在一張蓋住 #app 的低解析度畫布上（每 3 個螢幕像素＝1 格），放大後是像素感。
 
+import { withLoading } from "./loading.js";
 import { FONTS } from "../../pixelfx/src/core/index.js";
 import { ATTRS } from "./data.js";
 import { sfx } from "./audio.js";
@@ -285,7 +286,8 @@ export async function battleIn(attr, swap, { boss = false } = {}) {
       drawWipe(g, W, H, attr, seg(t, T_COVER - 0.3, T_COVER), t, pal);
       return false;
     }
-    if (!swapped) { swapped = true; swapDone = Promise.resolve(swap()).then(() => (swapDone = true)); }
+    // 等戰鬥畫面準備好（題目、背景圖）：超過 0.25 秒就顯示載入條和小提示（2026-11-30 使用者）
+    if (!swapped) { swapped = true; swapDone = withLoading(() => swap(), { label: boss ? "墨水大王出現了…" : "準備戰鬥中…" }).then(() => (swapDone = true)); }
     if (swapDone !== true) { g.fillStyle = pal[0]; g.fillRect(0, 0, W, H); return true; }   // 等戰鬥畫面準備好
     drawIris(g, W, H, seg(t, T_COVER, T_END), col, colL);
     return false;

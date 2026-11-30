@@ -14,6 +14,14 @@
   <meta name="theme-color" content="#17122a">
 </head>
 <body>
+  <!-- 一打開就看到的載入畫面（2026-11-30）：遊戲程式還在下載時先顯示，程式好了換成真正的啟動畫面（src/online.js） -->
+  <div id="preboot" class="screen boot"><div class="bootglow"></div><div class="bootpanel">
+    <div class="logo"><span class="l1">魔數</span><span class="l2">學院</span></div>
+    <div class="tag">數學是一種魔法</div>
+    <div class="loader"><div class="ldmsg">載入中…</div><div class="ldbar indet"><i></i><b></b></div>
+      <div class="ldtip"><span class="ldtipk">小提示</span><span class="ldtipt" id="pretip">答得又快又對，會觸發「完美詠唱」，魔法升一級！</span></div></div>
+  </div></div>
+  <script>(function () { var t = ["連續答對會累積連擊，連擊越高，魔法越華麗。", "答對一題集一顆數晶，集滿 3 顆，下一題答對自動放大招。", "答錯的題目會記在錯題本，結算時可以看算法。", "大數加減：先把位數對齊，從個位開始算。", "四則運算：先乘除、後加減，有括號先算括號。"]; var e = document.getElementById("pretip"); if (e) e.textContent = t[Math.floor(Math.random() * t.length)]; })();</script>
   <main id="app"></main>
   <div class="rotate"><div class="phone"></div><div>請把手機轉成橫的</div><div class="sub">點一下畫面，自動切成橫向全螢幕</div></div>
   <script type="module" src="src/main.js"></script>

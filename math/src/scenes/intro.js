@@ -3,12 +3,24 @@
 import { el, show, dialog } from "../ui.js";
 import { sfx } from "../audio.js";
 import { resetSave, writeSave } from "../save.js";
-import { getStudent, isCloudAvailable, isTeacher, accountLabel, openLoginModal } from "../cloud.js";
+import { getStudent, isCloudAvailable, isTeacher, accountLabel, openLoginModal, flushCloud } from "../cloud.js";
 import { qrSvg } from "../../admin/qr.js";
-import { isApp, GAME_URL } from "../platform.js";
+import { isApp, GAME_URL, quitGame } from "../platform.js";
 import { onlineInfo, noticeUnseen, openNotice, isOffline } from "../online.js";
 
 // 遊戲網址的 QR Code（2026-11-26 使用者：標題頁要能打開）：線上就用現在的網址；離線版（file://）用正式網址
+// 退出遊戲：先確認；網頁版關不掉分頁時提示自己關
+function askQuit() {
+  const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) back.remove(); } });
+  const msg = el("div.loginwarn", {}, "要離開魔數學院嗎？進度已經存好了。");
+  back.append(el("div.panel.cloudmodal", {},
+    el("div.ptitle", {}, "退出遊戲"), msg,
+    el("div.cloudbtns", {},
+      el("button.btn.red", { onclick: async () => { sfx("click"); msg.textContent = "儲存中…"; await flushCloud(false).catch(() => {}); if (!(await quitGame())) msg.textContent = "網頁版請直接關掉這個瀏覽器分頁。"; } }, "離開"),
+      el("button.btn", { onclick: () => { sfx("click"); back.remove(); } }, "取消"))));
+  document.querySelector("#app").append(back);
+}
+
 function openQr() {
   // 網頁版用現在的網址；App 版、離線版用正式網址
   const url = /^https?:$/.test(location.protocol) && !isApp ? location.origin + location.pathname : GAME_URL;
@@ -56,16 +68,18 @@ export function titleScene(game) {
   if (needLogin) cloudBar?.classList.add("need");
   const qrBtn = el("button.btn.small.titleqr", { onclick: () => { sfx("click"); openQr(); } }, "QR Code");
   // 公告（2026-11-30 第 2 批）：有新公告時按鈕有紅點，第一次進標題頁自動打開一次
-  const notice = onlineInfo()?.notice;
-  const noticeBtn = notice ? el(`button.btn.small.titlenotice${noticeUnseen() ? ".new" : ""}`, { onclick: () => { sfx("click"); openNotice(); noticeBtn.classList.remove("new"); } }, "公告") : null;
-  if (notice && noticeUnseen()) setTimeout(() => { if (document.querySelector("#app > .screen.title") && !document.querySelector(".cloudback")) { openNotice(); noticeBtn?.classList.remove("new"); } }, 600);
+  // 2026-11-30 使用者：標題頁做一個公告 → 「公告」按鈕一直都在（公告＋更新內容）；有沒看過的就有紅點，第一次進標題頁自動打開
+  const noticeBtn = el(`button.btn.small.titlenotice${noticeUnseen() ? ".new" : ""}`, { onclick: () => { sfx("click"); openNotice(); } }, "公告");
+  if (noticeUnseen() && onlineInfo()?.notice) setTimeout(() => { if (document.querySelector("#app > .screen.title") && !document.querySelector(".cloudback")) openNotice(); }, 600);
   show(el("div.screen.title", {}, bg, cloudBar, el("div.titletl", {}, qrBtn, noticeBtn),
     el("div.logo", {}, el("span.l1", {}, "魔數"), el("span.l2", {}, "學院")),
     el("div.tag", {}, "數學是一種魔法"),
     who,
-    el("button.btn.gold.big", { onclick: start }, started ? "繼續冒險" : "開始入學"),
-    el("button.btn", { onclick: () => game.go("settings", { from: "title" }) }, "設定"),
-    started ? el("button.btn.red.small", { onclick: () => { if (confirm("確定要重新入學嗎？所有進度都會清除。")) { game.save = resetSave(); game.go("opening"); } } }, "重新入學") : null,
+    // 2026-11-30 使用者：封面的按鈕都一樣大、要有退出遊戲（「重新入學」跟設定裡的「清除存檔」重複，拿掉）
+    el("div.titlemenu", {},
+      el("button.btn.gold", { onclick: start }, started ? "繼續冒險" : "開始入學"),
+      el("button.btn", { onclick: () => { sfx("click"); game.go("settings", { from: "title" }); } }, "設定"),
+      el("button.btn", { onclick: () => { sfx("click"); askQuit(); } }, "退出遊戲")),
     bar ?? offBar,
   ));
   titleBackground(bg);

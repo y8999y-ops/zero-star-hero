@@ -1,7 +1,7 @@
 {
   "name": "mosu-academy-windows",
   "productName": "魔數學院",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "魔數學院 Windows 版（Electron：遊戲內建在軟體裡）",
   "author": "Mosu Academy",

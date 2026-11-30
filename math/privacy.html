@@ -8,6 +8,10 @@
 <style>
   :root { --bg: #f7f5fc; --card: #ffffff; --text: #241c3d; --dim: #5d5578; --line: #e3def0; --accent: #6b4fd8; --gold: #b8860b; }
   @media (prefers-color-scheme: dark) { :root { --bg: #17122a; --card: #211a3b; --text: #efeafd; --dim: #b3aacf; --line: #3a3058; --accent: #b6a3ff; --gold: #f2c24a; } }
+  /* 在遊戲裡的視窗打開（iframe）：一律用遊戲的深色，邊距小一點 */
+  :root.embed { --bg: #17122a; --card: #211a3b; --text: #efeafd; --dim: #b3aacf; --line: #3a3058; --accent: #b6a3ff; --gold: #f2c24a; }
+  :root.embed main { padding: 12px 10px 24px; }
+  :root.embed h1 { font-size: 22px; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.8 "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif; }
   main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
@@ -28,6 +32,7 @@
 </style>
 </head>
 <body>
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed");</script>
 <main>
   <h1><span>魔數學院</span>隱私權政策</h1>
   <p class="meta">生效日期：2026 年 11 月 30 日　適用：網頁版、Android App、Windows 軟體、教師管理後台</p>

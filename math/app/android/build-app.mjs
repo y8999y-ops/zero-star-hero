@@ -42,6 +42,8 @@ if (!fs.existsSync(path.join(proj, "node_modules/@capacitor/android"))) {
   fs.writeFileSync(path.join(proj, "package.json"), JSON.stringify({ name: "mosu-academy-capacitor", private: true }, null, 2));
   run("npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6");
 }
+// 標題頁「退出遊戲」用的 App 外掛（2026-11-30 加的，舊的專案資料夾補裝）
+if (!fs.existsSync(path.join(proj, "node_modules/@capacitor/app"))) run("npm install @capacitor/app@6");
 fs.writeFileSync(path.join(proj, "capacitor.config.json"), JSON.stringify({
   appId: APP.packageId, appName: "魔數學院", webDir: "www",
   backgroundColor: "#17122a",

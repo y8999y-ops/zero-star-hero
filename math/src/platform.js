@@ -23,3 +23,13 @@ export function openExternal(url) {
   if (isApp) return window.open(url, "_blank");
   location.href = url;
 }
+
+/** 退出遊戲（2026-11-30 使用者：標題頁要有退出遊戲）：Windows 關掉軟體、Android 關掉 App；網頁版試著關分頁，關不掉就回傳 false */
+export async function quitGame() {
+  if (window.mosuApp?.quit) { window.mosuApp.quit(); return true; }
+  const capApp = window.Capacitor?.Plugins?.App;
+  if (capApp?.exitApp) { await capApp.exitApp(); return true; }
+  try { window.close(); } catch {}
+  await new Promise((r) => setTimeout(r, 300));
+  return window.closed;
+}
