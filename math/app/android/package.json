@@ -1,0 +1,8 @@
+{
+  "name": "mosu-academy-android",
+  "private": true,
+  "description": "魔數學院 Android 版（TWA：Google 官方的「網頁變 App」）打包工具",
+  "devDependencies": {
+    "@bubblewrap/cli": "^1.28.0"
+  }
+}

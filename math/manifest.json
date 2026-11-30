@@ -1,9 +1,18 @@
 {
+  "id": "/math/",
   "name": "魔數學院",
   "short_name": "魔數學院",
+  "description": "數學是一種魔法：把墨水怪身上的題目算完，讓學院恢復色彩。",
+  "lang": "zh-Hant-TW",
   "start_url": "./",
+  "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#17122a",
-  "theme_color": "#17122a"
+  "theme_color": "#17122a",
+  "icons": [
+    { "src": "assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }
