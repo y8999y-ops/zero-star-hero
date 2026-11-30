@@ -41,7 +41,8 @@
 | `npm run dev:cloud` | 本地雲端版（遊戲＋教師後台＋假的資料庫）http://localhost:8787/math/ |
 | `npm run pack` | 先跑檢查，再打包給 Cloudflare 部署的 `dist/`（Cloudflare 自動部署就是跑這個） |
 | `npm run offline` | 打包離線版：整個遊戲一個 html（`offline/`） |
-| `npm run android` | 打包 Android App：`app/android/dist/魔數學院.apk`（安裝用）、`.aab`（Google Play 用）；簽章金鑰在 `~/.mosu-build/android/`，要備份 |
+| `npm run android` | 打包 Android 純軟體版（Capacitor，遊戲內建）：`app/android/dist/魔數學院.apk`、`.aab`；簽章金鑰在 `~/.mosu-build/android/`，要備份 |
+| `npm run windows` | 打包 Windows 版（Electron）：`app/windows/dist/魔數學院-安裝-<版本>.exe`；`node app/windows/build.mjs --run` 直接開來看 |
 | `npm run icons` | 重畫 App 圖示（`assets/app/`） |
 
 戰鬥數值（怪物血量、傷害、完美詠唱秒數、晶幣、星星）都在 `src/balance.js`，只改數字就好，改完跑 `npm test`。
