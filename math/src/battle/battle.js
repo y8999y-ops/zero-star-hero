@@ -21,6 +21,7 @@ import { recordAnswer, addExp, pagePageLevel } from "../growth.js";
 import { writeSave } from "../save.js";
 import { trackAnswer, flushCloud } from "../cloud.js";
 import { sfx } from "../audio.js";
+import { confirmBox } from "../confirm.js";
 import { printable } from "./mathmagic-more.js";
 import { loadAreaArt, loadBattleHD } from "./areaart.js";
 import { sealFor, sealDone as markSeal, tierOf, discoveryFor } from "../tasks/seal.js";
@@ -68,7 +69,9 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   const ultPips = el("span.ultpips", { hidden: tut }, el("i"), el("i"), el("i"));
   // 朗讀題目：喇叭按鈕（題目左邊）；設定「自動朗讀」時每題出來就念
   let speakText = "";
-  const speakBtn = el("button.btn.small.speak", { hidden: !canSpeak(), "aria-label": "念題目", onclick: () => speak(speakText, s.settings.mute) }, "🔊");
+  // 解封印（操作板）的時候念操作板上面那一行（題目說明，頁頁的提示換上去也念新的）
+  const boardText = () => document.querySelector("#app .sealboard .sbtitle")?.textContent?.replace(/^頁頁：/, "") ?? "";
+  const speakBtn = el("button.btn.small.speak", { hidden: !canSpeak(), "aria-label": "念題目", onclick: () => speak((wrap.classList.contains("sealing") && boardText()) || speakText, s.settings.mute) }, "🔊");
   let aborted = false;
   // 2026-12-01 使用者：「離開」改成「選項」→ 打開可以調戰鬥設定、也可以退出戰鬥（退出要按兩次確認）
   const leave = tut ? null : el("button.btn.small.leave", { onclick: () => battleOptions() }, "選項");
@@ -82,7 +85,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     let step = 0;
     const quit = el("button.btn.red", { onclick: () => {
       if (step === 0) { step = 1; quit.textContent = "再按一次退出"; sfx("click"); return; }
-      back.remove(); aborted = true; running = false; game.go("map");
+      back.remove(); quitBattle();
     } }, "退出戰鬥");
     const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) close(); } });
     back.append(el("div.panel.cloudmodal.boptions", {},
@@ -95,6 +98,17 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       el("div.bquit", {}, el("small", {}, "退出後，這一關的進度不會保存"), el("div.cloudbtns", {}, el("button.btn.gold", { onclick: close }, "繼續戰鬥"), quit))));
     document.querySelector("#app").append(back);
   }
+  // 離開戰鬥（選項裡的「退出戰鬥」、返回鍵）：這一關不結算
+  //   戰鬥已經打完（勝利姿勢、結算中）就不理：確認框還開著時戰鬥自己結束了，按「離開戰鬥」不能把結算畫面換掉
+  function quitBattle() { if (aborted || !running) return; aborted = true; running = false; stopSpeak(); game.backHook = null; document.querySelector("#app .cloudback")?.remove(); game.go("map"); }
+  // 返回鍵／Esc（main.js）：先問一次；教學不能離開
+  game.backHook = async () => {
+    if (aborted || !running) return;
+    if (tut) { say("先把教學打完喔！"); return; }
+    if (await confirmBox("要離開戰鬥嗎？\n這一關的進度不會保存。", { ok: "離開戰鬥", cancel: "繼續戰鬥", danger: true })) quitBattle();
+  };
+  // 換到別的畫面（出錯後按「回大廳」等，main.js game.show 會呼叫）：停掉繪圖迴圈和朗讀，不在背景空轉
+  game.leaveHook = () => { if (!running) return; aborted = true; running = false; stopSpeak(); };
   const wrap = el("div.battle", {}, el("div.view", {}, canvas, hud, qstack, speakBtn, leave), line, answers);
   show(wrap);
   const app = document.querySelector("#app");
@@ -269,7 +283,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     const sec = (performance.now() - t0) / 1000;
 
     const hadReview = !!s.review[q.typeKey];
-    const rec = recordAnswer(s, q, result.ok, sec);
+    const rec = recordAnswer(s, q, result.ok, sec, result.pick);
     trackAnswer({ q, ok: result.ok, pick: result.pick ?? (result.timeout ? "逾時未答" : ""), mode, graduated: hadReview && !s.review[q.typeKey] });
     events.push(...rec.events);
     if (!tut) events.push(...petAnswer(s, q.branch, result.ok));      // 蛋長大、寵物得經驗
@@ -278,6 +292,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     if (result.ok) {
       right++; combo++; best = Math.max(best, combo);
       drawHud();                                 // 連擊數字答對的當下就跳，不等魔法放完
+      if (combo % 5 === 0) stage.petHappy?.();   // 寵物：連擊每 5 下開心一次
       const perfect = !tut && sec <= perfectSec;
       const ult = !tut && energy >= 3;           // 數晶集滿：這一題答對自動放大招
       const comboTech = !tut && sub && combo % 3 === 0;          // 一般關卡只有 3 題：每連擊 3 下一次
@@ -328,14 +343,14 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
         bossBar.classList.remove("hit"); void bossBar.offsetWidth; bossBar.classList.add("hit");
         stage.shake = 6;
         if (shieldLeft > 0) stage.flinch();
-        if (shieldLeft <= 0) { stage.purify(); if (!s.stars[`${gradeId}-boss`]) { stage.restoreColor(); setTimeout(() => sfx("restore"), 400); s.flags = { ...(s.flags ?? {}), restore: gradeId }; } }
+        if (shieldLeft <= 0) { stage.purify(); stage.petHappy?.(); if (!s.stars[`${gradeId}-boss`]) { stage.restoreColor(); setTimeout(() => sfx("restore"), 400); s.flags = { ...(s.flags ?? {}), restore: gradeId }; } }
       } else if (mon) {
         // 傷害（damage.js）：unit × 魔法等級 × 完美詠唱 × 隨機；分身兩倍；碎晶蟲第一下打在盾上只有一半；
         // 大招、組合技、或分給這隻的最後一題：一定打倒
         const { dmg, shieldHit } = monsterDamage({ unit: mon.unit ?? 50, hp: mon.hp, maxHp: mon.maxHp, qLeft: mon.qLeft }, { ...hit, shieldTrait: !!trait?.shield });
         mon.hp = Math.max(0, mon.hp - dmg);
         stage.damage(dmg, crit ? "crit" : "hit", segs);
-        if (mon.hp <= 0) stage.purify();
+        if (mon.hp <= 0) { stage.purify(); stage.petHappy?.(); }      // 打倒墨水怪：寵物開心
         else { stage.flinch(); if (shieldHit) { sfx("shatter"); say("水晶盾碎了！"); } }
       }
       if (stage.monster && stage.monster.state === "die" && (!boss || shieldLeft <= 0)) { const k = stage.monster.kind; s.dex = { ...(s.dex ?? {}), [k]: (s.dex?.[k] ?? 0) + 1 }; }   // 墨水圖鑑
@@ -364,7 +379,10 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   }
 
   if (aborted) return;
-  running = false; stopSpeak();
+  // 打贏了（淨化完、考核通過）：主角舉杖擺勝利姿勢、寵物開心，停一下再結算
+  const won = !chal && hp > 0 && (!boss || shieldLeft <= 0) && (!exam || right >= B.exam.pass);
+  if (won) { game.backHook = null; stage.win = true; stage.petHappy?.(); stage.setPage("happy", 1.6); await wait(1100); if (aborted) return; }
+  running = false; stopSpeak(); game.backHook = null;
   if (game.save !== s) return;          // 打到一半被別台裝置登入（已登出、回標題）：這場不結算、不寫存檔
   s.flags = { ...(s.flags ?? {}), seenTrait: [...seenTrait] };
   if (!tut) s.energy = energy;          // 按了大招但沒用到：數晶還給你
@@ -414,6 +432,8 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     //   螢幕太扁、板子會超出畫面時才把格數加回去
     const boardW = Math.max(384, Math.min(viewW, Math.ceil((130 * (wrap.clientWidth - 20)) / Math.max(120, wrap.clientHeight - 64))));
     const running_ = seal.run(wrap, { W: boardW, onHint: () => { sfx("tick"); stage.setPage("talk", 2.4); } });
+    speakText = boardText() || speakText;           // 操作板打開：喇叭念操作板的說明
+    if (s.settings.voice && speakText) setTimeout(() => speak(speakText, s.settings.mute), 250);
     window.__seal = running_;   // 開發用：在主控台操作操作板
     const res = await running_;
     if (aborted) return;

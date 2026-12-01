@@ -3,19 +3,23 @@
 import { el, show, mathText } from "../ui.js";
 import { BRANCHES, UNIT_NAME, LEVEL_REWARDS, GRADES } from "../data.js";
 import { PET } from "../pets.js";
+import { BALANCE as B } from "../balance.js";
+import { questFromResult } from "../world/island-life.js";
+import { writeSave } from "../save.js";
 import { sfx } from "../audio.js";
 import { reduced, countUp, celebrate } from "../motion.js";
 import { ACADEMIES } from "../practice.js";
 import { chestAt } from "../ui-fx.js";
 
 export function resultScene(game, r) {
+  questFromResult(game.save, r); writeSave(game.save);          // 每日委託：連擊、2 星以上、帶寵物、挑戰連對
   const g = GRADES[r.gradeId];
   const title = r.mode === "challenge" ? `挑戰模式：連對 ${r.right} 題！` : r.mode === "exam"
     ? (r.passed ? "升階考核通過！" : "這次差一點點！")
     : r.hp <= 0 ? (r.gentle ? "休息一下" : "魔力耗盡") : r.mode === "boss" ? `${g.area}恢復色彩了！` : r.mode === "practice" ? (r.practice.review ? "錯題本特訓完成！" : `${UNIT_NAME[r.practice.branch]}練習完成！`) : "過關！";
   // 2026-11-25 使用者：結算要精簡乾淨、一頁看完不用上下翻 → 一張卡：標題、星星、一排數字、一排小標籤、按鈕
   const stats = r.mode === "challenge" ? [[r.right, "連對"], [r.newBest ? "新紀錄" : r.best2, "最高"]]
-    : r.mode === "exam" ? [[`${r.right}/7`, "答對"]]
+    : r.mode === "exam" ? [[`答對 ${r.right}/${B.exam.count}`, `${B.exam.pass} 題過關`]]      // 第 11 批：原本寫「9/7」看不懂
     : [[`${r.right}/${r.right + r.wrong}`, "答對"], [r.best, "連擊"]];
   stats.push([`＋${r.gained}`, "經驗"], [`＋${r.coins}`, "晶幣"]);
   const tags = [];

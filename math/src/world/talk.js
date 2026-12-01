@@ -1,6 +1,9 @@
 // NPC 對話框：頭像、名字、一個字一個字跑出來的台詞、最後可以有選項。
 // talk(container, lines, choices) → Promise：沒有選項時 resolve(null)，有選項時 resolve(選到第幾個)。
 // lines：[{ who: "dean" | "page" | null, name, text }]
+// 選項顏色：平常第一個是金色（建議的選項）。心理測驗、心情題這種「沒有對錯」的，選項要同色，不要讓孩子以為金色的比較好：
+//   talk(container, lines, choices, { even: true })，或是 choices 陣列自己帶 even（cutscene 的 say 只傳兩個參數時用）：
+//   evenChoices(["很開心", "有點緊張"])
 
 import { el } from "../ui.js";
 import { sfx } from "../audio.js";
@@ -33,7 +36,10 @@ function portrait(id) {
   return c;
 }
 
-export function talk(container, lines, choices = null, { onLine } = {}) {
+/** 讓選項全部同色（沒有對錯的題目用） */
+export const evenChoices = (arr) => Object.assign([...arr], { even: true });
+
+export function talk(container, lines, choices = null, { onLine, even = !!choices?.even } = {}) {
   return new Promise((done) => {
     let i = -1, shown = 0, full = "", timer = null;
     const faceBox = el("div.facebox"), name = el("div.who"), text = el("div.text"), hint = el("div.next", {}, "▼");
@@ -61,7 +67,7 @@ export function talk(container, lines, choices = null, { onLine } = {}) {
       clearTimeout(timer); tick();
     }
     function showChoices() {
-      opts.replaceChildren(...choices.map((c, k) => el("button.btn.small" + (k === 0 ? ".gold" : ""), { onclick: (e) => { e.stopPropagation(); sfx("click"); box.remove(); done(k); } }, c)));
+      opts.replaceChildren(...choices.map((c, k) => el("button.btn.small" + (k === 0 && !even ? ".gold" : ""), { onclick: (e) => { e.stopPropagation(); sfx("click"); box.remove(); done(k); } }, c)));
     }
     function advance() {
       if (typing()) { clearTimeout(timer); shown = full.length - 1; tick(); return; }

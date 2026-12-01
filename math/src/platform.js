@@ -33,3 +33,19 @@ export async function quitGame() {
   await new Promise((r) => setTimeout(r, 300));
   return window.closed;
 }
+
+/**
+ * 系統返回鍵（2026-12-02 第 11 批）：fn() 回傳 Promise／任何值都行，遊戲自己決定要關視窗、回上一層或問要不要離開。
+ *   Android App（Capacitor）：@capacitor/app 的 backButton 事件。有人接這個事件時，Capacitor 就不會自己關掉 App
+ *     （build-app.mjs 已經裝了 @capacitor/app@6，外殼不用改）。回傳 true＝接到了。
+ *   Windows 軟體：沒有返回鍵，用 Esc（main.js 自己接鍵盤）。
+ *   網頁版、舊的 TWA 外殼：沒有事件可以接，main.js 用 history.pushState＋popstate 攔返回。
+ *   ※ 如果之後換外殼、Capacitor 沒有 App 外掛：外殼要補「返回鍵 → 呼叫 window.mosuBack()」，main.js 已經掛好這個函式。
+ */
+export function onBackButton(fn) {
+  const capApp = window.Capacitor?.Plugins?.App;
+  if (isApp && capApp?.addListener) {
+    try { capApp.addListener("backButton", () => { fn(); }); return true; } catch (e) { console.warn("backButton", e); }
+  }
+  return false;
+}

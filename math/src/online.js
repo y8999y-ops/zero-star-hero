@@ -9,9 +9,9 @@ import { toast, slideIn } from "./motion.js";
 import { sharedTitleBg } from "./scenes/title-bg.js";
 import { el, show } from "./ui.js";
 import { sfx } from "./audio.js";
-import { applyBalance } from "./balance.js";
+import { applyBalance, BALANCE } from "./balance.js";
 import { applyTaskPool } from "./tasks/meta.js";
-import { isTeacher, openLoginModal } from "./cloud.js";
+import { isTeacher, openLoginModal, onSyncInfo } from "./cloud.js";
 import { api, isApp, APP } from "./platform.js";
 import { CHANGELOG } from "./changelog.js";
 import { loadingBar } from "./loading.js";
@@ -49,6 +49,26 @@ async function fetchVersion() {
     return d?.ok ? d : null;
   } catch { return null; }
 }
+/** 後台給的數值表先檢查（2026-12-02）：只收 balance.js 有的欄位、型別要一樣，壞掉的欄位丟掉 */
+export function safeBalance(patch) {
+  if (!patch || typeof patch !== "object" || Array.isArray(patch)) return null;
+  const kind = (v) => (Array.isArray(v) ? "arr" : v === null ? "null" : typeof v);
+  const okLeaf = (v) => (typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean" || typeof v === "string";
+  const okDeep = (v, d = 0) => d < 4 && (okLeaf(v) || (Array.isArray(v) ? v.every((x) => okLeaf(x)) : v && typeof v === "object" && Object.values(v).every((x) => okDeep(x, d + 1))));
+  /** @type {Record<string, any>} */
+  const out = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (!(k in BALANCE)) continue;
+    const cur = /** @type {any} */ (BALANCE)[k];
+    if (kind(cur) !== kind(v)) continue;
+    if (kind(v) === "number" && !Number.isFinite(v)) continue;
+    if (!okDeep(v)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+const useBalance = (b) => applyBalance(safeBalance(b));
+
 const newer = (d) => !!d && PAGE_VERSION !== "dev" && d.version !== "dev" && d.version !== PAGE_VERSION;
 
 // ── 啟動畫面（2026-11-30 使用者：開啟時要有好看的跑條與小提示） ──
@@ -78,6 +98,7 @@ function bootScreen() {
 
 /** 遊戲開始前跑一次。回傳時就可以進標題頁 */
 export async function bootOnline(game, { preload } = {}) {
+  bootGame = game;
   const scr = bootScreen();
   show(scr.root);
   scr.progress(0.1);
@@ -86,7 +107,7 @@ export async function bootOnline(game, { preload } = {}) {
   lastCheck = Date.now();
   offline = !info && (isApp || /workers\.dev$/.test(location.hostname));
   if (!info) return finishBoot(scr, preload);          // 沒有後台（或離線）：照舊玩
-  applyBalance(info.balance); applyTaskPool(info.taskPool);          // 數值調整、老師選的操作板
+  useBalance(info.balance); applyTaskPool(info.taskPool);          // 數值調整、老師選的操作板
   registerUpdater();
   if (isApp && !APP.applyUpdate) import("./app-update.js").then((m) => m.cleanOld(PAGE_VERSION)).catch(() => {});   // Android：刪掉舊版本的資料夾
   if (SHELL && Number(info.minShell?.[SHELL.app] ?? 0) > SHELL.shell) await shellTooOld(scr);
@@ -202,10 +223,48 @@ export function watchOnline() {
     const d = await fetchVersion();
     if (!d) return;
     offline = false;
-    info = d; applyBalance(d.balance); applyTaskPool(d.taskPool);
+    info = d; useBalance(d.balance); applyTaskPool(d.taskPool);
     if (newer(d) && !pendingUpdate) { pendingUpdate = true; toast("有新版本，回到標題頁就會自動更新", { ms: 4000 }); }
+    setMaintenance(d.maintenance);
+  });
+  // 維護狀態也跟著同步回來（2026-12-02 第 11 批）：畫面一直開著的學生也收得到
+  onSyncInfo((d) => {
+    if (d && d.maintenance) setMaintenance(d.maintenance);
+    // 雲端的存檔比這台的程式新：這台的進度沒有蓋上去（伺服器回 saveKept）→ 提醒更新，一次就好
+    if (d?.saveKept && !oldAppWarned) { oldAppWarned = true; toast("這台的遊戲版本比較舊，進度沒有上傳。請先更新遊戲。", { ms: 6000 }); }
   });
 }
+
+// ── 玩到一半開始維護：蓋一層「伺服器維護中」，結束了就拿掉（老師登入可以照玩） ──
+let maintBack = null, bootGame = null, oldAppWarned = false;
+function setMaintenance(mt) {
+  if (info) info.maintenance = mt ?? info.maintenance;
+  const on = !!mt?.on && !isTeacher();
+  if (!on) { maintBack?.remove(); maintBack = null; return; }
+  const msg = mt.message || "正在更新遊戲，請稍後再來。";
+  if (maintBack?.isConnected) { const m = maintBack.querySelector(".bootmsg"); if (m) m.textContent = msg; return; }
+  const note = el("div.loginwarn", {}, "");
+  const retry = el("button.btn.gold", { onclick: async () => {
+    sfx("click");
+    retry.disabled = true; note.textContent = "檢查中…";
+    const d = await fetchVersion();
+    retry.disabled = false;
+    if (d) { info = d; useBalance(d.balance); applyTaskPool(d.taskPool); }
+    if (d && !d.maintenance?.on) { setMaintenance(d.maintenance); toast("維護結束了，可以繼續玩！", { ms: 2500 }); return; }
+    note.textContent = d ? "還在維護中，等一下再試。" : "連不上伺服器，等一下再試。";
+  } }, "重新檢查");
+  const teacher = el("button.btn", { onclick: () => { sfx("click"); openLoginModal(bootGame, () => { if (isTeacher()) setMaintenance(null); else { maintBack = null; setMaintenance(info?.maintenance); } }); } }, "老師登入");
+  maintBack = el("div.cloudback.maintback", {},
+    el("div.panel.cloudmodal", {},
+      el("div.ptitle", {}, "伺服器維護中"),
+      el("div.bootmsg", {}, msg),
+      el("div.bootmsg", {}, "你的進度已經存好了。"),
+      note,
+      el("div.cloudbtns", {}, retry, teacher)));
+  (document.querySelector("#app") ?? document.body).append(maintBack);
+}
+/** 測試用 */
+export const _setMaintenance = setMaintenance;
 
 
 // ── 公告（2026-11-30 使用者：標題頁做一個公告）：「公告」（後台發的）＋「更新內容」（src/changelog.js）兩頁 ──

@@ -562,7 +562,7 @@ export async function dormScene(game) {
   }
   async function rest() {
     sfx("good");
-    const d = s.diary?.[new Date().toISOString().slice(0, 10)];
+    const d = s.diary?.[(await import("../today.js")).localDate()];      // 當地日期（第 11 批）
     writeSave(s);
     const cups = TROPHY.filter((g) => (s.stars?.[`${g}-boss`] ?? 0) > 0).length;
     const todayMsg = d ? `今天已經答對 ${d.ok} 題${d.ok >= 10 ? "，超認真！" : "！"}` : "休息夠了再去練幾題吧！";

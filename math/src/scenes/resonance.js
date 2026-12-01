@@ -43,7 +43,7 @@ export async function resonanceScene(game, { retest = false } = {}) {
       sfx("blip"); D.fx("rise", 192, GY - 10, 24, "#bfe8ff");
       // 屬性題的選項每次打亂（不然固定第一個是火，習慣選第一個的小朋友都會變成火）
       const order = q.kind === "style" ? shuffle(q.options.map((_, k) => k)) : q.options.map((_, k) => k);
-      const r = await D.say([{ who: null, name: `共鳴之井　${i + 1} / ${qs.length}`, text: q.q }], order.map((k) => q.options[k].t));
+      const r = await D.say([{ who: null, name: `共鳴之井　${i + 1} / ${qs.length}`, text: q.q }], Object.assign(order.map((k) => q.options[k].t), { even: true }));      // 心理測驗、心情題沒有對錯：選項同色（talk.js even）
       const o = q.options[order[r ?? 0]];
       if (q.kind === "style") for (const a of o.attrs) score[a] += 2; else mood = Math.max(mood, o.level);
       // 選了：光點落進井裡，亮一顆小光
@@ -57,7 +57,7 @@ export async function resonanceScene(game, { retest = false } = {}) {
     let tied = ATTR_IDS.filter((a) => score[a] === top);
     if (tied.length > 1) {
       shuffle(tied);
-      const r = await D.say([{ who: null, name: "共鳴之井　最後一題", text: d.tiebreak.q }], tied.map((a) => d.tiebreak.options[a]));
+      const r = await D.say([{ who: null, name: "共鳴之井　最後一題", text: d.tiebreak.q }], Object.assign(tied.map((a) => d.tiebreak.options[a]), { even: true }));
       tied = [tied[r ?? 0]];
     }
     attr = tied[0];

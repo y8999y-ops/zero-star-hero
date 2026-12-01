@@ -7,6 +7,7 @@ import { GAME_URL, isApp, APP } from "../platform.js";
 import { applySettings } from "../settings.js";
 import { sfx } from "../audio.js";
 import { slideIn } from "../motion.js";
+import { confirmBox } from "../confirm.js";
 
 /** 設定的一列一列（設定頁、戰鬥中的「選項」共用）。onChange：改了之後要做的事（戰鬥要馬上套到畫面） */
 export function settingRows(save, onChange = null) {
@@ -35,9 +36,9 @@ export function settingsScene(game, { from = "title" } = {}) {
   const { toggle, choice, slider } = settingRows(s);
 
   let clearStep = 0;
-  const clearBtn = el("button.btn.red", { onclick: () => {
+  const clearBtn = el("button.btn.red", { onclick: async () => {
     if (clearStep === 0) { clearStep = 1; clearBtn.textContent = "再按一次確認清除"; return; }
-    if (!confirm("最後確認：清除後無法復原。確定清除存檔？")) { clearStep = 0; clearBtn.textContent = "清除存檔"; return; }
+    if (!(await confirmBox("清除以後就找不回來了。\n真的要清除存檔嗎？", { title: "最後確認", ok: "清除存檔", cancel: "先不要", danger: true }))) { clearStep = 0; clearBtn.textContent = "清除存檔"; return; }
     game.save = resetSave();
     applySettings(game.save.settings);
     game.go("title");

@@ -59,8 +59,12 @@ const MIGRATIONS = {
   },
 };
 
+/** 存檔是不是比這個程式還新（舊版 App 讀到新版存檔）：照原樣保留、不降版、不重跑升級 */
+export const isTooNew = (s) => !!s && typeof s === "object" && (Number(s.ver) || 0) > SAVE_VERSION;
+
 /**
  * 把任何版本的存檔（本機、雲端）升到最新版，缺的欄位補上預設值
+ * 2026-12-02 第 11 批：讀到比程式新的版本 → ver 照原樣、不跑升級，只補缺的欄位（isTooNew 可以查）
  * @param {any} raw
  * @returns {Save}
  */
@@ -68,9 +72,12 @@ export function migrateSave(raw) {
   const f = freshSave();
   if (!raw || typeof raw !== "object") return f;
   const d = JSON.parse(JSON.stringify(raw));
-  let v = Number(d.ver) || 1;
-  while (v < SAVE_VERSION) { MIGRATIONS[v]?.(d); v++; }
-  d.ver = SAVE_VERSION;
+  const tooNew = isTooNew(d);
+  if (!tooNew) {
+    let v = Number(d.ver) || 1;
+    while (v < SAVE_VERSION) { MIGRATIONS[v]?.(d); v++; }
+    d.ver = SAVE_VERSION;
+  }
   return { ...f, ...d, crystals: { ...f.crystals, ...(d.crystals ?? {}) }, branches: { ...f.branches, ...(d.branches ?? {}) }, settings: withDefaults(d.settings) };   // 新加的魔法種類、屬性補上
 }
 
@@ -95,22 +102,65 @@ export function freshSave() {
   };
 }
 
+// ── 本機存檔出問題時讓畫面知道（2026-12-02 第 11 批）──
+//   "mosu-save-fail"：寫不進去（空間滿了、被封鎖）→ 畫面可以提示「進度沒存到」
+//   "mosu-save-broken"：讀到壞掉的存檔 → 先備份到 BROKEN_KEY 再開新的
+//   "mosu-save-too-new"：存檔比程式新（舊版 App）→ 照原樣保留，畫面可以提示更新
+export const BROKEN_KEY = "mosu-academy-save-broken";
+export const SAVE_FAIL_EVENT = "mosu-save-fail";
+export const SAVE_BROKEN_EVENT = "mosu-save-broken";
+export const SAVE_TOO_NEW_EVENT = "mosu-save-too-new";
+let loadIssue = null;
+/** 上次讀檔發生什麼事："broken"（壞掉、已備份）、"tooNew"（比程式新）或 null（畫面比較晚才載入時可以補提示） */
+export const lastLoadIssue = () => loadIssue;
+function emit(name, detail) {
+  try { if (typeof globalThis.dispatchEvent === "function" && typeof CustomEvent === "function") globalThis.dispatchEvent(new CustomEvent(name, { detail })); } catch {}
+}
+
 /** @returns {Save} */
 export function loadSave() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch { return freshSave(); }
+  if (!raw) return freshSave();
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch { parsed = undefined; }
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+    try {
+      const s = migrateSave(parsed);
+      if (isTooNew(s)) { loadIssue = "tooNew"; emit(SAVE_TOO_NEW_EVENT, { ver: s.ver }); }   // 這台的程式太舊：畫面可以提示「請更新」
+      return s;
+    } catch {}
+  }
+  // 壞掉的存檔：先原封不動備份一份（之後可以救回），再開新的
+  //   已經有一份備份、而且比這份大（多半是上次壞掉前的完整進度）：留著舊的，不要被新開的小存檔蓋掉
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return migrateSave(JSON.parse(raw));
+    let keep = false;
+    try { const prev = JSON.parse(localStorage.getItem(BROKEN_KEY) || "null"); keep = !!prev && String(prev.raw ?? "").length > String(raw).length; } catch {}
+    if (!keep) localStorage.setItem(BROKEN_KEY, JSON.stringify({ at: Date.now(), raw: String(raw).slice(0, 2_000_000) }));
   } catch {}
+  loadIssue = "broken";
+  emit(SAVE_BROKEN_EVENT, { key: BROKEN_KEY });
   return freshSave();
 }
 
 let saveListener = null;
 export function setSaveListener(fn) { saveListener = fn; }
 
-/** @param {Save} s */
+let failCount = 0;
+/** 寫進這台裝置有沒有成功（連續失敗幾次） */
+export const saveFailCount = () => failCount;
+
+/**
+ * @param {Save} s
+ * @returns {boolean} 有沒有寫進這台裝置（false＝寫不進去，會發出 "mosu-save-fail" 事件）
+ */
 export function writeSave(s, { silent = false } = {}) {
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+  let ok = true;
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { ok = false; }
+  if (ok) failCount = 0;
+  else { failCount++; emit(SAVE_FAIL_EVENT, { count: failCount }); }
   if (!silent) saveListener?.(s);
+  return ok;
 }
 
 export function resetSave() {

@@ -2,8 +2,13 @@
 // 只改存檔資料，畫面由呼叫的人處理；回傳「發生了什麼事」讓畫面去演出。
 
 import { EXP, MAX_LV, expToNext, RANKS, BRANCHES } from "./data.js";
+import { localDate } from "./today.js";
+import { questTick } from "./world/island-life.js";
 
-const today = () => new Date().toISOString().slice(0, 10);
+// 成長日記用當地日期（第 11 批；舊存檔用世界標準時間記的日子不轉）
+const today = () => localDate();
+/** 錯題本最多記幾個題型（每個題型只留最近答錯的那一題，存檔才不會越來越大） */
+export const REVIEW_MAX = 60;
 
 /** 加經驗；回傳升了哪些級。 */
 export function addExp(s, n) {
@@ -37,10 +42,10 @@ export function branchStars(recent) {
 }
 
 /**
- * 記一題的結果。q：{ branch, typeKey, fromReview }；回傳 { exp, events }。
+ * 記一題的結果。q：{ branch, typeKey, fromReview }；pick：玩家選的答案（時間到了是 undefined）；回傳 { exp, events }。
  * events 裡可能有：{ kind: "firstType" } { kind: "branchStar", branch, stars }
  */
-export function recordAnswer(s, q, ok, sec) {
+export function recordAnswer(s, q, ok, sec, pick) {
   const events = [];
   let exp = 0;
   const d = (s.diary[today()] ??= { n: 0, ok: 0 });
@@ -61,13 +66,30 @@ export function recordAnswer(s, q, ok, sec) {
     const r = s.review[q.typeKey];
     if (r) {
       exp += EXP.review;
+      questTick(s, "reviewOk");                 // 每日委託「錯題本的題型答對 2 題」
       if (--r.left <= 0) delete s.review[q.typeKey];
     }
   } else {
     // 錯題本：同題型連續答對 3 次才移出（企劃書 7.6）
-    s.review[q.typeKey] = { left: 3, sample: q.text, grade: q.grade, branch: q.branch };
+    // 第 11 批：存下這一題的答案、你選的、講解，錯題本點開就能複習
+    s.review[q.typeKey] = { left: 3, sample: q.text, grade: q.grade, branch: q.branch, ...reviewDetail(q, pick), at: Date.now() };
+    trimReview(s);
   }
   return { exp, events };
+}
+
+/** 錯題本裡一題要存的東西：答案、單位、你選的、講解（題目有 explain 或 steps 才存，沒有就是 null） */
+function reviewDetail(q, pick) {
+  const cut = (v) => (v == null ? null : String(v).slice(0, 300));
+  const explain = Array.isArray(q.steps) ? q.steps.slice(0, 8).map(cut) : q.explain != null ? cut(q.explain) : q.steps != null ? cut(q.steps) : null;
+  return { answer: cut(q.answer), unit: q.unit ?? null, pick: pick == null ? null : cut(pick), explain };
+}
+/** 錯題本超過 REVIEW_MAX 個題型：最久以前答錯的先拿掉（舊存檔沒有 at 的算最舊） */
+export function trimReview(s) {
+  const keys = Object.keys(s.review ?? {});
+  if (keys.length <= REVIEW_MAX) return;
+  keys.sort((a, b) => (s.review[a].at ?? 0) - (s.review[b].at ?? 0));
+  for (const k of keys.slice(0, keys.length - REVIEW_MAX)) delete s.review[k];
 }
 
 /** 《萬題之書》恢復的章數＝★3 的單元數（企劃書 8.10）。 */

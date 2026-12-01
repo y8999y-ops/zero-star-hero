@@ -76,3 +76,32 @@ CREATE TABLE IF NOT EXISTS login_fail (
   count INTEGER NOT NULL DEFAULT 0,
   first_at INTEGER NOT NULL
 );
+
+-- 存檔歷史（2026-12-02 第 11 批）：雲端存檔被蓋掉之前留一份，每個學生留最近 10 份，後台可以還原
+CREATE TABLE IF NOT EXISTS save_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  save_json TEXT NOT NULL,
+  lv INTEGER NOT NULL DEFAULT 1,
+  ver INTEGER NOT NULL DEFAULT 0,      -- 存檔版本（save.js SAVE_VERSION）
+  reason TEXT NOT NULL DEFAULT '',     -- auto 定時、drop 進度變少、older 舊版程式傳的（沒有蓋掉）、reset、before-restore
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_save_history_student ON save_history(student_id, id DESC);
+
+-- 遊戲回報的錯誤（2026-12-02 第 11 批）：POST /api/client-error，後台營運頁看最近 100 筆。src＝網路位址的雜湊（節流用，不存位址本身）
+CREATE TABLE IF NOT EXISTS client_errors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at TEXT NOT NULL,
+  msg TEXT NOT NULL DEFAULT '',
+  stack TEXT NOT NULL DEFAULT '',
+  scene TEXT NOT NULL DEFAULT '',
+  ver TEXT NOT NULL DEFAULT '',
+  platform TEXT NOT NULL DEFAULT '',
+  ua TEXT NOT NULL DEFAULT '',
+  src TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_client_errors_src ON client_errors(src, created_at);
+
+-- sessions 的 version、platform 欄位（2026-12-02）：SQLite 的 ALTER 不能重複執行，所以不寫在這裡，
+-- 由 worker/index.js 的 ensureSchema() 每次開機補（已經有了就略過）。

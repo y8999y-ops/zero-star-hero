@@ -3,6 +3,7 @@
 
 import { ACADEMIES } from "./practice.js";
 import { BRANCH_MAGIC } from "./battle/branch-magic.js";
+import { questTick } from "./world/island-life.js";
 
 export const PET = {
   fire: { names: ["焰尾狐", "雙焰狐", "四焰狐"], line: "尾巴是一團小火，開心的時候火會燒得更旺。" },
@@ -71,6 +72,7 @@ export function feed(s, id, foodId) {
   if (!p || !f || !(P.food[foodId] > 0)) return null;
   P.food[foodId]--;
   p.mood = Math.min(100, moodOf(p) + f.mood); p.moodAt = Date.now();
+  questTick(s, "feed");                         // 每日委託「餵寵物吃一次東西」
   return { ...addPetExp(s, id, f.exp), food: f };
 }
 

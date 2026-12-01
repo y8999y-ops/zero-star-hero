@@ -72,7 +72,7 @@ export const STEPS = [
     open: (s) => st(s, "g1-boss"),
     used: (s) => s.plant != null || anyStar(s, "g56"),
     when: "淨化星芽花園以後，溫室就會開。",
-    teach: ["分晶溫室是通往五、六年級區域的入口。", "數晶盆栽在宿舍的陽台喔！"] },
+    teach: [`分晶溫室是通往${GRADES.g56.name}區域的入口。`, "數晶盆栽在宿舍的陽台喔！"] },
   { id: "clock", name: "刻度鐘塔", at: "b_clock", locks: ["b_clock"],
     open: (s) => st(s, "g1-boss") || rankExamReady(s),
     used: (s) => (s.rank ?? 0) > 0 || s.challengeBest != null || anyStar(s, "g34"),

@@ -650,21 +650,25 @@ export class Stage {
 
   /** 寵物放魔法：cast 姿勢從第 0 格放一次（12 格＝1 秒：蓄力、跳起、屬性特效、落地） */
   petCast() { this.petCastAt = this.t; }
+  /** 寵物開心（連擊每 5 下、打倒墨水怪、打贏）：happy 姿勢放兩輪；正在放魔法的話放完魔法優先 */
+  petHappy() { this.petHappyAt = this.t; }
   /** 寵物這一格的圖（12 格／秒）；top＝頭頂比腳底高幾格、bw＝身體寬（都從原圖算，特效飄上去頁頁不會跟著跳、影子不會變大）。
    *  待機用連續的時間（不取 48 格的餘數）：火星、雪花、雷球繞圈的週期不是都整除 48，取餘數每 4 秒會跳一下。
    *  所以不快取每一格，只留一張畫布，換格時重畫一次（一隻寵物、每秒 12 次，很便宜）。 */
   petSprite() {
     const { id, form } = this.extra.pet, ct = this.t - (this.petCastAt ?? -9);
     const cast = ct >= 0 && ct < PET_LOOP.cast;
-    const f12 = cast ? Math.floor(ct * 12) : Math.floor(this.t * 12);
-    const key = `${id}:${form}:${cast ? "c" : "i"}:${f12}`;
+    const ht = this.t - (this.petHappyAt ?? -9), happy = !cast && ht >= 0 && ht < PET_LOOP.happy * 2;
+    const pose = cast ? "cast" : happy ? "happy" : "idle";
+    const f12 = cast ? Math.floor(ct * 12) : happy ? Math.floor(ht * 12) % Math.round(PET_LOOP.happy * 12) : Math.floor(this.t * 12);
+    const key = `${id}:${form}:${pose}:${f12}`;
     let c = this.petCv;
     if (!c || c.id !== id || c.form !== form) {
       const box = petBox(id, form), canvas = document.createElement("canvas");
       c = this.petCv = { id, form, key: "", canvas, g: canvas.getContext("2d"), top: box.top, bw: box.bw, ox: 0, oy: 0 };
     }
     if (c.key !== key) {
-      const f = petFrame(id, form, cast ? "cast" : "idle", f12 / 12);
+      const f = petFrame(id, form, pose, f12 / 12);
       if (c.canvas.width !== f.w || c.canvas.height !== f.h) { c.canvas.width = f.w; c.canvas.height = f.h; }
       c.g.putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0);
       c.key = key; c.ox = f.ox; c.oy = f.oy;

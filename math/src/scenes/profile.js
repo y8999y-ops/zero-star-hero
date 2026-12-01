@@ -7,6 +7,24 @@ import { slideIn } from "../motion.js";
 import { ATTRS, GRADES, RANKS, UNIT_NAME, expToNext, MAX_LV, LEVEL_REWARDS, maxHp } from "../data.js";
 import { bookChapters, pagePageForm, totalStars } from "../growth.js";
 import { reviewUnits, ACADEMY_OF, ACADEMIES, unitStars } from "../practice.js";
+import { daysAgo } from "../today.js";
+import { css } from "../inject-css.js";
+
+// 錯題本點開看「你選的／正確答案／怎麼算」（第 11 批）
+css("profile-review", `.rlist li.rrow { flex-direction: column; align-items: stretch; gap: 6px; cursor: pointer; }
+.rlist .rtop { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.rlist .rmore { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; background: #3a2f66; color: #fff6dc; font-size: 13px; }
+.rlist li.open .rmore { background: #5a4a9a; transform: rotate(180deg); }
+.rlist .rdetail { display: none; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 6px; background: rgba(10, 6, 24, .45); font-size: 15px; line-height: 1.5; }
+.rlist li.open .rdetail { display: flex; }
+.rdetail .rpick { color: #ffb0a0; }
+.rdetail .rans { color: #9ff0a8; font-weight: 700; }
+.rdetail .rhow { color: #fff6dc; }
+.rdetail .rhow ol { margin: 0; padding-left: 1.4em; }
+.list .rdetail .rhow ol li { display: list-item; background: none; padding: 0; border-radius: 0; font-size: inherit; }
+.rdetail .rnone { color: var(--dim); font-size: 13px; }
+html:not(.reducemo) .rlist li.open .rdetail { animation: rdopen .22s ease-out; }
+@keyframes rdopen { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }`);
 
 const TABS = [["me", "我的資料"], ["review", "錯題本"], ["diary", "成長日記"]];
 
@@ -67,13 +85,36 @@ function meBody(s) {
 }
 
 // ── 錯題本 ──
+// 每一題點一下展開：你選的、正確答案、怎麼算（第 11 批起答錯時會存下來；以前記的沒有這些，就請他再答一次）
 export function reviewBody(s, leaveTo) {
-  const r = Object.entries(s.review);
+  const r = Object.entries(s.review).sort((a, b) => (b[1].at ?? 0) - (a[1].at ?? 0));
   const units = reviewUnits(s);
+  const u = (v) => (v.unit ? " " + v.unit : "");
+  const detail = (v) => {
+    if (v.answer == null) return [el("div.rnone", {}, "這題是以前記的。再答錯一次，就會記下算法。")];
+    const how = Array.isArray(v.explain) ? el("ol", {}, ...v.explain.map((x) => el("li", {}, mathText(String(x))))) : v.explain ? mathText(String(v.explain)) : null;
+    return [
+      el("div.rpick", {}, v.pick == null ? "你選的：時間到了，沒有選" : mathText(`你選的：${v.pick}${u(v)}`)),
+      el("div.rans", {}, mathText(`正確答案：${v.answer}${u(v)}`)),
+      how ? el("div.rhow", {}, el("b", {}, "怎麼算："), how) : el("div.rnone", {}, "這一題沒有講解，可以去學一學。"),
+    ];
+  };
+  const row = ([, v]) => {
+    const li = el("li.rrow", {
+      onclick: (e) => { if (e.target.closest("button.btn")) return; sfx("click"); li.classList.toggle("open"); li.setAttribute("aria-expanded", String(li.classList.contains("open"))); },
+      role: "button", tabindex: "0", "aria-expanded": "false" },
+      el("div.rtop", {},
+        el("span.rq", {}, el("span.rarea", {}, GRADES[v.grade]?.area ?? ""), mathText(v.sample)),
+        el("span.left", {}, `再連對 ${v.left} 次`),
+        v.branch && v.branch in UNIT_NAME ? el("button.btn.small", { onclick: () => leaveTo("lesson", { branch: v.branch }) }, "學一學") : null,
+        el("span.rmore", { "aria-hidden": "true" }, "▼")),
+      el("div.rdetail", {}, ...detail(v)));
+    li.addEventListener("keydown", (e) => { if (e.target !== li) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); li.click(); } });
+    return li;
+  };
   return [
-    r.length ? el("ul.list", {}, ...r.map(([, v]) => el("li", {}, el("span.rq", {}, el("span.rarea", {}, GRADES[v.grade]?.area ?? ""), mathText(v.sample)), el("span.left", {}, `再連對 ${v.left} 次`),
-      v.branch && v.branch in UNIT_NAME ? el("button.btn.small", { onclick: () => leaveTo("lesson", { branch: v.branch }) }, "學一學") : null)))
-      : el("p.pempty", {}, "目前沒有錯題！"),
+    r.length ? el("div.pnote", {}, "點一題，看看怎麼算。") : null,
+    r.length ? el("ul.list.rlist", {}, ...r.map(row)) : el("p.pempty", {}, "目前沒有錯題！"),
     units.length ? el("button.btn.gold", { onclick: () => { const [b] = units[0]; leaveTo("battle", { grade: "g1", mode: "practice", practice: { academy: ACADEMY_OF[b] ?? "ice", branch: b, level: 0, review: true } }); } }, "錯題特訓") : null,
   ];
 }
@@ -88,7 +129,7 @@ export function diaryBody(s) {
   const passed = all.filter((b) => unitPct(b) >= 1).length;
   const bar = (pct, cls = "") => el(`div.gbar${cls}`, {}, el("i", { "data-w": String(Math.round(pct * 100)) }));
   // 最近 30 天（企劃書 E7）：沒玩的日子也排出來（空的一格）
-  const days = Array.from({ length: 30 }, (_, i) => { const d = new Date(Date.now() - (29 - i) * 864e5).toISOString().slice(0, 10); return [d, s.diary[d] ?? { n: 0, ok: 0 }]; });
+  const days = Array.from({ length: 30 }, (_, i) => { const d = daysAgo(29 - i); return [d, s.diary[d] ?? { n: 0, ok: 0 }]; });
   const played = days.filter(([, v]) => v.n).length, okAll = days.reduce((a, [, v]) => a + v.ok, 0);
   const most = Math.max(1, ...days.map(([, v]) => v.n));
   return [

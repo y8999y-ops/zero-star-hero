@@ -13,6 +13,120 @@ const json = (data, status = 200, headers = {}) =>
 
 const err = (msg, status = 400, extra = {}) => json({ ok: false, error: msg, ...extra }, status);
 
+// ── 台灣時間（2026-12-02 第 11 批）：伺服器是世界標準時間，日期一律加 8 小時再取 ──
+const TW_MS = 8 * 3600 * 1000;
+const twDate = (ms = Date.now()) => new Date(ms + TW_MS).toISOString().slice(0, 10);
+/** ISO 時間 → 台灣時間「2026-12-02 08:30」（CSV 用） */
+function twTime(iso) {
+  const t = Date.parse(iso ?? "");
+  if (!Number.isFinite(t)) return iso ?? "";
+  return new Date(t + TW_MS).toISOString().slice(0, 16).replace("T", " ");
+}
+
+// ── 多筆寫入：D1 的 db.batch 一次送出（同一個交易）；本地測試的轉接器沒有 batch 就一筆一筆跑 ──
+async function runAll(db, stmts) {
+  const list = stmts.filter(Boolean);
+  if (!list.length) return [];
+  if (typeof db.batch === "function") return db.batch(list);
+  const out = [];
+  for (const st of list) out.push(await st.run());
+  return out;
+}
+
+// ── 資料表補齊（2026-12-02 第 11 批）：推上去會自動部署，這裡每個 Worker 開機跑一次，重複跑不會出錯 ──
+//   新表：save_history（存檔歷史，每個學生留最近 10 份）、client_errors（遊戲回報的錯誤）
+//   新欄位：sessions.version、sessions.platform（ALTER 已經有就會失敗 → 包 try 略過）
+const SCHEMA_EXTRA = [
+  `CREATE TABLE IF NOT EXISTS save_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    save_json TEXT NOT NULL,
+    lv INTEGER NOT NULL DEFAULT 1,
+    ver INTEGER NOT NULL DEFAULT 0,
+    reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_save_history_student ON save_history(student_id, id DESC)`,
+  `CREATE TABLE IF NOT EXISTS client_errors (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    msg TEXT NOT NULL DEFAULT '',
+    stack TEXT NOT NULL DEFAULT '',
+    scene TEXT NOT NULL DEFAULT '',
+    ver TEXT NOT NULL DEFAULT '',
+    platform TEXT NOT NULL DEFAULT '',
+    ua TEXT NOT NULL DEFAULT '',
+    src TEXT NOT NULL DEFAULT ''
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_client_errors_src ON client_errors(src, created_at)`,
+];
+const SCHEMA_ALTER = [
+  `ALTER TABLE sessions ADD COLUMN version TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE sessions ADD COLUMN platform TEXT NOT NULL DEFAULT ''`,
+];
+let schemaReady = null;
+function ensureSchema(db) {
+  if (!db) return Promise.resolve();
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      for (const q of SCHEMA_EXTRA) await db.prepare(q).run();
+      for (const q of SCHEMA_ALTER) { try { await db.prepare(q).run(); } catch {} }   // 欄位已經有了
+    })().catch((e) => { schemaReady = null; console.error("ensureSchema", e); });
+  }
+  return schemaReady;
+}
+
+// ── 存檔歷史：每個學生留最近 10 份 ──
+const HISTORY_KEEP = 10;
+const HISTORY_GAP_MS = 20 * 60 * 1000;   // 平常 20 分鐘最多存一份；看起來進度變少了就馬上存
+const saveVerOf = (sv) => (sv && typeof sv === "object" ? Number(sv.ver) || 1 : 0);
+const starSum = (sv) => Object.values(sv?.stars ?? {}).reduce((a, b) => a + (Number(b) || 0), 0);
+function historyInsert(db, studentId, saveJson, reason, now) {
+  let sv = null; try { sv = JSON.parse(saveJson); } catch {}
+  return db.prepare(`INSERT INTO save_history (student_id, save_json, lv, ver, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(studentId, saveJson, Math.max(1, Math.round(Number(sv?.lv) || 1)), saveVerOf(sv), reason, now);
+}
+const historyPrune = (db, studentId) => db.prepare(
+  `DELETE FROM save_history WHERE student_id = ? AND id NOT IN (SELECT id FROM save_history WHERE student_id = ? ORDER BY id DESC LIMIT ${HISTORY_KEEP})`
+).bind(studentId, studentId);
+
+// ── 數值調整：寫入前檢查欄位型別（2026-12-02）。只收 src/balance.js 有的欄位，型別要一樣 ──
+const BALANCE_SHAPE = {
+  hpUnit: "obj", kindMul: "obj", hitsByRemaining: "obj", tierMul: "arr", damageJitter: "num", shieldHitMul: "num",
+  ultMinUnits: "num", bossUnitMul: "num", bossUltMul: "num", segments: "obj", perfect: "obj", autoMagic: "obj",
+  bossExtraQuestions: "num", traits: "obj", exam: "obj", challenge: "obj", stars: "obj", coins: "obj", coinLenMul: "obj",
+};
+const okLeaf = (v) => (typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean" || (typeof v === "string" && v.length <= 200);
+function okObj(v, depth) {
+  if (!v || typeof v !== "object" || Array.isArray(v) || depth > 3) return false;
+  const ks = Object.keys(v);
+  if (ks.length > 40) return false;
+  return ks.every((k) => /^[A-Za-z0-9_]{1,32}$/.test(k) && (okLeaf(v[k]) || okObj(v[k], depth + 1)));
+}
+/** 回傳錯誤訊息；沒問題回傳空字串 */
+function checkBalance(b) {
+  if (b === null) return "";
+  if (typeof b !== "object" || Array.isArray(b)) return "數值調整要是 JSON 物件，例如 {\"hpUnit\":{\"g1\":40}}";
+  for (const [k, v] of Object.entries(b)) {
+    const shape = BALANCE_SHAPE[k];
+    if (!shape) return `沒有「${k}」這個欄位`;
+    if (shape === "num" && !(typeof v === "number" && Number.isFinite(v))) return `「${k}」要是數字`;
+    if (shape === "arr" && !(Array.isArray(v) && v.length <= 10 && v.every((x) => typeof x === "number" && Number.isFinite(x)))) return `「${k}」要是數字的清單`;
+    if (shape === "obj" && !okObj(v, 1)) return `「${k}」的格式不對：裡面要是數字`;
+  }
+  return "";
+}
+
+// ── 錯誤回報（2026-12-02 第 11 批）──
+const ERR_PER_MIN = 30;          // 同一個網路位址每分鐘最多收幾筆（整間教室共用一個位址；前端自己也會節流：每台每分鐘 5 筆）
+const ERR_KEEP = 1000;           // 資料表最多留幾筆
+const SYNC_MAX_BYTES = 600_000;  // sync 一次最多收多大
+const ERRREP_MAX_BYTES = 16_000;
+async function shortHash(text) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 // ── 登入次數限制（2026-11-30 第 3 批）──
 // 學生：同一台裝置 10 分鐘內輸錯 8 次就暫停；同一個網路位址（整間教室共用）40 次。老師：同一個網路位址 10 次。
 const FAIL_WINDOW = 10 * 60 * 1000;
@@ -118,8 +232,12 @@ async function verifyAdmin(req, env) {
   return safeEq(parts[2], expect);
 }
 
-async function readBody(req) {
+const TOO_BIG = Symbol("too-big");
+async function readBody(req, maxBytes = 200_000) {
+  const len = Number(req.headers.get("content-length") || 0);
+  if (len > maxBytes) return TOO_BIG;
   const txt = await req.text();
+  if (txt.length > maxBytes) return TOO_BIG;
   if (!txt) return {};
   try { return JSON.parse(txt); } catch { return null; }
 }
@@ -193,6 +311,14 @@ async function createUniqueStudent(db, classId, classCode, groupName, seatNo, na
 //   minShell    { android, windows } App 外殼的最低版本（第 4、5 批用）
 //   taskPool    { g34: [...], g56: [...] } 素養任務：每一區輪流出哪些操作板（null＝用遊戲裡的預設）
 const CONFIG_KEYS = ["maintenance", "notice", "balance", "minShell", "taskPool"];
+let configCache = null;
+/** sync 每次都要看維護狀態：30 秒內用同一份 */
+async function readConfigCached(db) {
+  if (configCache && Date.now() - configCache.at < 30_000) return configCache.v;
+  const v = await readConfig(db);
+  configCache = { v, at: Date.now() };
+  return v;
+}
 async function readConfig(db) {
   const out = { maintenance: { on: false, message: "" }, notice: null, balance: null, minShell: null, taskPool: null };
   try {
@@ -202,6 +328,7 @@ async function readConfig(db) {
   return out;
 }
 async function writeConfig(db, key, value) {
+  configCache = null;
   await db.prepare(`INSERT INTO app_config (key, value, updated_at) VALUES (?, ?, datetime('now'))
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`).bind(key, JSON.stringify(value)).run();
 }
@@ -224,6 +351,7 @@ async function handleApi(req, env) {
   const p = url.pathname;
   const m = req.method.toUpperCase();
   const db = env.DB;
+  if (p !== "/api/health" && !p.startsWith("/api/files/")) await ensureSchema(db);
 
   if (m === "GET" && p === "/api/health") {
     return json({ ok: true, hasAdminPassword: !!env.ADMIN_PASSWORD });
@@ -241,6 +369,32 @@ async function handleApi(req, env) {
   if (m === "GET" && p === "/api/version") {
     const [v, cfg] = await Promise.all([currentVersion(req, env), readConfig(db)]);
     return json({ ok: true, ...v, ...cfg });
+  }
+
+  // ── 遊戲回報錯誤（2026-12-02 第 11 批）：{ msg, stack, scene, ver, platform, ua } ──
+  if (m === "POST" && p === "/api/client-error") {
+    const body = await readBody(req, ERRREP_MAX_BYTES);
+    if (body === TOO_BIG) return err("太大了", 413);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return err("格式錯誤");
+    const msg = String(body.msg ?? "").trim().slice(0, 500);
+    if (!msg) return err("沒有錯誤訊息");
+    const now = new Date();
+    const src = await shortHash(`err:${clientIp(req)}`);              // 隱私：不存網路位址，只存雜湊（節流用）
+    const since = new Date(now.getTime() - 60_000).toISOString();
+    const recent = await db.prepare(`SELECT COUNT(*) AS n FROM client_errors WHERE src = ? AND created_at >= ?`).bind(src, since).first().catch(() => null);
+    if ((recent?.n ?? 0) >= ERR_PER_MIN) return json({ ok: true, dropped: true }, 429);
+    await runAll(db, [
+      db.prepare(`INSERT INTO client_errors (created_at, msg, stack, scene, ver, platform, ua, src) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+        now.toISOString(), msg,
+        String(body.stack ?? "").slice(0, 4000),
+        String(body.scene ?? "").slice(0, 60),
+        String(body.ver ?? "").slice(0, 40),
+        String(body.platform ?? "").slice(0, 20),
+        String(body.ua ?? req.headers.get("user-agent") ?? "").slice(0, 300),
+        src),
+      db.prepare(`DELETE FROM client_errors WHERE id <= (SELECT id FROM client_errors ORDER BY id DESC LIMIT 1 OFFSET ${ERR_KEEP})`),
+    ]);
+    return json({ ok: true });
   }
 
   // ── 學生端 API ──
@@ -278,105 +432,132 @@ async function handleApi(req, env) {
        FROM students s JOIN classes c ON c.id = s.class_id
        WHERE s.token = ?`
     ).bind(token).first();
-    if (!row) return err("這個帳號已經在其他裝置登入（或老師重發了代碼），請重新輸入代碼。", 401, { code: "replaced" });
+    if (!row) return err("這個帳號在別台裝置登入了，或是老師更新了你的帳號。要繼續玩，請重新輸入代碼。", 401, { code: "replaced" });
     let save = null;
     if (row.save_json) { try { save = JSON.parse(row.save_json); } catch {} }
     return json({ ok: true, student: formatStudentRow(row), save });
   }
 
   if (m === "POST" && p === "/api/student/sync") {
-    const body = await readBody(req);
-    if (!body) return err("格式錯誤");
+    const body = await readBody(req, SYNC_MAX_BYTES);
+    if (body === TOO_BIG) return err("資料太大了", 413);
+    if (!body || typeof body !== "object") return err("格式錯誤");
     const auth = req.headers.get("authorization") ?? "";
     const token = (auth.startsWith("Bearer ") ? auth.slice(7).trim() : "") || String(body.token ?? "");
     if (!token) return err("未登入", 401);
     const st = await db.prepare(`SELECT * FROM students WHERE token = ?`).bind(token).first();
-    if (!st) return err("這個帳號已經在其他裝置登入（或老師重發了代碼），請重新輸入代碼。", 401, { code: "replaced" });
+    if (!st) return err("這個帳號在別台裝置登入了，或是老師更新了你的帳號。要繼續玩，請重新輸入代碼。", 401, { code: "replaced" });
 
     const now = new Date().toISOString();
-    let deltaSec = 0, deltaSessions = 0, deltaAns = 0, deltaOk = 0;
+    const writes = [];
+    const isoOr = (v, dflt) => { const t = typeof v === "string" ? Date.parse(v) : NaN; return Number.isFinite(t) ? new Date(t).toISOString() : dflt; };
 
-    // 1. 遊玩場次與活躍秒數（以 client_sid 冪等更新，絕不重複累加）
-    if (body.session && body.session.clientSid) {
-      const sid = String(body.session.clientSid).slice(0, 64);
-      const activeSec = Math.max(0, Math.min(86400, Math.round(Number(body.session.activeSec) || 0)));
-      const answered = Math.max(0, Math.min(10000, Math.round(Number(body.session.answered) || 0)));
-      const correct = Math.max(0, Math.min(answered, Math.round(Number(body.session.correct) || 0)));
-      const startedAt = typeof body.session.startedAt === "string" ? body.session.startedAt : now;
-      const existing = await db.prepare(`SELECT active_sec, answered, correct FROM sessions WHERE client_sid = ? AND student_id = ?`).bind(sid, st.id).first();
-      if (!existing) {
-        await db.prepare(
-          `INSERT INTO sessions (student_id, client_sid, started_at, ended_at, active_sec, answered, correct)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`
-        ).bind(st.id, sid, startedAt, now, activeSec, answered, correct).run();
-        deltaSessions = 1;
-        deltaSec = activeSec;
-        deltaAns = answered;
-        deltaOk = correct;
-      } else {
-        const nextSec = Math.max(existing.active_sec, activeSec);
-        const nextAns = Math.max(existing.answered, answered);
-        const nextOk = Math.max(existing.correct, correct);
-        deltaSec = nextSec - existing.active_sec;
-        deltaAns = nextAns - existing.answered;
-        deltaOk = nextOk - existing.correct;
-        await db.prepare(
-          `UPDATE sessions SET ended_at = ?, active_sec = ?, answered = ?, correct = ?
-           WHERE client_sid = ? AND student_id = ?`
-        ).bind(now, nextSec, nextAns, nextOk, sid, st.id).run();
-      }
+    // 1. 遊玩場次與活躍秒數（以 client_sid 冪等更新，絕不重複累加）。session＝這一場；sessions＝之前沒傳完的（最多 10 場）
+    //    2026-12-02 審查：關分頁時 visibilitychange、pagehide 兩個 sendBeacon 會同時到，先查再寫會重複加總；
+    //    改成 SQL 裡取 MAX、學生的總時間／場次／作答數直接從 sessions 加總（重複送幾次都一樣）
+    const rawSessions = [body.session, ...(Array.isArray(body.sessions) ? body.sessions.slice(0, 10) : [])].filter((x) => x && typeof x === "object" && x.clientSid);
+    const bySid = new Map();
+    for (const x of rawSessions) {
+      const sid = String(x.clientSid).slice(0, 64);
+      const answered = Math.max(0, Math.min(10000, Math.round(Number(x.answered) || 0)));
+      bySid.set(sid, {
+        sid,
+        activeSec: Math.max(0, Math.min(86400, Math.round(Number(x.activeSec) || 0))),
+        answered,
+        correct: Math.max(0, Math.min(answered, Math.round(Number(x.correct) || 0))),
+        startedAt: isoOr(x.startedAt, now),          // 一律存成 ISO（每日統計用 date(started_at, '+8 hours') 才算得出來）
+        version: String(x.version ?? "").slice(0, 40),
+        platform: String(x.platform ?? "").slice(0, 20),
+      });
+    }
+    for (const x of bySid.values()) {
+      writes.push(db.prepare(
+        `INSERT INTO sessions (student_id, client_sid, started_at, ended_at, active_sec, answered, correct, version, platform)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(client_sid) DO UPDATE SET ended_at = excluded.ended_at,
+           active_sec = MAX(active_sec, excluded.active_sec), answered = MAX(answered, excluded.answered), correct = MAX(correct, excluded.correct)
+         WHERE sessions.student_id = excluded.student_id`
+      ).bind(st.id, x.sid, x.startedAt, now, x.activeSec, x.answered, x.correct, x.version, x.platform));
     }
 
-    // 2. 新增錯題事件紀錄（保留歷史，即使之後從錯題本畢業）
+    // 2. 新增錯題事件紀錄（保留歷史，即使之後從錯題本畢業）；一次最多 50 題，前端會分批送
+    //    整包用一句 SQL 寫進去（json_each），D1 一次請求的查詢數有上限，不能一題一句
+    let mistakesTaken = 0;
+    const mkRows = [];
     if (Array.isArray(body.mistakes)) {
       for (const mk of body.mistakes.slice(0, 50)) {
-        if (!mk?.questionText) continue;
-        const mid = mk.clientMid ? String(mk.clientMid).slice(0, 80) : null;
-        await db.prepare(
-          `INSERT OR IGNORE INTO mistakes (student_id, client_mid, branch, grade, type_key, question_text, student_answer, correct_answer, mode, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        ).bind(
-          st.id, mid,
-          String(mk.branch ?? "").slice(0, 24),
-          String(mk.grade ?? "").slice(0, 16),
-          String(mk.typeKey ?? "").slice(0, 64),
-          String(mk.questionText).slice(0, 400),
-          String(mk.studentAnswer ?? "").slice(0, 120),
-          String(mk.correctAnswer ?? "").slice(0, 120),
-          String(mk.mode ?? "").slice(0, 24),
-          typeof mk.createdAt === "string" ? mk.createdAt : now
-        ).run();
+        if (!mk || typeof mk !== "object" || !mk.questionText) continue;
+        mistakesTaken++;
+        mkRows.push({
+          m: mk.clientMid ? String(mk.clientMid).slice(0, 80) : null,
+          b: String(mk.branch ?? "").slice(0, 24),
+          g: String(mk.grade ?? "").slice(0, 16),
+          k: String(mk.typeKey ?? "").slice(0, 64),
+          q: String(mk.questionText).slice(0, 400),
+          s: String(mk.studentAnswer ?? "").slice(0, 120),
+          c: String(mk.correctAnswer ?? "").slice(0, 120),
+          o: String(mk.mode ?? "").slice(0, 24),
+          t: isoOr(mk.createdAt, now),
+        });
       }
     }
-
-    // 3. 已畢業的錯題標記 resolved = 1
-    if (Array.isArray(body.resolvedKeys) && body.resolvedKeys.length) {
-      for (const tk of body.resolvedKeys.slice(0, 50)) {
-        if (!tk) continue;
-        await db.prepare(
-          `UPDATE mistakes SET resolved = 1, resolved_at = ?
-           WHERE student_id = ? AND type_key = ? AND resolved = 0`
-        ).bind(now, st.id, String(tk)).run();
-      }
+    if (mkRows.length) {
+      writes.push(db.prepare(
+        `INSERT OR IGNORE INTO mistakes (student_id, client_mid, branch, grade, type_key, question_text, student_answer, correct_answer, mode, created_at)
+         SELECT ?, json_extract(value, '$.m'), json_extract(value, '$.b'), json_extract(value, '$.g'), json_extract(value, '$.k'),
+                json_extract(value, '$.q'), json_extract(value, '$.s'), json_extract(value, '$.c'), json_extract(value, '$.o'), json_extract(value, '$.t')
+         FROM json_each(?) ORDER BY key`
+      ).bind(st.id, JSON.stringify(mkRows)));
     }
 
-    // 4. 更新學生主檔與完整存檔
-    const save = body.save && typeof body.save === "object" ? body.save : null;
+    // 3. 已畢業的錯題標記 resolved = 1（寫在錯題後面：同一包裡的錯題也會一起畢業）
+    const rKeys = Array.isArray(body.resolvedKeys) ? [...new Set(body.resolvedKeys.slice(0, 50).filter((tk) => tk && typeof tk !== "object").map((tk) => String(tk).slice(0, 64)))] : [];
+    if (rKeys.length) {
+      writes.push(db.prepare(
+        `UPDATE mistakes SET resolved = 1, resolved_at = ? WHERE student_id = ? AND resolved = 0 AND type_key IN (SELECT value FROM json_each(?))`
+      ).bind(now, st.id, JSON.stringify(rKeys)));
+    }
+
+    // 4. 存檔：比雲端的版本舊就不蓋（舊版程式不能把新版存檔降版）；蓋之前把舊的那份放進 save_history
+    let save = body.save && typeof body.save === "object" && !Array.isArray(body.save) ? body.save : null;
+    let saveKept = false;
+    let oldSave = null;
+    if (st.save_json) { try { oldSave = JSON.parse(st.save_json); } catch {} }
+    const last = save && st.save_json ? await db.prepare(`SELECT created_at, reason FROM save_history WHERE student_id = ? ORDER BY id DESC LIMIT 1`).bind(st.id).first().catch(() => null) : null;
+    const lastAgo = last ? Date.now() - Date.parse(last.created_at) : Infinity;
+    if (save && oldSave && saveVerOf(save) < saveVerOf(oldSave)) {
+      // 留一份給老師看（20 分鐘最多一份，不會把其他歷史擠掉），但不蓋掉雲端的
+      // 只留最新的一份「舊版程式傳的」：舊版 App 一直玩，也不會把其他歷史擠掉
+      if (!(last?.reason === "older" && lastAgo < HISTORY_GAP_MS)) writes.push(
+        db.prepare(`DELETE FROM save_history WHERE student_id = ? AND reason = 'older'`).bind(st.id),
+        historyInsert(db, st.id, JSON.stringify(save), "older", now), historyPrune(db, st.id));
+      save = null; saveKept = true;
+    }
     const saveStr = save ? JSON.stringify(save) : st.save_json;
+    if (save && st.save_json && saveStr !== st.save_json) {
+      const lostSome = (Number(save.lv) || 1) < (Number(oldSave?.lv) || 1) || starSum(save) < starSum(oldSave);
+      if (!last || lostSome || !(lastAgo < HISTORY_GAP_MS)) {
+        writes.push(historyInsert(db, st.id, st.save_json, lostSome ? "drop" : "auto", now), historyPrune(db, st.id));
+      }
+    }
     const lv = save ? Math.max(1, Math.round(Number(save.lv) || 1)) : st.lv;
     const progressPct = save ? calcProgressPct(save) : st.progress_pct;
     const reviewCount = save ? Object.keys(save.review ?? {}).length : st.review_count;
 
-    await db.prepare(
+    writes.push(db.prepare(
       `UPDATE students
        SET save_json = ?, lv = ?, progress_pct = ?, review_count = ?,
-           total_play_sec = total_play_sec + ?, session_count = session_count + ?,
-           total_answered = total_answered + ?, total_correct = total_correct + ?,
+           total_play_sec = (SELECT COALESCE(SUM(active_sec), 0) FROM sessions WHERE student_id = students.id),
+           session_count = (SELECT COUNT(*) FROM sessions WHERE student_id = students.id),
+           total_answered = (SELECT COALESCE(SUM(answered), 0) FROM sessions WHERE student_id = students.id),
+           total_correct = (SELECT COALESCE(SUM(correct), 0) FROM sessions WHERE student_id = students.id),
            last_seen_at = ?
        WHERE id = ?`
-    ).bind(saveStr, lv, progressPct, reviewCount, deltaSec, deltaSessions, deltaAns, deltaOk, now, st.id).run();
+    ).bind(saveStr, lv, progressPct, reviewCount, now, st.id));
 
-    return json({ ok: true, syncedAt: now });
+    await runAll(db, writes);
+    const cfg = await readConfigCached(db);
+    return json({ ok: true, syncedAt: now, mistakesTaken, saveKept, maintenance: cfg.maintenance ?? { on: false, message: "" } });
   }
 
   // ── 教師後台登入 ──
@@ -416,10 +597,15 @@ async function handleApi(req, env) {
       }
       if ("balance" in body) {
         const b = body.balance;
-        if (b !== null && (typeof b !== "object" || Array.isArray(b))) return err("數值調整要是 JSON 物件，例如 {\"hpUnit\":{\"g1\":40}}");
+        const bad = checkBalance(b);
+        if (bad) return err(bad);
         await writeConfig(db, "balance", b);
       }
-      if ("minShell" in body) await writeConfig(db, "minShell", body.minShell ?? null);
+      if ("minShell" in body) {
+        const ms = body.minShell;
+        if (ms !== null && ms !== undefined && (typeof ms !== "object" || Array.isArray(ms))) return err("App 最低版本格式錯誤");
+        await writeConfig(db, "minShell", ms ? { android: Math.max(0, Math.round(Number(ms.android) || 0)), windows: Math.max(0, Math.round(Number(ms.windows) || 0)), androidUrl: String(ms.androidUrl ?? "").slice(0, 300) } : null);
+      }
       if ("taskPool" in body) {
         // 每一區：操作板代號的清單（只收英文小寫的短代號，最多 30 個）。null＝回到預設
         const tp = body.taskPool, clean = {};
@@ -431,6 +617,19 @@ async function handleApi(req, env) {
       }
       const cfg = await readConfig(db);
       return json({ ok: true, ...cfg });
+    }
+
+    // 遊戲回報的錯誤：最近 100 筆／全部清除
+    if (p === "/api/admin/errors") {
+      if (m === "GET") {
+        const { results } = await db.prepare(`SELECT id, created_at, msg, stack, scene, ver, platform, ua FROM client_errors ORDER BY id DESC LIMIT 100`).all();
+        const total = await db.prepare(`SELECT COUNT(*) AS n FROM client_errors`).first().catch(() => null);
+        return json({ ok: true, errors: results ?? [], total: total?.n ?? 0 });
+      }
+      if (m === "DELETE") {
+        await db.prepare(`DELETE FROM client_errors`).run();
+        return json({ ok: true });
+      }
     }
 
     // 班級列表／新增／刪除
@@ -506,13 +705,18 @@ async function handleApi(req, env) {
       ).bind(id).first();
       if (!st) return err("找不到學生", 404);
       if (act === "reset") {
-        await db.prepare(`DELETE FROM sessions WHERE student_id = ?`).bind(id).run();
-        await db.prepare(`DELETE FROM mistakes WHERE student_id = ?`).bind(id).run();
-        await db.prepare(
-          `UPDATE students SET save_json = NULL, lv = 1, progress_pct = 0, review_count = 0,
-           total_play_sec = 0, session_count = 0, total_answered = 0, total_correct = 0, last_seen_at = NULL
-           WHERE id = ?`
-        ).bind(id).run();
+        const now = new Date().toISOString();
+        await runAll(db, [
+          st.save_json ? historyInsert(db, id, st.save_json, "reset", now) : null,      // 重設前留一份（按錯了可以還原）
+          st.save_json ? historyPrune(db, id) : null,
+          db.prepare(`DELETE FROM sessions WHERE student_id = ?`).bind(id),
+          db.prepare(`DELETE FROM mistakes WHERE student_id = ?`).bind(id),
+          db.prepare(
+            `UPDATE students SET save_json = NULL, lv = 1, progress_pct = 0, review_count = 0,
+             total_play_sec = 0, session_count = 0, total_answered = 0, total_correct = 0, last_seen_at = NULL, token = ?
+             WHERE id = ?`
+          ).bind(randToken(), id),
+        ]);
         return json({ ok: true });
       }
       for (let tries = 0; tries < 20; tries++) {
@@ -528,11 +732,46 @@ async function handleApi(req, env) {
       return err("重發代碼失敗", 500);
     }
 
+    // 存檔歷史：看最近 10 份／還原其中一份（還原前把現在的也放進歷史；學生要重新輸入代碼才會拿到）
+    const stHist = p.match(/^\/api\/admin\/students\/(\d+)\/(history|restore)$/);
+    if (stHist) {
+      const id = Number(stHist[1]);
+      const st = await db.prepare(`SELECT id, save_json FROM students WHERE id = ?`).bind(id).first();
+      if (!st) return err("找不到學生", 404);
+      if (m === "GET" && stHist[2] === "history") {
+        const { results } = await db.prepare(`SELECT id, save_json, lv, ver, reason, created_at FROM save_history WHERE student_id = ? ORDER BY id DESC LIMIT ${HISTORY_KEEP}`).bind(id).all();
+        const history = (results ?? []).map((r) => {
+          let sv = null; try { sv = JSON.parse(r.save_json); } catch {}
+          return { id: r.id, createdAt: r.created_at, lv: r.lv, ver: r.ver, reason: r.reason, coins: Number(sv?.coins) || 0, stars: starSum(sv), progressPct: calcProgressPct(sv), bytes: r.save_json.length };
+        });
+        return json({ ok: true, history });
+      }
+      if (m === "POST" && stHist[2] === "restore") {
+        const body = await readBody(req);
+        const hid = Number(body?.historyId);
+        const h = Number.isInteger(hid) ? await db.prepare(`SELECT * FROM save_history WHERE id = ? AND student_id = ?`).bind(hid, id).first() : null;
+        if (!h) return err("找不到這份存檔", 404);
+        let sv = null; try { sv = JSON.parse(h.save_json); } catch {}
+        if (!sv || typeof sv !== "object") return err("這份存檔壞掉了，不能還原");
+        const now = new Date().toISOString();
+        await runAll(db, [
+          st.save_json ? historyInsert(db, id, st.save_json, "before-restore", now) : null,
+          db.prepare(`UPDATE students SET save_json = ?, lv = ?, progress_pct = ?, review_count = ?, token = ? WHERE id = ?`)
+            .bind(h.save_json, Math.max(1, Math.round(Number(sv.lv) || 1)), calcProgressPct(sv), Object.keys(sv.review ?? {}).length, randToken(), id),
+          historyPrune(db, id),
+        ]);
+        return json({ ok: true });
+      }
+    }
+
     const stOne = p.match(/^\/api\/admin\/students\/(\d+)$/);
     if (stOne) {
       const id = Number(stOne[1]);
       if (m === "DELETE") {
-        await db.prepare(`DELETE FROM students WHERE id = ?`).bind(id).run();
+        await runAll(db, [
+          db.prepare(`DELETE FROM save_history WHERE student_id = ?`).bind(id),
+          db.prepare(`DELETE FROM students WHERE id = ?`).bind(id),
+        ]);
         return json({ ok: true });
       }
       if (m === "GET") {
@@ -544,7 +783,7 @@ async function handleApi(req, env) {
         ).bind(weekAgo, id).first();
         if (!row) return err("找不到學生", 404);
         const { results: sessions } = await db.prepare(
-          `SELECT id, started_at, ended_at, active_sec, answered, correct
+          `SELECT id, started_at, ended_at, active_sec, answered, correct, version, platform
            FROM sessions WHERE student_id = ? ORDER BY started_at DESC LIMIT 40`
         ).bind(id).all();
         const { results: mistakes } = await db.prepare(
@@ -619,11 +858,12 @@ async function handleApi(req, env) {
          ORDER BY miss_count DESC LIMIT 20`
       ).bind(...binds).all();
 
-      const since14 = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10);
-      const sJoin = hasClass ? `JOIN students s ON s.id = se.student_id WHERE s.class_id = ? AND substr(se.started_at, 1, 10) >= ?` : `WHERE substr(se.started_at, 1, 10) >= ?`;
+      // 台灣時間（UTC+8）的日期：早上 8 點前玩的也算今天
+      const since14 = twDate(Date.now() - 13 * 864e5);
+      const sJoin = hasClass ? `JOIN students s ON s.id = se.student_id WHERE s.class_id = ? AND date(se.started_at, '+8 hours') >= ?` : `WHERE date(se.started_at, '+8 hours') >= ?`;
       const sBinds = hasClass ? [Number(classId), since14] : [since14];
       const { results: daily } = await db.prepare(
-        `SELECT substr(se.started_at, 1, 10) AS day,
+        `SELECT date(se.started_at, '+8 hours') AS day,
                 COUNT(DISTINCT se.student_id) AS active_students,
                 SUM(se.active_sec) AS active_sec,
                 SUM(se.answered) AS answered,
@@ -640,7 +880,7 @@ async function handleApi(req, env) {
       const type = url.searchParams.get("type") || "overview";
       const classId = url.searchParams.get("classId");
       const hasClass = classId && /^\d+$/.test(classId);
-      const today = new Date().toISOString().slice(0, 10);
+      const today = twDate();
 
       if (type === "mistakes") {
         const sql = `
@@ -657,7 +897,7 @@ async function handleApi(req, env) {
           ["班級", "組別", "座號", "姓名", "登入碼", "時間", "單元", "題目", "學生作答", "正確答案", "狀態"],
           results.map((r) => [
             r.class_name, r.group_name, r.seat_no, r.name, xlText(r.login_code),
-            r.created_at, UNIT_NAME[r.branch] ?? r.branch, r.question_text,
+            twTime(r.created_at), UNIT_NAME[r.branch] ?? r.branch, r.question_text,
             r.student_answer, r.correct_answer, r.resolved ? "已畢業" : "未畢業",
           ])
         );
@@ -683,7 +923,7 @@ async function handleApi(req, env) {
           Math.round((r.total_play_sec || 0) / 60 * 10) / 10,
           r.total_answered,
           r.total_answered ? Math.round((r.total_correct / r.total_answered) * 100) : 0,
-          r.last_seen_at ?? "",
+          r.last_seen_at ? twTime(r.last_seen_at) : "",
         ])
       );
     }
@@ -715,7 +955,7 @@ export default {
     if (url.pathname.startsWith("/api/")) {
       if (req.method === "OPTIONS") return withCors(req, new Response(null, { status: 204 }));
       try { return withCors(req, await handleApi(req, env)); }
-      catch (e) { console.error(e); return withCors(req, err("伺服器錯誤：" + (e?.message ?? e), 500)); }
+      catch (e) { console.error(e); return withCors(req, err("伺服器出了點問題，請等一下再試。", 500)); }      // 不把內部訊息傳出去
     }
     if (url.pathname === "/" || url.pathname === "") {
       return Response.redirect(new URL(`/math/${url.search}`, url), 302);

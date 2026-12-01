@@ -88,10 +88,17 @@ async function loadAll() {
 }
 
 async function openStudent(id) {
-  const data = await api(`/api/admin/students/${id}`);
-  state.detail = { ...data, filter: "all" };
+  const [data, h] = await Promise.all([
+    api(`/api/admin/students/${id}`),
+    api(`/api/admin/students/${id}/history`).catch(() => ({ history: null })),     // 後端還沒更新：不顯示存檔歷史
+  ]);
+  state.detail = { ...data, history: h.history, filter: "all" };
   render();
 }
+
+// 存檔歷史的「為什麼存」
+const HIST_REASON = { auto: "定時備份", drop: "進度變少前", older: "舊版程式傳的，沒有蓋掉", reset: "重設進度前", "before-restore": "還原前" };
+const PLATFORM_NAME = { web: "網頁", android: "Android", windows: "Windows", ios: "iOS" };
 
 function downloadCsv(type) {
   const qs = new URLSearchParams({ type, token: state.token });
@@ -350,8 +357,39 @@ function renderTasks() {
 }
 
 async function loadOps() {
-  state.ops = await api("/api/admin/ops");
+  const [o, e] = await Promise.all([
+    api("/api/admin/ops"),
+    api("/api/admin/errors").catch(() => null),          // 後端還沒更新：不顯示錯誤回報
+  ]);
+  state.ops = o;
+  state.errors = e;
   render();
+}
+function renderErrors() {
+  const e = state.errors;
+  if (!e) return "";
+  const list = e.errors ?? [];
+  return `
+      <div class="card" style="grid-column:1/-1">
+        <h2>遊戲錯誤回報 ${list.length ? `<span class="tag bad">${e.total ?? list.length} 筆</span>` : `<span class="tag ok">沒有錯誤</span>`}</h2>
+        <p class="muted">學生玩的時候遊戲出錯，會自動傳到這裡，不含學生姓名。這裡顯示最近 100 筆，時間照這台電腦的時區顯示。</p>
+        <div class="form-row" style="margin-bottom:10px">
+          <button class="btn" id="errReload">重新整理</button>
+          ${list.length ? `<button class="btn danger" id="errClear">全部清除</button>` : ""}
+        </div>
+        ${list.length ? `<div class="table-wrap"><table>
+          <thead><tr><th>時間</th><th>場景</th><th>訊息</th><th>版本</th><th>平台</th></tr></thead>
+          <tbody>
+            ${list.map((x) => `<tr>
+              <td style="white-space:nowrap">${esc(fmtTime(x.created_at))}</td>
+              <td>${esc(x.scene || "—")}</td>
+              <td class="wrap"><details><summary>${esc(x.msg)}</summary><pre class="errstack">${esc(x.stack || "沒有堆疊資訊")}\n\n${esc(x.ua || "")}</pre></details></td>
+              <td><span class="code">${esc(x.ver || "—")}</span></td>
+              <td>${esc(PLATFORM_NAME[x.platform] ?? x.platform ?? "—") || "—"}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table></div>` : `<div class="empty">目前沒有錯誤回報。</div>`}
+      </div>`;
 }
 function renderOps() {
   const o = state.ops;
@@ -400,6 +438,7 @@ function renderOps() {
         <div class="field"><textarea id="balJson" rows="6" style="width:100%;font-family:ui-monospace,Consolas,monospace">${esc(o.balance ? JSON.stringify(o.balance, null, 2) : "")}</textarea></div>
         <div class="form-row" style="margin-top:10px"><button class="btn primary" id="balSave">儲存數值</button></div>
       </div>
+      ${renderErrors()}
     </div>`;
 }
 async function saveOps(body, okMsg) {
@@ -497,6 +536,26 @@ function renderDetailDrawer() {
           </table></div>` : `<div class="empty">目前錯題本是空的！</div>`}
         </div>
 
+        ${Array.isArray(d.history) ? `<div class="card">
+          <h3>雲端存檔歷史（最近 ${d.history.length} 份）</h3>
+          <p class="muted">雲端存檔被蓋掉之前會留一份，每位學生留最近 10 份。進度不見了可以按「還原」；還原後學生要重新輸入代碼。</p>
+          ${d.history.length ? `<div class="table-wrap"><table>
+            <thead><tr><th>時間</th><th>原因</th><th>等級</th><th>星星</th><th>晶幣</th><th>課程進度</th><th>存檔版本</th><th></th></tr></thead>
+            <tbody>
+              ${d.history.map((h) => `<tr>
+                <td>${esc(fmtTime(h.createdAt))}</td>
+                <td>${h.reason === "older" || h.reason === "drop" ? `<span class="badge red">${esc(HIST_REASON[h.reason])}</span>` : `<span class="badge gray">${esc(HIST_REASON[h.reason] ?? h.reason ?? "—")}</span>`}</td>
+                <td>Lv.${h.lv}</td>
+                <td>${h.stars}</td>
+                <td>${h.coins}</td>
+                <td>${h.progressPct}%</td>
+                <td>v${h.ver}</td>
+                <td><button class="btn sm" data-restore="${h.id}" data-label="${esc(fmtTime(h.createdAt))}・Lv.${h.lv}">還原</button></td>
+              </tr>`).join("")}
+            </tbody>
+          </table></div>` : `<div class="empty">還沒有存檔歷史。學生玩一陣子就會有。</div>`}
+        </div>` : ""}
+
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <h3 style="margin:0;">完整歷史錯題紀錄（共 ${(d.mistakes ?? []).length} 筆）</h3>
@@ -540,7 +599,7 @@ function renderDetailDrawer() {
         <div class="card">
           <h3>近期遊玩場次與時長（最近 ${(d.sessions ?? []).length} 次）</h3>
           ${(d.sessions ?? []).length ? `<div class="table-wrap"><table>
-            <thead><tr><th>開始時間</th><th>結束時間</th><th>活躍時長</th><th>作答／答對</th><th>正確率</th></tr></thead>
+            <thead><tr><th>開始時間</th><th>結束時間</th><th>活躍時長</th><th>作答／答對</th><th>正確率</th><th>版本</th><th>裝置</th></tr></thead>
             <tbody>
               ${d.sessions.map((se) => `<tr>
                 <td>${esc(fmtTime(se.started_at))}</td>
@@ -548,6 +607,8 @@ function renderDetailDrawer() {
                 <td><b>${fmtDur(se.active_sec)}</b></td>
                 <td>${se.correct} / ${se.answered}</td>
                 <td>${se.answered ? Math.round((se.correct / se.answered) * 100) : 0}%</td>
+                <td>${esc(se.version || "—")}</td>
+                <td>${esc(PLATFORM_NAME[se.platform] ?? se.platform ?? "—") || "—"}</td>
               </tr>`).join("")}
             </tbody>
           </table></div>` : `<div class="empty">尚無遊玩場次紀錄。</div>`}
@@ -652,6 +713,13 @@ function render() {
   };
   const ntClear = root.querySelector("#ntClear");
   if (ntClear) ntClear.onclick = () => { if (confirm("撤下公告？")) saveOps({ notice: null }, "公告已撤下。"); };
+  const errReload = root.querySelector("#errReload");
+  if (errReload) errReload.onclick = () => loadOps().catch((e) => alert(e.message));
+  const errClear = root.querySelector("#errClear");
+  if (errClear) errClear.onclick = async () => {
+    if (!confirm("清除全部的錯誤回報？清除後就看不到了。")) return;
+    try { await api("/api/admin/errors", { method: "DELETE" }); await loadOps(); } catch (e) { alert(e.message); }
+  };
   const shSave = root.querySelector("#shSave");
   if (shSave) shSave.onclick = () => saveOps({ minShell: { android: Number(root.querySelector("#shA").value) || 0, windows: Number(root.querySelector("#shW").value) || 0, androidUrl: root.querySelector("#shAU").value.trim() } }, "App 最低版本已儲存。");
   const balSave = root.querySelector("#balSave");
@@ -745,6 +813,17 @@ function render() {
     await api(`/api/admin/students/${btnReset.dataset.id}/reset`, { method: "POST" });
     await Promise.all([loadAll(), openStudent(btnReset.dataset.id)]);
   };
+  root.querySelectorAll("[data-restore]").forEach((b) => (b.onclick = async () => {
+    const id = state.detail?.student?.id;
+    if (!id) return;
+    if (!confirm(`把這位學生的雲端存檔換回「${b.dataset.label}」那一份？\n現在的存檔會先留一份在歷史裡。`)) return;
+    if (!confirm("再確認一次：要還原嗎？學生正在玩的話會被登出，要重新輸入代碼。")) return;
+    try {
+      await api(`/api/admin/students/${id}/restore`, { method: "POST", body: { historyId: Number(b.dataset.restore) } });
+      await Promise.all([loadAll(), openStudent(id)]);
+      alert("已經還原。學生重新輸入代碼就會拿到這份存檔。");
+    } catch (e) { alert(e.message); }
+  }));
   const btnDelSt = root.querySelector("#btnDelSt");
   if (btnDelSt) btnDelSt.onclick = async () => {
     if (!confirm("確定永久刪除這位學生與所有學習紀錄？")) return;

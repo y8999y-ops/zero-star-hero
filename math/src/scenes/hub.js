@@ -22,12 +22,13 @@ import { ACADEMIES } from "../practice.js";
 import { rankExamReady, addExp } from "../growth.js";
 import { deanFrame } from "../../fx/dean.js";
 import { pageFrame } from "../../fx/pickups.js";
-import { PAGES, CHESTS, QUESTS, riddleFor, daily } from "../world/island-life.js";
+import { PAGES, CHESTS, todayQuests, questTick, riddleFor, daily } from "../world/island-life.js";
+import { confirmBox } from "../confirm.js";
 import { writeSave } from "../save.js";
 import { getStudent, isCloudAvailable, isTeacher, openLoginModal } from "../cloud.js";
-import { talk } from "../world/talk.js";
+import { talk, evenChoices } from "../world/talk.js";
 import { css } from "../inject-css.js";
-import { mainQuest, nextStep, lockAt, newAt, markSeen, syncGuide, adoptLegacy, LOCK_ART, LOCK_PAL } from "../guide.js";
+import { mainQuest, nextStep, lockAt, newAt, markSeen, syncGuide, adoptLegacy, isOpen, LOCK_ART, LOCK_PAL } from "../guide.js";
 export { mainQuest };
 
 const U = 270;                 // 畫面高幾格
@@ -162,7 +163,8 @@ export function hubScene(game, { from } = {}) {
   adoptLegacy(s);                   // 引導上線前就打過關的人：開著的功能直接算看過
   syncGuide(s);                     // 舊存檔用過的功能直接算看過（不亮新字、不再教）
   const qbar = el("div.questbar");  // 「下一步」：內容在 refreshGuide() 填
-  const questDot = () => { const d = daily(s); questBtn.classList.toggle("new", QUESTS.some((q) => q.done(s) && !d.claimed.includes(q.id))); };
+  // 今天的委託（第 11 批委託池）：委託開了才抽，抽好的當天固定
+  const questDot = () => { const d = daily(s); questBtn.classList.toggle("new", !!s.attr && isOpen(s, "quest") && todayQuests(s).some((q) => q.done(s) && !d.claimed.includes(q.id))); };
   const hud = el("div.whud", {},
     el("div.wpcol", {},
     // 個人卡（2026-11-26 使用者：看不清楚 → 字放大、底色實一點；點了打開個人資料，錯題本也在裡面）
@@ -430,7 +432,7 @@ export function hubScene(game, { from } = {}) {
         const [text, fn] = pick(luck); fn(); writeSave(s); sfx("restore");
         await say([{ who: null, name: "共鳴之井", text: `叮咚——${text}` }]);
       } else if (r === 0 && !d.wish) await say([{ who: null, name: "", text: "身上沒有晶幣……" }]);
-      if (r === 1) { if (confirm("重新做共鳴儀式？等級、星星、錯題本都會保留。")) { leave(); game.go("resonance", { retest: true }); } }
+      if (r === 1) { if (await confirmBox("要重新做共鳴儀式嗎？\n等級、星星、錯題本都會留著。", { ok: "重新共鳴", cancel: "先不要" })) { leave(); game.go("resonance", { retest: true }); } }
       else if (r === 2) {
         // 副屬性（Lv20 開放）：2026-11-25 學系能力取消後，副屬性只用在組合技（連擊每 3 下合成一招）
         if (s.lv < 20) { await say([{ who: null, name: "共鳴之井", text: "到 Lv20 時，數晶就能多共鳴一種副屬性。" }]); return; }
@@ -451,7 +453,7 @@ export function hubScene(game, { from } = {}) {
     b: async (t) => {
       const key = t.id.slice(2);
       if (key === "shop") { leave(); game.go("shop"); return; }
-      if (key === "dorm") { leave(); game.go("dorm"); return; }
+      if (key === "dorm") { questTick(s, "dorm"); writeSave(s); leave(); game.go("dorm"); return; }
       if (key === "greenhouse") { await planter(); return; }
       if (key === "clock") {
         const exam = rankExamReady(s);
@@ -483,12 +485,15 @@ export function hubScene(game, { from } = {}) {
     },
     ink: async (t) => {
       const i = Number(t.id.split("_")[1]), q = riddleFor(s, { id: `ink${i}` });
-      const r = await say([{ who: null, name: "墨水小點", text: q.text }], q.options.map(String));
-      daily(s).ink.push(i); writeSave(s);
+      const r = await say([{ who: null, name: "墨水小點", text: q.text }], evenChoices(q.options.map(String)));   // 答案選項同色（金色會像在提示正確答案）
+      if (r == null) return;
+      daily(s).ink.push(i);
+      questTick(s, "inkOk");          // 每日委託「幫 2 個墨水小點算算看」：答錯也算（每天只有 3 個，只算答對的話錯 2 個就做不完）
+      writeSave(s);
       if (q.options[r] === q.answer) { fxDone = true; uiFx(purifyFx, t.spot, { dy: feet(t), opts: { w: 22, h: 26 } }); }      // 答對：跟戰鬥裡一樣的淨化光點
       tapped(t.node);
       if (q.options[r] === q.answer) { s.coins += 3; addExp(s, 6); writeSave(s); sfx(`cast_${s.attr}`); await say([{ who: "page", name: "頁頁", text: "淨化成功！" }]); }
-      else { sfx("hurt"); await say([{ who: "page", name: "頁頁", text: `答案是 ${q.answer}，明天再來算它！` }]); }
+      else { sfx("hurt"); await say([{ who: "page", name: "頁頁", text: `答案是 ${q.answer}，明天再來算它！` }, ...(q.explain ? [{ who: "page", name: "頁頁", text: q.explain }] : [])]); }
     },
   };
   function tapped(node) { node?._glow?.remove(); if (node) { node.style.transition = "opacity .4s"; node.style.opacity = 0; setTimeout(() => node.remove(), 400); } }
@@ -500,7 +505,7 @@ export function hubScene(game, { from } = {}) {
     if (r0 !== 0) return;
     // 數晶盆栽搬到宿舍的陽台了（企劃書 8b.2，2026-12-02）：同一棵、同一套規則（src/home.js）
     const r = await say([{ who: "page", name: "頁頁", text: "數晶盆栽搬到宿舍的陽台了！在房間按「陽台」就看得到。" }], ["去宿舍", "先不要"]);
-    if (r === 0) { leave(); game.go("dorm"); }
+    if (r === 0) { questTick(s, "dorm"); writeSave(s); leave(); game.go("dorm"); }
   }
   // 入學典禮：劇情動畫（scenes/story.js）→ 共鳴儀式
   async function ceremony() { leave(); game.go("ceremony"); }
@@ -508,22 +513,24 @@ export function hubScene(game, { from } = {}) {
 
   function questPanel() {
     busy = true;
-    const d = daily(s);
     const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) close(); } });
     const list = el("div.qlist");
     const close = () => { back.remove(); busy = false; questDot(); refreshCoins(); refreshGuide(); };
+    // 每次都重新拿今天的 daily：面板開著跨過午夜，也不會把新的一天的委託記到舊的那天
     const draw = () => {
-      list.replaceChildren(...QUESTS.map((q) => {
+      const qs = todayQuests(s), d = daily(s);
+      list.replaceChildren(...qs.map((q) => {
         const [c, n] = q.progress(s), claimed = d.claimed.includes(q.id), done = q.done(s);
         const btn = claimed ? el("button.btn.small", { disabled: true }, "✔ 已完成")
           : done ? el("button.btn.small.gold.qdone", { onclick: (e) => {
+              if (d !== daily(s) || d.claimed.includes(q.id)) { draw(); return; }
               d.claimed.push(q.id); s.coins += q.coins; writeSave(s); sfx("level");
               const r = e.currentTarget.getBoundingClientRect();
               uiFx(coinBurst, { x: r.left + r.width / 2, y: r.top }, { opts: { count: 8 } });
               uiFx(questDone, { x: innerWidth / 2, y: innerHeight * 0.36 }, { lift: -8, shrink: 1 });      // 「任務完成」的緞帶和金印章
               draw(); refreshCoins(); questDot();
             } }, "完成")
-          : el("button.btn.small", { onclick: () => { close(); const b = BUILDINGS.find((x) => x.id === q.go); if (q.go === "library") { leave(); game.go("library"); } else if (b) smoothScroll(b.x * SP * u - app.clientWidth / 2, 900); } }, "前往");
+          : el("button.btn.small", { onclick: () => { if (q.go !== "pets") sfx("click"); close(); questGo(q.go); } }, "前往");
         return el(`div.qcard${claimed ? ".claimed" : done ? ".ready" : ""}`, {},
           el("div.qmain", {},
             el("div.qtitle", {}, q.text),
@@ -532,12 +539,30 @@ export function hubScene(game, { from } = {}) {
           el("div.qside", {}, el("div.qreward", {}, `＋${q.coins}`, el("small", {}, "晶幣")), btn));
       }));
     };
-    draw();
+    draw(); writeSave(s);              // 今天抽到的委託記進存檔（重新開遊戲也是這三個）
     back.append(el("div.panel.cloudmodal.questpanel", {},
       el("div.privhead", {}, el("div.ptitle", {}, "今日委託"), el("button.btn.setclose", { "aria-label": "關閉", onclick: () => { sfx("click"); close(); } }, "✕")),
       list,
       el("div.qfoot", {}, "每天 0 點換新的委託")));
     document.querySelector("#app").append(back);
+  }
+
+  // 委託的「前往」：建築就捲過去、閃三下；寵物、錯題本直接打開；墨水小點捲到還沒淨化的那一個
+  function questGo(go) {
+    if (go === "pets") { hudTap("pets", openPets); return; }
+    if (go === "review") { busy = true; profilePanel(game, "review", (left) => { if (left) leave(); busy = false; }); return; }
+    if (go === "library") { leave(); game.go("library"); return; }
+    if (go === "ink") {
+      const i = INK_AT.findIndex((_, k) => !daily(s).ink.includes(k));
+      if (i >= 0) smoothScroll(INK_AT[i][0] * SP * u - app.clientWidth / 2, 900);
+      else say([P("今天的墨水小點都點過了，明天會有新的！")]);
+      return;
+    }
+    // 學院練習：先去自己屬性的那座學院
+    const id = go === "b_fire" && BUILDINGS.some((b) => b.id === `b_${s.attr}`) ? `b_${s.attr}` : go;
+    const b = scrollTo(id);
+    const n = b && bNode(b.id);
+    if (n) { n.classList.remove("gflash"); setTimeout(() => { n.classList.add("gflash"); setTimeout(() => n.classList.remove("gflash"), 1600); }, 900); }
   }
 
   function menu() {

@@ -24,6 +24,9 @@ export function makeAngle(level = 1, seed = Date.now()) {
 
 const C = { body: "rgba(70,110,170,.42)", rim: "#bfe0ff", tick: "#e8f4ff", outer: "#ffe08a", inner: "#8ff0e0", base: "#f2c24a", ray: "#ffffff", raydk: "#2a2050", ok: "#ffffff", hint: "#ff8ab0", cw: "#ffb060", ccw: "#8fd0ff", dim: "#6a5ca8" };
 const PR = 82;        // 量角器的半徑（格）
+// 做角的指針長度：握把（半徑 9）整顆放在外圈刻度字（PR+8，字高約 8）外面，不會蓋到字（2026-12-02 盤點三）；
+//   頂點在 y=118，指針轉到 90° 時握把上緣還在板子裡（118−107−9＝2）
+const ARM = PR + 25;
 
 /** 畫一個量角器（半圓），中心在 (px, py)。外圈（黃）：0 在左邊；內圈（青）：0 在右邊 */
 function drawProtractor(g, px, py, glow = null) {
@@ -78,16 +81,16 @@ export function runAngle(host, def, { W, onHint, onCharge } = {}) {
     };
     board = openBoard(host, { W, title: `把白色的指針轉到 ${T}°，轉好按「好了」。`, buttons: [{ id: "ok", label: "好了", gold: true, on: check }] });
     const set = (x, y) => { const a = Math.atan2(vy - y, x - vx) / RAD; ang = Math.max(0, Math.min(180, Math.round((a < -90 ? 180 : Math.max(0, a)) / 5) * 5)); };
-    board.onDown = (x, y) => { if (Math.hypot(x - vx, y - vy) > PR + 30) return false; set(x, y); return true; };
+    board.onDown = (x, y) => { if (Math.hypot(x - vx, y - vy) > ARM + 12) return false; set(x, y); return true; };
     board.onMove = set;
-    board.demo([0, 12, 26].map((a) => [vx + Math.cos(a * RAD) * (PR + 20), vy - Math.sin(a * RAD) * (PR + 20)]));
+    board.demo([0, 12, 26].map((a) => [vx + Math.cos(a * RAD) * ARM, vy - Math.sin(a * RAD) * ARM]));
     board.onDraw = (t, dt) => {
       const g = board.g; if (doneT >= 0) doneT += dt;
       drawProtractor(g, vx, vy, glow);
-      ray(g, vx, vy, 0, PR + 20, C.base, 3);
+      ray(g, vx, vy, 0, ARM, C.base, 3);
       const bad = wrongT >= 0 && t - wrongT < 0.5 && Math.floor(t * 12) % 2 === 0;
-      ray(g, vx, vy, ang, PR + 20, bad ? C.hint : C.ray);
-      grip(g, vx + Math.cos(ang * RAD) * (PR + 20), vy - Math.sin(ang * RAD) * (PR + 20), doneT >= 0);
+      ray(g, vx, vy, ang, ARM, bad ? C.hint : C.ray);
+      grip(g, vx + Math.cos(ang * RAD) * ARM, vy - Math.sin(ang * RAD) * ARM, doneT >= 0);
       disc(g, vx, vy, 2.5, C.ok);
       flashRing(vx, vy);
     };

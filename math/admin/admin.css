@@ -149,3 +149,7 @@ td.wrap { white-space: normal; min-width: 220px; max-width: 420px; }
 .taskmx .mx1 { background: #fef3c7; color: #b45309; }
 .taskmx .mx2 { background: #dcfce7; color: #166534; }
 .taskmx .mx3 { background: #bbf7d0; color: #14532d; font-weight: 800; }
+
+/* 錯誤回報（2026-12-02 第 11 批） */
+.errstack { white-space: pre-wrap; word-break: break-all; font-size: 11px; line-height: 1.5; background: #f8fafc; border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 6px 0 0; max-height: 220px; overflow: auto; }
+details > summary { cursor: pointer; }
