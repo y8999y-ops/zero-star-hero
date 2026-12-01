@@ -39,7 +39,7 @@ namespace ZeroStar
         static bool Dark(int x, int y) { uint c = main[y * TOWN_W + x]; return (c & 255) + ((c >> 8) & 255) + ((c >> 16) & 255) < 150; }   // 黑色外框
         static bool Solid(int x, int y) => x >= 0 && x < TOWN_W && y >= 0 && y < BOTTOM && main[y * TOWN_W + x] != 0;
 
-        public static void Build(uint[] mainLayer, int[] topY, WorldComposition layout = null)
+        public static void Build(uint[] mainLayer, int[] topStreet, int[] topUpper, WorldComposition layout = null)
         {
             main = mainLayer; Paths.Clear();
             TownStructure.Build(mainLayer, layout);   // 有結構圖的建築照結構圖流
@@ -121,9 +121,11 @@ namespace ZeroStar
                 ang = Math.Max(-1.31, Math.Min(1.31, ang));
                 FlowX[i] = (float)Math.Sin(ang); FlowY[i] = (float)Math.Cos(ang);
             }
-            // ---- 3. 水路：從頂面每隔一段放一條
+            // ---- 3. 水路：從頂面每隔一段放一條（街道那層、上層各自隔開）
             var owner = new int[N]; for (int i = 0; i < N; i++) owner[i] = -1;
-            int lastX = -99;
+            for (int layer = 0; layer < 2; layer++)
+            {
+            int lastX = -99; var topY = layer == 0 ? topStreet : topUpper;
             for (int x = 2; x < TOWN_W - 2; x++)
             {
                 int t = topY[x];
@@ -135,6 +137,7 @@ namespace ZeroStar
                 byte sc = TownStructure.At(x, sy); if (sc != TownStructure.NONE && sc != TownStructure.ROOF) { sy = t + 2; sc = TownStructure.At(x, sy); if (sc != TownStructure.ROOF) continue; }
                 lastX = x;
                 Trace(x + 0.5, sy + 0.5, owner);
+            }
             }
             BuildDrips();
         }
@@ -246,7 +249,7 @@ namespace ZeroStar
                 for (int yy = y + 2; yy < FLOOR; yy++)
                 {
                     byte c = St(x, yy);
-                    if (c == TownStructure.LAND || c == TownStructure.ROOF || (c == TownStructure.NONE && Solid(x, yy))) { y1 = yy; ground = false; break; }
+                    if (c == TownStructure.LAND || c == TownStructure.ROOF || (c == TownStructure.NONE && Solid(x, yy))) { y1 = yy; ground = TownFloors.FloorNear(x, yy) != int.MinValue; break; }   // 落在上層的地面也算地面（積水先積）
                 }
                 if (y1 - y < 4) continue;
                 Drips.Add(new DripAt { x = x, y0 = y + 1, y1 = y1, ground = ground });

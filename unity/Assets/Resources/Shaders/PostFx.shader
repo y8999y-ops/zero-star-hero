@@ -18,12 +18,12 @@ Shader "Hidden/ZeroStar/PostFx"
 
             sampler2D _MainTex; float4 _MainTex_TexelSize;   // 1/寬、1/高、寬、高（含四周各補一格）
             sampler2D _MaskTex;                              // 255＝場景本身（變濕、積水只改這些格）
-            sampler2D _WorldTex;                             // 城鎮世界座標：R 變濕分數、G 不會濕、B 沿著水路走了多遠、A 哪一條水路
-            sampler2D _ColTex;                               // 每一欄：R 積水深度、G 接雨面、A 濕亮邊那一列
+            sampler2D _WorldTex;                             // 城鎮世界座標：R 變濕分數、G 記號（0 一般、60 濕亮邊、120 平台積水、200 地面積水範圍、255 不會濕）、B 沿著水路走了多遠（地面積水：在地面下第幾列）、A 哪一條水路
+            sampler2D _ColTex;                               // 每一欄：R 積水深度（每一層地面共用）
             float4 _WorldSize;                               // 城鎮寬、高
             float4 _Cam;                                     // 鏡頭 x、y、時間、城鎮（1＝要做效果）
             float4 _Env;                                     // 濕度、白天程度、地面 y
-            float4 _Rip[32];                                 // 漣漪：x、經過時間、大的、那裡的水深
+            float4 _Rip[32];                                 // 漣漪：x、經過時間、大的＋2×哪一層地面（y）、那裡的水深
             float _RipN;
 
             float4 Screen(float cx, float cy) { return tex2Dlod(_MainTex, float4((cx + 1.5) * _MainTex_TexelSize.x, (cy + 1.5) * _MainTex_TexelSize.y, 0, 0)); }
@@ -45,16 +45,17 @@ Shader "Hidden/ZeroStar/PostFx"
                 float wx = cx + _Cam.x, wy = cy + _Cam.y;
                 if (wx < 0 || wx >= _WorldSize.x || wy < 0 || wy >= _WorldSize.y) return c;
                 float scen = tex2D(_MaskTex, i.uv).r;
-                float wet = _Env.x, day = _Env.y, FLOOR = _Env.z, t = _Cam.z;
+                float wet = _Env.x, day = _Env.y, t = _Cam.z;
                 float4 col = Column(wx);
+                float4 w = World(wx, wy);
+                float mark = round(w.g * 255.0);
 
                 // ---- 房子變濕（TownRainHits.WetPass）：分數過門檻的格子變深、飽和一點；頂面濕亮邊；往下流的水痕
-                if (wy < FLOOR - 4)
+                if (mark != 200)
                 {
                     if (wet <= 0.02 || scen < 0.5) return c;
-                    float4 w = World(wx, wy);
                     // ---- 平台積水（陽台欄杆、窗台、木桶蓋、長椅、招牌頂）：世界資料 G＝120 當記號，R＝要多濕才出現，B＝第幾列
-                    if (abs(w.g * 255.0 - 120.0) < 2.0 && wet > w.r)
+                    if (mark == 120 && wet > w.r)
                     {
                         float prow = round(w.b * 255.0);
                         float pry = round(wy - prow - 1 - (prow + 0.5) * 2.0) - _Cam.y;   // 映出上方（壓扁）
@@ -80,8 +81,7 @@ Shader "Hidden/ZeroStar/PostFx"
                     float3 rgb = c.rgb;
                     float g = dot(rgb, float3(0.3, 0.59, 0.11));
                     rgb = (g + (rgb - g) * 1.12) * float3(0.87, 0.88, 0.92);
-                    float hi = col.a * 255;
-                    if (abs(wy - hi) < 0.5)
+                    if (mark == 60)
                     {
                         float k = (0.3 + 0.2 * day) * min(1, wet * 1.5);
                         rgb = lerp(rgb, float3(215, 228, 245) / 255.0, k);
@@ -98,7 +98,8 @@ Shader "Hidden/ZeroStar/PostFx"
                     return c;
                 }
 
-                // ---- 地面積水（TownPuddles）
+                // ---- 地面積水（TownPuddles）：每一塊地面（街道、石台地、觀星台）都一樣，FLOOR＝這一格所在的地面
+                float FLOOR = wy - round(w.b * 255.0);
                 const float HALF = 3.2, SQ = 2.6;
                 float MID = FLOOR + 3.5, TOP = FLOOR + 1;
                 if (wy < TOP || wy > FLOOR + 9) return c;
@@ -118,8 +119,9 @@ Shader "Hidden/ZeroStar/PostFx"
                 {
                     if (k >= _RipN) break;
                     float4 r = _Rip[k];
+                    float rbig = fmod(r.z, 2.0); if (floor(r.z / 2.0) != FLOOR) continue;   // 別層地面的漣漪
                     float u = r.y / 0.9, e = abs(wx - r.x) - (1 + 9 * sqrt(u));
-                    if (abs(e) < 2) wob += sin(e * 2.5 + r.y * 20) * (1 - u) * (r.z > 0.5 ? 1.6 : 1.0);
+                    if (abs(e) < 2) wob += sin(e * 2.5 + r.y * 20) * (1 - u) * (rbig > 0.5 ? 1.6 : 1.0);
                 }
                 float row = wy - TOP;
                 float ry = round(FLOOR - 1 - (row + 0.5) * SQ) - _Cam.y;
@@ -149,14 +151,15 @@ Shader "Hidden/ZeroStar/PostFx"
                 {
                     if (q >= _RipN) break;
                     float4 r = _Rip[q];
+                    float rbig = fmod(r.z, 2.0); if (floor(r.z / 2.0) != FLOOR) continue;
                     float rr = round(MID - (0.5 + r.w * HALF) * 0.15);
                     if (wy != rr || d <= 0.15) continue;
                     if (r.y < 0.05 && wx == r.x) { rgb = hot; continue; }
                     for (int m = 0; m < 2; m++)
                     {
-                        float u = (r.y - m * 0.16) / (r.z > 0.5 ? 0.7 : 0.55);
+                        float u = (r.y - m * 0.16) / (rbig > 0.5 ? 0.7 : 0.55);
                         if (u <= 0 || u >= 1) continue;
-                        float wd = round(1 + (r.z > 0.5 ? 9 : 6) * sqrt(u));
+                        float wd = round(1 + (rbig > 0.5 ? 9 : 6) * sqrt(u));
                         float off = abs(wx - r.x);
                         if (off == wd || (u < 0.6 && off == wd - 1)) rgb = (u < 0.4 && m == 0) ? hot : cool;
                     }

@@ -5,6 +5,7 @@
 //  3. 邊緣：遠的那一邊一條亮邊（會跟著慢慢移動的雜訊斷斷續續），近的那一邊一條暗線。
 //  4. 漣漪：雨滴落進水裡＝一個亮點，然後側面看到的環（兩小段往左右滑開），漣漪附近的倒影跟著左右晃。
 //  5. 主角跑過水面：濺起小水珠，腳下也起漣漪。
+//  6. 擴大後的碎星鎮有好幾層：每一塊地面（TownFloors）都會積水；水深每一欄共用，漣漪、水珠記得自己在哪一層。
 using System;
 using System.Collections.Generic;
 using PixelFX;
@@ -15,8 +16,6 @@ namespace ZeroStar
     {
         static int FLOOR => TownArt.FLOOR;
         static int TOWN_W => TownArt.TOWN_W;   // 擴大碎星鎮時不是固定值也能用
-        static double TOP => FLOOR + 1;
-        static double MID => FLOOR + 3.5;
         const double HALF = 3.2;
         const double SQUASH = 2.6;                                    // 倒影壓扁的倍數
 
@@ -35,7 +34,9 @@ namespace ZeroStar
             foreach (int dx in xs) for (int x = Math.Max(0, dx - 20); x < Math.Min(TOWN_W, dx + 21); x++) { double e = (x - dx) / 7.0; bump[x] = Math.Max(bump[x], 0.13 * Math.Exp(-e * e)); }
         }
         /// 雨滴或屋簷滴水落進水裡：起一圈漣漪（不在水裡就不做事）
-        public static void AddRipple(double x, bool big = false) { if (InWater(x)) ripples.Add(new Ripple { x = Math.Round(x), t = 0, big = big }); }
+        public static void AddRipple(double x, bool big = false) => AddRipple(x, FLOOR, big);
+        /// fy＝哪一塊地面（TownFloors 的 y）
+        public static void AddRipple(double x, int fy, bool big = false) { if (InWater(x, fy)) ripples.Add(new Ripple { x = Math.Round(x), fy = fy, t = 0, big = big }); }
         static double lastT = -1;
         static float[] depth;        // 每一欄的水深（0＝沒有水，1＝最深），每格照 wet 重算
 
@@ -62,11 +63,12 @@ namespace ZeroStar
                 depth[x] = (float)Math.Max(0, Math.Min(1, v));
             }
         }
-        public static bool InWater(double x) { int i = (int)Math.Round(x); return depth != null && i >= 0 && i < TOWN_W && depth[i] > 0.12f; }
+        public static bool InWater(double x) => InWater(x, FLOOR);
+        public static bool InWater(double x, int fy) { int i = (int)Math.Round(x); return depth != null && i >= 0 && i < TOWN_W && depth[i] > 0.12f && Array.IndexOf(TownFloors.At(i), fy) >= 0; }
 
         // ---- 漣漪、水珠
-        struct Ripple { public double x, t; public bool big; }
-        struct Drop { public double x, y, vx, vy, t; }
+        struct Ripple { public double x, t; public int fy; public bool big; }
+        struct Drop { public double x, y, vx, vy, t; public int fy; }
         static readonly List<Ripple> ripples = new List<Ripple>();
         static readonly List<Drop> drops = new List<Drop>();
         static double stepAcc, lastPx = double.NaN;
@@ -74,17 +76,20 @@ namespace ZeroStar
         static double Rand() { rng = (rng * 9301 + 49297) % 233280; return rng / 233280; }
 
         /// 主角在不在水裡跑（Game 每格叫）
-        public static void Player(double x, double vx, bool grounded)
+        public static void Player(double x, double vx, bool grounded) => Player(x, vx, grounded, FLOOR);
+        /// y＝主角腳底（站在哪一塊地面上）
+        public static void Player(double x, double vx, bool grounded, double y)
         {
             double dx = double.IsNaN(lastPx) ? 0 : Math.Abs(x - lastPx); lastPx = x;
-            if (!grounded || depth == null || !InWater(x) || dx > 20) { stepAcc = 0; return; }
+            int fy = TownFloors.FloorNear((int)Math.Round(x), (int)Math.Round(y));
+            if (!grounded || depth == null || fy == int.MinValue || !InWater(x, fy) || dx > 20) { stepAcc = 0; return; }
             stepAcc += dx;
             if (stepAcc < 9) return;
             stepAcc = 0;
-            ripples.Add(new Ripple { x = x, t = 0, big = true });
+            ripples.Add(new Ripple { x = x, fy = fy, t = 0, big = true });
             int n = 4 + (int)(Rand() * 3);
             for (int k = 0; k < n; k++)
-                drops.Add(new Drop { x = x + (Rand() - 0.5) * 6, y = FLOOR + 1, vx = -Math.Sign(vx) * (8 + Rand() * 26) + (Rand() - 0.5) * 20, vy = -(30 + Rand() * 45), t = 0 });
+                drops.Add(new Drop { fy = fy, x = x + (Rand() - 0.5) * 6, y = fy + 1, vx = -Math.Sign(vx) * (8 + Rand() * 26) + (Rand() - 0.5) * 20, vy = -(30 + Rand() * 45), t = 0 });
         }
 
         static uint Pack(double r, double g, double b) => unchecked(0xff000000u | ((uint)Math.Min(255, Math.Max(0, b)) << 16) | ((uint)Math.Min(255, Math.Max(0, g)) << 8) | (uint)Math.Min(255, Math.Max(0, r)));
@@ -115,7 +120,9 @@ namespace ZeroStar
                     {
                         if (Hash(s * 7 + k, 11) > rain * 0.9) continue;
                         double x = cx - 20 + Hash(s * 7 + k, 12) * (W + 40);
-                        if (InWater(x) && depth[(int)Math.Round(x)] > 0.3f) ripples.Add(new Ripple { x = Math.Round(x), t = 0 });
+                        int ix = (int)Math.Round(x); var fl = TownFloors.At(ix); if (fl.Length == 0) continue;
+                        int fy = fl[(int)(Hash(s * 7 + k, 13) * fl.Length) % fl.Length];   // 這一欄有好幾層地面：隨機挑一層
+                        if (InWater(x, fy) && depth[ix] > 0.3f) ripples.Add(new Ripple { x = ix, fy = fy, t = 0 });
                     }
             }
             for (int i = ripples.Count - 1; i >= 0; i--) { var r = ripples[i]; r.t += dt; if (r.t > 0.9) ripples.RemoveAt(i); else ripples[i] = r; }
@@ -131,7 +138,7 @@ namespace ZeroStar
                     if (rn >= PostFx.MAX_RIP) break;
                     if (r.x < cx - 12 || r.x > cx + W + 12) continue;
                     int X = (int)r.x; float dx = X >= 0 && X < TOWN_W ? depth[X] : 0;
-                    PostFx.Rip[rn++] = new UnityEngine.Vector4((float)r.x, (float)r.t, r.big ? 1 : 0, dx);
+                    PostFx.Rip[rn++] = new UnityEngine.Vector4((float)r.x, (float)r.t, (r.big ? 1 : 0) + 2 * r.fy, dx);   // z＝大的＋2×在哪一層地面
                 }
                 PostFx.RipN = rn; PostFx.Wet = (float)wet; PostFx.Day = (float)day; PostFx.Time = (float)(time % 3600); PostFx.Ox = cx; PostFx.Oy = cy;
                 frame.WeatherReady = true;
@@ -143,10 +150,16 @@ namespace ZeroStar
             Array.Copy(C, srcC, n); Array.Copy(L, srcL, n);
 
             // 每一欄：水深→上下範圍；每一格：倒影＋水色，再加邊
+            // 在街上時上層的擺設不畫：上層地面的水也不畫
+            double elev = TownArt.StreetMain == null ? 1 : TownArt.ElevatedVisibility(cy + frame.CameraFractionY);
             for (int sx = 0; sx < W; sx++)
             {
                 int wx = sx + cx; if (wx < 0 || wx >= TOWN_W) continue;
                 double d = depth[wx]; if (d <= 0) continue;
+                foreach (int F in TownFloors.At(wx))
+                {
+                if (!TownArt.WeatherSurfaceVisible(wx, F + 2, elev)) continue;
+                double TOP = F + 1, MID = F + 3.5;
                 double h = 0.5 + d * HALF;
                 int y0 = (int)Math.Ceiling(MID - h - 0.01), y1 = (int)Math.Floor(MID + h);
                 y0 = Math.Max(y0, (int)TOP);
@@ -163,7 +176,7 @@ namespace ZeroStar
                     int y = wy - cy; if (y < 0 || y >= Hh) continue;
                     int i = y * W + sx;
                     double row = wy - TOP;                       // 0＝最遠的那一列
-                    int ry = (int)Math.Round(FLOOR - 1 - (row + 0.5) * SQUASH) - cy;
+                    int ry = (int)Math.Round(F - 1 - (row + 0.5) * SQUASH) - cy;
                     int rx = sx + (int)Math.Round(wob + Math.Sin(wy * 1.7 + time * 2.1 + wx * 0.05) * 0.45);
                     rx = Math.Max(0, Math.Min(W - 1, rx));
                     uint rc = ry >= 0 && ry < Hh ? srcC[ry * W + rx] : srcC[rx];
@@ -200,6 +213,7 @@ namespace ZeroStar
                         L[i] = Pack((ll & 255) + (rl & 255) * kL, ((ll >> 8) & 255) + ((rl >> 8) & 255) * kL, ((ll >> 16) & 255) + ((rl >> 16) & 255) * kL);
                     }
                 }
+                }
             }
 
             // 漣漪的環：側面看＝兩小段往左右滑開，兩圈
@@ -207,7 +221,8 @@ namespace ZeroStar
             foreach (var r in ripples)
             {
                 int X = (int)r.x; if (X < 0 || X >= TOWN_W) continue;
-                double d = depth[X]; int ry = (int)Math.Round(MID - (0.5 + d * HALF) * 0.15);
+                double d = depth[X]; int ry = (int)Math.Round(r.fy + 3.5 - (0.5 + d * HALF) * 0.15);
+                if (!TownArt.WeatherSurfaceVisible(X, r.fy + 2, elev)) continue;
                 if (r.t < 0.05) Px(frame, X, ry, ringHot);
                 for (int k = 0; k < 2; k++)
                 {
@@ -218,7 +233,7 @@ namespace ZeroStar
                     for (int s = -1; s <= 1; s += 2) for (int e = 0; e < (u < 0.6 ? 2 : 1); e++)
                     {
                         int px = X + s * (w - e);
-                        if (px >= 0 && px < TOWN_W && depth[px] > 0.15f) Px(frame, px, ry, c);
+                        if (px >= 0 && px < TOWN_W && depth[px] > 0.15f && Array.IndexOf(TownFloors.At(px), r.fy) >= 0) Px(frame, px, ry, c);
                     }
                 }
             }
@@ -233,7 +248,7 @@ namespace ZeroStar
             for (int i = drops.Count - 1; i >= 0; i--)
             {
                 var p = drops[i]; p.t += dt; p.vy += 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-                if (p.y > FLOOR + 2 || p.t > 1) { drops.RemoveAt(i); continue; }
+                if (p.y > p.fy + 2 || p.t > 1) { drops.RemoveAt(i); continue; }
                 drops[i] = p;
                 Px(frame, (int)Math.Round(p.x), (int)Math.Round(p.y), dropC);
             }

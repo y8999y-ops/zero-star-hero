@@ -47,6 +47,18 @@ namespace ZeroStar
             foreach(var s in stamps) if(s.role==role) return s.Position(root)-s.original;
             return Vector2Int.zero;
         }
+        /// 天氣用（TownFloors）：畫出來的地面、平台的範圍，和它自己每一格該是什麼顏色（跟城鎮主圖層比對，就知道哪幾欄被別的東西蓋住）
+        internal IEnumerable<(int x, int y, int w, int h, Func<int, int, uint> art)> PaintedFloors()
+        {
+            foreach (var s in stamps)
+            {
+                if (s.kind != StampKind.PaintedGround && s.kind != StampKind.PaintedPlatform) continue;
+                var sr = StampRenderer(s); if (!sr || !sr.enabled || !sr.sprite) continue;
+                var img = ImageOf(sr.sprite); var pos = s.Position(root);
+                int inset = Math.Max(0, Math.Min(s.sourceInsetX, (img.W - 1) / 2)), period = img.W - inset * 2, top = s.sourceTop;
+                yield return (pos.x, pos.y, s.size.x, s.size.y, (x, y) => img.Px[((y + top) % img.H) * img.W + inset + x % period]);
+            }
+        }
         static Img ImageOf(Sprite sprite)
         {
             Rect r=sprite.rect;

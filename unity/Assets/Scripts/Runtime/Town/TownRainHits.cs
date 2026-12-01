@@ -20,8 +20,8 @@ namespace ZeroStar
         static int WET_BOTTOM => FLOOR - 4;     // 再往下是草皮、地面（積水管）
 
         static uint[] main; static byte[] emit;
-        static int[] topY;                        // 每一欄的接雨面（-1＝沒有）
-        static int[] hiY;                         // 濕亮邊畫在哪一列：頂面往下第一個不是外框（暗色）的像素
+        static int[] topS, topU;                  // 每一欄的接雨面：街道那層、上層（-1＝沒有）。TownFloors 算
+        static byte[] hiRow;                      // 濕亮邊：每一格（1＝頂面往下第一個不是外框的像素）。城鎮高度超過 255，不能再用一欄一個 byte 記列數
         static byte[] score;                      // 每一格變濕的分數（0＝不會濕）
         static byte[] plat;                       // 平台積水：0＝不是，1＝水面最上面那一列，2＝第二列
         static byte[] platNeed;                   // 平台積水：濕度要多少才出現（0～255）
@@ -43,7 +43,7 @@ namespace ZeroStar
             if (rain > 0.03 && frame.TrackingWeather && frame.WeatherMask != null)
             {
                 frame.ProtectLegacyDraws();   // 角色是舊的畫法（直接寫顏色）：先比對出角色在哪
-                var M = frame.WeatherMask; int yMax = Math.Min(Hh - 4, FLOOR - 2 - cy);
+                var M = frame.WeatherMask; int yMax = Hh - 4;   // 上層也有角色
                 for (int k = 0; k < 28; k++)
                 {
                     int x = actorRng.Next(W);
@@ -80,23 +80,34 @@ namespace ZeroStar
         }
         static bool Dark(uint c) => (c & 255) + ((c >> 8) & 255) + ((c >> 16) & 255) < 150;   // 外框（黑）不碰：外框只能是黑色
         static bool Solid(int x, int y) => x >= 0 && x < TOWN_W && y >= 0 && y < H && main[y * TOWN_W + x] != 0;
+        static bool SolidIn(uint[] a, int x, int y) => x >= 0 && x < TOWN_W && y >= 0 && y < H && a[y * TOWN_W + x] != 0;
 
         /// 載入（或重新擺放建築）之後叫一次
         public static void Build(uint[] mainLayer, byte[] emitLayer, WorldComposition layout = null)
         {
             main = mainLayer; emit = emitLayer;
-            topY = new int[TOWN_W]; hiY = new int[TOWN_W]; score = new byte[TOWN_W * H]; trickle = new byte[TOWN_W];
+            // 地面（積水、地面積雪）與受雨的頂面（街道、上層各一個）
+            TownFloors.Build(main, layout);
+            topS = TownFloors.TopStreet; topU = TownFloors.TopUpper;
+            score = new byte[TOWN_W * H]; hiRow = new byte[TOWN_W * H]; trickle = new byte[TOWN_W];
             drips.Clear(); hits.Clear(); lastT = -1;
-            for (int x = 0; x < TOWN_W; x++)
-            {
-                topY[x] = -1; hiY[x] = -1;
-                for (int y = 0; y < FLOOR - 6; y++) if (Solid(x, y)) { topY[x] = y; break; }
-                if (topY[x] < 0) continue;
-                for (int y = topY[x]; y < Math.Min(topY[x] + 3, WET_BOTTOM); y++) { if (!Solid(x, y)) break; if (!Dark(main[y * TOWN_W + x])) { hiY[x] = y; break; } }
-            }
             // 水路（照結構圖或自動）：滴水點、往下流的亮點、變濕都照它
-            TownFlow.Build(main, topY, layout);
+            TownFlow.Build(main, topS, topU, layout);
             var cls = TownStructure.Cls;
+            for (int x = 0; x < TOWN_W; x++)
+                for (int layer = 0; layer < 2; layer++)
+                {
+                    int t = layer == 0 ? topS[x] : topU[x]; if (t < 0) continue;
+                    var arr = TownFloors.ArrayFor(layer == 1);
+                    for (int y = t; y < Math.Min(t + 3, WET_BOTTOM); y++)
+                    {
+                        int k = y * TOWN_W + x; if (arr[k] == 0) break;
+                        if (Dark(arr[k])) continue;
+                        // 有結構圖的地方：濕亮邊只畫在屋頂面上
+                        if (cls == null || cls[k] == TownStructure.NONE || cls[k] == TownStructure.ROOF) hiRow[k] = 1;
+                        break;
+                    }
+                }
             // 離水路多近（最多 10 格）：水先沿著水路濕，濕度越高越往兩邊擴散
             var near = new byte[TOWN_W * H]; var q = new Queue<int>();
             const int R = 10;
@@ -111,17 +122,21 @@ namespace ZeroStar
                 if (y < H - 1 && near[i + TOWN_W] < v - 1) { near[i + TOWN_W] = (byte)(v - 1); q.Enqueue(i + TOWN_W); }
             }
             for (int x = 0; x < TOWN_W; x++)
+            for (int layer = 0; layer < 2; layer++)
             {
-                if (topY[x] < 0) continue;
+                // 街道那層看街道圖（上面的吊橋、石台地在街上時看不到，不擋雨）；上層看完整的圖，碰到街道的格子就停
+                int t0 = layer == 0 ? topS[x] : topU[x]; if (t0 < 0) continue;
+                var arr = TownFloors.ArrayFor(layer == 1);
                 // 從頂面往下：越往下越不濕；碰到空的（屋簷下）就被擋住，下面都不濕（沒有結構圖的物件用這個）
                 double expo = 1;
-                for (int y = topY[x]; y < WET_BOTTOM; y++)
+                for (int y = t0; y < WET_BOTTOM; y++)
                 {
                     int k = y * TOWN_W + x;
-                    if (!Solid(x, y))
+                    if (arr[k] != 0 && TownFloors.Upper(k) != (layer == 1)) { if (layer == 1) break; continue; }
+                    if (arr[k] == 0)
                     {
                         // 空的：短短一段（屋頂上的小東西、圖裡的小縫）雨還是淋得到下面，跳過去；長的一段＝屋簷下，被擋住
-                        int gap = 0; while (y + gap < WET_BOTTOM && !Solid(x, y + gap)) gap++;
+                        int gap = 0; while (y + gap < WET_BOTTOM && !SolidIn(arr, x, y + gap)) gap++;
                         if (gap > 6 || y + gap >= WET_BOTTOM) break;
                         y += gap - 1; expo -= gap / 64.0; continue;
                     }
@@ -171,7 +186,8 @@ namespace ZeroStar
                         byte c = cls != null ? cls[y * TOWN_W + x] : TownStructure.NONE;
                         byte cu = cls != null ? cls[(y - 1) * TOWN_W + x] : TownStructure.NONE;
                         // 結構圖的接水面：最上面那一列就是（陽台欄杆在牆前面，上面一格是牆，不能要求上面是空的）；沒有結構圖的物件：從天空看下來第一個面
-                        ok = (c == TownStructure.LAND && cu != TownStructure.LAND) || (c == TownStructure.NONE && !Solid(x, y - 1) && topY[x] == y);
+                        ok = (c == TownStructure.LAND && cu != TownStructure.LAND) || (c == TownStructure.NONE && !Solid(x, y - 1) && (topS[x] == y || topU[x] == y));
+                        foreach (int f in TownFloors.At(x)) if (y >= f - 3 && y <= f + 10) ok = false;   // 地面那幾列：地面積水管
                     }
                     if (ok && run0 < 0) run0 = x;
                     if (!ok && run0 >= 0)
@@ -200,21 +216,24 @@ namespace ZeroStar
                 world[k * 4 + 1] = emit[k] != 0 || Dark(main[k]) ? (byte)255 : (byte)0;
                 world[k * 4 + 2] = TownFlow.PathArc[k];
                 world[k * 4 + 3] = TownFlow.PathSeed[k];
+                if (hiRow[k] != 0 && world[k * 4 + 1] == 0) world[k * 4 + 1] = 60;   // 濕亮邊：G＝60
                 if (plat[k] != 0) { world[k * 4] = platNeed[k]; world[k * 4 + 1] = 120; world[k * 4 + 2] = (byte)(plat[k] - 1); world[k * 4 + 3] = 0; }   // 平台積水：G＝120 當記號，R＝要多濕，B＝第幾列
             }
-            for (int x = 0; x < TOWN_W; x++)
-            {
-                cols[x * 4 + 1] = topY[x] < 0 ? (byte)255 : (byte)topY[x];
-                cols[x * 4 + 3] = hiY[x] < 0 ? (byte)255 : (byte)hiY[x];
-                // 有結構圖的地方：濕亮邊只畫在屋頂面上
-                if (hiY[x] >= 0 && cls != null && cls[hiY[x] * TOWN_W + x] != TownStructure.NONE && cls[hiY[x] * TOWN_W + x] != TownStructure.ROOF) { cols[x * 4 + 3] = 255; hiY[x] = -1; }
-            }
+            // 地面積水的範圍（每一塊地面往下 9 列）：G＝200 當記號，B＝在地面下第幾列（shader 用它找到這一塊地面的 y）
+            foreach (var f in TownFloors.All)
+                for (int y = f.y + 1; y <= Math.Min(H - 1, f.y + 9); y++)
+                    for (int x = f.x0; x < f.x1; x++)
+                    {
+                        if (Array.IndexOf(TownFloors.At(x), f.y) < 0) continue;   // 這一欄地面被別的東西蓋住
+                        int k = y * TOWN_W + x;
+                        world[k * 4] = 0; world[k * 4 + 1] = 200; world[k * 4 + 2] = (byte)(y - f.y); world[k * 4 + 3] = 0;
+                    }
             PostFx.SetTown(TOWN_W, H, world, cols);
             if (DebugLog) UnityEngine.Debug.Log("[RainHits] 滴水點 " + drips.Count + "，結構圖：" + string.Join("、", TownStructure.Placed.ConvertAll(p => $"{p.name}@{p.x},{p.y}")));
         }
 
         /// 開發用：濕的分數圖（世界座標，灰階）、接雨面（紅）
-        public static byte[] DebugScore(out int w, out int h, out int[] top) { w = TOWN_W; h = H; top = topY; return score; }
+        public static byte[] DebugScore(out int w, out int h, out int[] top) { w = TOWN_W; h = H; top = topS; return score; }
         static uint Pack(double r, double g, double b) => unchecked(0xff000000u | ((uint)Math.Min(255, Math.Max(0, b)) << 16) | ((uint)Math.Min(255, Math.Max(0, g)) << 8) | (uint)Math.Min(255, Math.Max(0, r)));
         static void Px(Frame f, int wx, int wy, uint c)
         {
@@ -242,8 +261,9 @@ namespace ZeroStar
                     {
                         if (Hash(s * 13 + k, 41) > rain * 0.7) continue;
                         int x = cx + (int)(Hash(s * 13 + k, 42) * W);
-                        if (x < 0 || x >= TOWN_W || topY[x] < 0) continue;
-                        hits.Add(new Hit { x = x, y = topY[x], t = 0 });
+                        if (x < 0 || x >= TOWN_W) continue;
+                        if (topS[x] >= 0) hits.Add(new Hit { x = x, y = topS[x], t = 0 });
+                        if (topU[x] >= 0) hits.Add(new Hit { x = x, y = topU[x], t = 0 });
                     }
             }
             for (int i = hits.Count - 1; i >= 0; i--)
@@ -285,7 +305,7 @@ namespace ZeroStar
                         {
                             double after = ft - Math.Sqrt(2 * (d.y1 - d.y0) / G);
                             if (after < 0.12) { Px(frame, d.x - 1, d.y1 - 1 - (after > 0.06 ? 1 : 0), cool); Px(frame, d.x + 1, d.y1 - 1 - (after > 0.06 ? 1 : 0), cool); }
-                            if (d.lastCycle != cyc) { d.lastCycle = cyc; drips[i] = d; if (d.y1 >= FLOOR) TownPuddles.AddRipple(d.x); }
+                            if (d.lastCycle != cyc) { d.lastCycle = cyc; drips[i] = d; int fl = TownFloors.FloorNear(d.x, d.y1); if (fl != int.MinValue) TownPuddles.AddRipple(d.x, fl); }
                         }
                     }
                 }
@@ -320,7 +340,7 @@ namespace ZeroStar
                         // 濕：變深、飽和一點、偏冷一點
                         double gray = r * 0.3 + g * 0.59 + b * 0.11, sat = 1.12;
                         r = (gray + (r - gray) * sat) * 0.87; g = (gray + (g - gray) * sat) * 0.88; b = (gray + (b - gray) * sat) * 0.92;
-                        if (wy == hiY[gx]) { r += (215 - r) * hiK; g += (228 - g) * hiK; b += (245 - b) * hiK; }   // 頂面的濕亮邊
+                        if (hiRow[k] != 0) { r += (215 - r) * hiK; g += (228 - g) * hiK; b += (245 - b) * hiK; }   // 頂面的濕亮邊
                         else
                         {
                             byte tr = TownFlow.PathSeed[k];

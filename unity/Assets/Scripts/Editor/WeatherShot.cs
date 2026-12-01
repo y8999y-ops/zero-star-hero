@@ -37,6 +37,7 @@ namespace ZeroStar.Tests
             var frame = new Frame(Game.W, Game.H){UseGpuWeather=gpu,SoftLight=true};
             var rgba = new byte[Game.W * Game.H * 4];
             g.StartStage();
+            if (Env("SHOT_BUILT", "") == "all") g.SetTestTownConstruction(TownProject.All.Select(p => p.Id));   // 擴建全部蓋好（看上面幾層）
             g.Warm(frame);
             TownArt.DayOverride = double.Parse(Env("SHOT_DAY", "0.3"), inv);
             TownArt.WeatherOverride = Env("SHOT_WEATHER", "rain");
@@ -47,6 +48,8 @@ namespace ZeroStar.Tests
             TownSnow.CoverStart = ss == null ? (double?)null : double.Parse(ss, inv); TownSnow.Reset();
             var sx = Environment.GetEnvironmentVariable("SHOT_X");
             if (sx != null) g.Player.X = double.Parse(sx, inv);
+            var sy = Environment.GetEnvironmentVariable("SHOT_Y");   // 站在上面幾層（腳底的世界座標）
+            if (sy != null) { g.Player.Y = double.Parse(sy, inv); g.Player.Vy = 0; }
             int last = at.Max();
             for (int n = 0; n <= last; n++)
             {

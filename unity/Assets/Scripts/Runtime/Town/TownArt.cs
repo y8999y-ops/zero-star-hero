@@ -36,6 +36,8 @@ namespace ZeroStar
         // ---- 匯出的圖層
         static int FAR_W, MID_W, FG_W;
         static uint[] FAR, MID, MAIN, FG, constructionPreview, streetMain, streetPreview;
+        /// 在街上時看到的城鎮主圖層（上層的擺設不畫；沒有擴建＝null）。天氣分街道、上層兩層算（scene-fx skill §4e）
+        internal static uint[] StreetMain => streetMain;
         static byte[] EMIT, streetEmit;
         static Img upperFar, upperMid, craterWall;
         static Img sewerBack;

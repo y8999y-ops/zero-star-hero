@@ -3,7 +3,7 @@
 //   CPU 每格額外給 shader 的東西：
 //     ・遮罩貼圖（跟畫面一樣大）：這一格是不是「場景本身」（背景可受天氣影響，景物和前景覆蓋的格子扣除）。
 //       變濕、積水只改場景的格子，角色、雨滴、水珠留在上面。
-//     ・每一欄的資料（城鎮寬 × 1）：R＝積水深度（每格更新）、G＝接雨面、B＝水痕種子、A＝濕亮邊那一列（後三個載入時算一次）。
+//     ・每一欄的資料（城鎮寬 × 1）：R＝積水深度（每格更新，每一層地面共用）。
 //     ・世界座標的資料（城鎮寬 × 高）：R＝變濕分數、G＝不會濕（外框、會發光的像素），載入時算一次。
 //     ・參數：鏡頭位置、時間、濕度、白天程度、漣漪（最多 32 個）。
 //   顯示卡：PostFx.shader 處理需要天氣後製的畫面，結果放在 RenderTexture，ScreenShow.shader 把它畫到螢幕。
@@ -52,7 +52,8 @@ namespace ZeroStar
         public static float Wet, Day, Time; public static int Ox, Oy;
         static Texture2D worldTex, colTex; static byte[] colData; static int townW, townH;
         public static byte[] Cols => colData;   // 每一欄 4 個 byte（RGBA）；R 每格更新
-        /// 載入城鎮時叫一次：world＝城鎮寬×高×4（R 分數、G 不會濕），cols＝城鎮寬×4（G、B、A 的靜態資料）
+        /// 載入城鎮時叫一次：world＝城鎮寬×高×4（R 分數、G 記號（60 濕亮邊、120 平台積水、200 地面積水範圍、255 不會濕）、B、A 水路），cols＝城鎮寬×4（只用 R：積水深度）。
+        /// 城鎮高度超過 255，所以「第幾列」的資料都記在世界座標的每一格，不記在每一欄
         public static void SetTown(int w, int h, byte[] world, byte[] cols)
         {
             townW = w; townH = h; colData = cols;

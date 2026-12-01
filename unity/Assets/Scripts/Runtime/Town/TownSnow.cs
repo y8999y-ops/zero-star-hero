@@ -25,7 +25,8 @@ namespace ZeroStar
         /// 開發用（截圖）：進場時的積雪程度
         public static double? CoverStart;
         public static double Cover => Math.Max(0, cover);
-        static int[] topY; static byte[] cap; static float[] nCol;
+        // 每一欄兩個頂面（街道那層、上層，TownFloors 算；-1＝沒有），各自能堆多厚
+        static int[][] tops = new int[2][]; static byte[][] caps = new byte[2][]; static float[] nCol;
         static byte[] face;   // 結構圖的屋頂面：每一格多早會被雪蓋（0＝不會）
         static uint[] mainRef;
         public static void Reset() { cover = -1; lastT = -1; Melting = false; }
@@ -46,35 +47,51 @@ namespace ZeroStar
         /// 載入（或重新擺放建築）之後叫一次：每一欄的接雪面與能堆多厚
         public static void Build(uint[] main)
         {
-            topY = new int[TOWN_W]; cap = new byte[TOWN_W]; nCol = new float[TOWN_W];
-            bool Solid(int x, int y) => x >= 0 && x < TOWN_W && y >= 0 && y < H && main[y * TOWN_W + x] != 0;
-            for (int x = 0; x < TOWN_W; x++)
+            nCol = new float[TOWN_W];
+            for (int x = 0; x < TOWN_W; x++) nCol[x] = (float)(Noise((x >> 1) / 9.0, 7) * 0.65 + Noise((x >> 1) / 2.5, 8) * 0.35);   // 雜訊（像素化：每 2 格一個值）：雪先在雜訊高的地方長出來
+            for (int layer = 0; layer < 2; layer++)
             {
-                topY[x] = FLOOR;
-                for (int y = 0; y < FLOOR - 2; y++) if (Solid(x, y)) { topY[x] = y; break; }
-                // 雜訊（像素化：每 2 格一個值）：雪先在雜訊高的地方長出來
-                nCol[x] = (float)(Noise((x >> 1) / 9.0, 7) * 0.65 + Noise((x >> 1) / 2.5, 8) * 0.35);
+                var src = layer == 0 ? TownFloors.TopStreet : TownFloors.TopUpper;
+                var topY = tops[layer] = new int[TOWN_W]; var cap = caps[layer] = new byte[TOWN_W];
+                for (int x = 0; x < TOWN_W; x++)
+                {
+                    int t = topY[x] = src[x];
+                    if (t < 0) continue;
+                    // 頂面就是地面（草葉凸出地面約 9 格）：物件那一層沒有，地面那一層另外畫
+                    bool ground = t >= FLOOR - 12; foreach (int f in TownFloors.At(x)) if (t >= f - 12 && t <= f + 2) ground = true;
+                    if (ground) topY[x] = -1;
+                }
+                for (int x = 0; x < TOWN_W; x++)
+                {
+                    int t = topY[x]; if (t < 0) continue;
+                    byte c = TownStructure.At(x, t + 1);
+                    if (c == TownStructure.SHELTER || c == TownStructure.LAND) continue;
+                    int l = x > 0 && topY[x - 1] >= 0 ? topY[x - 1] : t + 9, r = x < TOWN_W - 1 && topY[x + 1] >= 0 ? topY[x + 1] : t + 9;
+                    int slope = Math.Max(Math.Abs(l - t), Math.Abs(r - t));
+                    cap[x] = (byte)(slope <= 0 ? 6 : slope == 1 ? 5 : slope == 2 ? 4 : slope == 3 ? 2 : slope == 4 ? 1 : 0);   // 平的厚、斜的薄、陡的堆不住
+                    if (c == TownStructure.ROOF && cap[x] > 3) cap[x] = 3;   // 結構圖的屋頂：整面的雪會蓋，頂面那層薄一點
+                }
+                // 太窄的平面（1～2 格寬的尖端）堆不住
+                for (int x = 1; x < TOWN_W - 1; x++) if (cap[x] > 0 && cap[x - 1] == 0 && cap[x + 1] == 0) cap[x] = 0;
             }
-            for (int x = 0; x < TOWN_W; x++)
-            {
-                int t = topY[x];
-                if (t >= FLOOR - 12) { topY[x] = FLOOR; cap[x] = 0; continue; }   // 頂面就是地面（草葉凸出地面約 9 格）：物件那一層沒有，地面那一層另外畫
-                byte c = TownStructure.At(x, t + 1);
-                if (c == TownStructure.SHELTER || c == TownStructure.LAND) { cap[x] = 0; continue; }
-                int l = x > 0 ? topY[x - 1] : t, r = x < TOWN_W - 1 ? topY[x + 1] : t;
-                int slope = Math.Max(Math.Abs(l - t), Math.Abs(r - t));
-                cap[x] = (byte)(slope <= 0 ? 6 : slope == 1 ? 5 : slope == 2 ? 4 : slope == 3 ? 2 : slope == 4 ? 1 : 0);   // 平的厚、斜的薄、陡的堆不住
-                if (c == TownStructure.ROOF && cap[x] > 3) cap[x] = 3;   // 結構圖的屋頂：整面的雪會蓋，頂面那層薄一點
-            }
-            if (TownRainHits.DebugLog) { int g = 0, z = 0; var hist = new System.Collections.Generic.SortedDictionary<int, int>(); for (int x = 0; x < TOWN_W; x++) { if (topY[x] >= FLOOR) g++; if (cap[x] == 0) z++; int b = topY[x] / 10 * 10; hist[b] = hist.TryGetValue(b, out int v) ? v + 1 : 1; } UnityEngine.Debug.Log($"[Snow] 地面 {g} 欄、堆不住 {z} 欄、頂面分布 " + string.Join(" ", System.Linq.Enumerable.Select(hist, kv => kv.Key + ":" + kv.Value))); }
+            if (TownRainHits.DebugLog) { int z = 0, n = 0; for (int L = 0; L < 2; L++) for (int x = 0; x < TOWN_W; x++) { if (tops[L][x] >= 0) n++; if (tops[L][x] >= 0 && caps[L][x] == 0) z++; } UnityEngine.Debug.Log($"[Snow] 頂面 {n} 欄（街道＋上層）、堆不住 {z} 欄、地面 {TownFloors.All.Count} 塊"); }
             // 屋頂面（結構圖）整面朝天空：越靠近頂端越早被雪蓋，加上雜訊，雪一塊一塊往下長（照影片 05 物件上的積雪）
             mainRef = main; face = new byte[TOWN_W * H];
-            // 屋頂表面（算「離天空多遠」用）：跳過繞開的東西（煙囪、水晶），從它後面的屋頂算；表面多陡（陡的面雪少）
+            // 屋頂表面（算「離天空多遠」用）：跳過繞開的東西（煙囪、水晶），從它後面的屋頂算；表面多陡（陡的面雪少）。
+            // 街道、上層各算一次（街道的屋頂上面有吊橋、石台地也照樣下雪：在街上時看不到它們）
+            for (int layer = 0; layer < 2; layer++)
+            {
+            var arr = TownFloors.ArrayFor(layer == 1);
             var topR = new int[TOWN_W]; var steep = new double[TOWN_W];
             for (int x = 0; x < TOWN_W; x++)
             {
                 topR[x] = FLOOR;
-                for (int y = 0; y < FLOOR - 2; y++) { if (!Solid(x, y)) continue; topR[x] = TownStructure.At(x, y) == TownStructure.AVOID ? -1 : y; break; }
+                for (int y = 0; y < FLOOR - 2; y++)
+                {
+                    int k0 = y * TOWN_W + x; if (arr[k0] == 0) continue;
+                    if (TownFloors.Upper(k0) != (layer == 1)) { if (layer == 1) break; continue; }
+                    topR[x] = TownStructure.At(x, y) == TownStructure.AVOID ? -1 : y; break;
+                }
             }
             // 頂上是繞開的東西（煙囪、水晶）的那幾欄：屋頂線用左右兩邊連起來補（像屋頂從它後面穿過去）。
             // 從它下面開始算會切出方塊，整段跳過又會讓寬的水晶周圍一大塊沒雪
@@ -97,7 +114,7 @@ namespace ZeroStar
             }
             for (int y = 0; y < FLOOR - 4; y++) for (int x = 0; x < TOWN_W; x++)
             {
-                if (TownStructure.At(x, y) != TownStructure.ROOF || topY[x] >= FLOOR) continue;
+                if (TownStructure.At(x, y) != TownStructure.ROOF || TownFloors.Upper(y * TOWN_W + x) != (layer == 1)) continue;
                 // 離天空多遠：往左右各看 12 欄、斜著算（只看這一欄的頂面的話，煙囪、水晶旁邊頂面突然跳很多，雪會被切出一條垂直線）
                 double dist = 1e9, st = 1;
                 for (int dx = -12; dx <= 12; dx++) { int xx = x + dx; if (xx < 0 || xx >= TOWN_W || topR[xx] >= FLOOR) continue; double dd = y - topR[xx] + Math.Abs(dx) * 0.7; if (dd < dist) { dist = dd; st = steep[xx]; } }
@@ -106,21 +123,23 @@ namespace ZeroStar
                 double sc = 1 - below * 0.75 + (n - 0.5) * 0.5;
                 face[y * TOWN_W + x] = (byte)Math.Max(1, Math.Min(255, sc * 200));
             }
+            }
             // 冰柱：長在水路的滴水點（屋簷、傘緣、招牌下角）下面；地面附近的不算。每根最長 2～6 格
             icicles.Clear();
             foreach (var d in TownFlow.Drips)
             {
                 if (d.y0 >= FLOOR - 10 || d.y1 - d.y0 < 8) continue;
+                bool low = false; foreach (int f in TownFloors.At(d.x)) if (f >= d.y0 && f - d.y0 < 10) low = true;   // 上層地面附近的也不算
+                if (low) continue;
                 bool near = false; foreach (var q in icicles) if (Math.Abs(q.x - d.x) < 3 && Math.Abs(q.y - d.y0) < 4) { near = true; break; }
                 if (near) continue;
                 icicles.Add((d.x, d.y0, 2 + (int)(Hash(d.x * 13 + d.y0, 41) * 4.99)));
             }
-            // 太窄的平面（1～2 格寬的尖端）堆不住
-            for (int x = 1; x < TOWN_W - 1; x++) if (cap[x] > 0 && cap[x - 1] == 0 && cap[x + 1] == 0) cap[x] = 0;
         }
 
         // 地面那一層：每一欄都有（上面有路燈、燈串、招牌、建築也一樣，雪鋪在它們前面的地上），最厚 5 格
         const int GROUND_CAP = 9;   // 蓋滿草皮帶（第 FLOOR～FLOOR+9 列）
+        const int UPPER_CAP = 6;    // 上層的地面（石台地頂上那條石板約 7 列）
         static int GroundDepth(int x)
         {
             double c = cover; if (c <= 0.01) return 0;
@@ -129,9 +148,10 @@ namespace ZeroStar
             return (int)Math.Floor(Math.Max(0, Math.Min(1, k)) * GROUND_CAP + 0.35);
         }
         /// 這一格每一欄物件頂面的積雪厚度（格）
-        static int Depth(int x)
+        static int Depth(int x, int layer = 0)
         {
-            double c = cover; if (c <= 0.01 || cap[x] == 0) return 0;
+            var cap = caps[layer];
+            double c = cover; if (c <= 0.01 || cap == null || x < 0 || x >= cap.Length || cap[x] == 0) return 0;
             // 門檻：積雪越多門檻越低；雜訊高的地方先長
             double k = (c * 1.35 - (1 - nCol[x]) * 0.55);
             return (int)Math.Floor(Math.Max(0, Math.Min(1, k)) * cap[x] * (0.55 + 0.45 * nCol[x]) + 0.35);   // 厚度隨欄變化：下緣不整齊（每欄一樣厚會變成一條水平線）
@@ -143,7 +163,7 @@ namespace ZeroStar
         /// 積雪：場景畫完、角色之前畫。snow＝下雪量 0～1、day＝白天程度
         public static void DrawCover(Frame frame, double time, double snow, double day, double elevated = 1)
         {
-            if (topY == null) return;
+            if (tops[0] == null) return;
             double dt = lastT < 0 ? 0 : Math.Max(0, Math.Min(0.1, time - lastT)); lastT = time;
             double prev = cover;
             if (cover < 0) { cover = CoverStart ?? snow; prev = cover; }
@@ -168,10 +188,15 @@ namespace ZeroStar
             for (int sx = -1; sx <= W; sx++)
             {
                 int wx = sx + cx; if (wx < 1 || wx >= TOWN_W - 1) continue;
-                int d = GroundDepth(wx); if (d <= 0) continue;
-                int bump = d >= 3 ? 1 : 0, ys = FLOOR - bump, ye = FLOOR + d - 1 - bump;
+                int d0 = GroundDepth(wx); if (d0 <= 0) continue;
+                foreach (int F in TownFloors.At(wx))
+                {
+                if (!TownArt.WeatherSurfaceVisible(wx, F + 2, elevated)) continue;
+                int d = F == FLOOR ? d0 : (int)Math.Round(d0 * UPPER_CAP / (double)GROUND_CAP); if (d <= 0) continue;
+                int bump = d >= 3 ? 1 : 0, ys = F - bump, ye = F + d - 1 - bump;
                 if (d >= 6) ye += (int)(Hash(wx >> 1, 23) * 2.99) - 1;   // 下緣不整齊、往下垂
                 for (int wy = ys; wy <= ye; wy++) { int row = wy - ys, rows = ye - ys + 1; Put(wx, wy, row == 0 ? top : row >= rows - 1 && rows >= 3 ? shade : row >= rows - 3 && rows >= 6 ? mid : body); }
+                }
             }
             // 屋頂面整面：遮罩過門檻的格子換成雪；原本暗的線（瓦片的縫、斑點的邊）留成雪的陰影，屋頂的結構才看得出來
             {
@@ -192,11 +217,13 @@ namespace ZeroStar
                     }
                 }
             }
-            // 物件的頂面（屋頂、傘蓋、煙囪、木桶、招牌、路燈）
+            // 物件的頂面（屋頂、傘蓋、煙囪、木桶、招牌、路燈）：街道那層、上層
+            for (int layer = 0; layer < 2; layer++)
             for (int sx = -1; sx <= W; sx++)
             {
+                var topY = tops[layer];
                 int wx = sx + cx; if (wx < 1 || wx >= TOWN_W - 1) continue;
-                int d = Depth(wx); if (d <= 0) continue;
+                int d = Depth(wx, layer); if (d <= 0) continue;
                 int y0 = topY[wx];
                 if (!TownArt.WeatherSurfaceVisible(wx, y0, elevated)) continue;
                 // 厚了高出原本的輪廓一格（地面的雪堆、屋頂上的雪帽）
@@ -214,7 +241,7 @@ namespace ZeroStar
                     Put(wx, ys - 1, OUTLINE);
                     for (int s = -1; s <= 1; s += 2)
                     {
-                        int nd = Depth(wx + s), nb = nd >= 3 ? 1 : 0, nys = nd > 0 ? topY[wx + s] - nb : topY[wx + s];
+                        int nd = Depth(wx + s, layer), nb = nd >= 3 ? 1 : 0, nys = nd > 0 ? topY[wx + s] - nb : topY[wx + s] < 0 ? ye + 1 : topY[wx + s];
                         for (int wy = ys; wy < Math.Min(nys, ye + 1); wy++) Put(wx + s, wy, OUTLINE);
                     }
                 }
@@ -225,10 +252,12 @@ namespace ZeroStar
             {
                 int wx = cx + (int)(Hash(i + (int)Math.Floor(time / 3.1) * 37, 91) * W);
                 if (wx < 1 || wx >= TOWN_W - 1) continue;
-                int d = Depth(wx); bool onTop = d >= 2; if (!onTop) d = GroundDepth(wx); if (d < 2) continue;
+                int layer = i & 1, d = Depth(wx, layer); bool onTop = d >= 2; if (!onTop) d = GroundDepth(wx); if (d < 2) continue;
                 double tw = Math.Sin(time * 2.3 + i * 1.7); if (tw < 0.6) continue;
-                int yy = (onTop ? topY[wx] : FLOOR) - (d >= 3 ? 1 : 0);
-                if (onTop && !TownArt.WeatherSurfaceVisible(wx, topY[wx], elevated)) continue;
+                var fl = TownFloors.At(wx); if (!onTop && fl.Length == 0) continue;
+                int gy = onTop ? tops[layer][wx] : fl[i % fl.Length];
+                int yy = gy - (d >= 3 ? 1 : 0);
+                if (!TownArt.WeatherSurfaceVisible(wx, gy + (onTop ? 0 : 2), elevated)) continue;
                 Put(wx, yy, C[7]);
                 int x = wx - cx, y = yy - cy; if (x >= 0 && y >= 0 && x < W && y < Hh) { var L = frame.Light; uint l = L[y * W + x]; L[y * W + x] = Pack((l & 255) + 50 * tw, ((l >> 8) & 255) + 60 * tw, ((l >> 16) & 255) + 80 * tw); }
             }
