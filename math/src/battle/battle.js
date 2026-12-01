@@ -236,7 +236,9 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       say(ult || comboTech || perfect ? "" : ["", "咒語成立！", "魔法變強了！", "大魔法！", "終極魔法！！"][tier]);
       if (ult) {
         // 數晶大招：專屬跳字（招式名）＋集氣、轟炸、光爆
-        skillPop(wrap, ULT[s.attr]?.name ?? "數晶解放", "ult", "數晶解放");
+        // 2026-12-01：招式名放在最上面（題目已經答完了，題目框先淡出讓位，招式名唸完再回來）
+        wrap.classList.add("ulting"); setTimeout(() => wrap.classList.remove("ulting"), 1650);
+        skillPop(wrap, ULT[s.attr]?.name ?? "數晶解放", "ult");
         sfx("combo"); setTimeout(() => sfx(`cast_${s.attr}`), 900);
         await stage.ultimate(crystalLevel(s.crystals[s.attr]), comboTech ? sub : null);
       } else {

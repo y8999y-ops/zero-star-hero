@@ -6,6 +6,7 @@ import { writeSave, resetSave } from "../save.js";
 import { GAME_URL } from "../platform.js";
 import { applySettings } from "../settings.js";
 import { sfx } from "../audio.js";
+import { slideIn } from "../motion.js";
 
 export function settingsScene(game, { from = "title" } = {}) {
   const s = game.save, st = s.settings;
@@ -29,8 +30,6 @@ export function settingsScene(game, { from = "title" } = {}) {
       el("span.slider", {}, el("input", { type: "range", min: 0, max: 100, step: 10, value: st[key], oninput: (e) => { st[key] = Number(e.target.value); val.textContent = e.target.value; save(); }, onchange: () => sfx("click") }), val));
   };
 
-  const group = (title, ...rows) => el("section.set-group", {}, el("h3", {}, title), ...rows);
-
   let clearStep = 0;
   const clearBtn = el("button.btn.red", { onclick: () => {
     if (clearStep === 0) { clearStep = 1; clearBtn.textContent = "再按一次確認清除"; return; }
@@ -40,32 +39,39 @@ export function settingsScene(game, { from = "title" } = {}) {
     game.go("title");
   } }, "清除存檔");
 
+  // 2026-12-01 使用者：設定頁重新排版、分類從上排切換、右上角要有明顯的叉叉
+  //   上排：左「設定」、中間分類分頁、右邊大 ✕（設定一改就存好，按 ✕ 回原本的畫面）；下面一次只顯示一個分類
+  const row = (label, note, ctrl) => el("div.set-row", {}, el("span.set-label", {}, label, note ? el("small", {}, note) : null), ctrl);
+  const TABS = [
+    ["sound", "聲音", () => [slider("音樂音量", "music"), slider("音效音量", "sfx"), toggle("全部靜音", "mute")]],
+    ["game", "遊戲", () => [choice("數學變魔法演出", "magic", [["full", "完整"], ["short", "簡短"]]), toggle("戰鬥文字放大", "bigText"), toggle("自動朗讀題目", "voice")]],
+    ["control", "操作", () => [toggle("左手模式", "lefty", "答案按鈕左右對調")]],
+    ["screen", "畫面", () => [toggle("畫面晃動", "shake"), choice("閃光效果", "flash", [["full", "開"], ["soft", "減弱"]]), choice("介面動畫", "motion", [["full", "完整"], ["less", "減少"]]),
+      row("全螢幕", null, el("button.btn.small", { onclick: () => { sfx("click"); enterFullscreen(); } }, "進入全螢幕"))]],
+    ["other", "其他", () => [
+      row("開場動畫", null, el("button.btn.small", { onclick: () => game.go("opening", { replay: true, back: from }) }, "重看")),
+      s.attr ? row("共鳴儀式", "重新測一次你的屬性", el("button.btn.small", { onclick: () => game.go("resonance", { retest: true }) }, "重新做")) : null,
+      row("隱私權政策", null, el("button.btn.small", { onclick: () => { sfx("click"); openPrivacy(); } }, "查看")),
+      row("清除存檔", "清除後無法復原", clearBtn)]],
+  ];
+  if (!TABS.some(([t]) => t === lastTab)) lastTab = "sound";
+  const tabs = el("div.settabs"), body = el("section.set-group.setbody");
+  const draw = (id) => {
+    const ix = (x) => TABS.findIndex(([t]) => t === x), dir = Math.sign(ix(id) - ix(lastTab));
+    lastTab = id;
+    tabs.replaceChildren(...TABS.map(([t, name]) => el(`button.btn.small${t === id ? ".on" : ""}`, { onclick: () => { if (t !== lastTab) { sfx("click"); draw(t); } } }, name)));
+    body.replaceChildren(...TABS.find(([t]) => t === id)[2]().filter(Boolean));
+    body.scrollTop = 0;
+    slideIn(body, dir);
+  };
   show(el("div.screen.settings", {},
-    el("h2", {}, "設定"),
-    group("聲音",
-      slider("音樂音量", "music"),
-      slider("音效音量", "sfx"),
-      toggle("全部靜音", "mute")),
-    group("遊戲",
-      choice("數學變魔法演出", "magic", [["full", "完整"], ["short", "簡短"]]),
-      toggle("戰鬥文字放大", "bigText"),
-      toggle("自動朗讀題目", "voice")),
-    group("操作",
-      toggle("左手模式", "lefty")),
-    group("畫面",
-      toggle("畫面晃動", "shake"),
-      choice("閃光效果", "flash", [["full", "開"], ["soft", "減弱"]]),
-      choice("介面動畫", "motion", [["full", "完整"], ["less", "減少"]]),
-      el("button.btn", { onclick: () => enterFullscreen() }, "進入全螢幕")),
-    group("其他",
-      el("button.btn", { onclick: () => game.go("opening", { replay: true, back: from }) }, "重看開場動畫"),
-      s.attr ? el("button.btn", { onclick: () => game.go("resonance", { retest: true }) }, "重新做共鳴儀式") : null,
-      clearBtn,
-      // 隱私權政策（2026-11-30）：App 版、離線版用系統瀏覽器開正式網站的那一頁
-      el("button.btn", { onclick: () => { sfx("click"); openPrivacy(); } }, "隱私權政策")),
-    el("button.btn.gold.big", { onclick: () => { sfx("click"); game.go(from); } }, "完成"),
-  ));
+    el("div.sethead", {},
+      el("h2", {}, "設定"), tabs,
+      el("button.btn.setclose", { "aria-label": "關閉設定", title: "關閉", onclick: () => { sfx("click"); game.go(from); } }, "✕")),
+    body));
+  draw(lastTab);
 }
+let lastTab = "sound";          // 上次看的分類（同一次遊戲裡記住）
 
 // 隱私權政策（2026-11-30 使用者：放在遊戲裡顯示，不要跳出去）：遊戲裡的視窗直接顯示 privacy.html（網頁版、App 都內建這個檔；離線 html 沒有，就顯示正式網站的那一頁）
 export function openPrivacy() {

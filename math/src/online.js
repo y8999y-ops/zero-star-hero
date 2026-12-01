@@ -6,6 +6,7 @@
 // 沒有後台（GitHub Pages 靜態版、離線版 html、連不上）就照舊直接玩。
 
 import { toast, slideIn } from "./motion.js";
+import { cloudSeaCanvas } from "./cloudsea.js";
 import { el, show } from "./ui.js";
 import { sfx } from "./audio.js";
 import { applyBalance } from "./balance.js";
@@ -53,7 +54,7 @@ const newer = (d) => !!d && PAGE_VERSION !== "dev" && d.version !== "dev" && d.v
 function bootScreen() {
   const bar = loadingBar({ label: "連線中…" });
   const box = el("div.bootpanel", {}, el("div.logo", {}, el("span.l1", {}, "魔數"), el("span.l2", {}, "學院")), el("div.tag", {}, "數學是一種魔法"), bar.el);
-  const root = el("div.screen.boot", {}, el("div.bootglow"), box);
+  const root = el("div.screen.boot", {}, cloudSeaCanvas("canvas.titlebg"), box);
   return {
     root, box, bar,
     say(t) { bar.label(t); },
@@ -99,7 +100,7 @@ async function runAppUpdate(scr, target) {
   scr.say("發現新版本，下載更新中…");
   scr.progress(0);
   try {
-    await apply(target, (p) => { scr.progress(p.done / p.total); scr.say(`下載更新中… ${p.done} / ${p.total}`); });
+    await apply(target, (p) => { scr.progress(p.done / p.total); scr.say("下載更新中…"); });
     scr.say("更新完成！");
     location.reload();
     await new Promise(() => {});
@@ -167,7 +168,7 @@ export async function runUpdate(scr = null, target = info?.version) {
   await new Promise((done) => {
     const fail = setTimeout(done, 90_000);                       // 太久就直接重新載入
     navigator.serviceWorker.addEventListener("message", (e) => {
-      if (e.data?.type === "mosu-progress" && e.data.version === target) { scr.progress(e.data.done / e.data.total); scr.say(`下載更新中… ${e.data.done} / ${e.data.total}`); }
+      if (e.data?.type === "mosu-progress" && e.data.version === target) { scr.progress(e.data.done / e.data.total); scr.say("下載更新中…"); }
     });
     navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(fail); done(); });
     const watch = (w) => w && w.addEventListener("statechange", () => { if (w.state === "installed") w.postMessage({ type: "mosu-skip" }); });

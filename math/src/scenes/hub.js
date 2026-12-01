@@ -33,19 +33,21 @@ const BHD = (n) => new URL(`../../assets/battle-hd/garden/${n}`, import.meta.url
 // 建築：由左到右（浮空船碼頭上岸 → 生活區 → 廣場 → 千頁圖書館 → 五座學院 → 溫室 → 鐘塔 → 花園入口）
 // 2026-11-25 使用者：太擠 → 建築之間留 60～110 格的空地，小物件減少，只放有理由的
 // x：建築中心；h：高幾格；dy：往下沉幾格（圖的底部有地基、草地）
+// 建築大小分三級（2026-12-01 使用者：大小沒有平衡）：地標（圖書館、鐘塔）約 160～170；五座學院約 112～128（細高的塔高一點、寬的矮一點，看起來一樣大）；
+//   小建築（宿舍、商店、井、溫室、碼頭）約 98～104
 const BUILDINGS = [
-  { id: "ship", art: "dock.png", name: "浮空船碼頭", x: 100, h: 112, dy: 14 },
-  { id: "b_dorm", art: "dorm.png", name: "宿舍", x: 257, h: 106, dy: 8 },
-  { id: "b_shop", art: "shop.png", name: "學院商店", x: 385, h: 92, dy: 8 },
-  { id: "well", art: "well.png", name: "共鳴之井", x: 520, h: 96, dy: 16 },
-  { id: "library", art: "library.png", name: "千頁圖書館", x: 750, h: 178, dy: 10 },
-  { id: "b_fire", art: "fire.png", name: "大數運算", x: 935, h: 130, dy: 8 },
-  { id: "b_water", art: "water.png", name: "分數與小數", x: 1070, h: 104, dy: 10 },
-  { id: "b_ice", art: "ice.png", name: "除法與四則", x: 1222, h: 104, dy: 10 },
+  { id: "ship", art: "dock.png", name: "浮空船碼頭", x: 100, h: 104, dy: 14 },
+  { id: "b_dorm", art: "dorm.png", name: "宿舍", x: 257, h: 100, dy: 8 },
+  { id: "b_shop", art: "shop.png", name: "學院商店", x: 385, h: 100, dy: 8 },
+  { id: "well", art: "well.png", name: "共鳴之井", x: 520, h: 98, dy: 16 },
+  { id: "library", art: "library.png", name: "千頁圖書館", x: 750, h: 160, dy: 10 },
+  { id: "b_fire", art: "fire.png", name: "大數運算", x: 935, h: 128, dy: 8 },
+  { id: "b_water", art: "water.png", name: "分數與小數", x: 1070, h: 116, dy: 10 },
+  { id: "b_ice", art: "ice.png", name: "除法與四則", x: 1222, h: 116, dy: 10 },
   { id: "b_forest", art: "forest.png", name: "圖形與測量", x: 1380, h: 112, dy: 10 },
-  { id: "b_thunder", art: "thunder.png", name: "估算與規律", x: 1530, h: 130, dy: 8 },
-  { id: "b_greenhouse", art: "greenhouse.png", name: "分晶溫室", x: 1670, h: 102, dy: 10 },
-  { id: "b_clock", art: "clock.png", name: "刻度鐘塔", x: 1810, h: 188, dy: 8 },
+  { id: "b_thunder", art: "thunder.png", name: "估算與規律", x: 1530, h: 126, dy: 8 },
+  { id: "b_greenhouse", art: "greenhouse.png", name: "分晶溫室", x: 1670, h: 98, dy: 10 },
+  { id: "b_clock", art: "clock.png", name: "刻度鐘塔", x: 1810, h: 168, dy: 8 },
   { id: "toGarden", art: "p/rosearch.png", name: "星芽花園", x: 1930, h: 80, dy: 4 },
 ];
 const PW = 2010;               // 橫幅全長（格）。2026-11-25 使用者：房子靠近一點、無關的小裝飾拿掉
