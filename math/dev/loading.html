@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>跑條定格</title>
+<link rel="stylesheet" href="../style.css">
+<style>body{margin:0;background:#7aa6e0;overflow:auto}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;padding:16px}.cellx{display:flex;justify-content:center}</style></head>
+<body><!-- 開發用：兩種跑條在不同進度的樣子（src/loading.js）。最後一個會播完成的演出 -->
+<div class="grid" id="out"></div>
+<script type="module">
+  import { loadingBar } from "../src/loading.js";
+  for (const kind of ["voyage", "crystals"]) for (const k of [0.08, 0.45, 0.83, 1]) {
+    const b = loadingBar({ label: kind === "voyage" ? "準備學院中…" : "準備戰鬥中…", kind, tips: k === 0.45 });
+    const d = document.createElement("div"); d.className = "cellx"; d.append(b.el); out.append(d);
+    if (k === 1) { const loop = async () => { b.set(1); await new Promise((r) => setTimeout(r, 900)); await b.done(); }; loop(); } else for (let i = 0; i < 80; i++) b.set(k);
+  }
+</script></body></html>

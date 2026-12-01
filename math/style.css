@@ -1069,3 +1069,15 @@ canvas.hubsea { filter: saturate(.6) brightness(1.03) contrast(.9); }
 .screen.boot .bootpanel > .ptitle, .screen.boot .bootpanel > .bootmsg { padding: 8px 16px; background: rgba(14, 10, 28, .7); border-radius: 8px; }
 .screen.boot .bootpanel > .ptitle { margin-top: 18vh; }
 @media (max-height: 420px) { .screen.boot { padding-top: 12px; } .screen.boot .bootpanel .logo { font-size: 48px; } .screen.boot .bootpanel > .loader { margin-bottom: 10px; } .screen.title .titlemenu { margin-bottom: 20px; gap: 6px; } .titlebr .btn { height: 28px; } }
+
+/* ── 有風格的跑條（2026-12-01）：頁頁飛過雲海（打開遊戲、下載更新）、五顆數晶（進戰鬥）；小提示跟著改成半透明深底＋金色細邊 ── */
+.ldstage { position: relative; width: 100%; border: 2px solid rgba(242, 194, 74, .75); border-radius: 10px; overflow: hidden; background: linear-gradient(#1b2a66cc, #3a4a9acc 62%, #6f7fc8cc); box-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
+.ldstage.cry { width: auto; padding: 4px 10px; background: rgba(14, 10, 28, .55); }
+.ldcv { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.ldcv.cry { width: 300px; max-width: 76vw; }
+.loader .ldpct { margin-top: -4px; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000; }
+.loader .ldtip { background: rgba(14, 10, 28, .55); border: 2px solid rgba(242, 194, 74, .45); border-radius: 10px; }
+/* 一打開（程式還沒下載好）的靜態版：同一個外框，裡面一顆金色光點來回跑 */
+.ldstage.indet { height: 0; padding-bottom: 20%; }
+.ldstage.indet i { position: absolute; top: 44%; left: 0; width: 18%; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, #ffd76a, #fff); animation: ldindet2 1.5s ease-in-out infinite; }
+@keyframes ldindet2 { 0% { left: -18%; } 100% { left: 100%; } }
