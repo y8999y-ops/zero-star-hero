@@ -1029,3 +1029,14 @@ html.reducemo .comboart.end { opacity: 0; }
 canvas.sealayer { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 .bghd canvas.sealayer { filter: saturate(.6) brightness(1.03) contrast(.9); }
 canvas.hubsea { filter: saturate(.6) brightness(1.03) contrast(.9); }
+
+/* ── 標題頁排版（2026-12-01）：標題在上面、中間留給學院、下面一顆金色的開始；設定、退出收到右下角 ── */
+.screen.title { justify-content: flex-start; padding-top: max(22px, 7vh); }
+.screen.title .titlemenu { margin-top: auto; margin-bottom: max(46px, 12vh); }
+.screen.title .titlemenu .btn.gold { width: 250px; height: 56px; font-size: 22px; letter-spacing: 2px; }
+.titlebr { position: absolute !important; right: max(12px, env(safe-area-inset-right)); bottom: max(26px, calc(env(safe-area-inset-bottom) + 20px)); z-index: 5; display: flex; gap: 6px; }
+.titlebr .btn { min-width: 76px; height: 34px; padding: 0 12px !important; margin: 0 !important; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+.screen.title:has(.loginbar) .titlemenu { margin-bottom: max(20px, 6vh); }
+@media (max-height: 420px) { .screen.title { padding-top: 12px; } .screen.title .titlemenu { margin-bottom: 38px; } .screen.title .titlemenu .btn.gold { height: 46px; font-size: 19px; } }
+/* 點了開始：介面淡掉，讓鏡頭往前推的動畫露出來 */
+.screen.title.leaving > :not(canvas) { opacity: 0 !important; transition: opacity .22s; pointer-events: none; }

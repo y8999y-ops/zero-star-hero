@@ -51,16 +51,25 @@ export function titleScene(game) {
   // 2026-11-26 使用者：沒登入也能玩，但登入提示要明顯 → 下面一條提示列；按開始時再提醒一次
   const needLogin = !st && !isTeacher() && isCloudAvailable();
   const login = () => { sfx("click"); openLoginModal(game, (changed) => { if (changed) game.show("title"); }); };
+  // 進學院（2026-12-01 使用者）：介面先淡掉，背景的鏡頭往前推（兩側的塔和雲往左右滑開、主島越來越近、最後亮起來），再換畫面
+  let bgCtl = null, leaving = false;
+  const goIn = async () => {
+    if (leaving) return; leaving = true;
+    document.querySelector("#app > .screen.title")?.classList.add("leaving");
+    sfx("whoosh");
+    await Promise.race([Promise.resolve(bgCtl).then((c) => c?.enter()), new Promise((r) => setTimeout(r, 2000))]);
+    game.go("map");
+  };
   const start = () => {
     sfx("click");
-    if (!needLogin) return game.go("map");
+    if (!needLogin) return goIn();
     const back = el("div.cloudback");
     back.append(el("div.panel.cloudmodal", {},
       el("div.ptitle", {}, "還沒登入喔"),
       el("div.loginwarn", {}, "不登入也可以玩，但進度只存在這台裝置，老師看不到你的學習紀錄。"),
       el("div.cloudbtns", {},
         el("button.btn.gold", { onclick: () => { back.remove(); login(); } }, "登入"),
-        el("button.btn", { onclick: () => { sfx("click"); back.remove(); game.go("map"); } }, "先玩再說"))));
+        el("button.btn", { onclick: () => { sfx("click"); back.remove(); goIn(); } }, "先玩再說"))));
     document.querySelector("#app").append(back);
   };
   const who = st ? el("div.titlewho", {}, "歡迎回來，", el("b", {}, st.name)) : isTeacher() ? el("div.titlewho", {}, el("b", {}, "老師"), "試玩中") : null;
@@ -76,18 +85,20 @@ export function titleScene(game) {
   const logo = el("div.logo", {}, el("span.l1", {}, el("span.lch", {}, "魔"), el("span.lch", {}, "數")), el("span.l2", {}, el("span.lch", {}, "學"), el("span.lch", {}, "院")));
   const tag = el("div.tag", {}, "數學是一種魔法");
   const ver = el("div.titlever", {}, `版本 ${PAGE_VERSION}`);
+  const br = el("div.titlebr", {},
+    el("button.btn.small", { onclick: () => { sfx("click"); game.go("settings", { from: "title" }); } }, "設定"),
+    el("button.btn.small", { onclick: () => { sfx("click"); askQuit(); } }, "退出遊戲"));
   const scr = el("div.screen.title", {}, bg, cloudBar, tl, logo, tag,
     who,
     // 2026-11-30 使用者：封面的按鈕都一樣大、要有退出遊戲（「重新入學」跟設定裡的「清除存檔」重複，拿掉）
+    // 2026-12-01 使用者：只留一顆明顯的金色「開始」，其他收到角落（風景當主角，不要一排按鈕擋住學院）
     el("div.titlemenu", {},
-      el("button.btn.gold", { onclick: start }, started ? "繼續冒險" : "開始入學"),
-      el("button.btn", { onclick: () => { sfx("click"); game.go("settings", { from: "title" }); } }, "設定"),
-      el("button.btn", { onclick: () => { sfx("click"); askQuit(); } }, "退出遊戲")),
-    bar ?? offBar, ver,
+      el("button.btn.gold", { onclick: start }, started ? "繼續冒險" : "開始入學")),
+    br, bar ?? offBar, ver,
   );
   show(scr);
-  titleBackground(bg);
-  const introMs = titleIntro(scr, { logo, tag, who, menu: scr.querySelector(".titlemenu"), late: [tl, cloudBar, ver, bar ?? offBar] });
+  bgCtl = titleBackground(bg);
+  const introMs = titleIntro(scr, { logo, tag, who, menu: scr.querySelector(".titlemenu"), late: [tl, cloudBar, br, ver, bar ?? offBar] });
   if (noticeUnseen() && onlineInfo()?.notice) setTimeout(() => { if (document.querySelector("#app > .screen.title") && !document.querySelector(".cloudback")) openNotice(); }, 600 + introMs);
 }
 
