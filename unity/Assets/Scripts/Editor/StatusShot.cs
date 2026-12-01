@@ -39,7 +39,7 @@ namespace ZeroStar.Tests
             {
                 if (n == 2) for (int i = 0; i < es.Length; i++) foreach (var s in sets[i]) g.Status.Apply(es[i], s);
                 if (react && n == reactAt) for (int i = 0; i < es.Length; i++) g.Status.Apply(es[i], rx[i]);
-                foreach (var e in es) { e.Hp = e.MaxHp; e.Clock += dt; }
+                foreach (var e in es) { e.Hp = e.MaxHp; e.Clock += dt; e.FlashT -= dt; }   // 受擊閃白跟遊戲一樣會退
                 g.Status.Update(dt);
                 g.RunTimers(); g.SimMs += 1000 * dt;
                 frame.Clear(); frame.Ox = 0; frame.Oy = 0;

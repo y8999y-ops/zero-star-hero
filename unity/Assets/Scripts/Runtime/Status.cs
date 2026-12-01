@@ -319,11 +319,10 @@ namespace ZeroStar
                 double cyc = Math.Floor((t + k * life * 0.37) / life), p = ((t + k * life * 0.37) % life) / life; var qq = Pick(list, k + cyc * 5, salt);
                 if (qq == null) return; var q = qq.Value;
                 int outd = q.X < w / 2.0 ? -1 : 1; int x = q.Front ? q.X : q.X + outd, yy0 = q.Y;
+                // 2026-12-01 使用者：粒子小一點、細膩一點：水珠 1×2、不包黑圈（原本 2×3 外面一圈黑）
                 void Bead(double bx, double by)
                 {
-                    foreach (var (dx, dy) in BEAD) P2(bx + dx, by + dy, DRIP_EDGE);
-                    P2(bx, by - 1, cols[1]); P2(bx + 1, by - 1, cols[0], glowIt); P2(bx, by, cols[0], glowIt); P2(bx + 1, by, cols[1]); P2(bx, by + 1, cols[1]); P2(bx + 1, by + 1, cols[2]);
-                    P2(bx, by - 1, DRIP_HI);
+                    P2(bx, by - 1, cols[0], glowIt); P2(bx, by, cols[1]);
                 }
                 if (p < 0.4)
                 {
@@ -335,7 +334,7 @@ namespace ZeroStar
                 {
                     double f = (p - 0.4) / 0.6, fy = Math.Min(bot, yy0 + len + f * f * (bot - yy0 + 6));
                     if (fy < bot - 1) Bead(x, fy);
-                    else { P2(x - 1, bot, cols[0]); P2(x + 1, bot, cols[0]); P2(x - 2, bot - 1, cols[1]); P2(x + 2, bot - 1, cols[1]); P2(x - 3, bot - 2, cols[2]); P2(x + 3, bot - 2, cols[2]); }
+                    else { P2(x - 1, bot, cols[1]); P2(x + 1, bot, cols[1]); if (f < 0.85) { P2(x - 2, bot - 1, cols[2]); P2(x + 2, bot - 1, cols[2]); } }   // 落地：小小兩點往外彈
                 }
             }
             lower.Clear(); foreach (var q in sides) if ((bot - q.Y) / (double)hgt < 0.75) lower.Add(q);
@@ -356,7 +355,7 @@ namespace ZeroStar
             if (S.Oil > 0)
             {
                 for (int k = 0; k < 4; k++) Drip(drips, k, 51, 1.6, 4, k % 2 != 0 ? oilC1 ??= new[] { OIL_P[3], OIL_P[2], OIL_P[1] } : oilC0 ??= new[] { OIL_P[4], OIL_P[2], OIL_P[1] });
-                for (int x = -4; x <= 4; x++) Put(frame, e.X + x, e.Box().y1, Math.Abs(x) == 4 ? OIL_P[1] : x == -1 ? OIL_P[4] : OIL_P[0]);
+
             }
             if (S.Wet > 0) for (int k = 0; k < 5; k++) Drip(drips, k, 61, 0.9, 2, wetC ??= new[] { WET_P[3], WET_P[2], WET_P[1] });
             if (S.Slime > 0 || S.Stuck > 0)
@@ -371,8 +370,8 @@ namespace ZeroStar
                 {
                     double life = 1.1, cyc = Math.Floor((t + k * 0.37) / life), p = ((t + k * 0.37) % life) / life; var qq = Pick(tops, k + cyc * 3, 91); if (qq == null) continue;
                     double bx = qq.Value.X, by = qq.Value.Y - 1 - p * 9;
-                    if (p < 0.8) { P2(bx, by, TOX_P[2], true); P2(bx + 1, by, TOX_P[1]); P2(bx, by - 1, TOX_P[1]); P2(bx + 1, by - 1, TOX_P[3]); }
-                    else { P2(bx - 1, by, TOX_P[2], true); P2(bx + 2, by, TOX_P[2], true); P2(bx, by - 2, TOX_P[1]); }
+                    if (p < 0.8) { P2(bx, by, TOX_P[2], true); if (p > 0.15) P2(bx, by + 1, TOX_P[1]); }   // 一格的泡泡，下面一格淡淡的尾巴
+                    else { P2(bx - 1, by, TOX_P[1], true); P2(bx + 1, by, TOX_P[1], true); }                 // 破掉：左右兩點
                 }
                 for (int k = 0; k < 3; k++) { double p = (t * 0.5 + k * 0.33) % 1; var q = Pick(edges, k, 96 + Math.Floor(t * 0.5 + k * 0.33)); if (q != null) P2(q.Value.X + Pf.Sin(p * 6 + k) * 4, q.Value.Y - p * 10, p < 0.5 ? TOX_P[3] : TOX_P[1]); }
             }
@@ -385,13 +384,13 @@ namespace ZeroStar
                 foreach (var r in roots)
                 {
                     int x = r.X, y = r.Y;
-                    double flick = Math.Floor(t * 14 + Hash(x, y) * 9) % 4, hh = 3 + flick + (big ? 4 : 0) + Pf.Round(Hash(y, x + sd) * 2);
+                    double flick = Math.Floor(t * 14 + Hash(x, y) * 9) % 3, hh = 2 + flick + (big ? 3 : 0) + Pf.Round(Hash(y, x + sd) * 1.5);   // 細的小火舌（原本 3～9 格高、兩格寬）
                     double sway = Pf.Round(Pf.Sin(t * 9 + x * 1.3));
                     for (int j = 0; j < hh; j++)
                     {
                         double q = j / hh; uint c = q < 0.3 ? FIRE_P[1] : q < 0.7 ? FIRE_P[2] : FIRE_P[3]; double X = x + (q > 0.5 ? sway : 0);
                         P2(X, y - j, c, true);
-                        if (j < (big ? 3 : 2)) P2(X + 1, y - j, j == 0 ? FIRE_P[0] : FIRE_P[1], true);
+                        if (big && j < 2) P2(X + 1, y - j, j == 0 ? FIRE_P[0] : FIRE_P[1], true);   // 只有大火才兩格寬
                     }
                 }
                 for (int k = 0; k < 6; k++)
@@ -417,7 +416,7 @@ namespace ZeroStar
                     for (int s2 = 1; s2 <= n; s2++)
                     {
                         double q = s2 / (double)n, x = ax + (zx - ax) * q + (s2 < n ? (Hash(f + s2, 9) - 0.5) * jag : 0), y = ay + (zy - ay) * q + (s2 < n ? (Hash(f + s2, 3) - 0.5) * jag : 0), st2 = Math.Max(1, Math.Max(Math.Abs(x - lx), Math.Abs(y - ly)));
-                        for (int k = 0; k <= st2; k++) { double X = lx + ((x - lx) * k) / st2, Y = ly + ((y - ly) * k) / st2; P2(X, Y, VOLT_P[3], true); P2(X, Y - 1, VOLT_P[1], true); }
+                        for (int k = 0; k <= st2; k++) { double X = lx + ((x - lx) * k) / st2, Y = ly + ((y - ly) * k) / st2; P2(X, Y, k % 3 == 0 ? VOLT_P[2] : VOLT_P[3], true); }   // 一格粗的電光
                         lx = x; ly = y;
                     }
                 }

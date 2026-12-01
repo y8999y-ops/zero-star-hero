@@ -66,6 +66,7 @@ namespace ZeroStar.EditorTools
             controller.StartRecording();
             startFrame = Time.frameCount; stopAt = startFrame + Mathf.RoundToInt(seconds * fps);
             if (Env("REC_TOWN_ACTIVITIES", "0") == "1") TownActivityRecording.Begin(startFrame, fps);
+            if (Env("REC_ELEMENTS", "0") == "1") ElementRecording.Begin(startFrame, fps);   // 元素沾滿與反應的示範
             Debug.Log($"[RecordPlay] 開始錄 {w}×{h} {fps} fps {seconds} 秒 → {outFile}.mp4");
             EditorApplication.update += Tick;
         }
