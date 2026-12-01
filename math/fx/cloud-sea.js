@@ -71,7 +71,7 @@ function makeLayer(L, seed, W) {
       let c = d === 0 || (L.day && (y < lt || y < rt)) ? C.rim : d < 3 ? C.top : C.body;
       if (!L.day && d >= 3 && d < 5 && (x + y) % 2 === 0) c = C.top;   // 亮面到身體用網點過渡（白天版不用網點）
       if (L.day ? d > 22 : d > 30 || (d > 24 && (x + y) % 2 === 0)) c = L.day ? C.shade : C.line;   // 越往下越暗（雲海的厚度；白天版一整階、不用網點）
-      if (!L.noLine && e2 < Infinity && y === e2 && y > e + 3) c = C.line;          // 後面雲團的交界線
+      if (!L.day && e2 < Infinity && y === e2 && y > e + 3) c = C.line;           // 後面雲團的交界線（白天版不畫：2026-12-01 使用者：白線取消後殘留的深色線也取消）
       else if (!L.day && e2 < Infinity && y === e2 - 1 && y > e + 3) c = C.top;   // 交界線上面一格是下一團的亮邊（白天版不畫：2026-12-01 使用者：雲中間有一條白線，取消）
       px[y * W + x] = c;
     }
