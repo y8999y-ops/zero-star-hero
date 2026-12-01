@@ -2,6 +2,7 @@
 // 「學一學」＝去圖書館的魔法教室看重點和例題。
 // 背景：那座學院的原圖放大在左邊，右邊是練習清單。學院內部還沒有專用的美術，先用戰鬥背景原圖（調淡）當底。
 
+import { playOpen } from "../ui-trans.js";
 import { el, show } from "../ui.js";
 import { sfx } from "../audio.js";
 import { UNIT_NAME, LENGTHS, LEN_NAME } from "../data.js";
@@ -36,5 +37,5 @@ export function academyScene(game, { academy = "fire" } = {}) {
       lenRow,
       ...AC.branches.map(card)),
     el("button.btn.small.acback", { onclick: () => { sfx("click"); game.go("map", { from: academy }); } }, "回學院大廳"));
-  show(root);
+  show(root); playOpen("guild");
 }

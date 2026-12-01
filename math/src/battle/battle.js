@@ -3,6 +3,7 @@
 import { daily } from "../world/island-life.js";
 import { el, show, floatText, wait, mathText } from "../ui.js";
 import { Stage, fitWidth } from "./stage.js";
+import { createComboArt } from "./combo-art.js";
 import { ACADEMIES, buildPractice, buildArea, buildReview, buildChallenge } from "../practice.js";
 import { talk } from "../world/talk.js";
 import { speak, stopSpeak, canSpeak } from "../speak.js";
@@ -90,7 +91,9 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   const loop = (now) => {
     if (!running) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    stage.lowHp = !tut && !exam && hp === 1 && maxHp(s.lv) > 1;
     stage.update(dt); stage.draw();
+    comboArt.update(combo >= 2 ? combo : 0, 1, dt);
     // 題目固定在畫面上方中間（2026-11-25 使用者：跟著怪物晃不好讀、會擋住攻擊動畫）；施法的時候收起來
     bubble.hidden = !bubble.textContent || !stage.monster;
     requestAnimationFrame(loop);
@@ -100,21 +103,18 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   // 王的血條（2026-11-26 使用者：顯示怪的血條、不寫數字）：固定一條在右上角，護盾少一格就縮短（有動畫）
   const bossFill = el("i"), bossBar = boss ? el("div.bossbar", {}, el("span", {}, "墨水大王"), el("div.bhp", {}, bossFill)) : null;
   const say = (t) => { line.textContent = t; if (t) stage?.setPage("talk", Math.min(2.4, 0.5 + t.length * 0.06)); };
-  let lastHp = maxHp(s.lv), shownCombo = 0;
-  // 連擊數字（2026-12-01 第 4 批）：增加的那一下彈一下；3、6、10 連擊各大一級；斷掉時原本的數字變灰掉下去
-  const comboEl = () => {
-    const tier = combo >= 10 ? ".c4" : combo >= 6 ? ".c3" : combo >= 3 ? ".c2" : "";
-    if (combo < shownCombo && shownCombo >= 2) return el("div.combo.lost", {}, `連擊 ×${shownCombo}`);
-    return el(`div.combo${tier}${combo > shownCombo && combo >= 2 ? ".up" : ""}`, {}, combo >= 2 ? `連擊 ×${combo}` : "");
-  };
+  let lastHp = maxHp(s.lv);
+  // 連擊計數器（2026-12-01，從《零星勇者》搬來）：像素數字，靠左放在魔力愛心下面；每一格由遊戲迴圈更新
+  const comboBox = el("div.comboart", {}, el("canvas"), el("span", {}, "連擊"));
+  const comboArt = createComboArt(comboBox);
   const drawHud = () => {
     drawSkills();
     hud.replaceChildren(
       el("div.hstack", {}, el("div.hearts", {}, ...Array.from({ length: maxHp(s.lv) }, (_, i) => el(`span.heart${i < hp ? "" : ".empty"}${i >= hp && i < lastHp ? ".lost" : ""}`))), ultPips),
-      comboEl(),
+      el("div.combo"),
       boss ? bossBar : el("div.prog", {}, chal ? `連對 ${right}` : exam ? `考核 ${right}/${EXAM}` : `${Math.min(qi + 1, total)}/${total}`),
     );
-    lastHp = hp; shownCombo = combo;
+    lastHp = hp;
     if (boss) bossFill.style.width = `${(100 * Math.max(0, shieldLeft)) / shield}%`;
   };
 
@@ -127,6 +127,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   const auto = createAutoMagic(magic, boss, (name, fx) => { sfx("combo"); skillPop(wrap, name, fx); stage.skillFx(fx); });
   const useMagic = (fx) => auto.use(fx);
 
+  wrap.append(comboBox);
   if (boss) sfx("boss");
   say(chal ? "挑戰：連答到底，答錯就結束" : exam ? `升階考核：答對 ${B.exam.pass} 題通過` : "");
 
@@ -391,6 +392,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     for (const n of [answers, hud]) n.classList.remove("tutglow");
     if (what === "answers") answers.classList.add("tutglow");
     else if (what === "combo") hud.classList.add("tutglow");
+    comboBox.classList.toggle("tutglow", what === "combo");
   }
 
 }

@@ -5,6 +5,7 @@
 //   ・王打倒前整區是墨水灰；剛打倒王回來會演「恢復色彩」＋頁頁的話
 // 點怪物就開打；打完回到這裡（save.returnTo）。
 
+import { playOpen } from "../ui-trans.js";
 import { el, show } from "../ui.js";
 import { sfx } from "../audio.js";
 import { GRADES, ATTRS, STAGE_LEN, LEN_NAME } from "../data.js";
@@ -63,7 +64,7 @@ export function areaScene(game, { grade = "g1" } = {}) {
   const title = el("div.areatitle", {}, el("span", {}, G.area), el("span.agrade", {}, G.name), bossDone ? el("span.clear", {}, "已恢復色彩") : null);
   const root = el("div.screen.areascr", {}, bg, stage, title,
     el("button.btn.small.areaback", { onclick: () => { stop(); s.returnTo = null; writeSave(s); game.go(...back.go); } }, back.name));
-  show(root);
+  show(root); if (!restoring) playOpen("forge");
   const ink = !bossDone && !restoring;
   setGray(ink ? 1 : 0);
 

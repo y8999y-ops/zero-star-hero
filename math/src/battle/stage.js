@@ -34,6 +34,8 @@ import { MathMagic, PopNumber } from "./mathmagic.js";
 import { areaArtNow, battleHDNow } from "./areaart.js";
 import { Ambience } from "./ambience.js";
 import { flashCap } from "../fx-prefs.js";
+import { drawAlert, ALERT_T } from "./alertfx.js";
+import { lowHpLayer, beat } from "./lowhpfx.js";
 
 // 施法的節奏（2026-11-30 特效優化第 1 批）：蓄力 LEAD 秒 → 出手那一格維持 RELEASE 秒 → 收招 RECOVER 秒。
 // 招式的特效在「出手」那一刻才出現，所以 spells.js 裡的 delay、hit 都是從出手開始算。
@@ -367,7 +369,8 @@ export class Stage {
       m.hpShow = m.hpShow == null ? hpT : m.hpShow + (hpT - m.hpShow) * Math.min(1, dt * 14);
       m.hpLag = m.hpLag == null ? m.hp : m.hpLag > m.hpShow ? Math.max(m.hpShow, m.hpLag - dt * 0.9 * (m.maxHp ?? 1)) : m.hpShow;
       if (m.state === "walk" && m.target != null) m.x += (m.target - m.x) * Math.min(1, dt * 3);
-      if (m.rise != null && m.rise < 1) m.rise = Math.min(1, m.rise + dt / 0.34);
+      if (m.rise != null && m.rise < 1) { m.rise = Math.min(1, m.rise + dt / 0.34); if (m.rise >= 1) m.alertT = 0; }      // 站好的那一刻頭旁邊冒出「!」（王是紅色「!!」）
+      if (m.alertT != null && (m.alertT += dt) > ALERT_T) m.alertT = null;
       if (m.state === "bump") {
         // 三拍：往後縮（壓低）→ 衝（拉長）→ 撞到停一格（擠扁）→ 慢慢退回去
         const home = (m.home ??= m.x), hitX = PX + 32 + (m.kind.startsWith("king") ? 50 : 0), t = m.t, WIND = 0.24, LUNGE = 0.1, HOLD = 0.06, BACK = 0.42;
@@ -512,9 +515,12 @@ export class Stage {
       // 怪物血條（2026-11-26 使用者：顯示血條、不寫數字）：頭上一條像素小血條；王的血條在畫面右上角（HTML）
       if (!m.boss && m.maxHp && m.state !== "die" && !(m.rise < 0.7)) this.hpBar(mx, Math.round(GROUND - (HEAD[m.kind] ?? 42) * scaleOf(m.kind) - 9), m);
     }
+    if (m && m.alertT != null && m.state !== "die") { const b = this.body(m); drawAlert(frame, Math.round(m.x - b.w * 0.5 - 5), Math.round(GROUND - b.h * 0.78), m.alertT, m.boss, 2); }
     composite(frame, this.img.data, null, this.opt.softFlash ? 0.55 : 1);
     this.lctx.putImageData(this.img, 0, 0);
     ctx.drawImage(this.layer, sx, sy);
+    // 只剩 1 顆魔力愛心：四角暗紅、跟著心跳脈動（「閃光效果：減弱」時跳得比較淡）
+    if (this.lowHp) ctx.drawImage(lowHpLayer(W, H, 0.2, beat((this.t * 0.9) % 1) * (this.opt.softFlash ? 0.4 : 0.7)), 0, 0);
     if (this.flashT > 0) { ctx.globalAlpha = Math.min(1, this.flashT / (this.flashDur ?? 0.16)) * Math.min(this.flashA, flashCap()); ctx.fillStyle = this.flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   }
 

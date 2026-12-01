@@ -6,6 +6,7 @@ import { BRANCH_MAGIC } from "../battle/branch-magic.js";
 import { sfx } from "../audio.js";
 import { reduced, countUp, celebrate } from "../motion.js";
 import { ACADEMIES } from "../practice.js";
+import { chestAt } from "../ui-fx.js";
 
 export function resultScene(game, r) {
   const g = GRADES[r.gradeId];
@@ -62,6 +63,8 @@ function resultShow(r, { card, head, stars, statEls, tagRow, btnRow }) {
     const b = s.firstChild, m = /^＋(\d+)$/.exec(b.textContent);
     if (m) countUp(b, Number(m[1]), { delay: t + i * 90, ms: 650, fmt: (v) => `＋${v}`, onTick: (v) => { if (v % 3 === 0) sfx("tick"); } });
   });
+  // 有拿到晶幣：卡片右上角開一個寶箱（2026-12-01，從《零星勇者》搬來的四級寶箱）——1 星木箱、2 星鐵箱、3 星紅漆金箱；第一次打倒王是星箱
+  if (r.coins > 0) later(t, () => { if (!card.isConnected) return; const b = card.getBoundingClientRect(); chestAt({ x: b.right - Math.min(70, b.width * 0.14), y: b.top + 4 }, r.firstClear ? 3 : Math.max(0, Math.min(2, (r.stars ?? 1) - 1))); });
   t += statEls.length * 90 + 450;
   if (tagRow) { A(tagRow, [{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "none" }], { delay: t, duration: 360, easing: "cubic-bezier(.3,1.5,.5,1)" }); later(t, levelUp); t += 300; }
   else later(t, levelUp);

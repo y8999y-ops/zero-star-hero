@@ -2,6 +2,7 @@
 // 這裡放魔法教室（不會的題目來學，scenes/lesson.js）、錯題本、成長日記、萬題之書（看頁頁的樣子和找回的章數）、往上層書庫（二年級的區域）。
 // 室內地磚還沒有參考圖（待辦 A9），先用暫用的畫面：暖色木頭背景＋書架色塊。
 
+import { playOpen } from "../ui-trans.js";
 import { el, show } from "../ui.js";
 import { sfx } from "../audio.js";
 import { GRADES } from "../data.js";
@@ -40,7 +41,7 @@ export function libraryScene(game) {
       spot("chest", "地下禁書庫", GRADES.jh.name, () => { alive = false; game.go("area", { grade: "jh" }); })),
     el("div.libfoot", {}, page, el("button.btn.gold", { onclick: () => { alive = false; game.go("map", { map: "island", from: "library" }); } }, "離開圖書館")),
   );
-  show(root);
+  show(root); playOpen("guild");
 
   async function bookTalk() {
     await talk(root, [

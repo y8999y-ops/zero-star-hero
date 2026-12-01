@@ -4,8 +4,12 @@
 // 版面單位：畫面高 270 格（跟以前的地圖畫面一樣），1 格＝畫面高 / 270。建築和小物件是原圖平滑縮小；人物、怪物是程式畫的像素（放大、方方的）。
 
 import { countUp, celebrate } from "../motion.js";
-import { uiFx, sparkAt, ramp8 } from "../ui-fx.js";
-import { coinBurst, treasure } from "../../fx/ui/reward-fx.js";
+import { uiFx, sparkAt, chestAt, ramp8 } from "../ui-fx.js";
+import { drawObjGlow } from "../objglow.js";
+import * as questDone from "../../fx/ui/quest-complete-zh.js";
+import { createFrame, clearFrame, composite } from "../../../pixelfx/src/core/index.js";
+import { reduced } from "../motion.js";
+import { coinBurst } from "../../fx/ui/reward-fx.js";
 import { purify as purifyFx } from "../../fx/spells/monster-fx.js";
 import { el, show } from "../ui.js";
 import { sfx } from "../audio.js";
@@ -113,10 +117,25 @@ export function hubScene(game, { from } = {}) {
   const items = [];          // { node, x, y（底部）, h, w? }
   const put = (node, x, h, yBottom, z) => { node.style.zIndex = z; world.append(node); items.push({ node, x: x * SP, h, y: yBottom }); return node; };
   const img = (src, cls = "") => el(`img${cls}`, { src: A(src), alt: "", draggable: false });
+  // 可以點的重要東西身上的發光粒子（2026-12-01，從《零星勇者》的 objglow 搬來）：一張小畫布疊在東西上面，1 格＝大廳的 1 格
+  const glows = [], GW = 64, GH = 72, gframe = createFrame(GW, GH), gimg = new ImageData(GW, GH);
+  const glow = (node, x, yBottom, z, kind, color) => {
+    if (reduced()) return;
+    const cv = el("canvas.hubglow", { width: GW, height: GH }); cv.dataset.w = GW;      // 版面用這個算寬度
+    put(cv, x, GH, yBottom + 6, z + 1); glows.push({ cv, kind, color }); node._glow = cv;
+  };
+  const drawGlows = (t) => {
+    for (const g of glows) {
+      if (!g.cv.isConnected) continue;
+      clearFrame(gframe); drawObjGlow(gframe, g.kind, GW / 2, GH - 6, t, g.color);
+      composite(gframe, gimg.data, null); g.cv.getContext("2d").putImageData(gimg, 0, 0);
+    }
+  };
   for (const b of BUILDINGS) {
     const n = el("button.hubb", { "aria-label": b.name }, img(b.art), el("span.hubname", {}, b.name));
     n.addEventListener("click", (e) => tap(e, b));
     put(n, b.x, b.h, GY + b.dy, 10);
+    if (b.id === "well") glow(n, b.x, GY + b.dy, 10, "altarOn", "#ffb428");      // 共鳴之井：光點從井邊往上流
   }
   for (const [src, x, h, front] of DECOR) put(img(src, ".hubd"), x, h, GY + (front ? 16 : 2), front ? 30 : 5);
 
@@ -138,9 +157,10 @@ export function hubScene(game, { from } = {}) {
   };
   for (const n of NPCS) sprite(n.fn, n.x, 1, GY + 12, 40, { ...n, kind: "npc" }, n.name);
   s.pages ??= []; s.chests ??= [];
-  PAGES.forEach((_, i) => { if (!s.pages.includes(i)) sprite((t) => pageFrame(t + i * 0.13), PAGE_AT[i % PAGE_AT.length] + (i >= PAGE_AT.length ? 30 : 0) + 22, 1, GY + 24, 35, { id: `page_${i}`, name: "發光的書頁" }, "發光的書頁"); });
-  CHESTS.forEach((_, i) => { if (!s.chests.includes(i)) { const n = img("p/chest.png", ".hubd.hubtap"); n.addEventListener("click", (e) => tap(e, { id: `chest_${i}`, name: "數字鎖寶箱" })); put(n, CHEST_AT[i], 26, GY + 22, 35); } });
-  INK_AT.forEach(([x, src], i) => { if (!daily(s).ink.includes(i)) { const n = img(src, ".hubd.hubtap"); n.addEventListener("click", (e) => tap(e, { id: `ink_${i}`, name: "墨水小點" })); put(n, x, 16, GY + 30, 34); } });
+  PAGES.forEach((_, i) => { if (!s.pages.includes(i)) sprite((t) => pageFrame(t + i * 0.13), PAGE_AT[i % PAGE_AT.length] + (i >= PAGE_AT.length ? 30 : 0) + 22, 1, GY + 24, 35, { id: `page_${i}`, name: "發光的書頁" }, "發光的書頁")._gx = PAGE_AT[i % PAGE_AT.length] + (i >= PAGE_AT.length ? 30 : 0) + 22; });
+  for (const it of [...items]) if (it.node._gx != null) glow(it.node, it.node._gx, GY + 24, 35, "stele", "#ffa818");      // 書頁：字一筆一筆浮起來
+  CHESTS.forEach((_, i) => { if (!s.chests.includes(i)) { const n = img("p/chest.png", ".hubd.hubtap"); n.addEventListener("click", (e) => tap(e, { id: `chest_${i}`, name: "數字鎖寶箱" })); put(n, CHEST_AT[i], 26, GY + 22, 35); glow(n, CHEST_AT[i], GY + 22, 35, "chest", "#ffb428"); } });
+  INK_AT.forEach(([x, src], i) => { if (!daily(s).ink.includes(i)) { const n = img(src, ".hubd.hubtap"); n.addEventListener("click", (e) => tap(e, { id: `ink_${i}`, name: "墨水小點" })); put(n, x, 16, GY + 30, 34); glow(n, x, GY + 30, 34, "fossil", "#9a7cff"); } });
   { const n = img("p/board.png", ".hubd.hubtap"); n.addEventListener("click", (e) => tap(e, { id: "board", name: "布告欄・今日委託" })); put(n, 596, 44, GY + 4, 12); }
 
   // ── 版面：依畫面高算 1 格多大 ──
@@ -215,7 +235,7 @@ export function hubScene(game, { from } = {}) {
   function frame(now) {
     if (!running || !root.isConnected) { stop(); return; }
     const dt = Math.min(0.1, (now - last) / 1000); last = now; t += dt; acc += dt;
-    if (acc > 1 / 8) { acc = 0; for (const sp of sprites) drawSprite(sp, t); }
+    if (acc > 1 / 8) { acc = 0; for (const sp of sprites) drawSprite(sp, t); drawGlows(t); }
     requestAnimationFrame(frame);
   }
   for (const sp of sprites) drawSprite(sp, 0);
@@ -295,7 +315,8 @@ export function hubScene(game, { from } = {}) {
       const lines = QUESTS.map((q) => `${d.claimed.includes(q.id) ? "✔" : q.done(s) ? "★" : "・"} ${q.text}`);
       const ready = QUESTS.filter((q) => q.done(s) && !d.claimed.includes(q.id));
       const r = await say([{ who: null, name: "布告欄・今日委託", text: lines.join("　") }], ready.length ? ["領取獎勵", "離開"] : ["離開"]);
-      if (ready.length && r === 0) { ready.forEach((q) => { d.claimed.push(q.id); s.coins += q.coins; }); writeSave(s); sfx("level"); }
+      if (ready.length && r === 0) { ready.forEach((q) => { d.claimed.push(q.id); s.coins += q.coins; }); writeSave(s); sfx("level");
+        uiFx(questDone, { x: innerWidth / 2, y: innerHeight * 0.36 }, { lift: -8, shrink: 1 }); }      // 「任務完成」的緞帶和金印章（從《零星勇者》搬來）
     },
   };
 
@@ -330,7 +351,7 @@ export function hubScene(game, { from } = {}) {
       const i = Number(t.id.split("_")[1]), C = CHESTS[i];
       const r = await say([{ who: null, name: "數字鎖寶箱", text: C.q }], [...C.o.map(String), "先不要"]);
       if (r == null || r === C.o.length) return;
-      if (C.o[r] === C.a) { s.chests = [...(s.chests ?? []), i]; s.coins += 20; addExp(s, 20); writeSave(s); sfx("level"); fxDone = true; uiFx(treasure, t.spot, { dy: feet(t) }); tapped(t.node); await say([{ who: null, name: "", text: "喀啦——鎖開了！獲得 20 晶幣。" }]); }
+      if (C.o[r] === C.a) { s.chests = [...(s.chests ?? []), i]; s.coins += 20; addExp(s, 20); writeSave(s); sfx("level"); fxDone = true; t.node.style.visibility = "hidden"; chestAt(t.spot, [1, 2, 0, 3][i % 4], { dy: feet(t) }); tapped(t.node); await say([{ who: null, name: "", text: "喀啦——鎖開了！獲得 20 晶幣。" }]); }
       else { sfx("hurt"); await say([{ who: null, name: "", text: "轉盤卡住了，再想想看！" }]); }
     },
     ink: async (t) => {
@@ -343,7 +364,7 @@ export function hubScene(game, { from } = {}) {
       else { sfx("hurt"); await say([{ who: "page", name: "頁頁", text: `答案是 ${q.answer}，明天再來算它！` }]); }
     },
   };
-  function tapped(node) { if (node) { node.style.transition = "opacity .4s"; node.style.opacity = 0; setTimeout(() => node.remove(), 400); } }
+  function tapped(node) { node?._glow?.remove(); if (node) { node.style.transition = "opacity .4s"; node.style.opacity = 0; setTimeout(() => node.remove(), 400); } }
   // 分晶溫室：數晶盆栽（每答對 15 題長大一階，第 4 階收成）；深處通往五～六年級的區域
   async function planter() {
     const okTotal = Object.values(s.diary ?? {}).reduce((a, d) => a + (d.ok ?? 0), 0);
