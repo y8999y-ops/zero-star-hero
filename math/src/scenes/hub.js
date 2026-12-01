@@ -83,12 +83,11 @@ export function hubScene(game, { from } = {}) {
   const rank = RANKS[s.rank];
   const pan = el("div.hubpan");
   const world = el("div.hubworld");
-  const sky = el("div.hubsky", { style: { backgroundImage: `url(${BHD("back.jpg")})` } });
+  // 天空：程式畫的雲海（2026-12-01 使用者：背景建築取消、雲海要有遠近層次與空氣感）；左右滑時每層照遠近跟著動
+  const sky = cloudSeaLayer("canvas.sealayer.hubsea", { sky: true, getOx: () => pan.scrollLeft / Math.max(1, app.clientHeight / 216) });
   // 遠近：天空（最慢、最淡）→ 遠處的花園樹籬（慢、淡、霧）→ 霧 → 建築和人（正常）→ 石板廣場 → 最前面的草地
   const far = el("div.hubfar", { style: { backgroundImage: `url(${BHD("mid.png")})` } });
   const haze = el("div.hubhaze");
-  // 天空的雲海（2026-12-01 使用者）：會飄、左右滑時跟著慢慢動；跟天空一樣調淡
-  const sea = cloudSeaLayer("canvas.sealayer.hubsea", { getOx: () => pan.scrollLeft / Math.max(1, app.clientHeight / 216) });
   const floor = el("div.hubfloor", { style: { backgroundImage: `url(${A("floor.jpg")})` } });
   const lawn = el("div.hublawn", { style: { backgroundImage: `url(${A("lawn.jpg")})` } });
   const label = el("div.hublabel", { hidden: true });
@@ -115,7 +114,7 @@ export function hubScene(game, { from } = {}) {
   // 左右兩邊的半透明大箭頭：提示可以左右滑（2026-11-26 使用者）；點了也會滑一段；滑到底那一邊就淡掉
   const arrowL = el("button.hubarrow.l", { "aria-label": "往左看", onclick: () => smoothScroll(pan.scrollLeft - app.clientWidth * 0.6, 500) }, "◀");
   const arrowR = el("button.hubarrow.r", { "aria-label": "往右看", onclick: () => smoothScroll(pan.scrollLeft + app.clientWidth * 0.6, 500) }, "▶");
-  const root = el("div.screen.hubscr", {}, sky, sea, far, haze, pan, arrowL, arrowR, hud, label);
+  const root = el("div.screen.hubscr", {}, sky, far, haze, pan, arrowL, arrowR, hud, label);
   show(root);
 
   // ── 擺東西（位置都用「格」，換成 CSS 像素在 layout()） ──

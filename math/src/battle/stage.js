@@ -133,15 +133,14 @@ export class Stage {
   mountHD(A) {
     const host = this.cv.parentElement;
     const box = document.createElement("div"); box.className = "bghd";
-    const back = A.back.cloneNode(); back.className = "b";
+    // 花園：天空改用程式畫的雲海（2026-12-01 使用者：背景建築取消、雲海要有遠近層次與空氣感）
+    const back = A.kind === "garden" ? cloudSeaLayer("canvas.b.sealayer", { sky: true }) : A.back.cloneNode(); back.className = back.className || "b";
     const art = document.createElement("div"); art.className = "art";
     const mid = A.mid.cloneNode(); mid.className = "m";
     const gr = document.createElement("div"); gr.className = "g"; gr.style.backgroundImage = `url(${A.ground.src})`;
     const fill = document.createElement("div"); fill.className = "gf"; fill.style.backgroundImage = `url(${A.ground.src})`;
     const tint = document.createElement("div"); tint.className = "tint";
     art.append(mid); box.append(back, art, gr, fill, tint);
-    // 花園的天空：原圖底下那排白雲換成會飄的雲海（2026-12-01 使用者），疊在天空圖上、樹籬後面
-    if (A.kind === "garden") back.after(cloudSeaLayer("canvas.sealayer"));
     host.insertBefore(box, this.cv);
     const layout = () => {
       const h = box.clientHeight || 1, w = box.clientWidth, u = h / 216, k = A.k;

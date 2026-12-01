@@ -24,13 +24,28 @@ const LAYERS = [
   { base: 174, r: [13, 24], n: 19, sp: 7, body: "#54428a", top: "#8270b8", rim: "#b9a6e0", line: "#352d6e" },
   { base: 200, r: [18, 30], n: 16, sp: 12, body: "#352d6e", top: "#5f54a8", rim: "#a196e6", line: "#241e52" },
 ];
-// 白天版（2026-12-01 使用者：大廳、花園戰鬥的天空也要雲海）：白、淡藍紫，雲頂剛好在地平線（花園樹籬）上面，浮空學院的下半截埋在雲裡
+// 白天版（2026-12-01 使用者：大廳、花園戰鬥的天空也要雲海；要有遠近層次與空氣感、背景建築取消）
+//   天空：上面深一點的藍 → 地平線很淡的藍白；6 層雲，越遠越小、越淡（顏色往地平線的霧色靠）、飄越慢；
+//   每層雲的下半部用網點慢慢融進霧裡（空氣感），前一層的雲頂才會從霧裡浮出來
+const DAY_SKY = ["#4f9be8", "#66aef0", "#80bff5", "#9dcff8", "#bcdffa", "#d8ecfc"];
+const DAY_SKY_Y = [0, 34, 62, 84, 100, 112];
+const MIST = "#e2eefc";
+const mixHex = (a, b, k) => "#" + [0, 2, 4].map((i) => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - k) + parseInt(b.slice(1 + i, 3 + i), 16) * k).toString(16).padStart(2, "0")).join("");
+// 遠的雲往地平線的天藍靠（又淡又藍），近的雲白、陰影是淡紫
+const HZ = "#c6e0fa";
+const dayPal = (k) => ({ rim: mixHex("#ffffff", HZ, k * 0.7), top: mixHex("#f1f0fd", HZ, k), body: mixHex("#d6d1f4", HZ, k), line: mixHex("#bab2e6", HZ, k), mist: MIST });
+// 兩層共用一組顏色（色數：天空 6＋霧 1＋雲 3 組 × 4＝19 以內）；遠的兩層沒有交界線（太遠看不清）
+// 遊戲裡看得到的是地面（第 132 列）以上，所以 6 層都擠在 92～146 列：遠的小又密、近的大
+const FAR = dayPal(0.7), MIDP = dayPal(0.35), NEAR = dayPal(0);
 const DAY = [
-  { base: 104, r: [5, 11], n: 34, sp: 1.5, body: "#d3e2f8", top: "#e6effc", rim: "#f6f9ff", line: "#bfd2f2", f: 0.15 },
-  { base: 114, r: [8, 15], n: 26, sp: 3, body: "#dde0f8", top: "#eeeffd", rim: "#ffffff", line: "#c8cbf0", f: 0.25 },
-  { base: 126, r: [11, 20], n: 20, sp: 5, body: "#d2cdf2", top: "#e9e6fc", rim: "#ffffff", line: "#b6afe4", f: 0.35 },
-  { base: 140, r: [14, 26], n: 16, sp: 8, body: "#c3bbec", top: "#e0dbfa", rim: "#ffffff", line: "#a69dd8", f: 0.45 },
+  { base: 92, r: [3, 7], n: 56, sp: 0.8, f: 0.06, ...FAR, noLine: true, mistAt: 3 },
+  { base: 100, r: [5, 10], n: 40, sp: 1.6, f: 0.1, ...FAR, noLine: true, mistAt: 4 },
+  { base: 109, r: [7, 13], n: 30, sp: 2.6, f: 0.16, ...MIDP, mistAt: 6 },
+  { base: 119, r: [9, 17], n: 24, sp: 4, f: 0.24, ...MIDP, mistAt: 8 },
+  { base: 131, r: [12, 22], n: 18, sp: 6, f: 0.34, ...NEAR, mistAt: 12 },
+  { base: 146, r: [16, 30], n: 14, sp: 9, f: 0.46, ...NEAR },
 ];
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 // 固定種子的亂數（每次畫出來都一樣）
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -49,17 +64,19 @@ function makeLayer(L, seed, W) {
     }
     return Math.round(e);
   };
-  const C = { body: toU32(L.body), top: toU32(L.top), rim: toU32(L.rim), line: toU32(L.line) };
+  const C = { body: toU32(L.body), top: toU32(L.top), rim: toU32(L.rim), line: toU32(L.line), mist: L.mist ? toU32(L.mist) : 0 };
   for (let x = 0; x < W; x++) {
     const e = Math.max(0, Math.min(edge(top, x), L.base + 4)), e2 = edge(low, x);
     // 雲頂往左右的斜率：受光（上方）的那幾格亮一點
     for (let y = e; y < H; y++) {
       const d = y - e;
       let c = d === 0 ? C.rim : d < 3 ? C.top : C.body;
-      if (d >= 3 && d < 5 && (x + y) % 2 === 0) c = C.top;             // 亮面到身體用網點過渡
-      if (d > 30 || (d > 24 && (x + y) % 2 === 0)) c = C.line;          // 越往下越暗（雲海的厚度）
-      if (e2 < Infinity && y === e2 && y > e + 3) c = C.line;          // 後面雲團的交界線
-      else if (e2 < Infinity && y === e2 - 1 && y > e + 3) c = C.top;  // 交界線上面一格是下一團的亮邊
+      if (!L.mist && d >= 3 && d < 5 && (x + y) % 2 === 0) c = C.top;   // 亮面到身體用網點過渡（白天版不用，比較乾淨）
+      if (L.mistAt == null && d > 18 && (x + y) % 2 === 0) c = C.line;   // 越往下越暗（雲海的厚度）
+      if (!L.noLine && e2 < Infinity && y === e2 && y > e + 3) c = C.line;     // 後面雲團的交界線
+      else if (!L.noLine && e2 < Infinity && y === e2 - 1 && y > e + 3) c = C.top;  // 交界線上面一格是下一團的亮邊
+      // 空氣感：雲的下半部用網點融進霧裡（離雲頂 mistAt 格開始，再 10 格全部變成霧）
+      if (L.mistAt != null && d >= L.mistAt) { if (d >= L.mistAt + 3 || (x + y) % 2 === 0) c = C.mist; }   // 一排網點過渡、再下面全是霧
       px[y * W + x] = c;
     }
   }
@@ -70,12 +87,13 @@ export function createCloudSea({ w = W, theme = "dusk", sky: withSky = true } = 
   const W = Math.max(64, Math.round(w)), day = theme === "day";
   // 天空（不會動的部分）
   const sky = new Uint32Array(W * H);
-  const S = SKY.map(toU32);
+  const SK = day ? DAY_SKY : SKY, SY = day ? DAY_SKY_Y : SKY_Y;
+  const S = SK.map(toU32);
   for (let y = 0; y < H; y++) {
-    let k = 0; while (k + 1 < SKY_Y.length && y >= SKY_Y[k + 1]) k++;
+    let k = 0; while (k + 1 < SY.length && y >= SY[k + 1]) k++;
     for (let x = 0; x < W; x++) {
       // 兩階交界的上面 6 列：網點越靠近交界越密（1/4 → 1/2 → 3/4），色帶不會一條一條很硬
-      const gap = k + 1 < SKY_Y.length ? SKY_Y[k + 1] - y : 99;
+      const gap = k + 1 < SY.length ? SY[k + 1] - y : 99;
       const bayer = [0, 2, 3, 1][(x % 2) + (y % 2) * 2];
       const next = gap <= 2 ? bayer < 3 : gap <= 4 ? bayer < 2 : gap <= 6 ? bayer < 1 : false;
       sky[y * W + x] = S[next ? k + 1 : k];
@@ -86,7 +104,7 @@ export function createCloudSea({ w = W, theme = "dusk", sky: withSky = true } = 
   const stars = Array.from({ length: Math.round(46 * W / 384) }, () => ({ x: Math.floor(R() * W), y: Math.floor(R() * 92), c: Math.floor(R() * 3), ph: R() * 6.28, sp: 0.6 + R() * 1.6, big: R() < 0.12 }));
   const wisps = Array.from({ length: 5 }, () => ({ x: R() * W, y: 58 + Math.floor(R() * 44), len: 18 + Math.floor(R() * 30), sp: 1 + R() * 2 }));
   const motes = Array.from({ length: 22 }, () => ({ x: R() * W, ph: R(), sp: 0.04 + R() * 0.06, sw: R() * 6.28 }));
-  const ST = STAR.map(toU32), WI = toU32(WISP), MO = MOTE.map(toU32), PA = PAPER.map(toU32);
+  const MI = toU32(MIST), ST = STAR.map(toU32), WI = toU32(WISP), MO = MOTE.map(toU32), PA = PAPER.map(toU32);
   const put = (out, x, y, c) => { x = ((x % W) + W) % W; if (y >= 0 && y < H) out[y * W + x] = c; };
 
   return {
@@ -102,6 +120,20 @@ export function createCloudSea({ w = W, theme = "dusk", sky: withSky = true } = 
         return;
       }
       out.set(sky);
+      if (day) {
+        // 白天：高空幾條淡淡的雲絲（很慢），然後雲海（遠 → 近，大廳左右滑時每層照遠近跟著動）
+        for (const w of wisps) {
+          // 一片扁扁的雲：中間厚兩邊薄（上面一排短、中間最長、下面一排淡）
+          const x0 = Math.round(w.x - t * w.sp * 0.6 - ox * 0.05), y = w.y - 30;
+          const rows = [[0.35, MI], [0.65, MI], [1, MI], [0.8, S[4]]];          // 上窄下寬、底下一排帶藍（受光在上）
+          rows.forEach(([k, c], j) => { const n = Math.round(w.len * k), s0 = Math.round((w.len - n) / 2 + (j === 0 ? -3 : j === 3 ? 3 : 0)); for (let i = 0; i < n; i++) put(out, x0 + s0 + i, y - 2 + j, c); });
+        }
+        for (const { L, px } of layers) {
+          const o = (((Math.floor(t * L.sp + ox * (L.f ?? 0.3)) % W) + W) % W);
+          for (let y = Math.max(0, L.base - L.r[1] - 4); y < H; y++) { const row = y * W; for (let x = 0; x < W; x++) { const c = px[row + ((x + o) % W)]; if (c) out[row + x] = c; } }
+        }
+        return;
+      }
       // 星星：一閃一閃（暗的時候不畫）
       for (const s of stars) {
         const b = Math.sin(t * s.sp + s.ph);
