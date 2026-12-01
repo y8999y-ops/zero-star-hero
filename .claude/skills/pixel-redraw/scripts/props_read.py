@@ -22,10 +22,11 @@ ap.add_argument("--src", required=True); ap.add_argument("--name", required=True
 ap.add_argument("--x", type=int, default=2); ap.add_argument("--only", type=int, nargs="*")
 ap.add_argument("--drawn", action="store_true"); ap.add_argument("--work", default=".")
 ap.add_argument("--gap", type=int, default=6, help="物件之間至少幾格空欄才算分開")
-ap.add_argument("--cell", type=float, help="整張圖共用的格子（例如 9.4）")
+ap.add_argument("--cell", type=float, nargs="+", help="整張圖共用的格子（例如 9.4）；寬高不同就給兩個：x y（例如 8.8 12）")
 ap.add_argument("--ruler", type=int, nargs=2, help="第 0 格是尺（金幣）時，它標準的讀回大小（例如 26 25）；差超過 8%% 就 WARN：這批像素大小跟其他批不一致")
 ap.add_argument("--key", default="#ff00ff", help="底色（洋紅 #ff00ff、綠 #00ff00、藍 #0000ff）。只挖跟底色很接近的格子，紫、粉紅不會被當成底色")
 A = ap.parse_args()
+CX, CY = (A.cell[0], A.cell[-1]) if A.cell else (None, None)
 src_path = os.path.abspath(A.src)
 os.makedirs(A.work, exist_ok=True); os.chdir(A.work)
 
@@ -61,10 +62,10 @@ for i, (x0, x1, r0, r1) in enumerate(segs):
     crop = src.crop((x0 - p, y0 - p, x1 + p, y1 + p)); crop.save(f"{A.name}-{i}.png")
     out = f"L-{A.name}-{i}"; shutil.rmtree(out, ignore_errors=True)
     if A.cell:
-        P = max(2, round(A.cell)); c = np.asarray(crop.convert("RGBA")).copy(); c[near_key(c, 120)] = 0
+        P = max(2, round(min(CX, CY))); c = np.asarray(crop.convert("RGBA")).copy(); c[near_key(c, 120)] = 0
         im = Image.fromarray(c)
-        if abs(A.cell - P) > 0.01:
-            im = im.resize((round(im.width * P / A.cell), round(im.height * P / A.cell)), Image.NEAREST)
+        if abs(CX - P) > 0.01 or abs(CY - P) > 0.01:          # 寬高各自縮到整數格 P
+            im = im.resize((round(im.width * P / CX), round(im.height * P / CY)), Image.NEAREST)
         tmp = f"_s-{A.name}-{i}.png"; im.save(tmp); tmpd = f"_r-{A.name}-{i}"; shutil.rmtree(tmpd, ignore_errors=True)
         sh(PIXEL_REDUCE, "--input", tmp, "--output-dir", tmpd, "--force", "--period", P, "--method", "mode", "--colors", 48)
         o = np.asarray(Image.open(f"{tmpd}/{tmp}").convert("RGBA")).copy()
@@ -75,7 +76,7 @@ for i, (x0, x1, r0, r1) in enumerate(segs):
         # 外框線色＝外圍一圈裡最常見的暗色（給 props_finish 的完美一格線用）
         rg = o[ring(o[..., 3] > 0)][:, :3]; lum = rg.astype(float) @ [0.3, 0.59, 0.11]; dark = rg[lum < 70] if (lum < 70).any() else rg
         u, cnt = np.unique(dark, axis=0, return_counts=True); line = [int(v) for v in u[cnt.argmax()]]
-        json.dump({"size": [o.shape[1], o.shape[0]], "read": {"method": "pixel_reduce", "cellPx": [A.cell, A.cell], "outline": {"line": line}}},
+        json.dump({"size": [o.shape[1], o.shape[0]], "read": {"method": "pixel_reduce", "cellPx": [CX, CY], "outline": {"line": line}}},
                   open(f"{out}/{A.name}-{i}.json", "w", encoding="utf-8"))
         print(i, "size", [o.shape[1], o.shape[0]], "shared cell", A.cell)
         if i == 0 and A.ruler:
