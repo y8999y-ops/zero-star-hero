@@ -14,11 +14,13 @@ import { magicBookFrame } from "../../fx/magic-book.js";
 // 退出遊戲：先確認；網頁版關不掉分頁時提示自己關
 function askQuit() {
   const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) back.remove(); } });
-  const msg = el("div.loginwarn", {}, "要離開魔數學院嗎？進度已經存好了。");
+  // 2026-12-01 使用者：問「確定要離開遊戲嗎」，按離開手機、電腦的遊戲要直接關掉
+  //   → 進度用「背景送出」（不等網路回應，離線也不會卡住），送出後馬上關；網頁版關不掉分頁才提示自己關
+  const msg = el("div.loginwarn", {}, "確定要離開遊戲嗎？");
   back.append(el("div.panel.cloudmodal", {},
     el("div.ptitle", {}, "退出遊戲"), msg,
     el("div.cloudbtns", {},
-      el("button.btn.red", { onclick: async () => { sfx("click"); msg.textContent = "儲存中…"; await flushCloud(false).catch(() => {}); if (!(await quitGame())) msg.textContent = "網頁版請直接關掉這個瀏覽器分頁。"; } }, "離開"),
+      el("button.btn.red", { onclick: async () => { sfx("click"); await Promise.race([flushCloud(true).catch(() => {}), new Promise((r) => setTimeout(r, 600))]); if (!(await quitGame())) msg.textContent = "網頁版請直接關掉這個瀏覽器分頁。"; } }, "離開"),
       el("button.btn", { onclick: () => { sfx("click"); back.remove(); } }, "取消"))));
   document.querySelector("#app").append(back);
 }
