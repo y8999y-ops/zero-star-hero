@@ -1,7 +1,8 @@
 // 解封印（四年級素養任務企劃書 第 4、5 節）：一關的「動手 → 發現」兩段在這裡排；「運用」是原本的戰鬥。
 //   哪一關有封印、封印是哪一種操作板、做完魔法幾級、發現題問什麼，都在這個檔。
 //   第 2 批起（2026-12-01）：
-//     ・刻度鐘塔（四年級上）：量角盤、三角形分類
+//     ・刻度鐘塔（四年級上）：量角盤、分數條（同分母）、三角形分類、百格板（第 4 批加了分數條、百格板）
+//     ・分晶溫室第 4 批加了：等值分數、數線
 //     ・分晶溫室（四年級下）：全等疊合、格子圖、畫線板、積木堆、四邊形分類（格子圖、積木堆是第 3 批）
 //     ・每一關有好幾種操作板輪流出：同一關每玩一次換下一種（不同關從不同的開始）。
 //     ・難度跟著「這種操作板做得多熟」走，不是跟著第幾關：沒用提示做完一次，下次那種操作板就升一級（最多第 3 級）。
@@ -12,6 +13,9 @@ import { makeSort, runSort } from "./sort.js";
 import { makeLines, runLines } from "./lines.js";
 import { makeGrid, runGrid } from "./grid.js";
 import { makeBlocks, runBlocks } from "./blocks.js";
+import { makeFrac, runFrac, makeEquiv, runEquiv, fr, mixed } from "./fracbar.js";
+import { makeHundred, runHundred } from "./hundred.js";
+import { makeNumline, runNumline } from "./numline.js";
 
 // 每一種操作板：make(難度) 出題、run 開始
 export const BOARDS = {
@@ -22,8 +26,12 @@ export const BOARDS = {
   lines: { name: "畫線板", make: (lv, seed) => makeLines(lv, seed), run: runLines },
   grid: { name: "格子圖", make: (lv, seed) => makeGrid(lv, seed), run: runGrid },
   blocks: { name: "積木堆", make: (lv, seed) => makeBlocks(lv, seed), run: runBlocks },
+  frac: { name: "分數條", make: (lv, seed) => makeFrac(lv, seed), run: runFrac },
+  equiv: { name: "等值分數", make: (lv, seed) => makeEquiv(lv, seed), run: runEquiv },
+  hundred: { name: "百格板", make: (lv, seed) => makeHundred(lv, seed), run: runHundred },
+  numline: { name: "數線", make: (lv, seed) => makeNumline(lv, seed), run: runNumline },
 };
-const POOL = { g34: ["angle", "tri"], g56: ["congruent", "grid", "lines", "blocks", "quad"] };
+const POOL = { g34: ["angle", "frac", "tri", "hundred"], g56: ["congruent", "equiv", "grid", "lines", "numline", "blocks", "quad"] };
 
 /** 這一關有沒有封印。回傳 { board, def, run(host, hooks), apply（運用段幾題）, level } 或 null。save＝存檔（看玩過幾次、熟到第幾級） */
 export function sealFor(gradeId, mode, stageIdx, save = null) {
@@ -270,6 +278,87 @@ const Q = {
     options: ["一層 6 個，2 層就是 6 × 2", "6 ＋ 2", "只數最上面那一層", "從前面看得到幾個就是幾個"],
     tips: ["", "每一層都有 6 個，2 層是 6 個加 6 個。", "下面那一層也要算。", "後面被擋住的也要算。"],
   },
+  // ── 分數條、百格板、數線（第 4 批）裡不用數字的發現題；要用到這一題數字的寫在 discoveryFor 裡 ──
+  finerCells: {
+    text: "下面那一條切得比較細。為什麼要多塗幾格，才會跟上面一樣長？",
+    options: ["因為每一格變小了", "因為下面那一條比較長", "因為下面的數變大，分數就變大", "因為顏色不一樣"],
+    tips: ["", "兩條一樣長，都是 1。只是下面切成比較多格，每一格比較小。", "切細了，塗到一樣長，分數是一樣大的。", "跟顏色沒有關係喔。"],
+  },
+  biggerDigits: {
+    text: "頁頁說：「4 分之 2 的數字比 2 分之 1 大，所以 4 分之 2 比較大。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "把它們塗出來比比看——一樣長。"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["它們塗出來一樣長，是一樣大的", "因為 2 分之 1 比較大", "因為分數不能比大小", "因為 4 分之 2 塗不出來"],
+      tips: ["", "塗出來比比看：兩條一樣長。", "格子一樣大的時候就可以比。", "一條切成 4 格、塗 2 格，就是 4 分之 2。"],
+    },
+  },
+  whySameCells: {
+    text: "要比兩個分數的大小，為什麼先把格子切成一樣大？",
+    options: ["格子一樣大，才能直接比誰塗得多", "這樣數字會變小", "因為分數本來不能比大小", "切細了分數會變大"],
+    tips: ["", "切細不是為了讓數字變小，是為了讓兩條的格子一樣大。", "可以比，只是格子要一樣大才好比。", "切細了，塗的長度沒有變，分數一樣大。"],
+  },
+  bigDenominator: {
+    text: "頁頁說：「下面的數（分母）比較大的分數，一定比較大。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "分母大，是切成比較多格——每一格反而比較小。"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["分母大只是切得比較細，每一格反而比較小", "因為分母小的一定比較大", "因為分數都一樣大", "因為只要看上面的數"],
+      tips: ["", "也不一定，要切成一樣大的格子再比。", "分數有大有小，塗出來就看得到。", "上面、下面的數都要看：切成幾格、塗了幾格。"],
+    },
+  },
+  sameDecimal: {
+    text: "0.6 和 0.60 塗出來一樣大。這代表什麼？",
+    options: ["它們是一樣大的數", "0.60 比較大，因為多一個 0", "0.6 比較大，因為比較短", "不能比"],
+    tips: ["", "0.60 是 6 條又 0 小格，後面的 0 沒有多塗任何一格。", "塗出來一樣大，就是一樣大的數。", "塗出來就可以比：它們一樣大。"],
+  },
+  moreDigits: {
+    text: "頁頁說：「0.60 的位數比較多，所以比 0.6 大。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "看看你塗的兩塊——一樣大。"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["小數最後面的 0 沒有多任何一格，大小不變", "因為位數少的才比較大", "因為 0.60 是 60", "因為小數不能比大小"],
+      tips: ["", "不是看位數多少，要看每一位是幾條、幾格。", "0.60 是 60 小格，也就是 6 條，不是 60。", "塗出來就可以比。"],
+    },
+  },
+  alignPoint: {
+    text: "小數相加的時候，要怎麼對？",
+    options: ["小數點對齊：條跟條加、格跟格加", "最右邊的數字對齊", "最左邊的數字對齊", "不用對，直接加"],
+    tips: ["", "0.6 的 6 是 6 條，0.75 的 5 是 5 小格，不一樣大，不能直接加。", "要看每個數字是幾條還是幾格，所以用小數點對齊。", "條和格不一樣大，要對好才能加。"],
+  },
+  fullBoard: {
+    text: "百格板塗滿 100 小格，是多少？",
+    options: ["1", "100", "10", "0.1"],
+    tips: ["", "一整塊是 1。100 小格是 100 個 0.01，合起來是 1。", "10 條才是 1，10 條就是一整塊。", "0.1 只是一條。"],
+  },
+  rightBigger: {
+    text: "在數線上，越往右邊的數怎麼樣？",
+    options: ["越大", "越小", "一樣大", "不一定"],
+    tips: ["", "從 0 往右是 0.1、0.2、0.3……越來越大。", "看看 0 和 2：位置不一樣，大小也不一樣。", "數線上右邊的數一定比左邊的大。"],
+  },
+  mixedOnLine: {
+    text: "1 又 4 分之 1 在數線的哪裡？",
+    options: ["1 的右邊 1 小格", "0 的右邊 1 小格", "4 的地方", "1 的左邊 1 小格"],
+    tips: ["", "那是 4 分之 1。「1 又」表示先走到 1，再往右。", "4 是下面的數，表示 1 切成 4 格，不是走到 4。", "「又」是再多一點，要往右邊。"],
+  },
+  samePoint: {
+    text: "有兩張卡落在數線上同一個點。這代表什麼？",
+    options: ["它們是一樣大的數，只是寫法不同", "其中一張一定放錯了", "分數那一張比較大", "小數那一張比較大"],
+    tips: ["", "沒有放錯喔。同一個點就是同一個數，分數和小數只是兩種寫法。", "同一個點就是一樣大。", "同一個點就是一樣大。"],
+  },
+  fracNotDecimal: {
+    text: "頁頁說：「5 分之 3 就是 3.5。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "5 分之 3 在數線上比 1 還小，3.5 已經超過 3 了。"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["5 分之 3 是把 1 切成 5 份的 3 份，比 1 小", "因為應該是 5.3", "因為分數不能放在數線上", "因為 3.5 比較小"],
+      tips: ["", "5.3 也不對。5 分之 3 是 1 裡面的一部分，比 1 小。", "可以放：把 0 到 1 切成 5 格，數 3 格。", "3.5 比 3 還大，5 分之 3 比 1 小。"],
+    },
+  },
 };
 
 /** 這個任務做完要問哪幾題發現題：第 1 級 1 題；第 2 級 1 題＋「他說得對嗎」和理由；第 3 級再多 1 題 */
@@ -286,5 +375,21 @@ export function discoveryFor(def) {
     const n = def.n, unit = { text: `這一堆一共用了 ${n} 個 1 立方公分的小方塊。它的體積是多少？`, options: [`${n} 立方公分`, `${n} 平方公分`, `${n} 公分`, `${n + 2} 立方公分`], tips: ["", "平方公分是量「面」有多大（面積）。占了多少空間（體積）用立方公分。", "公分是量長度的。占了多少空間（體積）用立方公分。", `一個小方塊是 1 立方公分，${n} 個就是 ${n} 立方公分。`] };
     return def.mode === "cuboid" ? [Q.sameVolume, Q.layers] : def.level >= 2 ? [unit, Q.onlySeen] : [unit];
   }
+  if (def.type === "frac") {
+    const { d, n } = def, q = Math.floor(n / d), r = n % d;
+    const whole = { text: `一條切成 ${d} 格。要塗幾格，才是滿滿的 1？`, options: [`${d} 格`, "1 格", `${d - 1} 格`, "10 格"], tips: ["", `1 格只是 ${fr(1, d)}。`, `還差 1 格才滿。`, `這一條只切成 ${d} 格喔。`] };
+    if (def.mode === "add") return [whole, { text: `頁頁說：「${fr(def.a, d)} 加 ${fr(def.b, d)}，上面加上面、下面加下面，是 ${fr(n, d * 2)}。」頁頁說得對嗎？`, options: ["不對", "對"], tips: ["", "看看你塗的：格子的大小有沒有變？"],
+      reason: { text: "為什麼頁頁說得不對？", options: [`格子的大小沒有變，還是一條切成 ${d} 格，只有塗的格數變多`, "因為分數不能相加", "因為下面的數要用乘的", "因為答案一定要比 1 小"], tips: ["", "分數可以相加，格子一樣大就直接合起來。", "下面的數是「一條切成幾格」，合起來的時候沒有變。", "合起來可以超過 1，像你剛剛塗的。"] } }];
+    const same = { text: `${mixed(q, r, d)} 和 ${fr(n, d)}，哪一個比較大？`, options: ["一樣大，只是寫法不同", `${mixed(q, r, d)} 比較大`, `${fr(n, d)} 比較大`, "不能比"], tips: ["", "塗出來是一樣多格。", "塗出來是一樣多格。", "塗出來就可以比：一樣多格。"] };
+    return def.mode === "toImproper" ? [whole, same] : [whole];
+  }
+  if (def.type === "equiv") return def.mode === "compare" ? [Q.whySameCells, Q.bigDenominator] : def.level >= 2 ? [Q.finerCells, Q.biggerDigits] : [Q.finerCells];
+  if (def.type === "hundred") {
+    if (def.mode === "add") return [Q.alignPoint, Q.fullBoard];
+    if (def.mode === "same") return [Q.sameDecimal, Q.moreDigits];
+    const t = Math.floor(def.target / 10), o = def.target % 10, name = (def.target / 100).toFixed(2);
+    return [{ text: `${name} 的「${t}」，代表塗了什麼？`, options: [`${t} 條（${t} 個 0.1）`, `${t} 小格`, `${t} 整塊`, "什麼都沒有"], tips: ["", `小格是最後面那個 ${o}。小數點後面第一個數是「條」。`, "一整塊是 1，要寫在小數點前面。", "每個數字都有意思：它是幾條。"] }];
+  }
+  if (def.type === "numline") return def.level >= 3 ? [Q.samePoint, Q.fracNotDecimal] : def.level === 2 ? [Q.mixedOnLine] : [Q.rightBigger];
   return [];
 }

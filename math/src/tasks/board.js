@@ -69,7 +69,9 @@ export function rect(g, x, y, w, h, fill, stroke = null, lw = 1, dash = null) {
 /** 字（中文、數字都可以）。size＝字高幾格；(x, y)＝中心 */
 export function text(g, str, x, y, color = "#ffffff", size = 8, bold = true, align = "center") {
   g.font = `${bold ? 800 : 500} ${size}px system-ui, "Noto Sans TC", sans-serif`; g.textAlign = align; g.textBaseline = "middle";
-  g.lineWidth = size * 0.28; g.strokeStyle = "rgba(18,13,36,.85)"; g.lineJoin = "round"; g.strokeText(String(str), x, y);      // 一圈深色的邊：疊在什麼顏色上都讀得到
+  // 淺色的字加一圈深色的邊：疊在什麼顏色上都讀得到。深色的字（寫在淺色卡片上的）不加，不然會糊成一團
+  const m = /^#([0-9a-f]{6})$/i.exec(color), lum = m ? (parseInt(m[1].slice(0, 2), 16) * 3 + parseInt(m[1].slice(2, 4), 16) * 6 + parseInt(m[1].slice(4, 6), 16)) / 10 : 255;
+  if (lum > 110) { g.lineWidth = size * 0.28; g.strokeStyle = "rgba(18,13,36,.85)"; g.lineJoin = "round"; g.strokeText(String(str), x, y); }
   g.fillStyle = color; g.fillText(String(str), x, y);
 }
 /** 畫一片（板子的 piece）：ramp＝[外框, 暗, 身體, 亮]；opts：alpha、stroke（外框顏色）、lw、dash、fill */
@@ -112,6 +114,11 @@ export function openBoard(host, { W, title, buttons = ["rot", "flip", "undo", "r
   /** 在板子上放一行字（網頁的字）。(x, y)＝板子上的格 */
   api.label = (text_, x, y, cls = "") => { const d = el(`div.sblabel${cls}`, { style: `left:${(x / W) * 100}%;top:${(y / BH) * 100}%` }, text_); body.append(d); return d; };
 
+  /** 把右邊的鈕換成幾個答案讓他選（做完之後「這是多少？」用）。opts＝[{ label, value }]；onPick(value, 那顆鈕) */
+  api.choices = (opts, onPick) => {
+    btns.replaceChildren(...opts.map((o) => el("button.btn.small.sbbtn.gold", { onclick: (e) => { if (!locked) onPick(o.value, e.currentTarget); } }, o.label)));
+    btns.classList.remove("one"); btns.classList.add("col");
+  };
   const remask = (p) => {
     p.P = shapePts(p.pts, p.u, p.ang, p.flip); p.r = Math.max(...p.P.map(([x, y]) => Math.hypot(x, y)));
     p.box = [Math.min(...p.P.map((q) => q[0])), Math.min(...p.P.map((q) => q[1])), Math.max(...p.P.map((q) => q[0])), Math.max(...p.P.map((q) => q[1]))];

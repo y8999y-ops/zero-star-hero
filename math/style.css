@@ -1240,3 +1240,6 @@ html:not(.reducemo) .sealboard { animation: sbin .3s cubic-bezier(.2, 1.3, .4, 1
 .privno { margin: auto; max-width: 420px; text-align: center; line-height: 1.7; }
 .privno .privbtns { justify-content: center; margin-top: 12px; }
 .privgate [hidden] { display: none !important; }
+
+/* 第 4 批：答案是一句話的時候（「1 又 4 分之 3」），鈕的字小一點、不換行 */
+.sbbtns.wide .sbbtn { font-size: clamp(12px, 1.9vw, 16px); white-space: nowrap; }
