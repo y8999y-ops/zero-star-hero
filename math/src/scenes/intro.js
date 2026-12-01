@@ -44,7 +44,7 @@ import { sharedTitleBg } from "./title-bg.js";
 // 2026-12-01 使用者：
 //   ・建築在畫面正中間、不能被字擋住 → 標題在最上面，介紹文字（數學是一種魔法、還沒登入的說明）拿掉
 //   ・「歡迎回來，某某」放在開始按鈕下面；沒登入就寫「未登入」，旁邊就是登入（原本在右上角）
-//   ・右下角直排：設定、登出、退出遊戲（字不縮小、按鈕縮小）
+//   ・右下角直排：設定、登出、退出（字不縮小、按鈕縮小）
 //   ・登入、登出後不重畫整個畫面（背景、標題都不動），只換會變的字
 //   ・背景跟載入、下載更新的畫面是同一張畫布（title-bg.js 的 sharedTitleBg），換畫面時雲不會跳
 let titleRefresh = null;
@@ -90,7 +90,7 @@ export function titleScene(game) {
   const br = el("div.titlebr", {},
     el("button.btn.small", { onclick: () => { sfx("click"); game.go("settings", { from: "title" }); } }, "設定"),
     outBtn,
-    el("button.btn.small", { onclick: () => { sfx("click"); askQuit(); } }, "退出遊戲"));
+    el("button.btn.small", { onclick: () => { sfx("click"); askQuit(); } }, "退出"));
   const scr = el("div.screen.title", {}, bg, tl, logo, el("div.titlemenu", {}, startBtn, acct), br, ver);
   // 會變的地方都在這裡：開始按鈕的字、歡迎那一行、登出鈕
   let offAuth = null;
@@ -101,7 +101,7 @@ export function titleScene(game) {
     acct.replaceChildren(...(st ? ["歡迎回來，", el("b", {}, st.name)] : teacher ? [el("b", {}, "老師"), "試玩中"]
       : ["未登入", can ? el("span.go", {}, "登入") : isOffline() ? el("small", {}, "離線中") : null].filter(Boolean)));
     acct.classList.toggle("need", needLogin());
-    acct.disabled = !st && !teacher && !can;
+    acct.disabled = !!st || teacher || !can;      // 登入後這一行只是字，不能點（登出一律用右下角的「登出」）
     outBtn.hidden = !st && !teacher;
   }
   show(scr);
