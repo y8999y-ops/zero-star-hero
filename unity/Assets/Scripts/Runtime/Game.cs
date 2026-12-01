@@ -1041,6 +1041,7 @@ namespace ZeroStar
             Prof.Mark("背景特效");
             // 2026-11-12：怪物描一圈深色外框＋左上邊緣光，跟水晶、草、其他怪疊在一起時還分得出來
             if (!Town) TownArt.SnapPeople(frame);
+            Status.DrawStains(frame);   // 地上的痕跡（水、油、黏液、毒、焦痕）：敵人站在上面
             foreach (var e in Enemies) e.Draw(frame, Fx, SimMs);
             if (!Town) TownArt.OutlineActors(frame, 0.34, 0xff200c0e);
             Status.DrawBolts(frame);

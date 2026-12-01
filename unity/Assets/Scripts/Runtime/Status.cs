@@ -5,6 +5,8 @@
 //   沾上的元素「包住」身體（照 Mushreb DEV LOG.05 雪的堆積遮罩）：每一格分數＝離頭頂多遠＋雜訊，
 //   元素越多門檻越低，從頭頂往下一塊一塊長，最多蓋住約一半；剛沾上 0.15 秒長出來，快消退時從下往上退。
 //   反應從打中的地方沿著沾到的範圍擴散（0.15 秒），把原本的元素變成反應的樣子（像雪融成水）。傷害、爆炸照舊立刻發生。
+//   液體（濕、黏液、油、毒）沿著身體的弧度往下流（照 DEV LOG 的水路：能往下就往下，不行就往外側斜下），
+//   流到凸出去的地方（傘緣、下巴、肚子）才滴；滴到地上、流到腳下的會在地上留一攤痕跡，幾秒後慢慢乾掉。
 // 網頁版用 setTimeout 延後的事，這裡排進遊戲時間的計時器（Game.After）。
 using System;
 using System.Collections.Generic;
@@ -89,6 +91,9 @@ namespace ZeroStar
             var S = e.St; var (x, y, b) = Center(e); double atk = Atk;
             OnReaction?.Invoke(kind, e);
             MarkReaction(e, kind);
+            double bw = (b.x1 - b.x0) * 1.8;
+            if (kind == "wildfire") AddStain(x, b.y1, 16, bw, 5);         // 大火：地上一圈焦痕
+            else if (kind == "toxic") AddStain(x, b.y1, 8, bw, 4);        // 毒氣爆炸：毒水灑一地
             switch (kind)
             {
                 case "wildfire":
@@ -171,6 +176,16 @@ namespace ZeroStar
             if (S.RxFrom == 0) S.RxFrom = kind == "chain" || kind == "steam" ? 1 : kind == "toxic" ? 8 : 2;
             S.RxKind = kind; S.RxT0 = Now;
         }
+        // ---- 地上的痕跡（水、油、黏液、毒、焦痕）
+        class Stain { public double X, Y, W, Life, Max; public int Kind; }   // Kind：1 濕、2 黏液、4 油、8 毒、16 焦痕
+        readonly List<Stain> stains = new List<Stain>();
+        double stainClock;
+        void AddStain(double x, double y, int kind, double w, double life)
+        {
+            foreach (var s in stains) if (s.Kind == kind && Math.Abs(s.X - x) < 8 && Math.Abs(s.Y - y) < 3) { s.W = Math.Min(44, Math.Max(s.W, w) + 2); s.Life = Math.Max(s.Life, life); s.Max = Math.Max(s.Max, life); return; }
+            if (stains.Count >= 24) stains.RemoveAt(0);
+            stains.Add(new Stain { X = x, Y = y, W = w, Life = life, Max = life, Kind = kind });
+        }
         class BoltLine { public double X0, Y0, X1, Y1, T; }
         class Cloud { public double X, Y, T, Dps; }
         readonly List<BoltLine> bolts = new List<BoltLine>();
@@ -203,6 +218,22 @@ namespace ZeroStar
                 if (pulse) foreach (var e in G.Enemies.ToList()) if (!e.Dead && Math.Abs(e.X - c.X) < 34 && Math.Abs(e.Y - c.Y) < 40) e.Tick(c.Dps * 0.5, G, true);
             }
             clouds.RemoveAll(c => c.T <= 0);
+            stainClock += dt;
+            if (stainClock >= 0.4)
+            {
+                stainClock -= 0.4;
+                foreach (var e in G.Enemies)
+                {
+                    var S = e.St; if (S == null || e.Dead || e.Kind == "bat") continue;   // 會飛的不留
+                    var bx = e.Box(); double w = Math.Max(14, (bx.x1 - bx.x0) * 1.5);   // 比身體寬：怪站在上面，兩邊露出來
+                    if (S.Wet > 0) AddStain(e.X, bx.y1, 1, w, 2.5);
+                    if (S.Slime > 0) AddStain(e.X, bx.y1, 2, w, 3.5);
+                    if (S.Oil > 0) AddStain(e.X, bx.y1, 4, w, 5);
+                    if (S.Poison > 0) AddStain(e.X, bx.y1, 8, w * 0.8, 3);
+                }
+            }
+            foreach (var s in stains) s.Life -= dt;
+            stains.RemoveAll(s => s.Life <= 0);
             foreach (var b in bolts) b.T += dt;
             bolts.RemoveAll(b => b.T > 0.22);
         }
@@ -314,7 +345,12 @@ namespace ZeroStar
                 if (xs.Count > 0) fronts.Add(new Pt(xs[(int)Math.Floor(Hash(k, sd + 7) * xs.Count)], yy, true));
             }
             var baseList = lower.Count > 0 ? lower : sides;
-            drips.Clear(); for (int i = 0; i < baseList.Count; i++) if (i % 3 == 0) drips.Add(baseList[i]); drips.AddRange(fronts);
+            drips.Clear();
+            // 液體的水路：從沾到的頂上幾欄開始，能往下就往下，不行就往外側斜下（照著身體的弧度），
+            // 流到下面是空的、離腳還有 3 格以上的地方＝凸出去的邊（傘緣、下巴），從那裡滴；流到腳下的進地上的痕跡
+            bool liquid = S.Wet > 0 || S.Slime > 0 || S.Oil > 0 || S.Poison > 0;
+            if (liquid) Flow(frame, m, w, h, top, bot, x0, y0, t, sd, S);
+            if (drips.Count == 0) { for (int i = 0; i < baseList.Count; i++) if (i % 3 == 0) drips.Add(baseList[i]); drips.AddRange(fronts); }
             if (S.Oil > 0)
             {
                 for (int k = 0; k < 4; k++) Drip(drips, k, 51, 1.6, 4, k % 2 != 0 ? oilC1 ??= new[] { OIL_P[3], OIL_P[2], OIL_P[1] } : oilC0 ??= new[] { OIL_P[4], OIL_P[2], OIL_P[1] });
@@ -393,6 +429,78 @@ namespace ZeroStar
             }
         }
 
+        // ================= 液體沿著身體流 =================
+        static readonly List<Pt> path = new List<Pt>();
+        static void Flow(Frame frame, byte[] m, int w, int h, int top, int bot, int x0, int y0, double t, double sd, StatusSet S)
+        {
+            bool In(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && m[y * w + x] == 1;
+            uint c0 = S.Slime > 0 ? GOO_P[2] : S.Oil > 0 ? OIL_P[3] : S.Poison > 0 ? TOX_P[2] : WET_P[3], c1 = S.Slime > 0 ? GOO_P[1] : S.Oil > 0 ? OIL_P[2] : S.Poison > 0 ? TOX_P[1] : WET_P[2];
+            double mid = w / 2.0;
+            for (int k = 0; k < 4; k++)
+            {
+                // 起點：身體寬度裡均勻挑 4 欄（每隻怪固定），從那一欄頂下面 1 格開始
+                int sx = (int)(w * (0.2 + 0.2 * k + (Hash(k, sd) - 0.5) * 0.12)); if (sx < 0 || sx >= w) continue;
+                int sy = -1; for (int y = top; y <= bot; y++) if (In(sx, y)) { sy = y + 1; break; }
+                if (sy < 0 || !In(sx, sy)) continue;
+                path.Clear(); int x = sx, yy = sy, dir = sx < mid ? -1 : 1;
+                for (int step = 0; step < 60; step++)
+                {
+                    path.Add(new Pt(x, yy));
+                    if (In(x, yy + 1)) { yy++; continue; }                         // 直直往下
+                    if (In(x + dir, yy + 1)) { x += dir; yy++; continue; }         // 往外側斜下（沿著弧度）
+                    if (In(x + dir, yy) && bot - yy > 2) { x += dir; continue; }   // 底下平的：往外滑到邊
+                    break;
+                }
+                var end = path[path.Count - 1];
+                if (bot - end.Y > 2) drips.Add(new Pt(end.X, end.Y + 1, true));   // 凸出去的邊：從這裡滴
+                // 一顆亮點沿著水路往下走（每條速度不一樣）
+                double sp = 14 + Hash(k, sd + 9) * 10, pos = (t * sp + Hash(k, sd + 4) * path.Count) % (path.Count + 8);
+                if (pos < path.Count)
+                {
+                    var p0 = path[(int)pos]; Put(frame, p0.X + x0 + frame.Ox, p0.Y + y0 + frame.Oy, c0);
+                    if ((int)pos > 0) { var p1 = path[(int)pos - 1]; Put(frame, p1.X + x0 + frame.Ox, p1.Y + y0 + frame.Oy, c1); }
+                }
+            }
+        }
+
+        // ================= 地上的痕跡 =================
+        /// 畫在敵人之前（敵人站在痕跡上）
+        public void DrawStains(Frame frame)
+        {
+            if (stains.Count == 0) return;
+            double t = Now;
+            foreach (var s in stains)
+            {
+                double a = Math.Min(1, s.Life / Math.Min(1.2, s.Max));   // 最後 1.2 秒慢慢乾
+                int hw = (int)Math.Round(s.W / 2 * (0.6 + 0.4 * a)); if (hw < 2) continue;
+                for (int dx = -hw; dx <= hw; dx++)
+                {
+                    double edge = Math.Abs(dx) / (double)hw;
+                    // 乾掉：照位置的固定雜訊一格一格消失（像素的淡出，不是半透明）
+                    if (Hash(s.X + dx, s.Y) > a * 1.15 - edge * 0.25) continue;
+                    double X = s.X + dx, Y = s.Y;
+                    uint c0, c1;
+                    switch (s.Kind)
+                    {
+                        case 1: c0 = WET_P[1]; c1 = WET_P[2]; break;
+                        case 2: c0 = GOO_P[0]; c1 = GOO_P[1]; break;
+                        case 4: { double band = (X * 0.7 + t * 6) % 9; c0 = OIL_P[1]; c1 = band < 1 ? OIL_P[3] : band < 2 ? OIL_P[4] : OIL_P[2]; break; }
+                        case 8: c0 = TOX_P[0]; c1 = Hash(X, Math.Floor(t * 3)) < 0.15 ? TOX_P[2] : TOX_P[1]; break;
+                        default: c0 = SCORCH; c1 = Hash(X, Math.Floor(t * 8)) < 0.08 * a ? FIRE_P[1] : SCORCH_D; break;
+                    }
+                    // 側面看是扁的一攤：中間三列、兩頭一列；上面那列亮（反光），下面暗
+                    Put(frame, X, Y - 1, edge < 0.75 ? c1 : c0);
+                    if (edge < 0.75) Put(frame, X, Y, c0);
+                    if (edge < 0.45) Put(frame, X, Y + 1, c0);
+                }
+                if (s.Kind == 8 && a > 0.4)   // 毒：冒泡
+                {
+                    double p = (t * 1.3 + s.X * 0.1) % 1; int bx = (int)(s.X + (Hash(s.X, Math.Floor(t * 1.3)) - 0.5) * s.W);
+                    if (p < 0.7) Put(frame, bx, s.Y - 2 - p * 3, TOX_P[2], true);
+                }
+            }
+        }
+
         // ================= 包住身體的元素（沾滿遮罩）與反應的擴散 =================
         static int[] colTop = new int[64];
         // 雜訊表（128×128，第一次用時算好）：每隻怪用固定的偏移去查，走路時花紋不會跟著滑、也不用每格算雜訊
@@ -418,7 +526,7 @@ namespace ZeroStar
             double r = (a & 255) + (((int)(b & 255)) - (int)(a & 255)) * k, g = ((a >> 8) & 255) + (((int)((b >> 8) & 255)) - (int)((a >> 8) & 255)) * k, bb = ((a >> 16) & 255) + (((int)((b >> 16) & 255)) - (int)((a >> 16) & 255)) * k;
             return 0xff000000u | ((uint)Math.Max(0, Math.Min(255, bb)) << 16) | ((uint)Math.Max(0, Math.Min(255, g)) << 8) | (uint)Math.Max(0, Math.Min(255, r));
         }
-        static readonly uint SCORCH = P("#3a1812"), SLIME_HARD = P("#7a8a6a"), SLIME_HARD_D = P("#4a5a40"), SLIME_HARD_RIM = P("#3a4a30"), STEAM_C = P("#eef2fa"), OIL_FILM = P("#2a1a2a"), WET_HI = P("#d2ecff");
+        static readonly uint SCORCH_D = P("#24100c"), SCORCH = P("#3a1812"), SLIME_HARD = P("#7a8a6a"), SLIME_HARD_D = P("#4a5a40"), SLIME_HARD_RIM = P("#3a4a30"), STEAM_C = P("#eef2fa"), OIL_FILM = P("#2a1a2a"), WET_HI = P("#d2ecff");
         /// 沾上多少（0～0.5＝蓋住身體高度的比例）：剩下的時間 ÷ 全部時間，快沒了才開始退；剛沾上 0.15 秒長出來
         static double Cover(double left, double dur, double t, double t0) => left <= 0 ? 0 : 0.5 * Math.Min(1, left / dur * 1.6) * Math.Max(0, Math.Min(1, (t - t0) / 0.15));
 

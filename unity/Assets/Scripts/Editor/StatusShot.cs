@@ -44,6 +44,7 @@ namespace ZeroStar.Tests
                 g.RunTimers(); g.SimMs += 1000 * dt;
                 frame.Clear(); frame.Ox = 0; frame.Oy = 0;
                 for (int y = 0; y < frame.H; y++) for (int x = 0; x < frame.W; x++) frame.Color[y * frame.W + x] = y > FLOOR ? ground : bg;
+                g.Status.DrawStains(frame);
                 foreach (var e in es) e.Draw(frame, g.Fx, g.SimMs);
                 frame.Composite(rgba, null, 0.8);
                 if (Array.IndexOf(at, n) >= 0) Save(rgba, Path.Combine(outDir, $"status-{n:0000}.png"));
