@@ -23,6 +23,7 @@ import { trackAnswer, flushCloud } from "../cloud.js";
 import { sfx } from "../audio.js";
 import { printable } from "./mathmagic-more.js";
 import { loadAreaArt, loadBattleHD } from "./areaart.js";
+import { sealFor, tierOf, discoveryFor } from "../tasks/seal.js";
 
 // 題數（2026-11-25 使用者：遊戲裡要有 3、5、10 題的關）：每一區第 1 關 3 題、第 2 關 5 題、第 3 關 10 題；王 5 格護盾
 const COUNT = 3;
@@ -46,9 +47,14 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
 
   const shield = boss ? g.boss : 0;
   const prevBossStars = s.stars[`${gradeId}-boss`] ?? 0;          // 第一次打倒這一區的王（最終戰打完要接結局）
-  const total = tut ? TUT_Q.length : exam ? EXAM : boss ? shield + B.bossExtraQuestions : prac ? (practice.count ?? COUNT) : chal ? B.challenge.count : (STAGE_LEN[stageIdx] ?? COUNT);   // 王：5 格護盾＝答對 5 題，答錯的會多出一題補上
+  let total = tut ? TUT_Q.length : exam ? EXAM : boss ? shield + B.bossExtraQuestions : prac ? (practice.count ?? COUNT) : chal ? B.challenge.count : (STAGE_LEN[stageIdx] ?? COUNT);   // 王：5 格護盾＝答對 5 題，答錯的會多出一題補上
   const [qs] = await Promise.all([tut ? tutorialQuestions(s.attr) : chal ? buildChallenge(s) : prac ? (practice.review ? buildReview(s, total) : buildPractice(s, practice.branch, practice.level, total)) : buildArea(s, gradeId, stageIdx, total, boss, exam),
     loadBattleHD(gradeId, AC?.area).then((hd) => hd ?? loadAreaArt(gradeId))]);
+
+  // 素養任務（四年級素養任務企劃書）：這一關有封印的話，第一隻怪要先「動手」解封印、再答「發現」題，之後才是原本的題目（運用段，題數比較少）
+  const seal = sealFor(gradeId, mode, stageIdx);
+  if (seal) { qs.length = Math.min(qs.length, seal.apply); total = qs.length; }
+  let sealDone = false, taskLog = null;
 
   // ── 畫面 ──
   const canvas = el("canvas.stage");
@@ -92,7 +98,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   const wrap = el("div.battle", {}, el("div.view", {}, canvas, hud, qstack, speakBtn, leave), line, answers);
   show(wrap);
   const app = document.querySelector("#app");
-  fitWidth(app.clientWidth / app.clientHeight);          // 戰鬥畫面的寬度跟著螢幕比例
+  const viewW = fitWidth(app.clientWidth / app.clientHeight);          // 戰鬥畫面的寬度跟著螢幕比例
   const stage = new Stage(canvas, gradeId, s.look, s.attr, s.settings, { ...(AC ? { area: AC.area, kinds: [AC.monster] } : {}), ...(chal ? { area: "clock", kinds: ["ink", "flower", "pages", "bat", "tick", "bug", "shade"] } : {}), pageForm: pagePageLevel(s), crystalLv: crystalLevel(s.crystals[s.attr]) });
   onReady?.();   // 戰鬥畫面準備好了（轉場可以打開）
   window.__stage = stage;   // 開發用：在主控台操作戰鬥畫面
@@ -205,6 +211,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     if (final && !saidHalf && shieldLeft <= Math.ceil(shield / 2)) { saidHalf = true; await scene([K("明明這麼難、這麼多……你為什麼不放棄？"), PG("不會就去圖書館學，學會了再回來算。我們才不會說「算了」！")]); }
     if (final && !saidLast && shieldLeft === 1) { saidLast = true; await scene([K("最後這一題……是創校以來最早被丟進來的，幾百年都沒人算完。"), PG("小魔數師，一起為它畫下句點吧！")]); }
 
+    if (seal && !sealDone && mon) { sealDone = true; await runSeal(mon); if (aborted) return; drawHud(); }
     wrap.classList.remove("casting");
     // 題目：計算題用大字泡泡；應用題用寬面板（都在 .qstack 裡，完美詠唱條自動排在下方不重疊）
     const isWord = q.kind !== "calc";
@@ -359,7 +366,57 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
 
   const firstClear = boss && stars > 0 && !(prevBossStars > 0);
   const missed = [...new Set(qs.slice(0, right + wrong).filter((q) => q.missed).map((q) => q.branch))];
-  onEnd({ gradeId, mode, stageIdx, practice, missed, wrongs, firstClear, newBest, best2: s.challengeBest, stars, passed, right, wrong, best, hp, sparks, gained, coins, ups, events, gentle: hp <= 0 && (s.mood >= 3 || gradeId === "g1" || gradeId === "g2") });
+  onEnd({ task: taskLog, gradeId, mode, stageIdx, practice, missed, wrongs, firstClear, newBest, best2: s.challengeBest, stars, passed, right, wrong, best, hp, sparks, gained, coins, ups, events, gentle: hp <= 0 && (s.mood >= 3 || gradeId === "g1" || gradeId === "g2") });
+
+  // ── 解封印：動手（操作板）→ 魔法打出去 → 發現題（選擇題，答錯不扣魔力）──
+  async function runSeal(mon) {
+    wrap.classList.add("sealing");
+    bubble.textContent = ""; wordPanel.hidden = true; answers.replaceChildren();
+    say("這隻墨水怪身上有封印！動手把它解開。");
+    const running_ = seal.run(wrap, { W: viewW, onHint: (lv, text) => { say(text); sfx("tick"); } });
+    window.__seal = running_;   // 開發用：在主控台操作操作板
+    const res = await running_;
+    if (aborted) return;
+    wrap.classList.remove("sealing");
+    // 做得越漂亮（沒用提示、步數少）魔法越強
+    const tier = tierOf(res);
+    sfx(`cast_${s.attr}`);
+    wrap.classList.add("casting");
+    say(["", "封印解開了！", "封印解開了！", "漂亮！一次就看出來了！", "完美！又快又準！"][tier]);
+    if (tier >= 4) floatText(wrap, "完美詠唱！", "exp");
+    await stage.cast(tier, crystalLevel(s.crystals[s.attr]), null);
+    stage.setPage("happy", 1.6); sfx("hit");
+    const dmg = Math.min(mon.hp - 1, Math.max(1, Math.round(mon.maxHp * (0.2 + tier * 0.06))));      // 解封印不會直接打倒，留給後面的題目
+    if (dmg > 0) { mon.hp -= dmg; stage.damage(dmg, tier >= 3 ? "crit" : "hit", tier + 1); stage.flinch(); }
+    await wait(800);
+    wrap.classList.remove("casting");
+    // 發現題：考有沒有看出來。答錯只會聽到頁頁的說明，不扣魔力、不算進連擊
+    const found = [];
+    const askPlain = async (dq) => {
+      const order = dq.options.map((_, i) => i).sort(() => Math.random() - 0.5);
+      wordPanel.hidden = false; bubble.textContent = "";
+      wordPanel.replaceChildren(el("div.wtext", {}, dq.text));
+      speakText = dq.text;
+      answers.classList.add("wide");
+      const r = await askOne({ options: order.map((i) => dq.options[i]), answer: dq.options[0], kind: "choice", tut: true, plain: true });
+      const pick = dq.options.indexOf(r.pick);
+      found.push({ q: dq.text, ok: r.ok, pick });
+      if (r.ok) { say("答對了！"); sfx("good"); stage.setPage("happy", 1.4); await wait(900); }
+      else { say(dq.tips[pick] || "再想想看。"); sfx("tick"); stage.setPage("talk", 3); await wait(2600); }
+      answers.classList.remove("wide");
+      return r.ok;
+    };
+    for (const dq of discoveryFor(seal.def)) {
+      if (aborted) return;
+      await askPlain(dq);
+      if (dq.reason && !aborted) await askPlain(dq.reason);        // 「他說得對嗎」之後再問一句理由
+    }
+    wordPanel.hidden = true; say("");
+    taskLog = { type: seal.def.type, code: seal.def.code, level: seal.def.level, ...res, tier, found };
+    if (found.every((f) => f.ok)) { gained += 10; floatText(wrap, "＋10 經驗", "exp"); }
+    // 記在存檔裡（之後老師後台、研究用的紀錄從這裡來；雲端同步的欄位在第 8 批補上）
+    s.taskLog = [...(s.taskLog ?? []).slice(-49), { at: Date.now(), grade: gradeId, stage: stageIdx, ...taskLog, traps: res.traps }];
+  }
 
   // ── 一題：等玩家點答案 ──
   function askOne(q) {
@@ -392,7 +449,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       function pickOpt(o, b) {
         if (done || b.disabled) return;
         const ok = o === q.answer;
-        if (!ok && useMagic("retry")) {
+        if (!ok && !q.plain && useMagic("retry")) {
           b.disabled = true; b.classList.add("wrong");
           say("回流！這題可以再選一次。");
           stage.setPage("worried", 1.6);

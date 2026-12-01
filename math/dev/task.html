@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>操作板測試</title>
+<link rel="stylesheet" href="../style.css">
+<style>body{margin:0;background:#6f7fa6}#host{position:fixed;inset:0}</style></head>
+<body><!-- 開發用：單獨開一塊操作板。?level=1｜2｜3（不用轉／要轉／要翻面）&seed=7 -->
+<div id="host" class="battle"></div><div id="log" style="position:fixed;left:8px;top:8px;color:#fff;font:13px system-ui;white-space:pre"></div>
+<script type="module">
+  import { makeCongruent, runCongruent } from "../src/tasks/congruent.js";
+  import { tierOf } from "../src/tasks/seal.js";
+  const q = new URLSearchParams(location.search), def = makeCongruent(Number(q.get("level") ?? 1), Number(q.get("seed") ?? 7));
+  const run = runCongruent(host, def, { W: 384, onHint: (lv, t) => (log.textContent += `\n提示 ${lv}：${t}`) });
+  window.__run = run; window.__def = def;
+  log.textContent = `第 ${def.level} 級　形狀：${def.shape.name}`;
+  run.then((r) => (log.textContent += `\n完成：${JSON.stringify(r)}　魔法第 ${tierOf(r)} 級`));
+</script></body></html>
