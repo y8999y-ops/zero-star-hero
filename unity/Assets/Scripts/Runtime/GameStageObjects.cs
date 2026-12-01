@@ -182,7 +182,8 @@ namespace ZeroStar
             int bw = Math.Max(0, x1 - x0), n = bw * Math.Max(0, y1 - y0);
             if (chestSnap.Length < n) chestSnap = new uint[n];
             for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) chestSnap[(y - y0) * bw + x - x0] = C[y * Wf + x];
-            chestFx.Draw(frame);
+            // 2026-12-01：還沒開的寶箱用通過的圖（ObjArt chest<階>-0：木、鐵、紅漆金、星）；打開的動畫照舊是 pixelfx 的寶箱特效
+            if (!ObjArt.Draw(frame, "chest" + Math.Max(0, Math.Min(3, Chest.Tier)) + "-0", Chest.X, Chest.Y)) chestFx.Draw(frame);
             ObjGlow.Draw(frame, "chest", Chest.X, Chest.Y, sceneClock);
             for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++)
             {

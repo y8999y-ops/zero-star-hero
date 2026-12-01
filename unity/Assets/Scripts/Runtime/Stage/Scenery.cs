@@ -354,6 +354,7 @@ namespace ZeroStar
                     for (int i = 0; i < h.len; i++) { double x = h.x + s * i, y = h.y + c * i; Shade(x, y, CHAIN, Math.Floor(i / 2.0) % 2 != 0 ? 2 : 3); }
                     // 燈：蓋子、發光的燈罩、底座（跟著角度歪）
                     double lx = h.x + s * h.len, ly = h.y + c * h.len;
+                    if (ObjArt.Has("lantern")) { ObjArt.Draw(frame, "lantern", lx, ly + ObjArt.Height("lantern"), true); continue; }   // 2026-12-01 通過的圖（燈本身不跟著歪，鐵鍊照舊晃）
                     for (int j = 0; j < LAMP_ROWS.Length; j++)
                         for (int i = 0; i < LAMP_ROWS[j].Length; i++)
                         {

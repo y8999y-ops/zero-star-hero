@@ -154,6 +154,13 @@ namespace ZeroStar
                     || y < frame.Oy || y - 24 >= frame.Oy + frame.H || y < TownArt.FLOOR) continue;
                 // 通行的街道留在圍欄前方。梯子、踏面和入口由同一個工程狀態鎖住。
                 p.Fade = 1;
+                // 2026-12-01 通過的圖（ObjArt）：施工圍欄＋旁邊的告示牌；下水道那格只放告示牌（人孔要露出來）
+                if (ObjArt.Has("fence") && ObjArt.Has("sign"))
+                {
+                    if (site.Id == "sewer" && IsTownBuilt("plaza")) { ObjArt.Draw(frame, "sign", x + 27, y); continue; }
+                    ObjArt.Draw(frame, "fence", x, y); ObjArt.Draw(frame, "sign", x + ObjArt.Width("fence") / 2 + 8, y);
+                    continue;
+                }
                 if (site.Id == "sewer" && IsTownBuilt("plaza"))
                 {
                     // 人孔本身要露出來，封閉告示移到鐵蓋旁邊。

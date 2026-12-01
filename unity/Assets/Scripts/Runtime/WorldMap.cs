@@ -169,16 +169,16 @@ namespace ZeroStar
             // 1-3：洞口飛出兩隻小蝙蝠
             if (IsOpen("1-3")) for (int b = 0; b < 2; b++)
             {
-                double a = t * (1.6 + b * 0.4) + b * 3, x = 196 + Pf.Cos(a) * (10 + b * 5), y = 96 - LMY - 16 + Pf.Sin(a) * 4 - b * 4, flap = Math.Floor(t * 8 + b) % 2;
+                double a = t * (1.6 + b * 0.4) + b * 3, x = N("1-3").x + Pf.Cos(a) * (10 + b * 5), y = N("1-3").y - LMY - 16 + Pf.Sin(a) * 4 - b * 4, flap = Math.Floor(t * 8 + b) % 2;
                 Put(x, y, Pk("#1a1428")); Put(x - 1, y - flap, Pk("#2a2440")); Put(x + 1, y - flap, Pk("#2a2440")); Put(x - 2, y - 1 + flap, Pk("#2a2440")); Put(x + 2, y - 1 + flap, Pk("#2a2440"));
             }
             // 1-4：眼睛發紅光
-            if (IsOpen("1-4")) { double ly = N("1-4").y - LMY; Glow(L, W, H, 258, ly - 2, 2, Hex("#ff4a5a"), 0.45); Glow(L, W, H, 267, ly - 2, 2, Hex("#ff4a5a"), 0.45); Glow(L, W, H, 262, ly - 12, 3, GOLD_RGB, 0.3); }
+            if (IsOpen("1-4")) { double ly = N("1-4").y - LMY; double lx = N("1-4").x; Glow(L, W, H, lx - 4, ly - 2, 2, Hex("#ff4a5a"), 0.45); Glow(L, W, H, lx + 5, ly - 2, 2, Hex("#ff4a5a"), 0.45); Glow(L, W, H, lx, ly - 12, 3, GOLD_RGB, 0.3); }
             // 無限討伐的裂縫：紫光＋往上飄的小星
             if (IsOpen("endless"))
             {
-                Glow(L, W, H, 136, 58 - LMY + 6, 9, Hex("#a060ff"), 0.25 + 0.08 * Pf.Sin(t * 2.3));
-                for (int i = 0; i < 5; i++) { double life = 1.6, age = (t + i * 0.37) % life, x = 130 + i * 3 + Pf.Sin(age * 3 + i) * 1.5, y = 58 - LMY + 4 - age * 10; if (age / life < 0.85) Put(x, y, i % 2 != 0 ? Pk("#c88aff") : Pk("#fff2ff")); }
+                Glow(L, W, H, N("endless").x, N("endless").y - LMY + 6, 9, Hex("#a060ff"), 0.25 + 0.08 * Pf.Sin(t * 2.3));
+                for (int i = 0; i < 5; i++) { double life = 1.6, age = (t + i * 0.37) % life, x = N("endless").x - 6 + i * 3 + Pf.Sin(age * 3 + i) * 1.5, y = N("endless").y - LMY + 4 - age * 10; if (age / life < 0.85) Put(x, y, i % 2 != 0 ? Pk("#c88aff") : Pk("#fff2ff")); }
             }
             // 地點標記：打過＝金色小旗；新開的＝金色光圈一直擴散；選中的＝腳下一圈亮框
             foreach (var id in new[] { "1-1", "1-2", "1-3", "1-4", "endless", "town" })

@@ -40,6 +40,9 @@ namespace ZeroStar
         static readonly uint[] GOO_D = new[] { "#1a4a20", "#2a8a3a", "#4cc04a", "#8ee86a" }.Select(P).ToArray();
         public static void DrawPlug(Frame frame, double x, double y, double w, double h, double t)
         {
+            if(x+w+4<frame.Ox+frame.ViewLeft || x-4>frame.Ox+frame.ViewRight ||
+                y+h+24<frame.Oy+frame.ViewTop || y-84>frame.Oy+frame.ViewBottom)return;
+
             double drop = Math.Max(0, 1 - t / 0.3), oy = -Pf.Round(70 * drop * drop);
             for (double i = -3; i < w + 3; i++)
             {
@@ -72,6 +75,7 @@ namespace ZeroStar
         public static void DrawCrack(Frame frame, double x, double y, double hp = 1, double t = 0, double H = 48)
         {
             const int W = 32; double x0 = Pf.Round(x - W / 2.0), y0 = Pf.Round(y - H), shake = hp < 1 && Pf.Sin(t * 60) > 0.6 ? 1 : 0;
+            if (ObjArt.Draw(frame, hp > 0.66 ? "crack-0" : hp > 0.33 ? "crack-1" : "crack-2", x + shake, y)) return;   // 2026-12-01 通過的圖（ObjArt）
             for (int j = 0; j < H; j++) for (int i = 0; i < W; i++)
                 {
                     bool edge = i == 0 || j == 0 || i == W - 1 || j == H - 1;
@@ -225,6 +229,7 @@ namespace ZeroStar
         public static void DrawShroom(Frame frame, double x, double y, double squash = 0, double t = 0)
         {
             int w = SHROOM[0].Length;
+            if (ObjArt.Draw(frame, "shroom", x, y + Pf.Round(squash * 2))) return;
             // 照 squash 把傘中間幾列拿掉（最多拿 4 列）、柄也縮短 2 列
             int drop = (int)Pf.Round(squash * 4), stemDrop = (int)Pf.Round(squash * 2);
             var scaled = SHROOM.Take(2).Concat(SHROOM.Skip(2 + drop).Take(Math.Max(0, 10 - (2 + drop)))).Concat(SHROOM.Skip(10).Take(1)).Concat(SHROOM.Skip(11 + stemDrop)).ToArray();
@@ -236,6 +241,7 @@ namespace ZeroStar
         public static void DrawSeal(Frame frame, double x, double y, double lit = 0, double open = 0, double t = 0, double H = 48)
         {
             const int W = 24; double x0 = Pf.Round(x - W / 2.0), y0 = Pf.Round(y - H), lift = Pf.Round(open * H);
+            if (ObjArt.Has("seal-0")) { if (open < 0.98) ObjArt.Draw(frame, lit > 0.5 ? "seal-1" : "seal-0", x, y - lift, lit > 0.5, y - H); return; }
             var ST = SEAL_ST; var GOLD = SEAL_GOLD;
             for (double j = lift; j < H; j++) for (int i = 0; i < W; i++)
                 {
@@ -293,6 +299,7 @@ namespace ZeroStar
         public static void DrawEmber(Frame frame, double x, double y, double t)
         {
             var F = EMBER_F;
+            if (ObjArt.Draw(frame, "ember", x, y, true)) return;
             double px0 = Pf.Round(x - 9), py0 = Pf.Round(y - PED.Length);
             // 碗裡的炭火（碗口那排）
             Sprite(frame, PED, px0, py0, STONE);
@@ -335,6 +342,7 @@ namespace ZeroStar
         {
             var CR = VEIN_CR;
             const int W = 30; double X0 = Pf.Round(x - 15), shake = hits > 0 && Pf.Sin(t * 40) > 0.75 ? 1 : 0;
+            if (ObjArt.Draw(frame, "vein-" + Math.Min(2, hits), x + shake, y, true)) return;
             // 水晶（先畫，岩石蓋在根部）：[根部 x, 長度, 傾斜]
             for (int k = 0; k < XT.Length; k++)
             {
@@ -381,6 +389,7 @@ namespace ZeroStar
         public static void DrawFossil(Frame frame, double x, double y, double t, string color = null)
         {
             color = color ?? "#b878ff";
+            if (ObjArt.Draw(frame, "fossil", x, y)) return;
             double k = Pf.Sin(t * 2) * 0.5 + 0.5; uint GL = P(color), WH = P("#ffffff");
             double cx = Pf.Round(x), bas = Pf.Round(y);
             // 肋骨：右後方兩根彎彎的骨頭
@@ -448,6 +457,7 @@ namespace ZeroStar
         public static void DrawSafe(Frame frame, double x, double y, bool opened = false, double t = 0)
         {
             var WD = SAFE_WD; var FE = SAFE_FE; var GD = SAFE_GD;
+            if (ObjArt.Draw(frame, opened ? "safe-1" : "safe-0", x, y, opened)) return;
             double cx = Pf.Round(x), bas = Pf.Round(y);
             // 焦黑的坑
             for (int i = -23; i <= 23; i++) { double u = Math.Abs(i) / 23.0; Put(frame, cx + i, bas - 1, u > 0.85 ? P("#3a2a20") : P("#140c0c")); if (u < 0.7) Put(frame, cx + i, bas - 2, P("#241818")); }
@@ -510,6 +520,7 @@ namespace ZeroStar
         public static void DrawStele(Frame frame, double x, double y, bool read = false, double t = 0)
         {
             const int W = 22, H = 32; double x0 = Pf.Round(x - W / 2.0), y0 = Pf.Round(y - H - 4);
+            if (ObjArt.Draw(frame, read ? "stele-1" : "stele-0", x, y, read)) return;
             // 底座
             for (int j = 0; j < 4; j++) for (int i = -3; i < W + 3; i++) Put(frame, x0 + i, y0 + H + j, j == 0 ? STONE['e'] : i < 2 ? STONE['c'] : j == 3 ? STONE['a'] : STONE['b']);
             // 碑身：拱頂、右上角缺角；左邊亮、右邊暗

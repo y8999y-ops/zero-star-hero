@@ -132,6 +132,7 @@ namespace ZeroStar
                     if (p > 0.8 && p < 0.9) { put(frame, bx - 2, y - 5, GOO[3]); put(frame, bx + 2, y - 6, GOO[3]); }
                 }
             }
+            else if (h.type == "drum" && ObjArt.Draw(frame, h.hp < 2 ? "drum-1" : "drum-0", x0 + sx, y)) { }   // 2026-12-01 通過的圖（ObjArt）
             else if (h.type == "drum")
             {
                 // 油桶：鏽紅色的直筒鐵桶（左亮右暗、上下兩圈箍）、中間黃黑警告條、桶口一點黑油
@@ -181,6 +182,7 @@ namespace ZeroStar
                     }
                 }
             }
+            else if (h.type == "junk" && ObjArt.Draw(frame, "garbage", x0 + sx, y)) { }
             else if (h.type == "junk")
             {
                 // 廚餘堆：綁起來的黑色垃圾袋、罐頭和魚骨頭，底下滲出一灘發光的毒汁，上面冒毒泡
@@ -217,10 +219,13 @@ namespace ZeroStar
             else if (h.type == "pipe")
             {
                 // 漏電管線：地上冒出一截斷掉的鐵管（彎頭朝右），斷口每 1.6 秒放一次電，平常偶爾冒小火花
+                bool art = ObjArt.Draw(frame, "pipe", x0 + 2, y);   // 2026-12-01 通過的圖；電火花照舊用程式畫
+                if (!art) {
                 for (int j = 0; j < 12; j++) for (int i = -3; i <= 3; i++) put(frame, x0 + i, y - 1 - j, i == -3 ? PIPE[1] : i < -1 ? PIPE[4] : i < 1 ? PIPE[3] : i < 3 ? PIPE[2] : PIPE[0]);
                 for (int i = -4; i <= 4; i++) { put(frame, x0 + i, y - 4, PIPE[i < 0 ? 5 : 2]); put(frame, x0 + i, y - 1, PIPE[1]); }   // 管箍、底座
                 for (int j = 0; j < 5; j++) for (int i = 3; i <= 7; i++) put(frame, x0 + i, y - 13 + j, j == 0 ? PIPE[4] : j == 4 ? PIPE[0] : PIPE[3]);   // 彎頭
                 for (int j = 0; j < 5; j++) put(frame, x0 + 8, y - 13 + j, PIPE[0]);   // 斷口
+                }
                 bool zap = t % 1.6 < 0.3;
                 if (zap)
                 {

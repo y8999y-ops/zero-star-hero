@@ -64,24 +64,29 @@ namespace ZeroStar
                 }
             }
             Orbit(false);
+            // 2026-12-01：史萊姆、鐵罐、蝙蝠的核用通過的圖（ObjArt core-*）；光暈、繞圈的星點、長按的光環照舊是特效
             const int R = 8;
-            for (int dy = -R - 1; dy <= R + 1; dy++) for (int dx = -R - 1; dx <= R + 1; dx++)
+            string cn = form == "slime" ? "core-slime" : form == "can" ? "core-can" : form == "bat" ? "core-bat" : null;
+            if (cn == null || !ObjArt.Draw(f, cn, cx, cy + ObjArt.Height(cn) / 2.0, true))
             {
-                double d = Pf.Hypot(dx, dy);
-                if (d > R + 0.6) continue;
-                uint c;
-                if (d > R - 0.4) c = C[0];
-                else
+                for (int dy = -R - 1; dy <= R + 1; dy++) for (int dx = -R - 1; dx <= R + 1; dx++)
                 {
-                    double l = (-dx - dy) / (R * 1.4);
-                    c = l > 0.55 ? C[5] : l > 0.15 ? C[4] : l > -0.35 ? C[3] : C[2];
-                    if (d > R - 1.6 && l < -0.2) c = C[1];
+                    double d = Pf.Hypot(dx, dy);
+                    if (d > R + 0.6) continue;
+                    uint c;
+                    if (d > R - 0.4) c = C[0];
+                    else
+                    {
+                        double l = (-dx - dy) / (R * 1.4);
+                        c = l > 0.55 ? C[5] : l > 0.15 ? C[4] : l > -0.35 ? C[3] : C[2];
+                        if (d > R - 1.6 && l < -0.2) c = C[1];
+                    }
+                    Put(f, cx + dx, cy + dy, c);
                 }
-                Put(f, cx + dx, cy + dy, c);
+                var E = EMBLEM.TryGetValue(form, out var ee) ? ee : EMBLEM["star"]; double sx = Pf.Round(Pf.Sin(t * (hold > 0 ? 14 : 0)) * hold * 1.5);
+                for (int j = 0; j < E.Length; j++) for (int i = 0; i < E[j].Length; i++) { char ch = E[j][i]; if (ch != '.') Put(f, cx - 3 + i + sx, cy - 3 + j, ch == 'a' ? C[1] : C[6]); }
+                Put(f, cx - 4, cy - 4, C[6]); Put(f, cx - 3, cy - 5, C[6]); Put(f, cx - 5, cy - 3, C[5]);
             }
-            var E = EMBLEM.TryGetValue(form, out var ee) ? ee : EMBLEM["star"]; double sx = Pf.Round(Pf.Sin(t * (hold > 0 ? 14 : 0)) * hold * 1.5);
-            for (int j = 0; j < E.Length; j++) for (int i = 0; i < E[j].Length; i++) { char ch = E[j][i]; if (ch != '.') Put(f, cx - 3 + i + sx, cy - 3 + j, ch == 'a' ? C[1] : C[6]); }
-            Put(f, cx - 4, cy - 4, C[6]); Put(f, cx - 3, cy - 5, C[6]); Put(f, cx - 5, cy - 3, C[5]);
             double sw = (t % 1.6) / 1.6;
             if (sw < 0.3) { double k = -R + (sw / 0.3) * R * 2; Glow(f, cx + k * 0.8, cy - k * 0.4, 4, 4, C[6], 0.7); }
             Orbit(true);

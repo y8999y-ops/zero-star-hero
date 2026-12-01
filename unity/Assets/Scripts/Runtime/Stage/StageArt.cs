@@ -60,6 +60,7 @@ namespace ZeroStar
         public static void Draw(Frame frame, double x, double y, bool lit, double t = 0, double pulse = 0)
         {
             int W = BASE[0].Length; double bx = Pf.Round(x - W / 2.0), by = Pf.Round(y - BASE.Length);
+            if (ObjArt.Draw(frame, lit || pulse > 0.3 ? "altar-1" : "altar-0", x, y, lit)) return;   // 2026-12-01 通過的圖（ObjArt）
             var SC = new Dictionary<char, uint> { ['a'] = STONE[1], ['b'] = STONE[2], ['c'] = STONE[3], ['d'] = pulse > 0.5 ? GOLD[4] : STONE[4], ['r'] = pulse > 0.3 ? GOLD[5] : lit ? GOLD[3] : STONE[1] };
             void Cells(string[] rows, double ox, double oy, Dictionary<char, uint> map, string glowKeys = "")
             {

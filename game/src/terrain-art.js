@@ -174,3 +174,40 @@ function paintTerrainRaw(solid, w, h, put, glow = () => {}, theme = "abyss") {
     }
   }
 }
+
+// ---- 2026-12-01：地形改用通過的圖（art/3-已通過/themes/terrain-<主題>.png，九宮格圖集，terrain-atlas.js 是各塊的位置）
+// 每格照「離上下左右空氣多遠」挑圖集的哪一塊：靠上面 T 格內＝地表那條、靠下面 B 格內＝天花板那條、靠左右 L／R 格內＝牆，
+// 角落用四個角；中間用可以上下左右重複的那塊。地表上面長出去的草、天花板垂下來的根／鐘乳石，畫到上面／下面的空氣格。
+// 亮青、亮紫的水晶格子交給 glow（自己發光）。
+export function paintTerrainArt(solid, w, h, put, glow, atlas, meta) {
+  const S = (x, y) => (x < 0 || x >= w ? true : y >= h ? true : y < 0 ? false : solid(x, y));
+  const D = 40, up = new Uint8Array(w * h), dn = new Uint8Array(w * h), lf = new Uint8Array(w * h), rt = new Uint8Array(w * h);
+  for (let x = 0; x < w; x++) {
+    let d = 0; for (let y = 0; y < h; y++) { d = S(x, y) ? Math.min(D, d + 1) : 0; up[y * w + x] = d; }
+    d = 0; for (let y = h - 1; y >= 0; y--) { d = S(x, y) ? Math.min(D, d + 1) : 0; dn[y * w + x] = d; }
+  }
+  for (let y = 0; y < h; y++) {
+    let d = 0; for (let x = 0; x < w; x++) { d = S(x, y) ? Math.min(D, d + 1) : 0; lf[y * w + x] = d; }
+    d = 0; for (let x = w - 1; x >= 0; x--) { d = S(x, y) ? Math.min(D, d + 1) : 0; rt[y * w + x] = d; }
+  }
+  const { surf, T, B, L, R, left, rects } = meta;
+  const px = (k, u, v) => { const r = rects[k]; u = ((u % r[2]) + r[2]) % r[2]; if (v < 0 || v >= r[3]) return 0; return atlas.px[(r[1] + v) * atlas.w + r[0] + u]; };
+  const lit = (c) => { const r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; return (b > 190 && g > 170 && r < 160) || (r > 170 && b > 200 && g < 150); };
+  const hexOf = (c) => "#" + [c & 255, (c >> 8) & 255, (c >> 16) & 255].map((v) => v.toString(16).padStart(2, "0")).join("");
+  const colKind = (i, x) => (lf[i] <= L ? ["l", left + lf[i] - 1] : rt[i] <= R ? ["r", R - rt[i]] : ["m", x]);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (!S(x, y)) continue;
+    const [ck, u] = colKind(i, x);
+    let k, v;
+    if (up[i] <= T) { k = ck === "l" ? "tl" : ck === "r" ? "tr" : "top"; v = surf + up[i] - 1; }
+    else if (dn[i] <= B) { k = ck === "l" ? "bl" : ck === "r" ? "br" : "bottom"; v = B - dn[i]; }
+    else { k = ck === "l" ? "left" : ck === "r" ? "right" : "fill"; v = y; }
+    if (k === "left" || k === "right" || k === "fill") v = ((v % rects[k][3]) + rects[k][3]) % rects[k][3];
+    const c = px(k, u, v); if (!c) continue;
+    const hx = hexOf(c); put(x, y, hx); if (lit(c)) glow(x, y, hx);
+    // 地表上面長出去的（草、釘子）：畫到上面的空氣
+    if (up[i] === 1) for (let j = 1; j <= surf; j++) { if (S(x, y - j)) break; const cc = px(ck === "l" ? "tl" : ck === "r" ? "tr" : "top", u, surf - j); if (cc) put(x, y - j, hexOf(cc)); }
+    // 天花板垂下來的（根、鐘乳石、電線）：畫到下面的空氣
+    if (dn[i] === 1) { const kk = ck === "l" ? "bl" : ck === "r" ? "br" : "bottom"; for (let j = 1; B - 1 + j < rects[kk][3]; j++) { if (S(x, y + j)) break; const cc = px(kk, u, B - 1 + j); if (cc) put(x, y + j, hexOf(cc)); } }
+  }
+}

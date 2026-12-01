@@ -8,7 +8,10 @@ const hash = (a, b = 0, c = 0) => { let h = (a * 374761393 + b * 668265263 + c *
 const GOO = ["#0c2010", "#1a4a20", "#2a8a3a", "#4cc04a", "#8ee86a", "#d4ffb0"];
 const SCAR = ["#140a18", "#24182e", "#8a7ab4"];
 
-export function paintLair(solid, w, h, put, arena) {
+// 2026-12-01：黏液漬、黏液滴、抓痕、啃痕改用通過的圖（art/3-已通過/themes/lair-0～11：0～2 黏液滴、3～5 黏液漬、6～8 抓痕、9～11 啃痕）；
+//   位置照原本的挑法（地表一段段、天花板底面、王房牆面），沒有圖時退回程式畫。
+export function paintLair(solid, w, h, put, arena, marks) {
+  if (marks && marks.length >= 12) return paintLairArt(solid, w, h, put, arena, marks);
   const air = (x, y) => !solid(x, y);
   // ---- 地面頂層的黏液漬：沿著每一段地表，隨機挑幾段 6～20 寬，頂上兩列換成黏液
   for (let y = 1; y < h; y++) {
@@ -71,5 +74,50 @@ export function paintLair(solid, w, h, put, arena) {
       const edge = i === 0 || j === 6 || i === 8 || j === 0;
       put(x + i, y - 7 + j, edge ? CAN[0] : j === 1 || j === 5 ? CAN[1] : i === 2 ? CAN[3] : i < 4 ? CAN[2] : CAN[1]);
     }
+  }
+}
+
+function paintLairArt(solid, w, h, put, arena, M) {
+  const air = (x, y) => !solid(x, y);
+  const hexOf = (c) => "#" + [c & 255, (c >> 8) & 255, (c >> 16) & 255].map((v) => v.toString(16).padStart(2, "0")).join("");
+  const crop = (img) => { let y0 = img.h, y1 = -1, x0 = img.w, x1 = -1; for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (img.px[y * img.w + x]) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); } return { img, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; };
+  const S = M.map(crop);
+  // only：'solid' 只畫在實心格（抓痕、啃痕）、'air' 只畫在空氣（黏液滴）、null 都畫
+  const stamp = (s, dx, dy, only) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const c = s.img.px[(s.y0 + y) * s.img.w + s.x0 + x]; if (!c) continue; const X = dx + x, Y = dy + y; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; if (only === "solid" && !solid(X, Y)) continue; if (only === "air" && solid(X, Y)) continue; put(X, Y, hexOf(c)); } };
+  // 地表一段段：黏液漬（底下沉進地面 2 格）、偶爾一個啃痕
+  for (let y = 1; y < h; y++) {
+    let x = 0;
+    while (x < w) {
+      if (!(solid(x, y) && air(x, y - 1))) { x++; continue; }
+      let x1 = x; while (x1 < w && solid(x1, y) && air(x1, y - 1)) x1++;
+      for (let s = x; s + 12 < x1; s += 44) {
+        const inArena = arena && y === arena.floor && s > arena.l && s < arena.r;
+        if (!inArena && hash(s >> 3, y >> 3, 1) > 0.55) continue;
+        const p = S[3 + Math.floor(hash(s, y, 2) * 3)], sx = s + Math.floor(hash(s, y, 3) * Math.max(1, Math.min(20, x1 - s - p.w)));
+        if (sx + p.w <= x1) stamp(p, sx, y + 2 - p.h, null);
+      }
+      for (let s = x + 6; s + 20 < x1; s += 70) if (hash(s, y, 8) < 0.35) { const n = S[9 + Math.floor(hash(s, y, 9) * 3)]; stamp(n, s, y, "solid"); }
+      x = x1;
+    }
+  }
+  // 天花板、岩架底面：黏液滴（頂端貼著底面，只畫在空氣）
+  for (let y = 1; y < h - 1; y++) {
+    let x = 0;
+    while (x < w) {
+      if (!(solid(x, y) && air(x, y + 1))) { x++; continue; }
+      let x1 = x; while (x1 < w && solid(x1, y) && air(x1, y + 1)) x1++;
+      for (let s = x + 4; s + 10 < x1; s += 38) {
+        if (hash(s, y, 5) > 0.6) continue;
+        const d = S[Math.floor(hash(s, y, 6) * 3)]; if (s + d.w > x1) continue;
+        stamp(d, s, y - 1, null);
+      }
+      x = x1;
+    }
+  }
+  // 王房牆上的抓痕
+  if (arena) for (let y = arena.floor - 140; y < arena.floor - 20; y += 34) for (const side of [1, -1]) {
+    if (hash(y, side, 9) < 0.25) continue;
+    const c = S[6 + Math.floor(hash(y, side, 10) * 3)], wx = side > 0 ? arena.l - c.w - 1 : arena.r + 1;
+    stamp(c, wx, y, "solid");
   }
 }

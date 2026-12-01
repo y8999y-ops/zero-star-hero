@@ -72,6 +72,9 @@ for (const name of Object.keys(ICONS)) { const url = UA.iconURL(name, 1), k = ur
   const { readdirSync, copyFileSync } = await import("node:fs");
   const DIR = join(ROOT, "art", "3-已通過", "icons");
   for (const f of readdirSync(DIR)) if (f.endsWith(".png")) copyFileSync(join(DIR, f), join(OUT, "icons", f));
+  // 2026-12-01：通過的介面框、按鈕、HUD 圖示（art/3-已通過/ui）蓋過 ui-art.js 程式畫的同名圖
+  const UI = join(ROOT, "art", "3-已通過", "ui");
+  for (const f of readdirSync(UI)) if (f.endsWith(".png")) copyFileSync(join(UI, f), join(OUT, f));
 }
 // 系統的臉（system-face.js）：4 種表情 × 8 格，face-表情-格.png（40×40）
 const SF = await import("../../src/system-face.js");

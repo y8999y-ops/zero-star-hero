@@ -357,14 +357,17 @@ namespace ZeroStar
             {
                 if (b.broken || b.x < x0 || b.x > x1) continue;
                 double sx = b.shakeT > 0 ? (Math.Floor(b.shakeT * 60) % 2 != 0 ? 1 : -1) : 0;
-                if (b.type == "crate") DrawCrate(put, b.x + sx, b.y, b.hp);
-                else DrawJunk(put, b.x + sx, b.y, b.hp);
+                // 2026-12-01 通過的圖（ObjArt）：木箱 完整／裂了、垃圾堆 3 段；沒有圖才用程式畫
+                if (b.type == "crate") { if (!ObjArt.DrawLit(frame, lv, b.hp >= 2 ? "crate-0" : "crate-1", b.x + sx, b.y)) DrawCrate(put, b.x + sx, b.y, b.hp); }
+                else if (!ObjArt.DrawLit(frame, lv, "junkpile-" + Math.Max(0, Math.Min(2, 3 - b.hp)), b.x + sx, b.y)) DrawJunk(put, b.x + sx, b.y, b.hp);
             }
             foreach (var c in Crystals)
             {
                 if (c.broken || c.x < x0 - 30 || c.x > x1 + 30) continue;
                 double sx = c.shakeT > 0 ? (Math.Floor(c.shakeT * 60) % 2 != 0 ? 1 : -1) : 0;
                 if (c.art != null) { DrawArtCrystal(frame, lv, c, sx); continue; }
+                string cn = "crys-" + (c.col == "gold" ? "gold" : "cyan") + "-" + (c.hp < 2 ? 2 : c.dimT > 0 ? 1 : 0);
+                if (ObjArt.DrawLit(frame, lv, cn, c.x + sx, c.y, c.dimT <= 0)) continue;   // 2026-12-01 通過的圖：亮／暗／裂開
                 if (c.dimT > 0) { DrawCrystal((x, y, pal, t, e) => put(x, y, pal, t - 2, 0), c.x + sx, c.y, c.big, CYAN, 0, c.hp); continue; }
                 DrawCrystal(put, c.x + sx, c.y, c.big, c.col == "gold" ? GOLD : CYAN, c.glow, c.hp);
             }

@@ -14,7 +14,8 @@ import { tintOf } from "./light.js";
 import { loadArt, cell, baseRow, blit, glows, glowClusters } from "./art.js";
 import { LAYOUT, STAGE_ID } from "./stages.js";
 import { initMap, flatMap, geo, groundAt, onPlatform, floorAt, solidAt } from "./map.js";
-import { paintTerrain } from "./terrain-art.js";
+import { paintTerrain, paintTerrainArt } from "./terrain-art.js";
+import { TERRAIN_ATLAS } from "./terrain-atlas.js";
 import { genUpper } from "./upper-art.js";
 
 export const H = 216;
@@ -39,10 +40,16 @@ export const TORCH_POS = LAYOUT.torches.map((t) => ({ x: t.x ?? t, y: t.y ?? FLO
 // ---- 美術素材（art/3-已通過/valley＋道具，Aseprite 重繪稿）
 // 圖層（視差）：最遠背景 back（0.05）→ 遠景 far（0.12）→ 中景 mid（0.3）→ 近景 near（0.6）→ 遊玩層（1）→ 前景 fg（1.35）
 const ART = await loadArt(["valley/back", "valley/far", "valley/mid", "valley/near", "valley/fg", "valley/ground", "valley/platform",
-  "props/rocks", "props/junk", "props/crystals", "props/grass", "props/flowers", "props/moss"]);
+  "props/rocks", "props/junk", "props/crystals", "props/grass", "props/flowers", "props/moss",
+  // 2026-12-01：主題背景層、上層背景改用通過的圖（art/3-已通過/themes，取代 bg-art.js、upper-art.js 程式畫的）；讀不到才退回程式畫
+  "themes/junk-far", "themes/junk-near", "themes/cave-mid", "themes/cave-near",
+  "themes/abyss-upfar", "themes/abyss-upmid", "themes/junk-upfar", "themes/junk-upmid", "themes/cave-upfar", "themes/cave-upmid",
+  "themes/platform-junk-top", "themes/platform-junk-tile", "themes/platform-junk-bottom", "themes/platform-cave-top", "themes/platform-cave-tile", "themes/platform-cave-bottom",
+  "themes/terrain-abyss", "themes/terrain-junk", "themes/terrain-cave",
+  ...Array.from({ length: 12 }, (_, i) => `themes/lair-${i}`)]);
 const C = (s) => hex(s) >>> 0;
 // 特效補強 4（美術需求 B2）：垃圾山、巢穴換掉遠景＋近景，洞窟換掉中景＋近景（bg-art.js）；深淵照舊用山谷那套
-const THEME_BG = Object.fromEntries((THEME_LAYERS[THEME] ?? []).map((k) => [k, genLayer(k, THEME === "lair" ? "junk" : THEME)]));
+const THEME_BG = Object.fromEntries((THEME_LAYERS[THEME] ?? []).map((k) => { const t = THEME === "lair" ? "junk" : THEME; return [k, ART[`themes/${t}-${k}`] ?? genLayer(k, t)]; }));
 const layerArt = (k) => THEME_BG[k] ?? ART["valley/" + k];
 const dim = (c, k) => 0xff000000 | ((((c >>> 16) & 255) * k) << 16) | ((((c >>> 8) & 255) * k) << 8) | ((c & 255) * k);
 const PAR = { 0: 0.05, 1: 0.12, 2: 0.3, 3: 0.6, F: 1.35 };
@@ -96,8 +103,11 @@ function build() {
     const gl = [];
     // 2026-12-01：地形和巢穴痕跡（黏液、抓痕、啃痕）一起算色數，合起來最多 16 色（地面上限）——先記下來、壓色、再畫
     const rec = [], cnt = new Map(), R = (x, y, c) => { rec.push(x, y, c); cnt.set(c, (cnt.get(c) ?? 0) + 1); };
-    paintTerrain((x, y) => solidAt(x, y + 0.5), LEVEL_W, MAP_H, R, (x, y, c) => { PFE[y * LEVEL_W + x] = 1; gl.push([x, y, C(c)]); }, THEME === "lair" ? "junk" : THEME);
-    if (THEME === "lair") paintLair((x, y) => solidAt(x, y + 0.5), LEVEL_W, MAP_H, R, LAYOUT.arena);   // 特效補強 5：巢穴的黏液、抓痕、啃痕
+    const TT = THEME === "lair" ? "junk" : THEME, TA = ART[`themes/terrain-${TT}`], TM = TERRAIN_ATLAS[TT];
+    const GLOW = (x, y, c) => { PFE[y * LEVEL_W + x] = 1; gl.push([x, y, C(c)]); };
+    if (TA && TM) paintTerrainArt((x, y) => solidAt(x, y + 0.5), LEVEL_W, MAP_H, R, GLOW, TA, TM);   // 2026-12-01：通過的地形圖
+    else paintTerrain((x, y) => solidAt(x, y + 0.5), LEVEL_W, MAP_H, R, GLOW, TT);
+    if (THEME === "lair") paintLair((x, y) => solidAt(x, y + 0.5), LEVEL_W, MAP_H, R, LAYOUT.arena, Array.from({ length: 12 }, (_, i) => ART[`themes/lair-${i}`]).filter(Boolean));   // 特效補強 5：巢穴的黏液、抓痕、啃痕
     const capM = capColours(cnt, 16);
     for (let i = 0; i < rec.length; i += 3) put(rec[i], rec[i + 1], C(capM(rec[i + 2])));
     for (const g of glowClusters(gl, 24)) PROP_LIGHTS.push({ x: g.x, y: g.y, r: 26, lv: 1.3, col: g.col });
@@ -139,7 +149,24 @@ function build() {
   for (const g of glowClusters(glow, 24)) PROP_LIGHTS.push({ x: g.x, y: g.y, r: 30, lv: 1.6, col: g.col });
   // 平台：浮空岩台的左半＋右半拼成平台的寬度；苔蘚頂面（第 4 列）對準平台的高度
   // 10 批（美術需求 A4）：垃圾山、巢穴用木板垃圾平台，洞窟用苔蘚岩架（platform-art.js）；深淵照舊
-  const pl = JUNKY ? genPlatform("junk") : THEME === "cave" ? genPlatform("cave") : ART["valley/platform"];
+  // 2026-12-01：垃圾山、洞窟的平台改用通過的三段零件（左端＋中段重複＋右端，art/3-已通過/themes/platform-*）：
+  //   先整條鋪中段，兩端蓋上去（平台比兩端加起來還窄時，各畫一半）；中段第一列有像素的那列對齊可以站的頂面
+  const PKIT = JUNKY ? "junk" : THEME === "cave" ? "cave" : null, KL = PKIT && ART[`themes/platform-${PKIT}-top`], KT = PKIT && ART[`themes/platform-${PKIT}-tile`], KR = PKIT && ART[`themes/platform-${PKIT}-bottom`];
+  if (KL && KT && KR) {
+    let surf = 0; while (surf < KT.h - 1 && !KT.px.subarray(surf * KT.w, (surf + 1) * KT.w).some((c) => c)) surf++;
+    const Hh = Math.max(KL.h, KT.h, KR.h);
+    for (const p of PLATFORMS) {
+      const buf = new Uint32Array(p.w * Hh);   // 這一座平台自己的像素（換場景擺放工具 capture.mjs 會用 savePart 存下來）
+      const stamp = (img, sx0, sx1, dx) => { for (let y = 0; y < img.h; y++) for (let i = sx0; i < sx1; i++) { const c = img.px[y * img.w + i]; if (c) buf[y * p.w + dx + i - sx0] = c; } };
+      for (let i = 0; i < p.w; i++) for (let y = 0; y < KT.h; y++) { const c = KT.px[y * KT.w + (i % KT.w)]; if (c) buf[y * p.w + i] = c; }
+      const half = Math.floor(p.w / 2), lw = Math.min(KL.w, Math.max(half, p.w - KR.w)), rw = Math.min(KR.w, p.w - Math.min(KL.w, half));
+      stamp(KL, 0, lw, 0); stamp(KR, KR.w - rw, KR.w, p.w - rw);
+      for (let y = 0; y < Hh; y++) for (let i = 0; i < p.w; i++) { const c = buf[y * p.w + i]; if (c) put(p.x + i, p.y - surf + y, c); }
+      globalThis.savePart?.("平台", p.w, Hh, buf, p.x, p.y - surf, "Platform");
+    }
+  }
+  const pl = KL && KT && KR ? null : JUNKY ? genPlatform("junk") : THEME === "cave" ? genPlatform("cave") : ART["valley/platform"];
+  if (pl) {
   // 圖的左右邊（有像素的第一欄、最後一欄）：舊圖 4～126，2026-11-19 新圖 162 寬是 0～161
   let PL = 0, PR = pl.w - 1;
   const colHas = (x) => { for (let y = 0; y < pl.h; y++) if (pl.px[y * pl.w + x]) return true; return false; };
@@ -150,6 +177,7 @@ function build() {
       const sx = i < half ? Math.min(PL + i, PR) : Math.max(PR - (p.w - 1 - i), PL);
       put(x0 + i, p.y - 4 + y, pl.px[y * pl.w + sx]);
     }
+  }
   }
   // 近景的水晶：找亮青色的像素群，當光源
   const nr = layerArt("near"), pts = [];
@@ -163,7 +191,15 @@ build();
 const TALL = MAP_H > H, UH = TALL ? Math.ceil((MAP_H - H) * 0.75) + 16 : 0;
 const toPx = (a) => { const out = new Uint32Array(a.w * a.h); a.px.forEach((c, i) => { if (c) out[i] = C(c); }); return { w: a.w, h: a.h, px: out }; };
 const UTH = THEME === "lair" ? "junk" : THEME;
-const UP_FAR = TALL ? toPx(genUpper("far", 640, UH, UTH)) : null, UP_MID = TALL ? toPx(genUpper("mid", 768, UH, UTH)) : null;
+// 上層背景：通過的圖取最下面 UH 列（下緣接原本的遠景、中景）；圖比 UH 矮就從上面重複補
+const upperArt = (img, h) => {
+  if (!img) return null;
+  const px = new Uint32Array(img.w * h);
+  for (let y = 0; y < h; y++) { const sy = ((img.h - h + y) % img.h + img.h) % img.h; px.set(img.px.subarray(sy * img.w, (sy + 1) * img.w), y * img.w); }
+  return { w: img.w, h, px };
+};
+const UP_FAR = TALL ? upperArt(ART[`themes/${UTH}-upfar`], UH) ?? toPx(genUpper("far", 640, UH, UTH)) : null;
+const UP_MID = TALL ? upperArt(ART[`themes/${UTH}-upmid`], UH) ?? toPx(genUpper("mid", 768, UH, UTH)) : null;
 // 垂直視差（使用者回報：越跳越高，頭頂的尖刺會變低）——原本 0.5／0.7／0.85，爬高 432 時洞頂的鐘乳石往下移 200 多格，
 // 跑到主角腳下像天花板掉下來。改小：遠景、中景幾乎跟著鏡頭走（只動一點點，還是有深度感）
 // 使用者 2026-11-05：頭頂的尖刺要固定在「地圖的最上面」——在底部時看不到，爬到上面才看到。

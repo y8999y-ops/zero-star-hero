@@ -15,8 +15,8 @@ namespace ZeroStar
             if (underground)
             {
                 if (!IsTownBuilt("sewer")) return;
-                if (!TownWallOpened) DrawSealedSewer(painter, frame);
-                else DrawSewerDoorway(painter);
+                if (!TownWallOpened) { if (!DrawSealedSewerArt(frame)) DrawSealedSewer(painter, frame); }
+                else if (!ObjArt.Draw(frame, "sewerdoor", CrackX + 7, SewerFloor)) DrawSewerDoorway(painter);
                 PrepareSewerJunk();
                 for (int i = 0; i < sewerPickups.Count; i++)
                     if ((SewerTakenToday & (1 << i)) == 0)
@@ -30,12 +30,13 @@ namespace ZeroStar
                 painter.Place(a.X, a.Y);
                 switch (a.Id)
                 {
-                    case "mail": DrawMailbox(painter, TownUnreadLetters != 0); break;
-                    case "race-start": DrawFlag(painter, false, TownCanRace); break;
-                    case "race-end": DrawFlag(painter, true, TownRaceClock.HasValue); break;
+                    // 2026-12-01 通過的圖（ObjArt：art/3-已通過/objects）；沒有圖才用程式畫的色塊
+                    case "mail": if (!ObjArt.Draw(frame, TownUnreadLetters != 0 ? "mailbox-1" : "mailbox-0", a.X, a.Y)) DrawMailbox(painter, TownUnreadLetters != 0); break;
+                    case "race-start": if (!ObjArt.Draw(frame, "flag-start", a.X, a.Y)) DrawFlag(painter, false, TownCanRace); break;
+                    case "race-end": if (!ObjArt.Draw(frame, "flag-finish", a.X, a.Y)) DrawFlag(painter, true, TownRaceClock.HasValue); break;
                     case "cache-west":
-                    case "cache-east": DrawTownCache(painter, TownCacheOpened(a.Id)); break;
-                    case "inscription": DrawInscription(painter); break;
+                    case "cache-east": if (!ObjArt.Draw(frame, TownCacheOpened(a.Id) ? "cache-1" : "cache-0", a.X, a.Y)) DrawTownCache(painter, TownCacheOpened(a.Id)); break;
+                    case "inscription": if (!ObjArt.Draw(frame, "tablet", a.X, a.Y, true)) DrawInscription(painter); break;
                 }
             }
             if (!underground && IsTownBuilt("tree") && trainingFlash > 0)
@@ -59,6 +60,20 @@ namespace ZeroStar
                 if (color != 0) p.Dot(x, y, color);
             }
             if (Math.Sin(sceneClock * 2.0 + drop.X) > 0.7) p.Dot(size - 1, 1, Paper);
+        }
+
+        /// 封起來的磚牆（通過的圖）：從裂縫那格往右一段段接（第一段是裂開的），底邊貼下水道地面、上面切在天花板
+        bool DrawSealedSewerArt(Frame frame)
+        {
+            if (!ObjArt.Has("sewerwall-0") || !ObjArt.Has("sewerwall-1")) return false;
+            int edge = Math.Min(TownArt.SewerRight, frame.Ox + frame.W);
+            for (int x = CrackX, k = 0; x < edge; k++)
+            {
+                string n = k == 0 ? "sewerwall-1" : "sewerwall-0"; int w = ObjArt.Width(n);
+                if (x + w >= frame.Ox) ObjArt.Draw(frame, n, x + w / 2.0, SewerFloor, false, SewerCeiling);
+                x += w;
+            }
+            return true;
         }
 
         void DrawSealedSewer(Painter p, Frame frame)

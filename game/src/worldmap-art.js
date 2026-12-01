@@ -18,18 +18,19 @@ function vnoise(x, y, k) {
 const fbm = (x, y, k) => vnoise(x / 40, y / 40, k) * 0.55 + vnoise(x / 18, y / 18, k + 1) * 0.3 + vnoise(x / 7, y / 7, k + 2) * 0.15;
 
 // ---- 地點（地圖座標）：碎星鎮在左上隕石坑邊，一條路往右下彎過四關；右上是還沒開的迷霧森林（第 2 章）
+// 2026-12-01：底圖改用通過的 art/3-已通過/themes/worldmap.png（AI 原圖照 pixel-redraw 讀回，320×180），地點、路的彎點改成對齊新圖上的地標和道路
 export const NODES = {
-  town: { x: 56, y: 50, name: "碎星鎮" },
-  "1-1": { x: 70, y: 124 },
-  "1-2": { x: 140, y: 140 },
-  "1-3": { x: 196, y: 96 },
-  "1-4": { x: 262, y: 134 },
-  endless: { x: 136, y: 58 },
-  ch2: { x: 284, y: 40 },
+  town: { x: 70, y: 114, name: "碎星鎮" },
+  "1-1": { x: 128, y: 142 },
+  "1-2": { x: 152, y: 70 },
+  "1-3": { x: 238, y: 52 },
+  "1-4": { x: 218, y: 96 },
+  endless: { x: 196, y: 150 },
+  ch2: { x: 268, y: 150 },
 };
 // 路（依序經過的點）：town → 1-1 → 1-2 → 1-3 → 1-4 → ch2；endless 另外一條小岔路
 export const ROUTE = ["town", "1-1", "1-2", "1-3", "1-4", "ch2"];
-const BENDS = { "town>1-1": [[44, 82], [58, 104]], "1-1>1-2": [[96, 136], [118, 146]], "1-2>1-3": [[160, 128], [170, 104]], "1-3>1-4": [[224, 98], [246, 118]], "1-4>ch2": [[282, 110], [292, 72]], "town>endless": [[92, 50], [114, 60]] };
+const BENDS = { "town>1-1": [[90, 120], [106, 136]], "1-1>1-2": [[150, 128], [164, 96]], "1-2>1-3": [[186, 62], [214, 52]], "1-3>1-4": [[236, 72]], "1-4>ch2": [[236, 122]], "town>endless": [[120, 150], [160, 152]] };
 /** 兩個地點之間的路：一串 1 px 間隔的點（Catmull-Rom 曲線） */
 export function segment(a, b) {
   const pts = [[NODES[a].x, NODES[a].y], ...(BENDS[a + ">" + b] ?? []), [NODES[b].x, NODES[b].y]], out = [];
@@ -70,7 +71,10 @@ function height(x, y) {
   return { h, dmin };
 }
 
+import { loadArt } from "./art.js";
+const WM_ART = (await loadArt(["themes/worldmap"]))["themes/worldmap"];
 export function bakeBase() {
+  if (WM_ART && WM_ART.w === WM_W && WM_ART.h === WM_H) return WM_ART.px;
   const W = WM_W, H = WM_H, px = new Uint32Array(W * H), hm = new Float32Array(W * H), dm = new Float32Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const { h, dmin } = height(x, y); hm[y * W + x] = h; dm[y * W + x] = dmin; }
   const at = (x, y) => hm[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
@@ -211,15 +215,15 @@ export function drawWorld(frame, t, base, st) {
   glow(L, W, H, NODES["1-1"].x, NODES["1-1"].y - LMY, 7, hex("#a0c8ff"), 0.25 + 0.15 * Math.sin(t * 1.7));
   // 1-3：洞口飛出兩隻小蝙蝠（繞小圈）
   if (open("1-3")) for (let b = 0; b < 2; b++) {
-    const a = t * (1.6 + b * 0.4) + b * 3, x = 196 + Math.cos(a) * (10 + b * 5), y = 96 - LMY - 16 + Math.sin(a) * 4 - b * 4, flap = Math.floor(t * 8 + b) % 2;
+    const a = t * (1.6 + b * 0.4) + b * 3, x = NODES["1-3"].x + Math.cos(a) * (10 + b * 5), y = NODES["1-3"].y - LMY - 16 + Math.sin(a) * 4 - b * 4, flap = Math.floor(t * 8 + b) % 2;
     put(x, y, C("#1a1428")); put(x - 1, y - flap, C("#2a2440")); put(x + 1, y - flap, C("#2a2440")); put(x - 2, y - 1 + flap, C("#2a2440")); put(x + 2, y - 1 + flap, C("#2a2440"));
   }
   // 1-4：黏液一鼓一鼓、眼睛發紅光
-  if (open("1-4")) { const ly = NODES["1-4"].y - LMY; glow(L, W, H, 258, ly - 2, 2, hex("#ff4a5a"), 0.45); glow(L, W, H, 267, ly - 2, 2, hex("#ff4a5a"), 0.45); glow(L, W, H, 262, ly - 12, 3, GOLD_RGB, 0.3); }
+  if (open("1-4")) { const ly = NODES["1-4"].y - LMY; const lx = NODES["1-4"].x; glow(L, W, H, lx - 4, ly - 2, 2, hex("#ff4a5a"), 0.45); glow(L, W, H, lx + 5, ly - 2, 2, hex("#ff4a5a"), 0.45); glow(L, W, H, lx, ly - 12, 3, GOLD_RGB, 0.3); }
   // 無限討伐的裂縫：紫光＋往上飄的小星
   if (open("endless")) {
-    glow(L, W, H, 136, 58 - LMY + 6, 9, hex("#a060ff"), 0.25 + 0.08 * Math.sin(t * 2.3));
-    for (let i = 0; i < 5; i++) { const life = 1.6, age = (t + i * 0.37) % life, x = 130 + i * 3 + Math.sin(age * 3 + i) * 1.5, y = 58 - LMY + 4 - age * 10; if (age / life < 0.85) put(x, y, i % 2 ? C("#c88aff") : C("#fff2ff")); }
+    glow(L, W, H, NODES.endless.x, NODES.endless.y - LMY + 6, 9, hex("#a060ff"), 0.25 + 0.08 * Math.sin(t * 2.3));
+    for (let i = 0; i < 5; i++) { const life = 1.6, age = (t + i * 0.37) % life, x = NODES.endless.x - 6 + i * 3 + Math.sin(age * 3 + i) * 1.5, y = NODES.endless.y - LMY + 4 - age * 10; if (age / life < 0.85) put(x, y, i % 2 ? C("#c88aff") : C("#fff2ff")); }
   }
   // 地點標記：打過＝金色小旗；新開的＝金色光圈一直擴散；選中的＝腳下一圈亮框
   for (const id of ["1-1", "1-2", "1-3", "1-4", "endless", "town"]) {
