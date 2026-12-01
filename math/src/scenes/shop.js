@@ -1,7 +1,8 @@
 // 學院商店（企劃書 3.7、8.8）：用晶幣買帽子顏色、斗篷顏色、宿舍家具。買了的外觀可以隨時換。
 // 外觀會畫在主角身上（fx/hero.js 的 OUTFIT），家具擺在宿舍房間（scenes/dorm.js）。
 
-import { slideIn } from "../motion.js";
+import { slideIn, countUp } from "../motion.js";
+import { uiFx, sparkAt, ramp8 } from "../ui-fx.js";
 import { el, show } from "../ui.js";
 import { sfx } from "../audio.js";
 import { writeSave } from "../save.js";
@@ -49,7 +50,7 @@ function preview(s) {
 }
 
 const SHOP_TABS = ["hat", "robe", "furniture"];
-export function shopScene(game, { tab = "hat", from = null } = {}) {
+export function shopScene(game, { tab = "hat", from = null, did = null, was = null } = {}) {
   const s = game.save;
   s.owned ??= []; s.outfit ??= {};
   applyOutfit(s);
@@ -60,9 +61,9 @@ export function shopScene(game, { tab = "hat", from = null } = {}) {
     const swatch = it.color ? el("span.swatch", { style: { background: it.color } }) : el("span.swatch.furn", {}, "🪑");
     const btn = own
       ? tab === "furniture" ? el("button.btn.small", { disabled: true }, "已經有了")
-        : el(`button.btn.small${worn ? "" : ".gold"}`, { onclick: () => { s.outfit[tab] = worn ? null : it.id; writeSave(s); sfx("click"); shopScene(game, { tab }); } }, worn ? "脫下" : "穿上")
-      : el("button.btn.small.gold", { disabled: s.coins < it.price, onclick: () => { s.coins -= it.price; s.owned.push(it.id); if (tab !== "furniture") s.outfit[tab] = it.id; writeSave(s); sfx("level"); shopScene(game, { tab }); } }, `${it.price} 晶幣`);
-    return el("div.shopitem", {}, swatch, el("span.iname", {}, it.name), btn);
+        : el(`button.btn.small${worn ? "" : ".gold"}`, { onclick: () => { s.outfit[tab] = worn ? null : it.id; writeSave(s); sfx("click"); shopScene(game, { tab, did: worn ? null : it.id }); } }, worn ? "脫下" : "穿上")
+      : el("button.btn.small.gold", { disabled: s.coins < it.price, onclick: () => { const was = s.coins; s.coins -= it.price; s.owned.push(it.id); if (tab !== "furniture") s.outfit[tab] = it.id; writeSave(s); sfx("level"); shopScene(game, { tab, did: it.id, was }); } }, `${it.price} 晶幣`);
+    return el(`div.shopitem${it.id === did ? ".got" : ""}`, {}, swatch, el("span.iname", {}, it.name), btn);
   };
   show(el("div.screen.shop", {},
     el("div.shophead", {}, el("span.stitle", {}, "學院商店"), el("span.scoins", {}, `${s.coins} 晶幣`)),
@@ -70,6 +71,13 @@ export function shopScene(game, { tab = "hat", from = null } = {}) {
       el("div.shopleft", {}, preview(s)),
       el("div.shopright", {}, tabs, el("div.shoplist", {}, ...SHOP[tab].map(item)))),
     el("button.btn.gold", { onclick: () => game.go("map") }, "離開商店")));
+  // 買了、穿上的那一下（2026-12-01 第 5 批）：那一格亮一下、色塊上爆一圈光點（商品的顏色），試穿的角色彈一下；買的話晶幣數字往下跑
+  if (did) {
+    const row = document.querySelector("#app .shopitem.got"), it = SHOP[tab].find((x) => x.id === did);
+    sparkAt(row?.querySelector(".swatch"), ramp8(it?.color ?? "#f5b92c"));
+    document.querySelector("#app .shoppv")?.classList.add("pop");
+    if (was != null) { const c = document.querySelector("#app .scoins"); c.classList.add("pop"); countUp(c, s.coins, { from: was, ms: 500, fmt: (v) => `${v} 晶幣` }); }
+  }
   if (from) slideIn(document.querySelector("#app .shoplist"), Math.sign(SHOP_TABS.indexOf(tab) - SHOP_TABS.indexOf(from)));
 }
 

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>獎勵特效定格</title>
+<style>body{margin:0;background:#111;color:#ddd;font:11px system-ui}.row{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:2px;border-bottom:3px solid #333}.cell{position:relative}.cell span{position:absolute;left:3px;top:1px}canvas{width:100%;display:block;image-rendering:pixelated;background:#3a3460}</style></head>
+<body><!-- 開發用：戰鬥以外的獎勵特效（fx/ui/reward-fx.js）一列一個，由左到右是時間。?only=coinBurst -->
+<div id="out"></div>
+<script type="module">
+  import { createFrame, clearFrame, createFx, composite } from "../../pixelfx/src/core/index.js";
+  import * as RF from "../fx/ui/reward-fx.js";
+  const only = new URLSearchParams(location.search).get("only");
+  for (const [name, mod] of Object.entries(RF)) {
+    if (only && only !== name) continue;
+    const row = document.createElement("div"); row.className = "row"; out.append(row);
+    const [w, h] = mod.meta.size, [ox, oy] = mod.meta.origin, D = mod.meta.duration;
+    for (let i = 0; i < 8; i++) {
+      const T = 0.03 + (D * 0.92 * i) / 7, c = document.createElement("canvas"); c.width = w; c.height = h;
+      const d = document.createElement("div"); d.className = "cell"; d.append(c, Object.assign(document.createElement("span"), { textContent: `${name} ${T.toFixed(2)}s` })); row.append(d);
+      const f = createFrame(w, h), img = new ImageData(w, h), inst = createFx(mod, { x: ox, y: oy });
+      for (let k = 0; k < Math.round(T * 60); k++) inst.update(1 / 60);
+      clearFrame(f); inst.draw(f); composite(f, img.data, null); c.getContext("2d").putImageData(img, 0, 0);
+    }
+  }
+</script></body></html>

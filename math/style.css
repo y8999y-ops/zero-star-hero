@@ -971,3 +971,11 @@ html:not(.reducemo) .battle .answers .btn.answer.zapped { animation: anszap .3s 
 @keyframes anszap { 0% { filter: brightness(2.2); transform: scale(1.04); } 100% { filter: none; transform: none; } }
 /* 答對後按鈕先讓「答對」那一下播完才收起來 */
 .battle.casting .answers { transition-delay: .22s; }
+
+/* ── 戰鬥以外的回饋（2026-12-01 特效優化第 5 批）：晶幣數字、買到的那一格、試穿的角色彈一下 ── */
+html:not(.reducemo) .wpcoin.pop, html:not(.reducemo) .scoins.pop { animation: coinpop .4s cubic-bezier(.2, 1.6, .4, 1); }
+html:not(.reducemo) .shoppv.pop { animation: pvpop .45s cubic-bezier(.2, 1.6, .4, 1); }
+html:not(.reducemo) .shopitem.got { animation: gotrow .7s ease-out; }
+@keyframes coinpop { 0% { transform: scale(1.35); filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+@keyframes pvpop { 0% { transform: scale(.86) translateY(4px); filter: brightness(1.8); } 45% { transform: scale(1.1) translateY(-4px); } 100% { transform: none; filter: none; } }
+@keyframes gotrow { 0% { box-shadow: inset 0 0 0 2px #fff3b0, 0 0 14px #f2c24a; filter: brightness(1.35); } 100% { box-shadow: inset 0 0 0 2px transparent, 0 0 0 transparent; filter: none; } }

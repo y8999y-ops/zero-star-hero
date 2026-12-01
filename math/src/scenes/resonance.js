@@ -11,6 +11,8 @@ import { sfx } from "../audio.js";
 import { playCutscene } from "../cutscene.js";
 import { plaza, GY } from "./story.js";
 import { heroWalkFrame } from "../../fx/hero-walk.js";
+import { uiFx, sparkAt, ramp8 } from "../ui-fx.js";
+import { levelGlow } from "../../fx/ui/reward-fx.js";
 
 let data = null;
 async function load() {
@@ -47,6 +49,7 @@ export async function resonanceScene(game, { retest = false } = {}) {
       // 選了：光點落進井裡，亮一顆小光
       sfx("good"); D.fx("burst", 192, GY - 24, 14, "#fff3b0");
       lights.children[i].classList.add("on");
+      sparkAt(lights.children[i], ramp8("#bfe8ff"));      // 亮起來的那顆小光：爆一圈光點
       await D.wait(0.5);
     }
     // 同分：再問一題
@@ -68,6 +71,9 @@ export async function resonanceScene(game, { retest = false } = {}) {
     crystal.node.style.filter = `drop-shadow(0 0 8px ${A.color}) drop-shadow(0 0 16px ${A.color})`;
     await crystal.to({ y: GY - 70, scale: 1.4, alpha: 1 }, 1.2, "out");
     crystal.bob(2, 2.5);
+    // 數晶現身：井裡衝出一道屬性色的光柱，數晶上爆一圈光點（2026-12-01 第 5 批）
+    uiFx(levelGlow, crystal.node, { dy: Math.round(crystal.node.getBoundingClientRect().height * 1.6), opts: { palette: ramp8(A.color) } });
+    sparkAt(crystal.node, ramp8(A.color));
     sfx("level"); D.flash(A.color, 0.9); D.fx("burst", 192, GY - 90, 40, A.color); D.fx("sparkle", 192, GY - 80, 30);
     me.node.style.filter = `drop-shadow(0 0 6px ${A.color})`;
     await D.wait(0.8);

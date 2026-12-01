@@ -10,6 +10,8 @@ import { sfx } from "../audio.js";
 import { GRADES, ATTRS, STAGE_LEN, LEN_NAME } from "../data.js";
 import { writeSave } from "../save.js";
 import { talk } from "../world/talk.js";
+import { uiFx } from "../ui-fx.js";
+import { purify as purifyFx } from "../../fx/spells/monster-fx.js";
 import { heroFrame } from "../../fx/hero.js";
 import { inkDropFrame } from "../../fx/ink-drop.js";
 import { crookedFlowerFrame } from "../../fx/crooked-flower.js";
@@ -167,6 +169,7 @@ export function areaScene(game, { grade = "g1" } = {}) {
     ghost.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 180, iterations: 4 });
     setTimeout(() => {
       sfx("whoosh");
+      uiFx(purifyFx, ghost, { dy: Math.round(ghost.getBoundingClientRect().height / 2), opts: { w: 60, h: 76, boss: true } });      // 跟戰鬥裡打倒王一樣的淨化光點
       ghost.animate([{ transform: "scale(1)", opacity: 1 }, { transform: `translateY(-${60 * u}px) scale(0.5)`, opacity: 0.9 }, { transform: `translate(${80 * u}px, -${200 * u}px) scale(0.1)`, opacity: 0 }], { duration: 1400, easing: "ease-in", fill: "forwards" });
     }, 800);
     // 金色光點從地上冒出來往上飄

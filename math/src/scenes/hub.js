@@ -4,6 +4,9 @@
 // 版面單位：畫面高 270 格（跟以前的地圖畫面一樣），1 格＝畫面高 / 270。建築和小物件是原圖平滑縮小；人物、怪物是程式畫的像素（放大、方方的）。
 
 import { countUp, celebrate } from "../motion.js";
+import { uiFx, sparkAt, ramp8 } from "../ui-fx.js";
+import { coinBurst, treasure } from "../../fx/ui/reward-fx.js";
+import { purify as purifyFx } from "../../fx/spells/monster-fx.js";
 import { el, show } from "../ui.js";
 import { sfx } from "../audio.js";
 import { ATTRS, RANKS, GRADES, MAX_LV, expToNext } from "../data.js";
@@ -223,21 +226,31 @@ export function hubScene(game, { from } = {}) {
   function leave() { writeSave(s); stop(); sfx("door"); }
 
   // ── 點東西 ──
-  let busy = false;
+  let busy = false, lastSpot = null;
   async function tap(e, t) {
     if (dragged || busy) return;
     e.stopPropagation();
     t = { ...t, node: e.currentTarget };          // 撿到、打開的東西要從畫面上拿掉
+    const r0 = e.currentTarget.getBoundingClientRect(), spot = { x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 }, coins0 = s.coins;
+    t.spot = lastSpot = spot; fxDone = false;
     busy = true; sfx("click");
     label.hidden = false; label.textContent = t.name;
     const fn = !s.attr ? (t.id === "well" || t.id === "dean" ? ceremony : remind) : EVENTS[t.id] ?? PREFIX[t.id.split("_")[0]];
-    try { await (fn ?? (() => {}))(t); } finally { busy = false; label.hidden = true; refreshCoins(); }
+    try { await (fn ?? (() => {}))(t); } finally {
+      busy = false; label.hidden = true;
+      // 拿到晶幣（許願、領委託獎勵…）：從點的那個東西噴出幾枚金幣；已經自己放過特效的（寶箱、書頁…）不重複
+      if (s.coins > coins0 && !fxDone) uiFx(coinBurst, spot, { opts: { count: Math.min(10, 4 + Math.floor((s.coins - coins0) / 5)) } });
+      refreshCoins();
+    }
   }
   // 晶幣、經驗變了：數字跑動、經驗條滑過去；升級時放慶祝（2026-11-30 動態介面）
-  let shownCoins = s.coins, shownLv = s.lv;
+  let shownCoins = s.coins, shownLv = s.lv, fxDone = false;
+  const PAPER = ["#3a2c14", "#6a5228", "#a88848", "#d8c088", "#f0e2b8", "#fff6dc", "#ffffff", "#ffffff"];
+  const burst = (t, palette) => { fxDone = true; sparkAt(t.spot, palette); };
+  const feet = (t) => Math.round((t.node?.getBoundingClientRect().height ?? 0) / 2);      // 從東西的腳下開始播
   function refreshCoins() {
     const c = hud.querySelector(".wpcoin");
-    if (c && shownCoins !== s.coins) { const tx = document.createTextNode(""); c.firstChild.replaceWith(tx); countUp(tx, s.coins, { from: shownCoins, ms: 600 }); shownCoins = s.coins; }
+    if (c && shownCoins !== s.coins) { const tx = document.createTextNode(""); c.firstChild.replaceWith(tx); countUp(tx, s.coins, { from: shownCoins, ms: 600 }); shownCoins = s.coins; c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); }
     const bar = hud.querySelector(".wpexp i"); if (bar) bar.style.width = s.lv >= MAX_LV ? "100%" : `${(100 * s.exp) / expToNext(s.lv)}%`;
     if (s.lv !== shownLv) { const lvb = hud.querySelector(".wpname b"); if (lvb) lvb.textContent = ` Lv${s.lv}`; if (s.lv > shownLv) { celebrate("升級！", `Lv${s.lv}`); sfx("level"); } shownLv = s.lv; }
   }
@@ -309,7 +322,7 @@ export function hubScene(game, { from } = {}) {
     },
     page: async (t) => {
       const i = Number(t.id.split("_")[1]); s.pages = [...new Set([...(s.pages ?? []), i])]; s.coins += 5; writeSave(s); sfx("good");
-      tapped(t.node);
+      burst(t, PAPER); tapped(t.node);
       await say([{ who: "page", name: "《萬題之書》的書頁", text: PAGES[i] }]);
       if (s.pages.length === PAGES.length) await say([{ who: "page", name: "頁頁", text: "所有散落的書頁都找齊了！" }]);
     },
@@ -317,13 +330,15 @@ export function hubScene(game, { from } = {}) {
       const i = Number(t.id.split("_")[1]), C = CHESTS[i];
       const r = await say([{ who: null, name: "數字鎖寶箱", text: C.q }], [...C.o.map(String), "先不要"]);
       if (r == null || r === C.o.length) return;
-      if (C.o[r] === C.a) { s.chests = [...(s.chests ?? []), i]; s.coins += 20; addExp(s, 20); writeSave(s); sfx("level"); tapped(t.node); await say([{ who: null, name: "", text: "喀啦——鎖開了！獲得 20 晶幣。" }]); }
+      if (C.o[r] === C.a) { s.chests = [...(s.chests ?? []), i]; s.coins += 20; addExp(s, 20); writeSave(s); sfx("level"); fxDone = true; uiFx(treasure, t.spot, { dy: feet(t) }); tapped(t.node); await say([{ who: null, name: "", text: "喀啦——鎖開了！獲得 20 晶幣。" }]); }
       else { sfx("hurt"); await say([{ who: null, name: "", text: "轉盤卡住了，再想想看！" }]); }
     },
     ink: async (t) => {
       const i = Number(t.id.split("_")[1]), q = riddleFor(s, { id: `ink${i}` });
       const r = await say([{ who: null, name: "墨水小點", text: q.text }], q.options.map(String));
-      daily(s).ink.push(i); writeSave(s); tapped(t.node);
+      daily(s).ink.push(i); writeSave(s);
+      if (q.options[r] === q.answer) { fxDone = true; uiFx(purifyFx, t.spot, { dy: feet(t), opts: { w: 22, h: 26 } }); }      // 答對：跟戰鬥裡一樣的淨化光點
+      tapped(t.node);
       if (q.options[r] === q.answer) { s.coins += 3; addExp(s, 6); writeSave(s); sfx(`cast_${s.attr}`); await say([{ who: "page", name: "頁頁", text: "淨化成功！" }]); }
       else { sfx("hurt"); await say([{ who: "page", name: "頁頁", text: `答案是 ${q.answer}，明天再來算它！` }]); }
     },
@@ -337,14 +352,14 @@ export function hubScene(game, { from } = {}) {
     if (r0 !== 0) return;
     if (!s.plant) {
       const r = await say([{ who: null, name: "數晶盆栽", text: "種下數晶種子，每答對題目它就會跟著長大。" }], ["種下種子", "先不要"]);
-      if (r === 0) { s.plant = { base: okTotal }; writeSave(s); sfx("good"); await say([{ who: null, name: "", text: "種下了一顆亮晶晶的種子！" }]); }
+      if (r === 0) { s.plant = { base: okTotal }; writeSave(s); sfx("good"); sparkAt(lastSpot, ramp8("#52a03e")); await say([{ who: null, name: "", text: "種下了一顆亮晶晶的種子！" }]); }
       return;
     }
     const grown = okTotal - s.plant.base, stage = Math.min(4, Math.floor(grown / 15));
     const LOOK = ["一顆發光的種子靜靜埋在土裡。", "冒出一根小小的嫩芽！", "長出兩片閃著微光的葉子。", "長成小苗了，頂端含著發光的花苞！", "開花了！花心結出閃亮的數晶果實！"];
     if (stage < 4) { await say([{ who: null, name: "數晶盆栽", text: LOOK[stage] }]); return; }
     const r = await say([{ who: null, name: "數晶盆栽", text: LOOK[4] }], ["收成", "先放著"]);
-    if (r === 0) { s.crystals[s.attr] = (s.crystals[s.attr] ?? 0) + 3; s.plant = { base: okTotal }; writeSave(s); sfx("level"); await say([{ who: "page", name: "頁頁", text: "數晶點數＋3！盆栽裡又冒出新的種子了。" }]); }
+    if (r === 0) { s.crystals[s.attr] = (s.crystals[s.attr] ?? 0) + 3; s.plant = { base: okTotal }; writeSave(s); sfx("level"); sparkAt(lastSpot, ramp8(ATTRS[s.attr]?.color ?? "#8a7cff")); await say([{ who: "page", name: "頁頁", text: "數晶點數＋3！盆栽裡又冒出新的種子了。" }]); }
   }
   // 入學典禮：劇情動畫（scenes/story.js）→ 共鳴儀式
   async function ceremony() { leave(); game.go("ceremony"); }

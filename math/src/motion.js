@@ -3,6 +3,8 @@
 //   減少動畫：設定「畫面 → 介面動畫：減少」或系統設定「減少動態效果」→ <html class="reducemo">，
 //   CSS 的介面動畫都寫在 html:not(.reducemo) 底下；JS 的動畫先問 reduced()。
 import { el } from "./ui.js";
+import { uiFx } from "./ui-fx.js";
+import { levelGlow } from "../fx/ui/reward-fx.js";
 
 let pref = null;                       // "full" / "less"（存檔設定）；還沒讀到存檔前看系統設定
 const sysReduce = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
@@ -62,6 +64,7 @@ export function celebrate(text, sub = "") {
     n.append(el("i.cbstar", { style: { "--dx": `${Math.round(Math.cos(a) * d)}px`, "--dy": `${Math.round(Math.sin(a) * d * 0.7)}px`, "--d": `${(i % 4) * 40}ms` } }));
   }
   app.append(n);
+  uiFx(levelGlow, n, { dy: Math.round(innerHeight * 0.13), host: n, scale: 2 });      // 字的後面：一圈光、一道光柱、星星往上（2026-12-01 第 5 批）
   setTimeout(() => n.remove(), reduced() ? 1400 : 1800);
 }
 
