@@ -7,9 +7,14 @@ D = os.path.join(ROOT, 'art', '2-草稿', '結構圖'); S = os.path.join(ROOT, '
 COL = {'屋頂面（淋雨、水往下流）': (70, 140, 255), '擋雨區（不濕、水不經過）': (110, 110, 120), '繞開（水繞過去）': (255, 150, 40), '導水線（水沿著走）': (255, 230, 40),
        '滴水線（流到這裡滴下）': (255, 40, 40), '滴水點（畫圈）': (255, 0, 255), '接水面（上面滴下來打在這）': (40, 230, 120)}
 font = ImageFont.truetype('C:/Windows/Fonts/msjh.ttc', 26)
-for i, (n, title) in enumerate((('guild', '公會'), ('inn', '旅館（香菇屋）'), ('workshop', '工坊（石頭圓頂）'))):
-    im = Image.open(f'{S}/{n}.png').convert('RGBA'); st = Image.open(f'{D}/{n}-structure.png').convert('RGBA')
-    W, H = im.size; k = 4
+import sys
+ALL = (('guild', '公會'), ('inn', '旅館（香菇屋）'), ('workshop', '工坊（石頭圓頂）'), ('gate', '城門'), ('plaza', '廣場噴水池'), ('bell-tower', '鐘樓'),
+       ('mayor', '鎮長家'), ('big-tree', '大樹樹屋'), ('house-a', '住宅 A'), ('house-b', '住宅 B'), ('house-c', '住宅 C'))
+S2 = os.path.join(ROOT, 'art', '3-已通過', 'town2')
+for i, (n, title) in enumerate(ALL):
+    if len(sys.argv) > 1 and n not in sys.argv[1:]: continue
+    im = Image.open(f'{S}/{n}.png' if os.path.exists(f'{S}/{n}.png') else f'{S2}/{n}.png').convert('RGBA'); st = Image.open(f'{D}/{n}-structure.png').convert('RGBA')
+    W, H = im.size; k = 4 if H < 200 else 2
     base = Image.new('RGBA', (W, H), (70, 80, 100, 255)); base.alpha_composite(im)
     dim = Image.blend(base, Image.new('RGBA', (W, H), (20, 20, 30, 255)), 0.5)
     ov = dim.copy(); lay = st.copy(); lay.putalpha(st.getchannel('A').point(lambda a: 175 if a else 0)); ov.alpha_composite(lay)

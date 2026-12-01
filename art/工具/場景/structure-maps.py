@@ -217,6 +217,232 @@ def workshop():
     return im, M
 
 
+# ================================================================ 碎星鎮擴建的建築（2026-12-01，art/3-已通過/town2/）
+SRC2 = os.path.join(ROOT, "art", "3-已通過", "town2")
+
+
+def load2(name):
+    im = Image.open(os.path.join(SRC2, name + ".png")).convert("RGBA")
+    return im, im.load()
+
+
+def slate(r, g, b):
+    """石板瓦（灰藍）：藍比紅多、不太飽和"""
+    return b >= r + 6 and b - r < 70 and abs(g - b) < 50 and 90 < r + g + b < 560
+
+
+def edges(M, W, H, cls=ROOF, to=DRIP, y0=0, y1=None):
+    """每一塊 cls 的下緣（下面那格不是 cls、也不是導水線）都是滴水線；一欄可以有好幾段（上面的屋頂、下面的小雨遮）"""
+    y1 = H - 1 if y1 is None else y1
+    for x in range(W):
+        for y in range(y0, min(y1, H - 1) + 1):
+            if M[y][x] == cls and (y + 1 >= H or M[y + 1][x] not in (cls, GUIDE, to)):
+                M[y][x] = to
+
+
+def roof_boxes(M, P, boxes, keep=(AVOID, SHELTER)):
+    """屋頂範圍（方框）：每一欄從第一個石板瓦到最後一個石板瓦之間都是屋頂面（中間的外框、木條也算）"""
+    for x0, y0, x1, y1 in boxes:
+        for x in range(x0, x1 + 1):
+            ys = [y for y in range(y0, y1 + 1) if P[x, y][3] >= 128 and slate(*P[x, y][:3])]
+            if not ys:
+                continue
+            for y in range(ys[0], ys[-1] + 1):
+                if P[x, y][3] >= 128 and M[y][x] not in keep:
+                    M[y][x] = ROOF
+
+
+def tops_land(M, P, x0, x1, y0, y1):
+    """欄杆、花台的頂面：範圍內每一欄最上面那一格＝接水面"""
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            if P[x, y][3] >= 128:
+                M[y][x] = LAND
+                break
+
+
+# ---------------------------------------------------------------- 西邊城門
+def gate():
+    im, P = load2("gate"); W, H = im.size
+    M = [[0] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = P[x, y]
+            if a < 128:
+                continue
+            if 22 <= y <= 47 and 14 <= x <= 140:
+                M[y][x] = AVOID if (70 <= x <= 102 and y <= 32 and not slate(r, g, b)) else ROOF   # 石板瓦屋頂（旗桿底座繞開）
+            elif y < 22:
+                M[y][x] = AVOID                                     # 旗子、旗桿
+            elif 48 <= y <= 80 and 20 <= x <= 134:
+                M[y][x] = SHELTER                                   # 屋頂下的木架、欄杆
+    edges(M, W, H, y0=30, y1=50)
+    return im, M
+
+
+# ---------------------------------------------------------------- 中央廣場（噴水池）
+def plaza():
+    im, P = load2("plaza"); W, H = im.size
+    M = [[0] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = P[x, y]
+            if a < 128:
+                continue
+            if 70 <= x <= 112 and (y <= 34 or (y <= 40 and r > 180 and b < 110)):
+                M[y][x] = AVOID                                     # 頂上的金色星星
+            elif b > 150 and g > 120 and r < 140:
+                M[y][x] = SHELTER                                   # 池子裡的水（已經是水，不再變濕）
+    return im, M
+
+
+# ---------------------------------------------------------------- 鐘樓
+def bell_tower():
+    im, P = load2("bell-tower"); W, H = im.size
+    M = [[0] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = P[x, y]
+            if a < 128:
+                continue
+            if y < 30:
+                M[y][x] = AVOID                                     # 尖頂的金色十字
+            elif y <= 84:
+                M[y][x] = AVOID if (32 <= x <= 54 and 50 <= y <= 82) else ROOF   # 尖屋頂（小窗繞開）
+            elif y <= 150:
+                M[y][x] = SHELTER                                   # 鐘室：在屋頂下
+    edges(M, W, H, y0=60, y1=90)
+    # 陽台欄杆頂＝接水面（上面滴下來的水打在這）
+    tops_land(M, P, 56, 86, 196, 206)
+    tops_land(M, P, 2, 30, 226, 236)
+    tops_land(M, P, 50, 86, 268, 278)
+    return im, M
+
+
+# ---------------------------------------------------------------- 鎮長家
+def mayor():
+    im, P = load2("mayor"); W, H = im.size
+    M = [[0] * W for _ in range(H)]
+    apex, gl, gr = (73, 24), (30, 72), (118, 72)              # 正面的大山牆（圓窗那一面）
+    papex, pgl, pgr = (74, 89), (38, 108), (110, 108)         # 門口小雨遮的山牆（燈籠那一面）
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = P[x, y]
+            if a < 128:
+                continue
+            if 26 <= x <= 52 and 14 <= y <= 48:
+                M[y][x] = AVOID                                     # 煙囪
+            elif 92 <= x <= 118 and y <= 40:
+                M[y][x] = AVOID                                     # 旗子
+            elif 165 <= x <= 180 and y <= 22:
+                M[y][x] = AVOID                                     # 塔尖的金球
+            elif (inside_tri(x, y, apex, gl, gr) and y > 30) or (inside_tri(x, y, papex, pgl, pgr) and y > 92):
+                M[y][x] = SHELTER                                   # 山牆正面（直立，水不從上面流）
+    # 石板瓦屋頂：左邊、中間、塔的圓錐頂、門口的小雨遮、公告欄的小雨遮
+    roof_boxes(M, P, [(0, 34, 46, 74), (80, 22, 152, 62), (150, 4, 199, 54), (34, 88, 112, 112), (112, 104, 162, 120)])
+    for y in range(86, 113):                                  # 門口的小雨遮只有兩片斜的屋頂，上面是牆
+        for x in range(34, 113):
+            if M[y][x] == ROOF and not inside_tri(x, y, (74, 85), (24, 114), (124, 114)):
+                M[y][x] = 0
+    # 山牆的兩條斜邊（木頭封簷板）＝導水線
+    for t in range(0, 101):
+        for (ax, ay), (bx, by) in ((apex, gl), (apex, gr), (papex, pgl), (papex, pgr)):
+            x = round(ax + (bx - ax) * t / 100); y = round(ay + (by - ay) * t / 100)
+            for dx in (-1, 0, 1):
+                if 0 <= x + dx < W and P[x + dx, y][3] >= 128 and M[y][x + dx] in (0, ROOF, SHELTER):
+                    M[y][x + dx] = GUIDE
+    edges(M, W, H)
+    for x, y in (gl, gr, pgl, pgr):
+        for yy in range(y, y - 6, -1):
+            if M[yy][x] in (GUIDE, ROOF, DRIP):
+                M[yy][x] = POINT
+                break
+    tops_land(M, P, 40, 106, 82, 90)                          # 二樓陽台欄杆
+    return im, M
+
+
+# ---------------------------------------------------------------- 大樹＋樹屋（樹冠、樹幹照自動的做法）
+def big_tree():
+    im, P = load2("big-tree"); W, H = im.size
+    M = [[0] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = P[x, y]
+            if a < 128:
+                continue
+            if (188 <= x <= 206 and 82 <= y <= 106) or ((155 <= x <= 168 or 192 <= x <= 206) and 128 <= y <= 152 and b > r + 10):
+                M[y][x] = AVOID                                     # 上面樹屋掛的旗子
+            elif ((172 <= x <= 186 and 76 <= y <= 98) or (90 <= x <= 104 and 154 <= y <= 176)) and not slate(r, g, b):
+                M[y][x] = AVOID                                     # 屋頂上的金色尖飾
+            elif (75 <= x <= 90 or 107 <= x <= 122) and 184 <= y <= 200 and b > r + 10 and g > r:
+                M[y][x] = AVOID                                     # 下面樹屋屋簷掛的小旗子
+            elif (142 <= x <= 205 and 106 <= y <= 134) or (60 <= x <= 135 and 186 <= y <= 214):
+                M[y][x] = SHELTER                                   # 樹屋的牆、門（在屋頂下）
+    roof_boxes(M, P, [(142, 90, 205, 112), (66, 168, 130, 192)], keep=(AVOID,))   # 兩間樹屋的石板瓦屋頂
+    edges(M, W, H)
+    tops_land(M, P, 142, 210, 132, 142)                       # 上面樹屋的平台欄杆
+    tops_land(M, P, 56, 150, 213, 222)                        # 下面樹屋的平台欄杆
+    return im, M
+
+
+# ---------------------------------------------------------------- 住宅 A（石屋，平屋頂）、B（木屋）、C（香菇屋）
+def house_a():
+    im, P = load2("house-a"); W, H = im.size
+    M = [[0] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            if P[x, y][3] < 128:
+                continue
+            if 10 <= x <= 34 and y <= 24:
+                M[y][x] = AVOID                                     # 煙囪
+            elif y <= 46:
+                M[y][x] = AVOID if (28 <= x <= 46 and y >= 36) else ROOF   # 平屋頂＋女兒牆（掛的旗子繞開）
+            elif 52 <= x <= 68 and 86 <= y <= 112:
+                M[y][x] = AVOID                                     # 牆上的旗子
+    edges(M, W, H, y0=36, y1=48)
+    return im, M
+
+
+def house_b():
+    im, P = load2("house-b"); W, H = im.size
+    M = [[0] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            if P[x, y][3] < 128:
+                continue
+            if 70 <= x <= 96 and y <= 26:
+                M[y][x] = AVOID                                     # 屋頂上的花盆
+            elif y <= 47:
+                M[y][x] = AVOID if (44 <= x <= 62 and y >= 32) else ROOF   # 平屋頂的欄杆＋樑（旗子繞開）
+    edges(M, W, H, y0=38, y1=50)
+    tops_land(M, P, 60, 98, 104, 112)                         # 窗下的花台
+    return im, M
+
+
+def house_c():
+    im, P = load2("house-c"); W, H = im.size
+    M = [[0] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = P[x, y]
+            if a < 128:
+                continue
+            if 76 <= x <= 110 and y <= 24:
+                M[y][x] = AVOID                                     # 屋頂上的花盆
+            elif 44 <= x <= 62 and 30 <= y <= 56:
+                M[y][x] = AVOID                                     # 旗子
+            elif y <= 66:
+                M[y][x] = ROOF                                      # 屋頂平台的欄杆＋香菇傘
+            elif y <= 80 and 20 <= x <= 110:
+                M[y][x] = SHELTER                                   # 傘下
+    edges(M, W, H, y0=40, y1=70)
+    return im, M
+
+
+NEW = (("gate", gate), ("plaza", plaza), ("bell-tower", bell_tower), ("mayor", mayor), ("big-tree", big_tree),
+       ("house-a", house_a), ("house-b", house_b), ("house-c", house_c))
+
+
 def save(name, im, M):
     W, H = im.size
     st = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sp = st.load()
@@ -245,6 +471,6 @@ def save(name, im, M):
 
 
 if __name__ == "__main__":
-    for name, fn in (("guild", guild), ("inn", inn), ("workshop", workshop)):
+    for name, fn in (("guild", guild), ("inn", inn), ("workshop", workshop)) + NEW:
         im, M = fn()
         save(name, im, M)
