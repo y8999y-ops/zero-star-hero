@@ -29,6 +29,9 @@ namespace ZeroStar
         public static uint[] ArrayFor(bool upper) => upper || street == null ? main : street;
 
         public static int[] At(int x) => x >= 0 && x < colFloors.Length ? colFloors[x] : none;
+        /// 會積雪的地面：At(x)＋平的吊橋踏面（木板有縫，只積雪不積水）
+        public static int[] SnowAt(int x) => x >= 0 && x < colSnow.Length ? colSnow[x] : none;
+        static int[][] colSnow = new int[0][];
         /// (x, y) 附近（上下 2 格內）有沒有地面；有就回傳地面的 y
         public static int FloorNear(int x, int y)
         {
@@ -125,6 +128,28 @@ namespace ZeroStar
                     break;
                 }
             }
+ // 吊橋（2026-12-01 換成平的三段零件）：踏面平的就積雪；每一欄踏面那一列真的有木板才算
+            var snowLists = new List<int>[TOWN_W]; int bridges = 0;
+            foreach (var p in level.Platforms)
+            {
+                if (p.Deck == null) continue;
+                bool flat = true; foreach (double d in p.Deck) if (Math.Abs(d) > 0.5) { flat = false; break; }
+                if (!flat) continue;
+                int x0 = Math.Max(0, (int)p.X), x1 = Math.Min(TOWN_W, (int)(p.X + p.W)), sy = (int)p.Y;
+                var cnt = new Dictionary<int, int>();
+                for (int x = x0; x < x1; x++) for (int y = sy - 3; y <= sy + 3; y++) if (Solid(x, y)) { cnt[y] = cnt.TryGetValue(y, out int c) ? c + 1 : 1; break; }
+                if (cnt.Count == 0) continue;
+                int fy = sy, best = -1; foreach (var kv in cnt) if (kv.Value > best) { best = kv.Value; fy = kv.Key; }
+                for (int x = x0; x < x1; x++) if (Solid(x, fy)) (snowLists[x] ?? (snowLists[x] = new List<int>())).Add(fy);
+                bridges++;
+            }
+            colSnow = new int[TOWN_W][];
+            for (int x = 0; x < TOWN_W; x++)
+            {
+                if (snowLists[x] == null) { colSnow[x] = colFloors[x]; continue; }
+                snowLists[x].AddRange(colFloors[x]); colSnow[x] = snowLists[x].ToArray();
+            }
+            if (TownRainHits.DebugLog) UnityEngine.Debug.Log($"[TownFloors] 吊橋踏面 {bridges} 座");
             if (TownRainHits.DebugLog) UnityEngine.Debug.Log("[TownFloors] 地面 " + string.Join("、", All.ConvertAll(f => $"{f.x0}～{f.x1}@{f.y}")));
         }
     }

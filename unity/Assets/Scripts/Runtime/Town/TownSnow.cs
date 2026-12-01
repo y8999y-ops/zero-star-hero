@@ -59,6 +59,7 @@ namespace ZeroStar
                     if (t < 0) continue;
                     // 頂面就是地面（草葉凸出地面約 9 格）：物件那一層沒有，地面那一層另外畫
                     bool ground = t >= FLOOR - 12; foreach (int f in TownFloors.At(x)) if (t >= f - 12 && t <= f + 2) ground = true;
+                    foreach (int f in TownFloors.SnowAt(x)) if (t >= f - 3 && t <= f + 2) ground = true;   // 吊橋踏面（扶手比較高，頂上照樣積雪）
                     if (ground) topY[x] = -1;
                 }
                 for (int x = 0; x < TOWN_W; x++)
@@ -140,6 +141,7 @@ namespace ZeroStar
         // 地面那一層：每一欄都有（上面有路燈、燈串、招牌、建築也一樣，雪鋪在它們前面的地上），最厚 5 格
         const int GROUND_CAP = 9;   // 蓋滿草皮帶（第 FLOOR～FLOOR+9 列）
         const int UPPER_CAP = 6;    // 上層的地面（石台地頂上那條石板約 7 列）
+        const int BRIDGE_CAP = 3;   // 吊橋的踏面
         static int GroundDepth(int x)
         {
             double c = cover; if (c <= 0.01) return 0;
@@ -189,10 +191,11 @@ namespace ZeroStar
             {
                 int wx = sx + cx; if (wx < 1 || wx >= TOWN_W - 1) continue;
                 int d0 = GroundDepth(wx); if (d0 <= 0) continue;
-                foreach (int F in TownFloors.At(wx))
+                foreach (int F in TownFloors.SnowAt(wx))
                 {
                 if (!TownArt.WeatherSurfaceVisible(wx, F + 2, elevated)) continue;
-                int d = F == FLOOR ? d0 : (int)Math.Round(d0 * UPPER_CAP / (double)GROUND_CAP); if (d <= 0) continue;
+                bool bridge = Array.IndexOf(TownFloors.At(wx), F) < 0;   // 吊橋踏面：木板薄，最多 3 格
+                int d = F == FLOOR ? d0 : (int)Math.Round(d0 * (bridge ? BRIDGE_CAP : UPPER_CAP) / (double)GROUND_CAP); if (d <= 0) continue;
                 int bump = d >= 3 ? 1 : 0, ys = F - bump, ye = F + d - 1 - bump;
                 if (d >= 6) ye += (int)(Hash(wx >> 1, 23) * 2.99) - 1;   // 下緣不整齊、往下垂
                 for (int wy = ys; wy <= ye; wy++) { int row = wy - ys, rows = ye - ys + 1; Put(wx, wy, row == 0 ? top : row >= rows - 1 && rows >= 3 ? shade : row >= rows - 3 && rows >= 6 ? mid : body); }
