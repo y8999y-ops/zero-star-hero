@@ -6,11 +6,13 @@
 //   ・直的拿著時蓋一層「轉成橫向」，點一下就進全螢幕＋鎖橫向
 // iPhone 的 Safari 不支援網頁全螢幕：要「加入主畫面」再從主畫面打開（manifest.json 設定成全螢幕、橫的）。
 
+import { isApp } from "./platform.js";
+
 const touchy = matchMedia("(pointer: coarse)").matches;
 export function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
 
 export function enterFullscreen() {
-  if (isFullscreen()) return;
+  if (isFullscreen() || isApp) return;
   const el = document.documentElement;
   const done = () => { try { screen.orientation?.lock?.("landscape")?.catch?.(() => {}); } catch {} };
   try {
@@ -20,7 +22,9 @@ export function enterFullscreen() {
 }
 
 export function autoFullscreen() {
-  if (!touchy) return;
+  // App 版本來就是全螢幕（Android 沉浸模式、Windows 軟體自己的視窗）：不要再要求網頁全螢幕
+  //   （2026-12-01 使用者：標題頁點空白處會閃一下 → App 裡要求全螢幕會切一下畫面，接著以為「被退出全螢幕」又蓋上「點一下回到全螢幕」那層，每點一次就閃一次）
+  if (!touchy || isApp) return;
   // 第一次點畫面（任何地方）就進全螢幕
   addEventListener("pointerup", function first() { removeEventListener("pointerup", first, true); enterFullscreen(); }, true);
   // 直的拿著：「轉成橫向」那層點一下也進全螢幕

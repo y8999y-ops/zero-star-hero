@@ -3,7 +3,7 @@
 import { el, show } from "../ui.js";
 import { enterFullscreen } from "../fullscreen.js";
 import { writeSave, resetSave } from "../save.js";
-import { GAME_URL } from "../platform.js";
+import { GAME_URL, isApp, APP } from "../platform.js";
 import { applySettings } from "../settings.js";
 import { sfx } from "../audio.js";
 import { slideIn } from "../motion.js";
@@ -51,7 +51,9 @@ export function settingsScene(game, { from = "title" } = {}) {
     ["game", "遊戲", () => [choice("數學變魔法演出", "magic", [["full", "完整"], ["short", "簡短"]]), toggle("戰鬥文字放大", "bigText"), toggle("自動朗讀題目", "voice")]],
     ["control", "操作", () => [toggle("左手模式", "lefty", "答案按鈕左右對調")]],
     ["screen", "畫面", () => [toggle("畫面晃動", "shake"), choice("閃光效果", "flash", [["full", "開"], ["soft", "減弱"]]), choice("介面動畫", "motion", [["full", "完整"], ["less", "減少"]]),
-      row("全螢幕", null, el("button.btn.small", { onclick: () => { sfx("click"); enterFullscreen(); } }, "進入全螢幕"))]],
+      // 全螢幕：Windows 軟體用軟體自己的切換；Android App 本來就全螢幕（不顯示）；網頁用瀏覽器全螢幕
+      APP?.toggleFullscreen ? row("全螢幕", null, el("button.btn.small", { onclick: () => { sfx("click"); APP.toggleFullscreen(); } }, "切換全螢幕"))
+        : isApp ? null : row("全螢幕", null, el("button.btn.small", { onclick: () => { sfx("click"); enterFullscreen(); } }, "進入全螢幕"))]],
     ["other", "其他", () => [
       row("開場動畫", null, el("button.btn.small", { onclick: () => game.go("opening", { replay: true, back: from }) }, "重看")),
       s.attr ? row("共鳴儀式", "重新測一次你的屬性", el("button.btn.small", { onclick: () => game.go("resonance", { retest: true }) }, "重新做")) : null,
