@@ -17,6 +17,19 @@
   <link rel="modulepreload" href="src/scenes/title-bg.js">
 </head>
 <body>
+  <!-- 開啟遊戲的標題小動畫（2026-12-01 使用者：先播一個標題小動畫，淡入淡出、魔法感）：只用樣式做，程式還沒下載也馬上能播。
+       深色夜空 → 兩圈魔法陣轉進來、＋－×÷ 繞著轉 → 「魔數學院」四個字一個一個從光裡浮出來 → 一道光掃過 → 整個淡出，露出後面的學院。
+       點一下可以跳過；同一次開啟只播一次（更新後重新載入不會再播）；系統設定「減少動態效果」時不播。 -->
+  <div id="splash"><div class="spbg"></div><i class="sps" style="left:18%;top:26%;animation-delay:0.3s"></i><i class="sps" style="left:80%;top:22%;animation-delay:0.7s"></i><i class="sps" style="left:30%;top:72%;animation-delay:1.0s"></i><i class="sps" style="left:72%;top:70%;animation-delay:0.5s"></i><i class="sps" style="left:12%;top:52%;animation-delay:1.2s"></i><i class="sps" style="left:88%;top:50%;animation-delay:0.9s"></i><i class="sps" style="left:44%;top:16%;animation-delay:1.4s"></i><i class="sps" style="left:58%;top:84%;animation-delay:0.6s"></i><i class="sps" style="left:24%;top:40%;animation-delay:1.6s"></i><i class="sps" style="left:78%;top:38%;animation-delay:1.1s"></i>
+    <div class="spring r1"></div><div class="spring r2"></div><div class="sporbit"><b class="spm" style="--a:0deg">＋</b><b class="spm" style="--a:90deg">－</b><b class="spm" style="--a:180deg">×</b><b class="spm" style="--a:270deg">÷</b></div><div class="spglow"></div>
+    <div class="logo splogo"><span class="l1"><span>魔</span><span>數</span></span><span class="l2"><span>學</span><span>院</span></span></div>
+  </div>
+  <script>(function () { var s = document.getElementById("splash"), seen = false; try { seen = !!sessionStorage.getItem("mosu-splash"); } catch (e) {}
+    var still = false; try { still = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    if (seen || still || navigator.webdriver) { s.remove(); return; }
+    try { sessionStorage.setItem("mosu-splash", "1"); sessionStorage.setItem("mosu-title-intro", "1"); } catch (e) {}
+    var done = function () { if (!s.parentNode) return; s.classList.add("out"); setTimeout(function () { s.remove(); }, 500); };
+    s.addEventListener("pointerdown", done); setTimeout(done, 3100); })();</script>
   <!-- 一打開就看到的載入畫面（2026-11-30）：遊戲程式還在下載時先顯示，程式好了換成真正的啟動畫面（src/online.js） -->
   <div id="preboot" class="screen boot"><canvas id="preboot-sea" class="titlebg" width="384" height="216"></canvas><div class="bootpanel">
     <div class="logo"><span class="l1">魔數</span><span class="l2">學院</span></div>

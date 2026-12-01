@@ -1081,3 +1081,29 @@ canvas.hubsea { filter: saturate(.6) brightness(1.03) contrast(.9); }
 .ldstage.indet { height: 0; padding-bottom: 20%; }
 .ldstage.indet i { position: absolute; top: 44%; left: 0; width: 18%; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, #ffd76a, #fff); animation: ldindet2 1.5s ease-in-out infinite; }
 @keyframes ldindet2 { 0% { left: -18%; } 100% { left: 100%; } }
+
+/* ── 開啟遊戲的標題小動畫（2026-12-01）：魔法陣＋四個字從光裡浮出來，淡入淡出，約 3 秒 ── */
+#splash { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow: hidden; transition: opacity .5s; }
+#splash.out { opacity: 0; pointer-events: none; }
+#splash .spbg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 48%, #3a2a78 0%, #1b1440 42%, #0a0718 100%); animation: spBg 3.1s ease-in-out both; }
+#splash .spring { position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none; }
+#splash .r1 { width: min(70vmin, 430px); height: min(70vmin, 430px); margin: calc(min(70vmin, 430px) / -2); border: 2px solid rgba(242, 194, 74, .7); box-shadow: 0 0 18px rgba(154, 124, 255, .7), inset 0 0 18px rgba(154, 124, 255, .5);
+  background: repeating-conic-gradient(rgba(242, 194, 74, .75) 0 1.2deg, transparent 1.2deg 15deg); -webkit-mask: radial-gradient(closest-side, transparent 88%, #000 89% 96%, transparent 97%), radial-gradient(closest-side, #000 99%, transparent); -webkit-mask-composite: source-in; mask: radial-gradient(closest-side, transparent 86%, #000 87%);
+  animation: spRing1 3.1s cubic-bezier(.2, .8, .2, 1) both; }
+#splash .r2 { width: min(52vmin, 320px); height: min(52vmin, 320px); margin: calc(min(52vmin, 320px) / -2); border: 2px dashed rgba(201, 184, 255, .8); box-shadow: 0 0 12px rgba(154, 124, 255, .6); animation: spRing2 3.1s cubic-bezier(.2, .8, .2, 1) both; }
+#splash .sporbit { position: absolute; left: 50%; top: 50%; width: 0; height: 0; animation: spOrbit 3.1s linear both; }
+#splash .spm { position: absolute; left: 0; top: 0; font-size: clamp(20px, 5vmin, 32px); font-weight: 900; color: #ffe9a0; text-shadow: 0 0 10px #f2c24a, 0 0 2px #fff; transform: rotate(var(--a)) translateY(calc(min(61vmin, 375px) / -2)) rotate(calc(var(--a) * -1)) translate(-50%, -50%); }
+#splash .spglow { position: absolute; left: 50%; top: 50%; width: min(90vmin, 560px); height: min(40vmin, 240px); transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(255, 240, 190, .55), rgba(154, 124, 255, .25) 55%, transparent); animation: spGlow 3.1s ease-in-out both; }
+#splash .splogo { position: relative; font-size: clamp(44px, 12vmin, 84px); }
+#splash .splogo span span { display: inline-block; animation: spLetter .7s cubic-bezier(.2, .8, .2, 1) both, spFlash .5s ease-out 1.75s; }
+@keyframes spFlash { 0% { filter: brightness(2.4) drop-shadow(0 0 12px #fff3b0); } 100% { filter: none; } }
+#splash .splogo .l1 span:nth-child(1) { animation-delay: .55s; } #splash .splogo .l1 span:nth-child(2) { animation-delay: .7s; }
+#splash .splogo .l2 span:nth-child(1) { animation-delay: .85s; } #splash .splogo .l2 span:nth-child(2) { animation-delay: 1s; }
+#splash .sps { position: absolute; width: 3px; height: 3px; background: #fff3b0; box-shadow: 0 0 6px #f2c24a, 3px 0 0 -1px #fff3b0, -3px 0 0 -1px #fff3b0, 0 3px 0 -1px #fff3b0, 0 -3px 0 -1px #fff3b0; opacity: 0; animation: spStar 1.6s ease-in-out infinite; }
+@keyframes spBg { 0% { opacity: 1; filter: brightness(.5); } 20%, 100% { filter: none; } }
+@keyframes spRing1 { 0% { opacity: 0; transform: scale(.5) rotate(-90deg); } 22% { opacity: 1; } 100% { opacity: 1; transform: scale(1) rotate(40deg); } }
+@keyframes spRing2 { 0% { opacity: 0; transform: scale(1.5) rotate(60deg); } 26% { opacity: 1; } 100% { opacity: 1; transform: scale(1) rotate(-70deg); } }
+@keyframes spOrbit { 0% { opacity: 0; transform: rotate(-60deg) scale(.6); } 25% { opacity: 1; } 100% { opacity: 1; transform: rotate(60deg) scale(1); } }
+@keyframes spGlow { 0%, 12% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 34% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 60%, 100% { opacity: .75; transform: translate(-50%, -50%) scale(1); } }
+@keyframes spLetter { 0% { opacity: 0; transform: translateY(14px) scale(.7); filter: blur(8px) brightness(3); } 60% { opacity: 1; filter: blur(0) brightness(1.8); } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes spStar { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
