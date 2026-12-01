@@ -61,7 +61,20 @@ function makeLayer(L, seed, W) {
     return Math.round(e);
   };
   const C = { body: toU32(L.body), top: toU32(L.top), rim: toU32(L.rim), line: toU32(L.line), shade: toU32(L.shade ?? L.line) };
-  const tops = Array.from({ length: W }, (_, x) => Math.max(0, Math.min(edge(top, x), L.base + 4)));
+  let tops = Array.from({ length: W }, (_, x) => Math.max(0, Math.min(edge(top, x), L.base + 4)));
+  if (L.day) {
+    // 2026-12-01 使用者：有地方很陡的凹下去不好看 → 限制坡度：往凹處每走一格最多往下 2 格（左右各掃一次），V 形缺口變成緩的 U 形，雲團的圓頂不變
+    // 坡度上限 1（45 度）；凹谷最低的那幾格再跟左右平均一下，尖底變圓底
+    const SL = 1;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let x = 1; x < W * 2; x++) { const i = x % W, j = (x - 1) % W; tops[i] = Math.min(tops[i], tops[j] + SL); }
+      for (let x = W * 2 - 2; x >= 0; x--) { const i = x % W, j = (x + 1) % W; tops[i] = Math.min(tops[i], tops[j] + SL); }
+    }
+    for (let pass = 0; pass < 2; pass++) {
+      const t0 = tops.slice();
+      for (let x = 0; x < W; x++) { const l = t0[(x - 1 + W) % W], r = t0[(x + 1) % W]; if (t0[x] > l && t0[x] > r) tops[x] = Math.max(l, r); else if (t0[x] > l && t0[x] === r || t0[x] === l && t0[x] > r) tops[x] = t0[x] - 1 < Math.min(l, r) ? Math.min(l, r) : t0[x]; }
+    }
+  }
   for (let x = 0; x < W; x++) {
     const e = tops[x], e2 = edge(low, x), lt = tops[(x - 1 + W) % W], rt = tops[(x + 1) % W];
     // 雲頂往左右的斜率：受光（上方）的那幾格亮一點
