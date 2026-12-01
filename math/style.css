@@ -1110,3 +1110,35 @@ canvas.hubsea { filter: saturate(.6) brightness(1.03) contrast(.9); }
 
 /* 載入、下載更新的畫面：背景圖還沒好之前的底色＝這個時段的天空和雲海（2026-12-01 使用者：不要紫色的底，一律是標題那個畫面） */
 .screen.boot { background: linear-gradient(var(--sky-a, #74b9f4), var(--sky-b, #8fc6f2) 35%, var(--sky-c, #b4d8f4) 70%, var(--sea, #e2eafc) 70%); }
+
+/* 每日委託面板（2026-12-01）：一個委託一張卡（標題、進度條、提示｜獎勵、按鈕）；完成可以領的卡金邊發亮 */
+.whudr { display: flex; gap: 6px; align-items: flex-start; }
+.btn.questBtn { position: relative; }
+.btn.questBtn.new::after { content: ""; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; background: #ff5a7a; box-shadow: 0 0 0 2px #1b1433; }
+html:not(.reducemo) .btn.questBtn.new::after { animation: qdot 1s ease-in-out infinite alternate; }
+@keyframes qdot { to { transform: scale(1.3); } }
+.panel.cloudmodal.questpanel { width: min(88%, 600px); max-height: 92%; display: flex; flex-direction: column; gap: 8px; }
+.questpanel .privhead { display: flex; align-items: center; justify-content: space-between; }
+.questpanel .btn.setclose { width: 40px; height: 40px; font-size: 22px; }
+.qlist { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
+.qcard { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #241c44; border: 2px solid #3d3270; }
+.qcard.ready { border-color: var(--gold); box-shadow: 0 0 10px rgba(255, 211, 92, .35); }
+.qcard.claimed { opacity: .6; }
+.qmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.qtitle { font-size: 16px; font-weight: 800; color: #fff; }
+.qprog { display: flex; align-items: center; gap: 8px; }
+.qbar { flex: 1; height: 10px; background: #120d24; border: 2px solid #3d3270; }
+.qbar i { display: block; height: 100%; background: linear-gradient(#ffe48a, #f2c24a); }
+.qcard.claimed .qbar i { background: #7ad08a; }
+.qnum { font-size: 13px; font-weight: 700; color: #ffd76a; font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
+.qtip { font-size: 12px; color: var(--dim); }
+.qside { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+.qreward { font-size: 16px; font-weight: 800; color: #ffd76a; }
+.qreward small { font-size: 11px; margin-left: 2px; color: #e6dcff; font-weight: 400; }
+.qside .btn { min-width: 84px; height: 36px; font-size: 14px; }
+html:not(.reducemo) .qside .btn.qdone { animation: tbreathe 1.6s ease-in-out infinite; }
+.qfoot { font-size: 12px; color: var(--dim); text-align: center; }
+.qcard { padding: 6px 10px; text-align: left; }
+.qside { flex-direction: row; gap: 10px; }
+.qtitle { font-size: 15px; }
+@media (max-height: 420px) { .qtip { display: none; } .questpanel { gap: 6px !important; } .qlist { gap: 6px; } }

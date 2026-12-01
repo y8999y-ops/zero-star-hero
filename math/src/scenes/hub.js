@@ -98,6 +98,9 @@ export function hubScene(game, { from } = {}) {
     ? el("button.wpacct" + (stu || isTeacher() ? "" : ".no"), { onclick: () => { if (busy) return; busy = true; sfx("click"); openLoginModal(game, (changed) => { busy = false; if (changed) { leave(); game.go("title"); } }); } },
         stu ? [el("small", {}, "學生"), stu.name] : isTeacher() ? [el("small", {}, "老師"), "試玩中"] : [el("i"), "未登入", el("small", {}, "點這裡登入")])
     : null;
+  // 每日委託（2026-12-01 使用者：要有一個面板，完成後可以按完成）：右上角「委託」按鈕，有可以領的就有紅點
+  const questBtn = el("button.btn.small.questBtn", { onclick: () => { if (!busy) { sfx("click"); questPanel(); } } }, "委託");
+  const questDot = () => { const d = daily(s); questBtn.classList.toggle("new", QUESTS.some((q) => q.done(s) && !d.claimed.includes(q.id))); };
   const hud = el("div.whud", {},
     el("div.wpcol", {},
     // 個人卡（2026-11-26 使用者：看不清楚 → 字放大、底色實一點；點了打開個人資料，錯題本也在裡面）
@@ -109,7 +112,7 @@ export function hubScene(game, { from } = {}) {
       el("span.wpcoin", {}, `${s.coins}`, el("small", {}, "晶幣")),
       Object.keys(s.review).length ? el("span.wpdot", {}, `${Object.keys(s.review).length}`) : null),
     acct),
-    el("button.btn.small.menuBtn", { onclick: () => menu() }, "選單"));
+    el("div.whudr", {}, questBtn, el("button.btn.small.menuBtn", { onclick: () => menu() }, "選單")));
   world.append(floor, lawn);
   pan.append(world);
   // 左右兩邊的半透明大箭頭：提示可以左右滑（2026-11-26 使用者）；點了也會滑一段；滑到底那一邊就淡掉
@@ -117,6 +120,7 @@ export function hubScene(game, { from } = {}) {
   const arrowR = el("button.hubarrow.r", { "aria-label": "往右看", onclick: () => smoothScroll(pan.scrollLeft + app.clientWidth * 0.6, 500) }, "▶");
   const root = el("div.screen.hubscr", {}, sky, far, haze, pan, arrowL, arrowR, hud, label);
   show(root);
+  questDot();
 
   // ── 擺東西（位置都用「格」，換成 CSS 像素在 layout()） ──
   const items = [];          // { node, x, y（底部）, h, w? }
@@ -315,14 +319,7 @@ export function hubScene(game, { from } = {}) {
     ship: async () => { await say([{ who: null, name: "浮空船", text: "載你來魔數學院的浮空船，船帆正隨著雲風輕輕晃動。" }]); },
     library: async () => { leave(); game.go("library"); },
     toGarden: async () => { leave(); game.go("area", { grade: "g1" }); },
-    board: async () => {
-      const d = daily(s);
-      const lines = QUESTS.map((q) => `${d.claimed.includes(q.id) ? "✔" : q.done(s) ? "★" : "・"} ${q.text}`);
-      const ready = QUESTS.filter((q) => q.done(s) && !d.claimed.includes(q.id));
-      const r = await say([{ who: null, name: "布告欄・今日委託", text: lines.join("　") }], ready.length ? ["領取獎勵", "離開"] : ["離開"]);
-      if (ready.length && r === 0) { ready.forEach((q) => { d.claimed.push(q.id); s.coins += q.coins; }); writeSave(s); sfx("level");
-        uiFx(questDone, { x: innerWidth / 2, y: innerHeight * 0.36 }, { lift: -8, shrink: 1 }); }      // 「任務完成」的緞帶和金印章（從《零星勇者》搬來）
-    },
+    board: async () => { questPanel(); },
   };
 
   const PREFIX = {
@@ -390,6 +387,40 @@ export function hubScene(game, { from } = {}) {
   // 入學典禮：劇情動畫（scenes/story.js）→ 共鳴儀式
   async function ceremony() { leave(); game.go("ceremony"); }
   async function remind() { await say([D("新生，先點共鳴之井參加典禮吧！")]); }
+
+  function questPanel() {
+    busy = true;
+    const d = daily(s);
+    const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) close(); } });
+    const list = el("div.qlist");
+    const close = () => { back.remove(); busy = false; questDot(); refreshCoins(); };
+    const draw = () => {
+      list.replaceChildren(...QUESTS.map((q) => {
+        const [c, n] = q.progress(s), claimed = d.claimed.includes(q.id), done = q.done(s);
+        const btn = claimed ? el("button.btn.small", { disabled: true }, "✔ 已完成")
+          : done ? el("button.btn.small.gold.qdone", { onclick: (e) => {
+              d.claimed.push(q.id); s.coins += q.coins; writeSave(s); sfx("level");
+              const r = e.currentTarget.getBoundingClientRect();
+              uiFx(coinBurst, { x: r.left + r.width / 2, y: r.top }, { opts: { count: 8 } });
+              uiFx(questDone, { x: innerWidth / 2, y: innerHeight * 0.36 }, { lift: -8, shrink: 1 });      // 「任務完成」的緞帶和金印章
+              draw(); refreshCoins(); questDot();
+            } }, "完成")
+          : el("button.btn.small", { onclick: () => { close(); const b = BUILDINGS.find((x) => x.id === q.go); if (q.go === "library") { leave(); game.go("library"); } else if (b) smoothScroll(b.x * SP * u - app.clientWidth / 2, 900); } }, "前往");
+        return el(`div.qcard${claimed ? ".claimed" : done ? ".ready" : ""}`, {},
+          el("div.qmain", {},
+            el("div.qtitle", {}, q.text),
+            el("div.qprog", {}, el("span.qbar", {}, el("i", { style: { width: `${(100 * c) / n}%` } })), el("span.qnum", {}, `${c} / ${n}`)),
+            el("div.qtip", {}, q.tip)),
+          el("div.qside", {}, el("div.qreward", {}, `＋${q.coins}`, el("small", {}, "晶幣")), btn));
+      }));
+    };
+    draw();
+    back.append(el("div.panel.cloudmodal.questpanel", {},
+      el("div.privhead", {}, el("div.ptitle", {}, "今日委託"), el("button.btn.setclose", { "aria-label": "關閉", onclick: () => { sfx("click"); close(); } }, "✕")),
+      list,
+      el("div.qfoot", {}, "每天 0 點換新的委託")));
+    document.querySelector("#app").append(back);
+  }
 
   function menu() {
     if (busy) return;

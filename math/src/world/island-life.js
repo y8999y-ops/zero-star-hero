@@ -41,11 +41,13 @@ export function riddleFor(s, st) {
 }
 
 // ── 布告欄：每日委託 ──
-export const QUESTS = [
-  { id: "q1", text: "今天答對 10 題", done: (s) => (s.diary?.[today()]?.ok ?? 0) >= 10, coins: 15 },
-  { id: "q2", text: "在任一座學院練習一次", done: (s) => (s.daily?.practice ?? 0) >= 1, coins: 10 },
-  { id: "q3", text: "在圖書館的魔法教室學一課", done: (s) => (s.daily?.lesson ?? 0) >= 1, coins: 10 },
+// progress(s) → [現在, 目標]（委託面板顯示進度條）；go：沒完成時「前往」去哪裡（大廳裡的建築 id）
+const QDEF = [
+  { id: "q1", text: "今天答對 10 題", tip: "戰鬥、學院練習答對的都算", need: 10, cur: (s) => s.diary?.[today()]?.ok ?? 0, coins: 15, go: "toGarden" },
+  { id: "q2", text: "在任一座學院練習一次", tip: "點五座學院的任何一座", need: 1, cur: (s) => s.daily?.practice ?? 0, coins: 10, go: "b_fire" },
+  { id: "q3", text: "在圖書館的魔法教室學一課", tip: "千頁圖書館 → 魔法教室", need: 1, cur: (s) => s.daily?.lesson ?? 0, coins: 10, go: "library" },
 ];
+export const QUESTS = QDEF.map((q) => ({ ...q, progress: (s) => [Math.min(q.need, q.cur(s)), q.need], done: (s) => q.cur(s) >= q.need }));
 
 // ── 散落的書頁：每一張是一則數學小知識 ──
 export const PAGES = [
