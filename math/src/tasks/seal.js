@@ -2,7 +2,7 @@
 //   哪一關有封印、封印是哪一種操作板、做完魔法幾級、發現題問什麼，都在這個檔。
 //   第 2 批起（2026-12-01）：
 //     ・刻度鐘塔（四年級上）：量角盤、三角形分類
-//     ・分晶溫室（四年級下）：全等疊合、畫線板、四邊形分類
+//     ・分晶溫室（四年級下）：全等疊合、格子圖、畫線板、積木堆、四邊形分類（格子圖、積木堆是第 3 批）
 //     ・每一關有好幾種操作板輪流出：同一關每玩一次換下一種（不同關從不同的開始）。
 //     ・難度跟著「這種操作板做得多熟」走，不是跟著第幾關：沒用提示做完一次，下次那種操作板就升一級（最多第 3 級）。
 
@@ -10,6 +10,8 @@ import { makeCongruent, runCongruent } from "./congruent.js";
 import { makeAngle, runAngle } from "./protractor.js";
 import { makeSort, runSort } from "./sort.js";
 import { makeLines, runLines } from "./lines.js";
+import { makeGrid, runGrid } from "./grid.js";
+import { makeBlocks, runBlocks } from "./blocks.js";
 
 // 每一種操作板：make(難度) 出題、run 開始
 export const BOARDS = {
@@ -18,8 +20,10 @@ export const BOARDS = {
   tri: { name: "三角形分類", make: (lv, seed) => makeSort("tri", lv, seed), run: runSort },
   quad: { name: "四邊形分類", make: (lv, seed) => makeSort("quad", lv, seed), run: runSort },
   lines: { name: "畫線板", make: (lv, seed) => makeLines(lv, seed), run: runLines },
+  grid: { name: "格子圖", make: (lv, seed) => makeGrid(lv, seed), run: runGrid },
+  blocks: { name: "積木堆", make: (lv, seed) => makeBlocks(lv, seed), run: runBlocks },
 };
-const POOL = { g34: ["angle", "tri"], g56: ["congruent", "lines", "quad"] };
+const POOL = { g34: ["angle", "tri"], g56: ["congruent", "grid", "lines", "blocks", "quad"] };
 
 /** 這一關有沒有封印。回傳 { board, def, run(host, hooks), apply（運用段幾題）, level } 或 null。save＝存檔（看玩過幾次、熟到第幾級） */
 export function sealFor(gradeId, mode, stageIdx, save = null) {
@@ -209,6 +213,63 @@ const Q = {
     options: ["到處都一樣", "越往右越寬", "越往右越窄", "中間最寬"],
     tips: ["", "三條粉紅色的短線一樣長：平行線之間到處一樣寬。", "三條粉紅色的短線一樣長：平行線之間到處一樣寬。", "三條粉紅色的短線一樣長：平行線之間到處一樣寬。"],
   },
+  // ── 格子圖（S-4-3、N-4-11、R-4-3）。課程手冊：最常見的錯是周長和面積混淆；公式只用文字、不用符號 ──
+  sameArea: {
+    text: "你找到的兩個長方形，面積一樣。它們的周長一樣嗎？",
+    options: ["不一定一樣，要各自繞一圈算算看", "一樣，因為面積一樣", "一樣，因為都是長方形", "細長的那個周長比較短"],
+    tips: ["", "面積是裡面有幾格，周長是外面一圈多長，是兩回事。繞一圈算算看。", "長方形有胖有瘦，周長要各自算。", "算算看：細長的那個，繞一圈反而比較長。"],
+  },
+  samePerim: {
+    text: "你找到的長方形周長都一樣。哪一個的面積最大？",
+    options: ["長和寬最接近的那一個（最像正方形）", "最細長的那一個", "都一樣大，因為周長一樣", "寬是 1 的那一個"],
+    tips: ["", "數數看格子：細長的那個，裡面的格子反而最少。", "周長一樣，面積不一定一樣。數數看每一個裡面有幾格。", "寬是 1 的只有一排，格子最少。"],
+  },
+  perimArea: {
+    text: "頁頁說：「周長一樣的長方形，面積一定也一樣。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "看看你找到的那幾個：周長一樣，裡面的格子數不一樣。"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["周長是外面一圈多長，面積是裡面有幾格，是兩回事", "因為周長比較長的面積才大", "因為長方形沒有面積", "因為面積要用周長乘以 2"],
+      tips: ["", "不一定。細長的長方形周長很長，面積卻很小。", "長方形裡面有幾格，就是它的面積。", "面積是「一排幾格 × 有幾排」，跟周長沒有關係。"],
+    },
+  },
+  areaWords: {
+    text: "長方形的面積，用哪一句話算？",
+    options: ["長 × 寬", "長 ＋ 寬", "（長 ＋ 寬）× 2", "邊長 × 4"],
+    tips: ["", "長＋寬只是兩條邊的長度。面積是一排幾格、有幾排，要用乘的。", "那是繞一圈的長度（周長）。", "那是正方形繞一圈的長度（周長）。"],
+  },
+  boundingBox: {
+    text: "頁頁說：「L 形的面積，用最長的那一邊 × 最寬的那一邊就好。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "那樣會把缺掉的那一角也算進去。"],
+    reason: {
+      text: "那 L 形的面積要怎麼算？",
+      options: ["切成兩塊長方形，各自算面積再加起來", "把所有的邊長加起來", "只算比較大的那一塊", "長 × 寬再乘以 2"],
+      tips: ["", "把邊長加起來是周長。", "小的那一塊也是地板，要一起算。", "切成兩塊，各自「長 × 寬」，再加起來。"],
+    },
+  },
+  // ── 積木堆（N-4-12、S-4-4）。課程手冊：只數看得到的、漏掉後面的；單位錯用 ──
+  onlySeen: {
+    text: "頁頁說：「算體積只要數看得到的小方塊就好。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "剛剛轉過去看的時候，後面是不是還有？"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["被擋住的小方塊也占了空間，也要算進去", "因為看得到的要算兩次", "因為體積只算最上面那一層", "因為後面的方塊比較小"],
+      tips: ["", "每個小方塊只算一次。", "每一層都要算。", "每個小方塊都一樣大，都是 1 立方公分。"],
+    },
+  },
+  sameVolume: {
+    text: "你堆的兩個長方體形狀不一樣。它們的體積一樣嗎？",
+    options: ["一樣，用的小方塊一樣多", "不一樣，比較高的體積大", "不一樣，比較扁的體積大", "不能比，形狀不一樣"],
+    tips: ["", "高不代表多。兩個用的小方塊一樣多，體積就一樣。", "扁不代表多。兩個用的小方塊一樣多，體積就一樣。", "形狀不一樣也可以比：看用了幾個小方塊。"],
+  },
+  layers: {
+    text: "一層排了 6 個小方塊，一樣的疊 2 層。要知道一共幾個，怎麼數最快？",
+    options: ["一層 6 個，2 層就是 6 × 2", "6 ＋ 2", "只數最上面那一層", "從前面看得到幾個就是幾個"],
+    tips: ["", "每一層都有 6 個，2 層是 6 個加 6 個。", "下面那一層也要算。", "後面被擋住的也要算。"],
+  },
 };
 
 /** 這個任務做完要問哪幾題發現題：第 1 級 1 題；第 2 級 1 題＋「他說得對嗎」和理由；第 3 級再多 1 題 */
@@ -219,5 +280,11 @@ export function discoveryFor(def) {
   if (def.type === "sort" && def.kind === "tri") return def.mode === "triBoth" ? [Q.triMiddle, Q.oneName] : def.mode === "triSide" ? [Q.isoLook, Q.thinTall] : [Q.upsideDown];
   if (def.type === "sort") return def.mode === "quadPar" ? [Q.paraTilt] : L >= 3 ? [Q.tiltSquare, Q.equalRight, Q.rectSquare] : [Q.tiltSquare, Q.equalRight];
   if (def.type === "lines") return L >= 3 ? [Q.sameGap, Q.slantPar] : L === 2 ? [Q.twoPerp, Q.slantPar] : [Q.perp90];
+  if (def.type === "grid") return def.mode === "compound" ? [Q.areaWords, Q.boundingBox] : def.mode === "perim" ? [Q.samePerim, Q.perimArea] : [Q.sameArea];
+  if (def.type === "blocks") {
+    // 體積的單位（課程手冊：常錯寫成平方公分、公分）：數字照這一題的方塊數
+    const n = def.n, unit = { text: `這一堆一共用了 ${n} 個 1 立方公分的小方塊。它的體積是多少？`, options: [`${n} 立方公分`, `${n} 平方公分`, `${n} 公分`, `${n + 2} 立方公分`], tips: ["", "平方公分是量「面」有多大（面積）。占了多少空間（體積）用立方公分。", "公分是量長度的。占了多少空間（體積）用立方公分。", `一個小方塊是 1 立方公分，${n} 個就是 ${n} 立方公分。`] };
+    return def.mode === "cuboid" ? [Q.sameVolume, Q.layers] : def.level >= 2 ? [unit, Q.onlySeen] : [unit];
+  }
   return [];
 }
