@@ -7,7 +7,7 @@
 //     ・形狀一樣但大一號（不是全等）；長得很像的別種形狀
 // 題目是程式自己出的（形狀、方向、陷阱都隨機），沒有用參考教案的題目。
 
-import { openBoard, maskOf, maskDiff, sameShape, paintMask, paintOutline, snapDeg, norm, BH } from "./board.js";
+import { openBoard, sameShape, shapePts, poly, drawPiece, arc, snapDeg, norm } from "./board.js";
 
 // 形狀庫（頂點在格點上）。chiral＝左右翻面後跟原本不一樣（轉不回來）→ 可以出「一定要翻面」的題
 const SHAPES = [
@@ -60,12 +60,12 @@ function parSteps(pts, ang, flip) {
  * 回傳 Promise<{ ok, steps, par, tries, hints, ms, traps: [...] }>
  */
 export function runCongruent(host, def, { W, onHint, onCharge } = {}) {
-  const u = W >= 360 ? 11 : 9;
+  const u = W >= 360 ? 15 : 13, CY = 68;
   const board = openBoard(host, { W, title: "把跟發光輪廓一模一樣的那一片拖過去蓋住。要轉：兩指扭一下，或拖旁邊的圓鈕。" });
   const D = board.D;
-  const tgt = { x: Math.round(W * 0.17), y: BH / 2 + 2, mask: maskOf(def.shape.pts, u) };
-  const xs = [0.38, 0.55, 0.72].map((k) => Math.round(W * k));
-  const pieces = def.cand.map((c, i) => board.add({ id: i, kind: c.kind, pts: c.pts, ang: c.ang, flip: c.flip, u: u * c.scale, x: xs[i], y: BH / 2 + 2, ramp: RAMPS[c.color] }));
+  const tgt = { x: Math.round(W * 0.14), y: CY, P: shapePts(def.shape.pts, u) };
+  const xs = [0.36, 0.54, 0.71].map((k) => Math.round(W * k));
+  const pieces = def.cand.map((c, i) => board.add({ id: i, kind: c.kind, pts: c.pts, ang: c.ang, flip: c.flip, u: u * c.scale, x: xs[i], y: CY, ramp: RAMPS[c.color] }));
   const right = pieces.find((p) => p.kind === "same");
   const par = parSteps(right.pts, right.ang, right.flip) + 1;      // ＋1：拖過去那一下
   const t0 = performance.now(), traps = new Set();
@@ -77,7 +77,7 @@ export function runCongruent(host, def, { W, onHint, onCharge } = {}) {
   const finish = () => {
     if (doneT >= 0) return;
     doneT = 0; board.locked = true; board.selected = null;
-    right.mask = tgt.mask;                    // 斜著轉回來的像素可能差一格：做對的那一刻換成跟輪廓一模一樣的
+    right.P = tgt.P; right.x = right.tx = tgt.x; right.y = right.ty = tgt.y;
     onCharge?.(1);
     setTimeout(() => done({ ok: true, steps, par, tries, hints, ms: Math.round(performance.now() - t0), traps: [...traps] }), 900);
   };
@@ -105,7 +105,7 @@ export function runCongruent(host, def, { W, onHint, onCharge } = {}) {
   }
 
   board.onDrop = (p) => {
-    const near = Math.hypot(p.x - tgt.x, p.y - tgt.y) < 30;
+    const near = Math.hypot(p.x - tgt.x, p.y - tgt.y) < 38;
     lastRot = null;
     if (near) {
       for (const q of pieces) if (q !== p && q.on) { q.on = false; q.tx = q.home[0]; q.ty = q.home[1]; }      // 輪廓上一次只放一片
@@ -129,24 +129,21 @@ export function runCongruent(host, def, { W, onHint, onCharge } = {}) {
     } else lastRot = null;
   };
 
-  board.onDraw = (t) => {
-    const ph = Math.floor(t * 8), onT = pieces.find((p) => p.on), ok = doneT >= 0;
-    if (ok) doneT += 1 / 60;
+  board.onDraw = (t, dt) => {
+    const g = board.g, onT = pieces.find((p) => p.on), ok = doneT >= 0;
+    if (ok) doneT += dt;
     // 輪廓：淡淡的底＋一圈會跑的虛線；做對之後變成實線、亮起來
-    paintMask(D, W, BH, tgt.mask, tgt.x, tgt.y, ["#8a7cff", "#2c2658", "#2c2658", "#3a3270"], 200);
-    paintOutline(D, W, BH, tgt.mask, tgt.x, tgt.y, ok ? "#ffffff" : "#e8e2ff", ph, ok ? 0 : 3);
+    poly(g, tgt.P, tgt.x, tgt.y, "rgba(138,124,255,.22)", ok ? "#ffffff" : "#e8e2ff", ok ? 2 : 1.4, ok ? null : [4, 3]);
     for (const p of pieces) {
-      const m = p.mask, grow = p.pop > 0 ? 1 : 0, x0 = Math.round(p.x), y0 = Math.round(p.y) - grow;
-      const pulse = hintPulse && p === right && !ok && Math.floor(t * 4) % 2 === 0;
-      paintMask(D, W, BH, m, x0, y0, ok && p === right && doneT < 0.18 ? ["#ffffff", "#ffffff", "#ffffff", "#ffffff"] : p.ramp);
-      if (p === board.selected || pulse) paintOutline(D, W, BH, m, x0, y0, pulse ? "#ffffff" : "#fff3b0", ph, pulse ? 0 : 2);
-      // 放在輪廓上但沒有完全重合：露出來的地方（片比輪廓多出來的、輪廓沒被蓋到的）閃紅色。正在轉的時候不閃
-      if (p.on && !ok && p === onT && board.turning() !== p && Math.abs(p.x - tgt.x) < 1.5 && Math.abs(p.y - tgt.y) < 1.5 && Math.floor(t * 3) % 2 === 0) {
-        maskDiff(m, tgt.mask, (x, y) => { const X = tgt.x + x, Y = tgt.y + y; if ((x + y) % 2 === 0 && X >= 0 && Y >= 0 && X < W && Y < BH) D[Y * W + X] = 0xff5a5aff; });
-      }
+      const lift = p.pop > 0 ? -1.5 : 0, pulse = hintPulse && p === right && !ok && Math.floor(t * 4) % 2 === 0;
+      const flash = ok && p === right && doneT < 0.18;
+      // 放在輪廓上的那一片畫成半透明，才看得到底下的輪廓有沒有對齊
+      drawPiece(g, p, p.ramp, { y: p.y + lift, alpha: p.on && !ok ? 0.82 : 1, fill: flash ? "#ffffff" : p.ramp[2], stroke: p === board.selected ? "#fff3b0" : pulse ? "#ffffff" : p.ramp[0], lw: p === board.selected || pulse ? 2.2 : 1.4 });
+      // 放上去但沒有完全重合：輪廓變成紅色的虛線蓋在上面閃，看得出哪裡多出來、哪裡沒蓋到。正在轉的時候不閃
+      if (p.on && !ok && p === onT && board.turning() !== p && Math.abs(p.x - tgt.x) < 1.5 && Math.floor(t * 3) % 2 === 0) poly(g, tgt.P, tgt.x, tgt.y, null, "#ff5a5a", 1.8, [3, 2]);
     }
     // 做對：一圈光往外擴
-    if (ok && doneT < 0.6) { const r = 8 + doneT * 90, c = doneT < 0.2 ? 0xffffffff : 0xffb0f3ff; for (let a = 0; a < 6.283; a += 0.03) { const X = Math.round(tgt.x + Math.cos(a) * r), Y = Math.round(tgt.y + Math.sin(a) * r * 0.8); if (X >= 0 && Y >= 0 && X < W && Y < BH && (Math.floor(a * 20) % 2 === 0)) D[Y * W + X] = c; } }
+    if (ok && doneT < 0.6) arc(g, tgt.x, tgt.y, 10 + doneT * 120, 0, 359.9, doneT < 0.2 ? "#ffffff" : "#fff3b0", 2);
   };
   result.then(() => setTimeout(() => board.close(), 100));
   result.board = board; result.pieces = pieces; result.target = tgt;          // 測試、開發頁用

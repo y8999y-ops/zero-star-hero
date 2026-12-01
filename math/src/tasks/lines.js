@@ -7,7 +7,7 @@
 //   故意放的陷阱：斜的線（學生以為平行、垂直一定是橫的直的）；三角板沒有貼齊就畫（看起來垂直、其實差幾度）。
 // 題目是程式自己出的。
 
-import { openBoard, shapePts, maskOf, paintMask, paintOutline, paintLine, paintDisc, col, BH } from "./board.js";
+import { openBoard, shapePts, poly, drawPiece, line, disc } from "./board.js";
 
 const RAD = Math.PI / 180;
 const rnd = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
@@ -16,9 +16,9 @@ const TOOL = [[0, 0], [4, 0], [0, 2.6]];          // 三角板：第 0 個頂點
 /** 出一題。level 1～3。ang＝金線斜幾度（畫面上順時針）；pts＝亮點在線上的位置（離中間幾格）；q＝星星（沿線幾格、離線幾格） */
 export function makeLines(level = 1, seed = Date.now()) {
   const R = rnd(seed), pick = (a) => a[Math.floor(R() * a.length)];
-  if (level >= 3) return { type: "lines", code: "S-4-5", level: 3, seed, ang: pick([15, -15]), pts: [], q: [pick([-30, 30]), 30] };
-  if (level === 2) return { type: "lines", code: "S-4-5", level: 2, seed, ang: pick([15, -15, 30, -30]), pts: [-34, 30], q: null };
-  return { type: "lines", code: "S-4-5", level: 1, seed, ang: 0, pts: [pick([-30, 0, 24])], q: null };
+  if (level >= 3) return { type: "lines", code: "S-4-5", level: 3, seed, ang: pick([15, -15]), pts: [], q: [pick([-42, 42]), 42] };
+  if (level === 2) return { type: "lines", code: "S-4-5", level: 2, seed, ang: pick([15, -15, 30, -30]), pts: [-48, 42], q: null };
+  return { type: "lines", code: "S-4-5", level: 1, seed, ang: 0, pts: [pick([-42, 0, 34])], q: null };
 }
 
 const cross = (ax, ay, bx, by) => ax * by - ay * bx;
@@ -27,10 +27,10 @@ const cross = (ax, ay, bx, by) => ax * by - ay * bx;
  * 開始這個任務。回傳 Promise<{ ok, steps, par, tries, hints, ms, traps }>
  */
 export function runLines(host, def, { W, onHint, onCharge } = {}) {
-  const t0 = performance.now(), traps = new Set(), Wu = Math.floor(W * 0.79), u = 8;
+  const t0 = performance.now(), traps = new Set(), Wu = Math.floor(W * 0.79), u = 13;
   let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, ghost = null, badLine = null, toldNext = false;
   const result = new Promise((res) => (done = res));
-  const bx = Math.round(Wu * 0.46), by = def.level >= 3 ? 70 : 60, bd = [Math.cos(def.ang * RAD), Math.sin(def.ang * RAD)];
+  const bx = Math.round(Wu * 0.46), by = def.level >= 3 ? 98 : 84, bd = [Math.cos(def.ang * RAD), Math.sin(def.ang * RAD)];
   const base = { x: bx, y: by, dx: bd[0], dy: bd[1], kind: "base" };
   const lines = [base];
   const up = [bd[1], -bd[0]];                                // 金線「上面」那一側
@@ -56,12 +56,12 @@ export function runLines(host, def, { W, onHint, onCharge } = {}) {
     for (const L of lines) for (let k = 0; k < 2; k++) {
       if (Math.abs(cross(S.legs[k][0], S.legs[k][1], L.dx, L.dy)) > 0.02) continue;
       const d = cross(S.c[0] - L.x, S.c[1] - L.y, L.dx, L.dy);
-      if (Math.abs(d) < 10 && (!best || Math.abs(d) < Math.abs(best.d))) best = { L, d, free: S.legs[1 - k] };
+      if (Math.abs(d) < 13 && (!best || Math.abs(d) < Math.abs(best.d))) best = { L, d, free: S.legs[1 - k] };
     }
     p.snap = null;
     if (!best) return;
     let cx = S.c[0] - best.d * best.L.dy, cy = S.c[1] + best.d * best.L.dx;
-    for (const g of goals) { const s = (g.x - cx) * best.L.dx + (g.y - cy) * best.L.dy; if (Math.abs(s) < 8) { cx += s * best.L.dx; cy += s * best.L.dy; break; } }
+    for (const g of goals) { const s = (g.x - cx) * best.L.dx + (g.y - cy) * best.L.dy; if (Math.abs(s) < 11) { cx += s * best.L.dx; cy += s * best.L.dy; break; } }
     p.tx = cx - S.off[0]; p.ty = cy - S.off[1];
     p.snap = { L: best.L, free: best.free, c: [cx, cy] };
   };
@@ -116,46 +116,44 @@ export function runLines(host, def, { W, onHint, onCharge } = {}) {
   const title = def.q ? "畫一條通過星星、跟金線平行的線。（三角板只能畫垂直線，想想看怎麼辦）" : def.level === 2 ? "通過兩個亮點，各畫一條跟金線垂直的線。金線是斜的，三角板要先轉。" : "把三角板貼齊金線，畫一條通過亮點、跟金線垂直的線。";
   board = openBoard(host, { W, title, buttons: [{ id: "draw", label: "畫線", gold: true, on: () => draw() }, "rot", "undo"] });
   board.rotStep = 15;
-  const D = board.D;
-  const tool = board.add({ id: "tool", pts: TOOL, u, x: Math.round(Wu * 0.86), y: 26, ramp: ["#0e4a4a", "#2a9a8c", "#58d0b8", "#c8fff0"] });
+    const tool = board.add({ id: "tool", pts: TOOL, u, x: Math.round(Wu * 0.84), y: 30, ramp: ["#0e4a4a", "#2a9a8c", "#58d0b8", "#c8fff0"] });
   board.selected = tool;
   board.onDragMove = (p) => { p.snap = null; };
   board.onDrop = (p) => snapTool(p);
   board.onChange = (kind, p) => { if (kind === "rot" || kind === "undo") snapTool(tool); board.selected = tool; };
   board.onUndo = () => { const i = lines.findLastIndex((L) => L.kind === "drawn"); if (i < 0) return false; lines.splice(i, 1); return true; };
 
-  const K = { base: col("#f2c24a"), line: col("#ffffff"), ok: col("#8ff0e0"), bad: col("#ff5a5a"), hint: col("#ff8ab0"), goal: col("#fff3b0"), dk: col("#2a2050") };
+  const K = { base: "#f2c24a", line: "#ffffff", ok: "#8ff0e0", bad: "#ff5a5a", hint: "#ff8ab0", goal: "#fff3b0", dk: "#2a2050" };
   // 一條線畫到板子的邊
-  const span = (L, c, dash = 0, ph = 0, thick = 1) => paintLine(D, W, BH, L.x - L.dx * 600, L.y - L.dy * 600, L.x + L.dx * 600, L.y + L.dy * 600, c, dash, ph, thick);
+  const span = (g, L, c, lw = 1.6, dash = null) => line(g, L.x - L.dx * 600, L.y - L.dy * 600, L.x + L.dx * 600, L.y + L.dy * 600, c, lw, dash);
   board.onDraw = (t, dt) => {
     if (doneT >= 0) doneT += dt;
-    const ph = Math.floor(t * 8);
-    span(base, K.base, 0, 0, 2);
-    for (const L of drawn()) span(L, goals.some((g) => hitGoal(L, g)) ? K.ok : K.line);
-    if (badLine && t - badLine.t < 0.7) { if (Math.floor(t * 12) % 2 === 0) span(badLine, K.bad, 2, ph); } else badLine = null;
+    const g = board.g;
+    span(g, base, K.base, 3);
+    for (const L of drawn()) span(g, L, goals.some((q) => hitGoal(L, q)) ? K.ok : K.line, 2);
+    if (badLine && t - badLine.t < 0.7) { if (Math.floor(t * 12) % 2 === 0) span(g, badLine, K.bad, 2, [4, 3]); } else badLine = null;
     // 亮點、星星
-    for (const g of goals) {
-      const X = Math.round(g.x), Y = Math.round(g.y), on = goalDone(g), r = on ? 2 : 2 + (Math.floor(t * 3) % 2);
-      paintDisc(D, W, BH, X, Y, r + 1, K.dk); paintDisc(D, W, BH, X, Y, r, on ? K.ok : K.goal);
-      if (g.star) { paintLine(D, W, BH, X - 5, Y, X + 5, Y, on ? K.ok : K.goal); paintLine(D, W, BH, X, Y - 5, X, Y + 5, on ? K.ok : K.goal); }
+    for (const q of goals) {
+      const on = goalDone(q), r = on ? 3.5 : 3.5 + (Math.floor(t * 3) % 2), c = on ? K.ok : K.goal;
+      if (q.star) { line(g, q.x - 8, q.y, q.x + 8, q.y, c, 1.6); line(g, q.x, q.y - 8, q.x, q.y + 8, c, 1.6); }
+      disc(g, q.x, q.y, r, c, K.dk, 1.2);
     }
     // 做完：量三個地方，兩條平行線之間一樣寬（粉紅色的短線一條一條出現）
     if (doneT >= 0.3 && def.level >= 2) {
       const A = def.q ? base : drawn().find((L) => hitGoal(L, goals[0])), Bn = def.q ? drawn().find((L) => hitGoal(L, goals[0])) : drawn().find((L) => hitGoal(L, goals[1]));
       if (A && Bn) for (let k = 0; k < 3; k++) if (doneT > 0.3 + k * 0.35) {
-        const s = (k - 1) * 22 + (def.q ? 0 : -6), x = A.x + A.dx * s, y = A.y + A.dy * s, d = cross(x - Bn.x, y - Bn.y, Bn.dx, Bn.dy);
-        paintLine(D, W, BH, x, y, x - d * Bn.dy, y + d * Bn.dx, K.hint, 0, 0, 2);
+        const s = (k - 1) * 30 + (def.q ? 0 : -8), x = A.x + A.dx * s, y = A.y + A.dy * s, d = cross(x - Bn.x, y - Bn.y, Bn.dx, Bn.dy);
+        line(g, x, y, x - d * Bn.dy, y + d * Bn.dx, K.hint, 2.6);
       }
     }
-    if (ghost && doneT < 0 && Math.floor(t * 3) % 2 === 0) { const n = nextPose(); paintOutline(D, W, BH, maskOf(TOOL, u, n.ang), Math.round(n.x), Math.round(n.y), "#ff8ab0"); }
-    const x0 = Math.round(tool.x), y0 = Math.round(tool.y);
-    paintMask(D, W, BH, tool.mask, x0, y0, tool.ramp, 215);
-    if (tool.snap && doneT < 0) paintOutline(D, W, BH, tool.mask, x0, y0, "#ffffff");            // 貼齊了：外框變白
+    if (ghost && doneT < 0 && Math.floor(t * 3) % 2 === 0) { const n = nextPose(); poly(g, shapePts(TOOL, u, n.ang), n.x, n.y, null, K.hint, 1.8, [3, 2]); }
+    // 三角板：半透明，看得到底下的線；貼齊了外框變白
+    drawPiece(g, tool, tool.ramp, { alpha: 0.8, stroke: tool.snap && doneT < 0 ? "#ffffff" : tool.ramp[0], lw: tool.snap ? 2.2 : 1.4 });
     // 直角的記號
     const S = pose(tool, tool.x, tool.y);
-    const e1 = [S.legs[0][0] * 4, S.legs[0][1] * 4], e2 = [S.legs[1][0] * 4, S.legs[1][1] * 4];
-    paintLine(D, W, BH, S.c[0] + e1[0], S.c[1] + e1[1], S.c[0] + e1[0] + e2[0], S.c[1] + e1[1] + e2[1], K.dk);
-    paintLine(D, W, BH, S.c[0] + e2[0], S.c[1] + e2[1], S.c[0] + e1[0] + e2[0], S.c[1] + e1[1] + e2[1], K.dk);
+    const e1 = [S.legs[0][0] * 6, S.legs[0][1] * 6], e2 = [S.legs[1][0] * 6, S.legs[1][1] * 6];
+    line(g, S.c[0] + e1[0], S.c[1] + e1[1], S.c[0] + e1[0] + e2[0], S.c[1] + e1[1] + e2[1], K.dk, 1.2);
+    line(g, S.c[0] + e2[0], S.c[1] + e2[1], S.c[0] + e1[0] + e2[0], S.c[1] + e1[1] + e2[1], K.dk, 1.2);
   };
   result.then(() => setTimeout(() => board.close(), 100));
   result.board = board; result.tool = tool; result.lines = lines; result.goals = goals; result.nextPose = nextPose;

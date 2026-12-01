@@ -7,10 +7,10 @@
 //   故意放的陷阱：把周長和面積搞混（要周長 16 卻拉了面積 16 格的）；橫著擺、直著擺當成兩種；L 形直接用外框的長 × 寬。
 // 題目是程式自己出的。
 
-import { openBoard, paintLine, paintText, col, BH } from "./board.js";
+import { openBoard, rect, line, disc, text } from "./board.js";
 
 const rnd = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
-const CELL = 10, ROWS = 8, COLS = 18, GX = 10, GY = 8;          // 一格 10 點：手機上大約 2 公分寬的手指也對得準
+const CELL = 13, ROWS = 8, COLS = 16, GX = 10, GY = 14;          // 一格 13 格寬：手機上大約 2.5 公分，手指對得準
 
 /** 出一題。level 1 面積、2 周長、3 複合圖形 */
 export function makeGrid(level = 1, seed = Date.now()) {
@@ -137,50 +137,49 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
   board = openBoard(host, { W, title, buttons: [{ id: "keep", label: "收下", gold: true, on: keep }, ...(def.mode === "perim" ? [{ id: "all", label: "找完了", on: allDone }] : []), "undo"] });
   board.handle = false;
   board.onUndo = () => { if (asking || !found.length) { draft = null; return true; } found.pop(); if (compound) board.setTitle(title); return true; };
-  const D = board.D;
 
   const cell = (x, y) => [Math.max(0, Math.min(COLS, Math.round((x - GX) / CELL))), Math.max(0, Math.min(ROWS, Math.round((y - GY) / CELL)))];      // 最近的格線交點
-  board.onDown = (x, y) => { if (asking || x < GX - 5 || x > GX + COLS * CELL + 5 || y < GY - 5 || y > GY + ROWS * CELL + 5) return false; anchor = cell(x, y); draft = null; return true; };
+  board.onDown = (x, y) => { if (asking || x < GX - 8 || x > GX + COLS * CELL + 8 || y < GY - 8 || y > GY + ROWS * CELL + 8) return false; anchor = cell(x, y); draft = null; return true; };
   board.onMove = (x, y) => { const [c, r] = cell(x, y), w = Math.abs(c - anchor[0]), h = Math.abs(r - anchor[1]); draft = w && h ? { c: Math.min(c, anchor[0]), r: Math.min(r, anchor[1]), w, h } : null; };
 
-  const K = { dot: col("#7a6cc0"), line: col("#40366e"), floor: col("#3d5a78"), floorDot: col("#6a90b0"), fill: col("#f2c24a", 170), edge: col("#fff0a8"), bad: col("#ff5a5a"), ok: [col("#58d0b8", 190), col("#f08ab0", 190)], okEdge: col("#ffffff"), num: col("#ffffff"), dim: col("#b9aee6") };
-  const rect = (c, r, w, h, fill, edge) => {
-    const x0 = GX + c * CELL, y0 = GY + r * CELL, x1 = x0 + w * CELL, y1 = y0 + h * CELL;
-    for (let y = y0 + 1; y < y1; y++) for (let x = x0 + 1; x < x1; x++) D[y * W + x] = (x - GX) % CELL === 0 || (y - GY) % CELL === 0 ? edge : fill;
-    paintLine(D, W, BH, x0, y0, x1, y0, edge); paintLine(D, W, BH, x0, y1, x1, y1, edge); paintLine(D, W, BH, x0, y0, x0, y1, edge); paintLine(D, W, BH, x1, y0, x1, y1, edge);
+  const OKC = ["rgba(88,208,184,.75)", "rgba(240,138,176,.75)"];
+  // 一個長方形（格子座標）：底色＋裡面的格線＋外框
+  const box = (g, c, r, w, h, fill, edge, lw = 2) => {
+    const x0 = GX + c * CELL, y0 = GY + r * CELL;
+    rect(g, x0, y0, w * CELL, h * CELL, fill);
+    for (let i = 1; i < w; i++) line(g, x0 + i * CELL, y0, x0 + i * CELL, y0 + h * CELL, "rgba(255,255,255,.45)", 0.6);
+    for (let i = 1; i < h; i++) line(g, x0, y0 + i * CELL, x0 + w * CELL, y0 + i * CELL, "rgba(255,255,255,.45)", 0.6);
+    rect(g, x0, y0, w * CELL, h * CELL, null, edge, lw);
   };
-  const LX = GX + COLS * CELL + 12;            // 右邊：找到的幾種
+  const LX = GX + COLS * CELL + 10;            // 右邊：找到的幾種
   board.onDraw = (t, dt) => {
     if (doneT >= 0) doneT += dt;
-    for (let r = 0; r <= ROWS; r++) for (let c = 0; c <= COLS; c++) {
-      const x = GX + c * CELL, y = GY + r * CELL;
-      if (compound && c < COLS && r < ROWS && inShape(c, r)) for (let yy = 0; yy < CELL; yy++) for (let xx = 0; xx < CELL; xx++) D[(y + yy) * W + x + xx] = xx === 0 || yy === 0 ? K.floorDot : K.floor;
-      else {
-        // 空的格子：淡淡的格線＋交點亮一點（看得出可以在哪裡拉）
-        if (c < COLS) for (let xx = 1; xx < CELL; xx++) D[y * W + x + xx] = K.line;
-        if (r < ROWS) for (let yy = 1; yy < CELL; yy++) D[(y + yy) * W + x] = K.line;
-        D[y * W + x] = K.dot;
-      }
-    }
+    const g = board.g;
+    // 格子：淡淡的格線＋交點的圓點（看得出可以在哪裡拉）
+    rect(g, GX, GY, COLS * CELL, ROWS * CELL, "rgba(36,28,70,.6)");
+    for (let c = 0; c <= COLS; c++) line(g, GX + c * CELL, GY, GX + c * CELL, GY + ROWS * CELL, "rgba(122,108,192,.45)", 0.6);
+    for (let r = 0; r <= ROWS; r++) line(g, GX, GY + r * CELL, GX + COLS * CELL, GY + r * CELL, "rgba(122,108,192,.45)", 0.6);
+    if (compound) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (inShape(c, r)) rect(g, GX + c * CELL, GY + r * CELL, CELL, CELL, "#3d5a78", "#6a90b0", 0.6);
+    for (let r = 0; r <= ROWS; r++) for (let c = 0; c <= COLS; c++) disc(g, GX + c * CELL, GY + r * CELL, 0.9, "#9a8ce0");
     if (compound) {
-      found.forEach((f, i) => { rect(f.c, f.r, f.w, f.h, K.ok[i % 2], K.okEdge); paintText(D, W, BH, `${f.w}x${f.h}`, GX + (f.c + f.w / 2) * CELL, GY + (f.r + f.h / 2) * CELL, K.num); });
+      found.forEach((f, i) => { box(g, f.c, f.r, f.w, f.h, OKC[i % 2], "#ffffff"); text(g, `${f.w} × ${f.h}`, GX + (f.c + f.w / 2) * CELL, GY + (f.r + f.h / 2) * CELL, "#ffffff", 9); });
     } else {
-      // 找到的：小小的畫在右邊（一格 3 點），一排一個，旁邊寫 長x寬
+      // 找到的：小小的畫在右邊（一格 2.5 格寬），一排一個，旁邊寫 長 × 寬
       found.forEach(([a, b], i) => {
-        const x0 = LX, y0 = 10 + i * 21, c = K.ok[i % 2];
-        for (let y = 0; y <= b * 3; y++) for (let x = 0; x <= a * 3; x++) D[(y0 + y) * W + x0 + x] = x % 3 === 0 || y % 3 === 0 ? K.okEdge : c;
-        paintText(D, W, BH, `${a}x${b}`, x0 + a * 3 + 12, y0 + (b * 3) / 2 + 0.5, K.num);
+        const x0 = LX, y0 = GY + 2 + i * 26, k = 2.5;
+        rect(g, x0, y0, a * k, b * k, OKC[i % 2], "#ffffff", 1);
+        text(g, `${a} × ${b}`, x0 + a * k + 5, y0 + (b * k) / 2, "#ffffff", 8, true, "left");
       });
     }
     if (draft) {
       const bad = badT >= 0 && t - badT < 0.5 && Math.floor(t * 12) % 2 === 0, { c, r, w, h } = draft;
-      rect(c, r, w, h, bad ? col("#ff5a5a", 170) : K.fill, bad ? K.bad : K.edge);
-      // 長和寬寫在邊上（上面寫長、左邊寫寬；太靠邊就寫到裡面）
-      paintText(D, W, BH, w, GX + (c + w / 2) * CELL, r > 0 ? GY + r * CELL - 4 : GY + r * CELL + 5, K.num);
-      paintText(D, W, BH, h, c > 0 || GX >= 8 ? GX + c * CELL - (h > 9 ? 6 : 4) : GX + c * CELL + 5, GY + (r + h / 2) * CELL, K.num);
-      if (showCalc && !compound) paintText(D, W, BH, def.mode === "perim" ? (w + h) * 2 : w * h, GX + (c + w / 2) * CELL, GY + (r + h / 2) * CELL, K.dim);
+      box(g, c, r, w, h, bad ? "rgba(255,90,90,.7)" : "rgba(242,194,74,.7)", bad ? "#ff5a5a" : "#fff0a8");
+      // 長和寬寫在邊上（上面寫長、左邊寫寬）
+      text(g, w, GX + (c + w / 2) * CELL, GY + r * CELL - 6, "#fff0a8", 10);
+      text(g, h, GX + c * CELL + (c > 0 ? -4 : 4), GY + (r + h / 2) * CELL, "#fff0a8", 10, true, c > 0 ? "right" : "left");
+      if (showCalc && !compound) text(g, `${word} ${def.mode === "perim" ? (w + h) * 2 : w * h}`, GX + (c + w / 2) * CELL, GY + (r + h / 2) * CELL, "#2a1b05", 8);
     }
-    if (doneT >= 0 && doneT < 0.5 && Math.floor(t * 10) % 2 === 0) for (let x = GX; x <= GX + COLS * CELL; x += 2) { D[GY * W + x] = K.okEdge; D[(GY + ROWS * CELL) * W + x] = K.okEdge; }
+    if (doneT >= 0 && doneT < 0.5 && Math.floor(t * 10) % 2 === 0) rect(g, GX, GY, COLS * CELL, ROWS * CELL, null, "#ffffff", 2);
   };
   result.then(() => setTimeout(() => board.close(), 100));
   result.board = board; result.geom = { CELL, GX, GY, ox, oy }; result.state = () => ({ draft, found, asking });

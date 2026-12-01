@@ -80,7 +80,8 @@ export function areaScene(game, { grade = "g1" } = {}) {
   sprite((t) => heroFrame(s.look ?? "girl", "idle", t, ATTRS[s.attr]?.color ?? "#8a7cff"), PX);
   const kinds = KINDS[grade] ?? ["ink", "ink", "ink"];
   [0, 1, 2].forEach((i) => {
-    if (cleared[i]) { const d = el("div.areaunit.done", {}, el("span.areatag", {}, "★".repeat(cleared[i]) + "☆".repeat(3 - cleared[i]))); d.dataset.x = MX[i]; stage.append(d); return; }
+    // 2026-12-01 使用者：打過的關可以再打 → 淨化過的怪淡淡地留在原地，點牠就再打一次（星星取最高的）
+    if (cleared[i]) { sprite((t) => FRAMES[kinds[i]]("idle", t + i * 0.37), MX[i], { tag: `再打一次 ${"★".repeat(cleared[i])}${"☆".repeat(3 - cleared[i])}`, onTap: () => fight("stage", i) }); sprites.at(-1).n.classList.add("again"); return; }
     const open = i === 0 || cleared[i - 1] > 0;
     sprite((t) => FRAMES[kinds[i]]("idle", t + i * 0.37), MX[i], { tag: open ? `第 ${i + 1} 關・${LEN_NAME[STAGE_LEN[i]]}` : "🔒", locked: !open, onTap: open ? () => fight("stage", i) : () => say([{ who: "page", name: "頁頁", text: "先淨化前面那一群墨水怪吧！" }]) });
   });

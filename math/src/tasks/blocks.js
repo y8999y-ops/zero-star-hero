@@ -8,10 +8,10 @@
 //   故意放的陷阱（手冊列的常見錯誤）：只數看得到的方塊、漏掉後面被擋住的；單位寫成平方公分或公分（放在發現題的選項裡）。
 // 題目是程式自己出的。
 
-import { openBoard, paintText, col, BH } from "./board.js";
+import { openBoard, poly, rect, text, inPoly, BH } from "./board.js";
 
 const rnd = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
-const HW = 12, HH = 6, CH = 11;          // 一個方塊：上面的菱形半寬、半高，側面的高
+const HW = 16, HH = 8, CH = 15;          // 一個方塊：上面的菱形半寬、半高，側面的高
 
 /** 出一題。level 1～3。h＝每一格疊幾個（h[y][x]，y 越大越靠近我們） */
 export function makeBlocks(level = 1, seed = Date.now()) {
@@ -100,70 +100,65 @@ export function runBlocks(host, def, { W, onHint, onCharge } = {}) {
   board = openBoard(host, { W, title, buttons: [{ id: "ok", label: "好了", gold: true, on: () => check() }, { id: "turn", label: "轉", gold: true, on: () => { view = (view + 1) % 4; turned = true; } }, "undo", { id: "clear", label: "重來", on: () => { mine.forEach((r) => r.fill(0)); order.length = 0; } }] });
   board.handle = false;
   board.onUndo = () => { const c = order.pop(); if (c) mine[c[1]][c[0]]--; return true; };
-  const D = board.D, pick = new Int16Array(W * BH);
+  let regions = [];          // 這一格畫了哪些可以點的地方（照畫的順序；點的時候從最上面的找起）
 
   // 換方向看：把格子 (x, y) 轉 view 次 90° → 畫面上的 (i, j)；i＋j 越大越靠近我們
   const rot = (x, y) => { let a = x, b = y, w = nx, hh = ny; for (let k = 0; k < view; k++) { [a, b] = [hh - 1 - b, a]; [w, hh] = [hh, w]; } return [a, b, w, hh]; };
-  const RAMP = { tgt: [col("#c8fff0"), col("#58d0b8"), col("#2a9a8c"), col("#0e4a4a")], mine: [col("#fff0a8"), col("#f2c24a"), col("#c8922a"), col("#5a3a10")], base: [col("#4a4080"), col("#352c60")], bad: [col("#ffd0d0"), col("#ff7a7a"), col("#c84a4a"), col("#5a1a1a")] };
-  // 畫一個方塊：上面（亮）、左面（中）、右面（暗）、邊線。id＞0 的話同時記在 pick 上（之後點得到）
-  const cube = (cx, cy, [top, left, right, line], id) => {
-    for (let dx = -HW; dx < HW; dx++) {
-      const e = Math.round(HH * (1 - Math.abs(dx + 0.5) / HW)), X = cx + dx; if (X < 0 || X >= W) continue;
-      for (let y = cy - e; y <= cy + e + CH; y++) {
-        if (y < 0 || y >= BH) continue;
-        const onTop = y <= cy + e, edge = y === cy - e || y === cy + e || y === cy + e + CH || dx === -HW || dx === HW - 1 || (!onTop && (dx === 0 || dx === -1));
-        D[y * W + X] = edge ? line : onTop ? top : dx < 0 ? left : right;
-        if (id) pick[y * W + X] = id;
-      }
-    }
+  const RAMP = { tgt: ["#c8fff0", "#58d0b8", "#2a9a8c", "#0e4a4a"], mine: ["#fff0a8", "#f2c24a", "#c8922a", "#5a3a10"], bad: ["#ffd0d0", "#ff7a7a", "#c84a4a", "#5a1a1a"] };
+  // 畫一個方塊：上面（亮）、左面（中）、右面（暗），每一面都有邊線。id＞0 的話記下來（之後點得到）
+  const TOP = [[0, -HH], [HW, 0], [0, HH], [-HW, 0]], LEFT = [[-HW, 0], [0, HH], [0, HH + CH], [-HW, CH]], RIGHT = [[HW, 0], [0, HH], [0, HH + CH], [HW, CH]];
+  const HEX = [[0, -HH], [HW, 0], [HW, CH], [0, HH + CH], [-HW, CH], [-HW, 0]];
+  const cube = (g, cx, cy, [top, left, right, ln], id) => {
+    poly(g, LEFT, cx, cy, left, ln, 1); poly(g, RIGHT, cx, cy, right, ln, 1); poly(g, TOP, cx, cy, top, ln, 1);
+    if (id) regions.push({ id, P: HEX.map(([x, y]) => [cx + x, cy + y]) });
   };
-  const tile = (cx, cy, id) => { for (let dx = -HW; dx < HW; dx++) { const e = Math.round(HH * (1 - Math.abs(dx + 0.5) / HW)), X = cx + dx; if (X < 0 || X >= W) continue; for (let y = cy - e; y <= cy + e; y++) { if (y < 0 || y >= BH) continue; D[y * W + X] = y === cy - e || y === cy + e ? RAMP.base[0] : RAMP.base[1]; if (id) pick[y * W + X] = id; } } };
+  const tile = (g, cx, cy, id) => { poly(g, TOP, cx, cy, "rgba(53,44,96,.9)", "#6a5ca8", 0.8); if (id) regions.push({ id, P: TOP.map(([x, y]) => [cx + x, cy + y]) }); };
   // 畫一堆：ox, oy＝最後面那一格（畫面上 i＝0、j＝0）地面的位置
-  const pile = (h, ox, oy, ramp, pickable, nums) => {
+  const pile = (g, h, ox, oy, ramp, pickable, nums) => {
     const cells = [];
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const [i, j] = rot(x, y); cells.push({ x, y, i, j }); }
     cells.sort((a, b) => a.i + a.j - (b.i + b.j));
     for (const c of cells) {
       const sx = ox + (c.i - c.j) * HW, sy = oy + (c.i + c.j) * HH, id = pickable ? 1 + c.y * nx + c.x : 0;
-      tile(sx, sy, id);
-      for (let k = 0; k < h[c.y][c.x]; k++) cube(sx, sy - CH - k * CH, ramp, id);
+      tile(g, sx, sy, id);
+      for (let k = 0; k < h[c.y][c.x]; k++) cube(g, sx, sy - CH - k * CH, ramp, id);
     }
-    if (nums) for (const c of cells) if (h[c.y][c.x]) paintText(D, W, BH, h[c.y][c.x], ox + (c.i - c.j) * HW, oy + (c.i + c.j) * HH - h[c.y][c.x] * CH, RAMP.tgt[3]);
+    if (nums) for (const c of cells) if (h[c.y][c.x]) text(g, h[c.y][c.x], ox + (c.i - c.j) * HW, oy + (c.i + c.j) * HH - h[c.y][c.x] * CH, "#ffffff", 9);
   };
-  const oyBase = BH - 10 - (nx + ny - 2) * HH;
+  const oyBase = BH - 12 - (nx + ny - 2) * HH;
+  const mineX = Math.round(Wu * (copy ? 0.58 : 0.5)), tgtX = Math.round(Wu * 0.2);
   // 從上面看的平面圖（跟著「轉」一起轉）：每一格寫著你疊了幾個；點它也可以疊——被擋在後面、點不到的格子用這個
-  const MC = 11, MAPC = [col("#2c2658"), col("#7a6cc0"), col("#f2c24a"), col("#fff0a8"), col("#2a1b05")];
-  const plan = (mx, my) => {
+  const MC = 15;
+  const plan = (g, mx, my) => {
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
-      const [i, j] = rot(x, y), x0 = mx + i * MC, y0 = my + j * MC, v = mine[y][x], id = 1 + y * nx + x;
-      for (let yy = 0; yy < MC; yy++) for (let xx = 0; xx < MC; xx++) {
-        const X = x0 + xx, Y = y0 + yy; if (X < 0 || Y < 0 || X >= W || Y >= BH) continue;
-        D[Y * W + X] = xx === 0 || yy === 0 ? MAPC[1] : v ? MAPC[2] : MAPC[0]; pick[Y * W + X] = id;
-      }
-      if (v) paintText(D, W, BH, v, x0 + MC / 2 + 0.5, y0 + MC / 2 + 0.5, MAPC[4]);
+      const [i, j] = rot(x, y), x0 = mx + i * MC, y0 = my + j * MC, v = mine[y][x];
+      rect(g, x0, y0, MC, MC, v ? "#f2c24a" : "rgba(44,38,88,.9)", "#9a8ce0", 0.8);
+      regions.push({ id: 1 + y * nx + x, P: [[x0, y0], [x0 + MC, y0], [x0 + MC, y0 + MC], [x0, y0 + MC]] });
+      if (v) text(g, v, x0 + MC / 2, y0 + MC / 2 + 0.5, "#2a1b05", 9);
     }
   };
+  const pickAt = (x, y) => { for (let i = regions.length - 1; i >= 0; i--) if (inPoly(regions[i].P, x, y)) return regions[i].id; return 0; };
   board.onDown = (x, y) => {
-    const id = pick[Math.floor(y) * W + Math.floor(x)]; if (!id) return false;
+    const id = pickAt(x, y); if (!id) return false;
     const cx = (id - 1) % nx, cy = Math.floor((id - 1) / nx);
     if (mine[cy][cx] >= def.max) { board.say(`頁頁：一格最多疊 ${def.max} 個。`); return true; }
     mine[cy][cx]++; order.push([cx, cy]); onCharge?.(Math.min(0.9, total() / def.n));
     return true;
   };
-  const labelA = copy ? board.label("照這個", Wu * 0.24, 8, ".sub") : board.label(`要用 ${def.n} 個`, Wu * 0.22, 40);
-  const labelB = board.label("", Wu * 0.72, 8, ".sub");
+  const labelA = copy ? board.label("照這個", tgtX, 9, ".sub") : board.label(`要用 ${def.n} 個`, Wu * 0.14, 50);
+  const labelB = board.label("", mineX, 9, ".sub");
   board.onDraw = (t, dt) => {
     if (doneT >= 0) doneT += dt;
-    pick.fill(0);
+    const g = board.g; regions = [];
     const bad = badT >= 0 && t - badT < 0.5 && Math.floor(t * 12) % 2 === 0;
-    if (copy) pile(def.h, Math.round(Wu * 0.24), oyBase, RAMP.tgt, false, showNum);
-    else kept.forEach((k, i) => paintText(D, W, BH, k.join("x"), Math.round(Wu * 0.22), 56 + i * 10, RAMP.tgt[0]));
-    pile(mine, Math.round(Wu * (copy ? 0.72 : 0.62)), oyBase, bad ? RAMP.bad : doneT >= 0 && doneT < 0.2 ? [RAMP.tgt[0], RAMP.tgt[0], RAMP.tgt[0], RAMP.mine[3]] : RAMP.mine, true, false);
-    { const [, , w, d] = rot(0, 0); plan(Math.round(Wu * (copy ? 0.72 : 0.62)) + (nx + ny) * HW / 2 + 12, Math.round(BH / 2 - (d * MC) / 2) + 6); void w; }
+    if (copy) pile(g, def.h, tgtX, oyBase, RAMP.tgt, false, showNum);
+    else kept.forEach((k, i) => text(g, k.join(" × "), Wu * 0.14, 68 + i * 13, "#c8fff0", 9));
+    pile(g, mine, mineX, oyBase, bad ? RAMP.bad : doneT >= 0 && doneT < 0.2 ? ["#ffffff", "#fff0a8", "#fff0a8", RAMP.mine[3]] : RAMP.mine, true, false);
+    { const [, , , d] = rot(0, 0); plan(g, mineX + ((nx + ny) * HW) / 2 + 8, Math.round(BH / 2 - (d * MC) / 2) + 8); }
     const n = total(); if (labelB.dataset.n !== String(n)) { labelB.dataset.n = n; labelB.textContent = `你疊了 ${n} 個`; }
   };
   void labelA;
   result.then(() => setTimeout(() => board.close(), 100));
-  result.board = board; result.mine = mine; result.tap = (x, y) => { if (mine[y][x] < def.max) { mine[y][x]++; order.push([x, y]); } }; result.pickAt = (x, y) => pick[Math.floor(y) * W + Math.floor(x)];
+  result.board = board; result.mine = mine; result.tap = (x, y) => { if (mine[y][x] < def.max) { mine[y][x]++; order.push([x, y]); } }; result.pickAt = pickAt;
   return result;
 }
