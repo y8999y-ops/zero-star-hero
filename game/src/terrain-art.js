@@ -7,6 +7,8 @@
 // 9 批：三個主題（色盤取自 art/3-已通過 的山谷地面、垃圾、水晶、苔蘚素材）
 //   top＝地表那層（5 階，暗→亮）、stone＝外框／縫／明暗（6 階）、mats＝石塊的材質（每塊隨機挑一種，6 階）、
 //   crys＝水晶（null＝沒有）、blade＝地表上方長的東西、hang＝天花板垂下來的東西
+import { capColours } from "./palette-cap.js";
+
 export const TERRAIN = {
   abyss: {
     top: ["#2a4a10", "#4a7a10", "#7cb01a", "#a8d42a", "#d4ec60"], stone: ["#12122a", "#1a1a30", "#2a2e48", "#3c4466", "#545e84", "#7480a4"],
@@ -36,7 +38,14 @@ export const TERRAIN = {
 };
 const hash = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
+// 2026-12-01：地形每個主題最多 16 色（地面／平台的上限）——先記下畫了哪些顏色，壓到 16 色再真的畫（palette-cap.js）
 export function paintTerrain(solid, w, h, put, glow = () => {}, theme = "abyss") {
+  const calls = [], counts = new Map();
+  paintTerrainRaw(solid, w, h, (x, y, c) => { calls.push(x, y, c); counts.set(c, (counts.get(c) ?? 0) + 1); }, glow, theme);
+  const m = capColours(counts, 16);
+  for (let i = 0; i < calls.length; i += 3) put(calls[i], calls[i + 1], m(calls[i + 2]));
+}
+function paintTerrainRaw(solid, w, h, put, glow = () => {}, theme = "abyss") {
   const T = TERRAIN[theme] ?? TERRAIN.abyss, GRASS = T.top, STONE = T.stone, CRYS = T.crys, [CW, CH] = T.cell;
   const S = (x, y) => (x < 0 || x >= w ? true : y >= h ? true : y < 0 ? false : solid(x, y));
   // 每格到上下左右空氣的距離（最多 24）

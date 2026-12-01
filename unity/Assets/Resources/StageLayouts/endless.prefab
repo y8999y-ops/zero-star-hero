@@ -54,6 +54,13 @@ MonoBehaviour:
   original: {x: 1164, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &60241647917925927
 GameObject:
   m_ObjectHideFlags: 0
@@ -292,6 +299,13 @@ MonoBehaviour:
   original: {x: 1955, y: 184}
   role: Critter
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &134452562016462989
 GameObject:
   m_ObjectHideFlags: 0
@@ -714,6 +728,13 @@ MonoBehaviour:
   original: {x: 1346, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &215529683599472168
 GameObject:
   m_ObjectHideFlags: 0
@@ -860,6 +881,13 @@ MonoBehaviour:
   original: {x: 1846, y: 151}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &308676476316606701
 GameObject:
   m_ObjectHideFlags: 0
@@ -1282,6 +1310,13 @@ MonoBehaviour:
   original: {x: 821, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &408526754449444352
 GameObject:
   m_ObjectHideFlags: 0
@@ -1428,6 +1463,13 @@ MonoBehaviour:
   original: {x: 1061, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &472534898197583655
 GameObject:
   m_ObjectHideFlags: 0
@@ -1666,6 +1708,13 @@ MonoBehaviour:
   original: {x: 1664, y: 125}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &558916087854499008
 GameObject:
   m_ObjectHideFlags: 0
@@ -1812,6 +1861,13 @@ MonoBehaviour:
   original: {x: 806, y: 140}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &597333617357389913
 GameObject:
   m_ObjectHideFlags: 0
@@ -1866,6 +1922,13 @@ MonoBehaviour:
   original: {x: 1044, y: 131}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &598079435021476211
 GameObject:
   m_ObjectHideFlags: 0
@@ -1920,6 +1983,13 @@ MonoBehaviour:
   original: {x: 721, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &649923634524690093
 GameObject:
   m_ObjectHideFlags: 0
@@ -1974,6 +2044,13 @@ MonoBehaviour:
   original: {x: 1235, y: 184}
   role: Critter
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &664410420293266598
 GameObject:
   m_ObjectHideFlags: 0
@@ -2120,6 +2197,13 @@ MonoBehaviour:
   original: {x: 2120, y: -4}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &699612757854772863
 GameObject:
   m_ObjectHideFlags: 0
@@ -2358,6 +2442,13 @@ MonoBehaviour:
   original: {x: 315, y: 120}
   role: junk
   lights: 0000000001000000020000000300000004000000i
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &6982243522274632373
 SpriteRenderer:
   serializedVersion: 3
@@ -2407,7 +2498,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 510
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 991c882cdf4a82048981d48ac904262d, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 2b9114844b6dbbb43a3e32b9830e8aca, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -2472,6 +2563,13 @@ MonoBehaviour:
   original: {x: 1880, y: 151}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &863423920027635560
 GameObject:
   m_ObjectHideFlags: 0
@@ -2618,6 +2716,13 @@ MonoBehaviour:
   original: {x: 775, y: 140}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &882913407147160224
 GameObject:
   m_ObjectHideFlags: 0
@@ -3316,6 +3421,13 @@ MonoBehaviour:
   original: {x: 1188, y: 92}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1097562062050801265
 GameObject:
   m_ObjectHideFlags: 0
@@ -3646,6 +3758,13 @@ MonoBehaviour:
   original: {x: 560, y: 184}
   role: SmallCrystal
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1199064767432090255
 GameObject:
   m_ObjectHideFlags: 0
@@ -3700,6 +3819,13 @@ MonoBehaviour:
   original: {x: 2306, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1216389259712817325
 GameObject:
   m_ObjectHideFlags: 0
@@ -3754,6 +3880,13 @@ MonoBehaviour:
   original: {x: 2190, y: 184}
   role: Critter
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1248325754017252654
 GameObject:
   m_ObjectHideFlags: 0
@@ -4201,6 +4334,13 @@ MonoBehaviour:
   original: {x: 1210, y: 92}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1307313859613488655
 GameObject:
   m_ObjectHideFlags: 0
@@ -4255,6 +4395,13 @@ MonoBehaviour:
   original: {x: 1186, y: 101}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1313911601668672913
 GameObject:
   m_ObjectHideFlags: 0
@@ -4309,6 +4456,13 @@ MonoBehaviour:
   original: {x: 1139, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1342821750559844126
 GameObject:
   m_ObjectHideFlags: 0
@@ -4676,6 +4830,13 @@ MonoBehaviour:
   original: {x: 1363, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1433992283919486053
 GameObject:
   m_ObjectHideFlags: 0
@@ -4822,6 +4983,13 @@ MonoBehaviour:
   original: {x: 2131, y: 117}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1466106982083862372
 GameObject:
   m_ObjectHideFlags: 0
@@ -5060,6 +5228,13 @@ MonoBehaviour:
   original: {x: 161, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1522317000942498956
 GameObject:
   m_ObjectHideFlags: 0
@@ -5482,6 +5657,13 @@ MonoBehaviour:
   original: {x: 1736, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1563050294601544179
 GameObject:
   m_ObjectHideFlags: 0
@@ -5536,6 +5718,13 @@ MonoBehaviour:
   original: {x: 1348, y: 138}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1582855181813473538
 GameObject:
   m_ObjectHideFlags: 0
@@ -5590,6 +5779,13 @@ MonoBehaviour:
   original: {x: 1068, y: 131}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1587490061813748873
 GameObject:
   m_ObjectHideFlags: 0
@@ -5644,6 +5840,13 @@ MonoBehaviour:
   original: {x: 2046, y: 117}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1593529761505780814
 GameObject:
   m_ObjectHideFlags: 0
@@ -5790,6 +5993,13 @@ MonoBehaviour:
   original: {x: 1891, y: 151}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1641771716335310249
 GameObject:
   m_ObjectHideFlags: 0
@@ -5844,6 +6054,13 @@ MonoBehaviour:
   original: {x: 251, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1721540378742480275
 GameObject:
   m_ObjectHideFlags: 0
@@ -5898,6 +6115,13 @@ MonoBehaviour:
   original: {x: 1374, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1729534534810642768
 GameObject:
   m_ObjectHideFlags: 0
@@ -5952,6 +6176,13 @@ MonoBehaviour:
   original: {x: 728, y: 140}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1789398027732096291
 GameObject:
   m_ObjectHideFlags: 0
@@ -6006,6 +6237,13 @@ MonoBehaviour:
   original: {x: 1648, y: 116}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1818047165923091448
 GameObject:
   m_ObjectHideFlags: 0
@@ -6428,6 +6666,13 @@ MonoBehaviour:
   original: {x: 1231, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &1967107839628896158
 GameObject:
   m_ObjectHideFlags: 0
@@ -6482,6 +6727,13 @@ MonoBehaviour:
   original: {x: 180, y: 184}
   role: "\u706B\u76C6 1"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2019805528892171867
 GameObject:
   m_ObjectHideFlags: 0
@@ -6536,6 +6788,13 @@ MonoBehaviour:
   original: {x: 1414, y: 139}
   role: rocks
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &9201114019748071993
 SpriteRenderer:
   serializedVersion: 3
@@ -6650,6 +6909,13 @@ MonoBehaviour:
   original: {x: 820, y: -4}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2095951423013918249
 GameObject:
   m_ObjectHideFlags: 0
@@ -6704,6 +6970,13 @@ MonoBehaviour:
   original: {x: 1232, y: 139}
   role: rocks
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &4320648794542315898
 SpriteRenderer:
   serializedVersion: 3
@@ -6910,6 +7183,13 @@ MonoBehaviour:
   original: {x: 294, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2163584301078661348
 GameObject:
   m_ObjectHideFlags: 0
@@ -7056,6 +7336,13 @@ MonoBehaviour:
   original: {x: 126, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2173718994766957045
 GameObject:
   m_ObjectHideFlags: 0
@@ -7110,6 +7397,13 @@ MonoBehaviour:
   original: {x: 1006, y: 131}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2257251552702635558
 GameObject:
   m_ObjectHideFlags: 0
@@ -7348,6 +7642,13 @@ MonoBehaviour:
   original: {x: 1180, y: 88}
   role: "\u5E73\u53F0"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &1435339719039990061
 SpriteRenderer:
   serializedVersion: 3
@@ -7646,6 +7947,13 @@ MonoBehaviour:
   original: {x: 1401, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2344629408673794980
 GameObject:
   m_ObjectHideFlags: 0
@@ -7884,6 +8192,13 @@ MonoBehaviour:
   original: {x: 1393, y: 138}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2348941605813519954
 GameObject:
   m_ObjectHideFlags: 0
@@ -8030,6 +8345,13 @@ MonoBehaviour:
   original: {x: 1520, y: 184}
   role: "\u706B\u76C6 4"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2367090302056955170
 GameObject:
   m_ObjectHideFlags: 0
@@ -8292,6 +8614,13 @@ MonoBehaviour:
   original: {x: 255, y: 154}
   role: shrooms
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &5044383793812706099
 SpriteRenderer:
   serializedVersion: 3
@@ -8546,6 +8875,13 @@ MonoBehaviour:
   original: {x: 2115, y: 117}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2492693206560402946
 GameObject:
   m_ObjectHideFlags: 0
@@ -8600,6 +8936,13 @@ MonoBehaviour:
   original: {x: 2000, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2501157669408615037
 GameObject:
   m_ObjectHideFlags: 0
@@ -8654,6 +8997,13 @@ MonoBehaviour:
   original: {x: 706, y: 149}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2510750077595716207
 GameObject:
   m_ObjectHideFlags: 0
@@ -8800,6 +9150,13 @@ MonoBehaviour:
   original: {x: 408, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2543657582680883649
 GameObject:
   m_ObjectHideFlags: 0
@@ -8946,6 +9303,13 @@ MonoBehaviour:
   original: {x: 1718, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2579612399303347100
 GameObject:
   m_ObjectHideFlags: 0
@@ -9184,6 +9548,13 @@ MonoBehaviour:
   original: {x: 1579, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2693810211245345511
 GameObject:
   m_ObjectHideFlags: 0
@@ -9238,6 +9609,13 @@ MonoBehaviour:
   original: {x: 1418, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2710610701405281831
 GameObject:
   m_ObjectHideFlags: 0
@@ -9292,6 +9670,13 @@ MonoBehaviour:
   original: {x: 1840, y: 138}
   role: "\u5E73\u53F0"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &6010988827628498648
 SpriteRenderer:
   serializedVersion: 3
@@ -9406,6 +9791,13 @@ MonoBehaviour:
   original: {x: 336, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2763021729260394480
 GameObject:
   m_ObjectHideFlags: 0
@@ -9644,6 +10036,13 @@ MonoBehaviour:
   original: {x: 0, y: 0}
   role: "\u5730\u5F62 2"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &6808955939273113198
 SpriteRenderer:
   serializedVersion: 3
@@ -9758,6 +10157,13 @@ MonoBehaviour:
   original: {x: 547, y: 104}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2898340350372030718
 GameObject:
   m_ObjectHideFlags: 0
@@ -9904,6 +10310,13 @@ MonoBehaviour:
   original: {x: 763, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2907679825020749546
 GameObject:
   m_ObjectHideFlags: 0
@@ -9958,6 +10371,13 @@ MonoBehaviour:
   original: {x: 1490, y: 184}
   role: Critter
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2921458862081224691
 GameObject:
   m_ObjectHideFlags: 0
@@ -10196,6 +10616,13 @@ MonoBehaviour:
   original: {x: 1199, y: 101}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &2981289430247332650
 GameObject:
   m_ObjectHideFlags: 0
@@ -10250,6 +10677,13 @@ MonoBehaviour:
   original: {x: 1867, y: 151}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3001580422439974490
 GameObject:
   m_ObjectHideFlags: 0
@@ -10304,6 +10738,13 @@ MonoBehaviour:
   original: {x: 387, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3037037878127922190
 GameObject:
   m_ObjectHideFlags: 0
@@ -10358,6 +10799,13 @@ MonoBehaviour:
   original: {x: 2075, y: 184}
   role: Puddle
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3062770060200041199
 GameObject:
   m_ObjectHideFlags: 0
@@ -10596,6 +11044,13 @@ MonoBehaviour:
   original: {x: 1677, y: 125}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3109256277483954091
 GameObject:
   m_ObjectHideFlags: 0
@@ -10742,6 +11197,13 @@ MonoBehaviour:
   original: {x: 2240, y: 184}
   role: SmallCrystal
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3138735215646309004
 GameObject:
   m_ObjectHideFlags: 0
@@ -10888,6 +11350,13 @@ MonoBehaviour:
   original: {x: 962, y: 154}
   role: shrooms
   lights: 05000000i
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &1604079925145597381
 SpriteRenderer:
   serializedVersion: 3
@@ -11002,6 +11471,13 @@ MonoBehaviour:
   original: {x: 1851, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3184597078512702050
 GameObject:
   m_ObjectHideFlags: 0
@@ -11056,6 +11532,13 @@ MonoBehaviour:
   original: {x: 770, y: 184}
   role: Box
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3218934364088141642
 GameObject:
   m_ObjectHideFlags: 0
@@ -11110,6 +11593,13 @@ MonoBehaviour:
   original: {x: 1872, y: 142}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3229071273748257473
 GameObject:
   m_ObjectHideFlags: 0
@@ -11256,6 +11746,13 @@ MonoBehaviour:
   original: {x: 1280, y: 184}
   role: SmallCrystal
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3273791273384811783
 GameObject:
   m_ObjectHideFlags: 0
@@ -11310,6 +11807,13 @@ MonoBehaviour:
   original: {x: 360, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3274989485340276546
 GameObject:
   m_ObjectHideFlags: 0
@@ -11364,6 +11868,13 @@ MonoBehaviour:
   original: {x: 1020, y: 131}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3275183662188604701
 GameObject:
   m_ObjectHideFlags: 0
@@ -11418,6 +11929,13 @@ MonoBehaviour:
   original: {x: 1416, y: 138}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3282736559256363797
 GameObject:
   m_ObjectHideFlags: 0
@@ -11472,6 +11990,13 @@ MonoBehaviour:
   original: {x: 1439, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3295740686218103355
 GameObject:
   m_ObjectHideFlags: 0
@@ -11526,6 +12051,13 @@ MonoBehaviour:
   original: {x: 1715, y: 125}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3330444968510187036
 GameObject:
   m_ObjectHideFlags: 0
@@ -11580,6 +12112,13 @@ MonoBehaviour:
   original: {x: 2066, y: 117}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3335967869833517278
 GameObject:
   m_ObjectHideFlags: 0
@@ -11634,6 +12173,13 @@ MonoBehaviour:
   original: {x: 2095, y: 108}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3361924070734328250
 GameObject:
   m_ObjectHideFlags: 0
@@ -11688,6 +12234,13 @@ MonoBehaviour:
   original: {x: 785, y: 162}
   role: grass
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &8953436496657580290
 SpriteRenderer:
   serializedVersion: 3
@@ -11802,6 +12355,13 @@ MonoBehaviour:
   original: {x: 905, y: 184}
   role: Critter
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3467167665082278993
 GameObject:
   m_ObjectHideFlags: 0
@@ -12500,6 +13060,13 @@ MonoBehaviour:
   original: {x: 1903, y: 142}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3653399041683724818
 GameObject:
   m_ObjectHideFlags: 0
@@ -12646,6 +13213,13 @@ MonoBehaviour:
   original: {x: 1180, y: 150}
   role: Swarm
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3661148173144769704
 GameObject:
   m_ObjectHideFlags: 0
@@ -12700,6 +13274,13 @@ MonoBehaviour:
   original: {x: 2104, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3684585052905885309
 GameObject:
   m_ObjectHideFlags: 0
@@ -12754,6 +13335,13 @@ MonoBehaviour:
   original: {x: 1150, y: 184}
   role: Box
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3694541984603027158
 GameObject:
   m_ObjectHideFlags: 0
@@ -12808,6 +13396,13 @@ MonoBehaviour:
   original: {x: 2010, y: 184}
   role: Box
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3749760054537476335
 GameObject:
   m_ObjectHideFlags: 0
@@ -12954,6 +13549,13 @@ MonoBehaviour:
   original: {x: 44, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3806952033012509026
 GameObject:
   m_ObjectHideFlags: 0
@@ -13008,6 +13610,13 @@ MonoBehaviour:
   original: {x: 1800, y: 184}
   role: Puddle
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3814264554928239512
 GameObject:
   m_ObjectHideFlags: 0
@@ -13154,6 +13763,13 @@ MonoBehaviour:
   original: {x: 2150, y: 150}
   role: Swarm
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3875299719223699365
 GameObject:
   m_ObjectHideFlags: 0
@@ -13208,6 +13824,13 @@ MonoBehaviour:
   original: {x: 366, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3876248506900569963
 GameObject:
   m_ObjectHideFlags: 0
@@ -13262,6 +13885,13 @@ MonoBehaviour:
   original: {x: 2196, y: 162}
   role: grass
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &9127068101992239758
 SpriteRenderer:
   serializedVersion: 3
@@ -13468,6 +14098,13 @@ MonoBehaviour:
   original: {x: 1646, y: 125}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &3977950563398474597
 GameObject:
   m_ObjectHideFlags: 0
@@ -13614,6 +14251,13 @@ MonoBehaviour:
   original: {x: 526, y: 113}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &4018767595448414933
 GameObject:
   m_ObjectHideFlags: 0
@@ -13668,6 +14312,13 @@ MonoBehaviour:
   original: {x: 561, y: 113}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &4041773922156718218
 GameObject:
   m_ObjectHideFlags: 0
@@ -13722,6 +14373,13 @@ MonoBehaviour:
   original: {x: 575, y: 113}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &4048539388004959699
 GameObject:
   m_ObjectHideFlags: 0
@@ -13776,6 +14434,13 @@ MonoBehaviour:
   original: {x: 0, y: 0}
   role: Fg
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &5594340198513944582
 SpriteRenderer:
   serializedVersion: 3
@@ -14074,6 +14739,13 @@ MonoBehaviour:
   original: {x: 1851, y: 154}
   role: "\u4E92\u52D5\u6C34\u6676 3"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &2393099577560683640
 SpriteRenderer:
   serializedVersion: 3
@@ -14464,6 +15136,13 @@ MonoBehaviour:
   original: {x: 2364, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &4183386874937972959
 GameObject:
   m_ObjectHideFlags: 0
@@ -14610,6 +15289,13 @@ MonoBehaviour:
   original: {x: 368, y: 138}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &4242338290859234545
 GameObject:
   m_ObjectHideFlags: 0
@@ -14940,6 +15626,13 @@ MonoBehaviour:
   original: {x: 1432, y: 184}
   role: Box
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &4307183822513112784
 GameObject:
   m_ObjectHideFlags: 0
@@ -15086,6 +15779,13 @@ MonoBehaviour:
   original: {x: 1693, y: 116}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &4335478123861238165
 GameObject:
   m_ObjectHideFlags: 0
@@ -15416,6 +16116,13 @@ MonoBehaviour:
   original: {x: 1340, y: 134}
   role: "\u5E73\u53F0"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &4989710660937813632
 SpriteRenderer:
   serializedVersion: 3
@@ -15622,6 +16329,13 @@ MonoBehaviour:
   original: {x: 1026, y: 122}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &4848836212771785044
 GameObject:
   m_ObjectHideFlags: 0
@@ -16044,6 +16758,13 @@ MonoBehaviour:
   original: {x: 1537, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &4880752203916688991
 GameObject:
   m_ObjectHideFlags: 0
@@ -16558,6 +17279,13 @@ MonoBehaviour:
   original: {x: 374, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5032961527071467820
 GameObject:
   m_ObjectHideFlags: 0
@@ -16612,6 +17340,13 @@ MonoBehaviour:
   original: {x: 1669, y: 116}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5040819161831863275
 GameObject:
   m_ObjectHideFlags: 0
@@ -16850,6 +17585,13 @@ MonoBehaviour:
   original: {x: 1367, y: 138}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5154388016651148961
 GameObject:
   m_ObjectHideFlags: 0
@@ -16904,6 +17646,13 @@ MonoBehaviour:
   original: {x: 1481, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5168074277699757602
 GameObject:
   m_ObjectHideFlags: 0
@@ -16958,6 +17707,13 @@ MonoBehaviour:
   original: {x: 2019, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5211848377238450473
 GameObject:
   m_ObjectHideFlags: 0
@@ -17147,6 +17903,13 @@ MonoBehaviour:
   original: {x: 2150, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5256438415495469141
 GameObject:
   m_ObjectHideFlags: 0
@@ -17293,6 +18056,13 @@ MonoBehaviour:
   original: {x: 700, y: 136}
   role: "\u5E73\u53F0"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &4875168696508769447
 SpriteRenderer:
   serializedVersion: 3
@@ -17407,6 +18177,13 @@ MonoBehaviour:
   original: {x: 0, y: 0}
   role: Mid
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &5752488917405651108
 SpriteRenderer:
   serializedVersion: 3
@@ -17521,6 +18298,13 @@ MonoBehaviour:
   original: {x: 1360, y: 184}
   role: Puddle
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5394932053428872165
 GameObject:
   m_ObjectHideFlags: 0
@@ -17667,6 +18451,13 @@ MonoBehaviour:
   original: {x: 746, y: 140}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5396937088117696875
 GameObject:
   m_ObjectHideFlags: 0
@@ -17721,6 +18512,13 @@ MonoBehaviour:
   original: {x: 1876, y: 184}
   role: Box
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5447397342983676400
 GameObject:
   m_ObjectHideFlags: 0
@@ -17775,6 +18573,13 @@ MonoBehaviour:
   original: {x: 1693, y: 125}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5514534363513772659
 GameObject:
   m_ObjectHideFlags: 0
@@ -18013,6 +18818,13 @@ MonoBehaviour:
   original: {x: 2227, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5610858880969362476
 GameObject:
   m_ObjectHideFlags: 0
@@ -18067,6 +18879,13 @@ MonoBehaviour:
   original: {x: 1222, y: 101}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5614905604369745263
 GameObject:
   m_ObjectHideFlags: 0
@@ -18121,6 +18940,13 @@ MonoBehaviour:
   original: {x: 1311, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5638083250766863406
 GameObject:
   m_ObjectHideFlags: 0
@@ -18175,6 +19001,13 @@ MonoBehaviour:
   original: {x: 914, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5640033467606056719
 GameObject:
   m_ObjectHideFlags: 0
@@ -18229,6 +19062,13 @@ MonoBehaviour:
   original: {x: 880, y: 184}
   role: SmallCrystal
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5687272866518076647
 GameObject:
   m_ObjectHideFlags: 0
@@ -18375,6 +19215,13 @@ MonoBehaviour:
   original: {x: 1262, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5715358361726913996
 GameObject:
   m_ObjectHideFlags: 0
@@ -18429,6 +19276,13 @@ MonoBehaviour:
   original: {x: 2132, y: 108}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5724890343119526742
 GameObject:
   m_ObjectHideFlags: 0
@@ -18483,6 +19337,13 @@ MonoBehaviour:
   original: {x: 2094, y: 139}
   role: rocks
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &7140775793021896182
 SpriteRenderer:
   serializedVersion: 3
@@ -18597,6 +19458,13 @@ MonoBehaviour:
   original: {x: 962, y: 184}
   role: Box
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5775141414455869006
 GameObject:
   m_ObjectHideFlags: 0
@@ -18835,6 +19703,13 @@ MonoBehaviour:
   original: {x: 878, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5832458835446172215
 GameObject:
   m_ObjectHideFlags: 0
@@ -18889,6 +19764,13 @@ MonoBehaviour:
   original: {x: 1561, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5876527295097379766
 GameObject:
   m_ObjectHideFlags: 0
@@ -18943,6 +19825,13 @@ MonoBehaviour:
   original: {x: 643, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5923400433280300287
 GameObject:
   m_ObjectHideFlags: 0
@@ -19089,6 +19978,13 @@ MonoBehaviour:
   original: {x: 1722, y: 116}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5929424450234310838
 GameObject:
   m_ObjectHideFlags: 0
@@ -19143,6 +20039,13 @@ MonoBehaviour:
   original: {x: 865, y: 162}
   role: grass
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &1087905368066830590
 SpriteRenderer:
   serializedVersion: 3
@@ -19349,6 +20252,13 @@ MonoBehaviour:
   original: {x: 586, y: 113}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &5963799051111386468
 GameObject:
   m_ObjectHideFlags: 0
@@ -19495,6 +20405,13 @@ MonoBehaviour:
   original: {x: 620, y: 184}
   role: "\u706B\u76C6 2"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6009461998355512189
 GameObject:
   m_ObjectHideFlags: 0
@@ -19549,6 +20466,13 @@ MonoBehaviour:
   original: {x: 554, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6085546128822179505
 GameObject:
   m_ObjectHideFlags: 0
@@ -19603,6 +20527,13 @@ MonoBehaviour:
   original: {x: 2140, y: 184}
   role: Box
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6090150455839198403
 GameObject:
   m_ObjectHideFlags: 0
@@ -19841,6 +20772,13 @@ MonoBehaviour:
   original: {x: 200, y: 184}
   role: Start
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6123211341595284634
 GameObject:
   m_ObjectHideFlags: 0
@@ -20079,6 +21017,13 @@ MonoBehaviour:
   original: {x: 854, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6199684314654333533
 GameObject:
   m_ObjectHideFlags: 0
@@ -20133,6 +21078,13 @@ MonoBehaviour:
   original: {x: 576, y: 104}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6263850094916214272
 GameObject:
   m_ObjectHideFlags: 0
@@ -20187,6 +21139,13 @@ MonoBehaviour:
   original: {x: 540, y: 113}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6266810231694693165
 GameObject:
   m_ObjectHideFlags: 0
@@ -20425,6 +21384,13 @@ MonoBehaviour:
   original: {x: 1893, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6316476670679399699
 GameObject:
   m_ObjectHideFlags: 0
@@ -20479,6 +21445,13 @@ MonoBehaviour:
   original: {x: 2078, y: 117}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6412754021357603044
 GameObject:
   m_ObjectHideFlags: 0
@@ -20625,6 +21598,13 @@ MonoBehaviour:
   original: {x: 2322, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6485274182236633168
 GameObject:
   m_ObjectHideFlags: 0
@@ -20679,6 +21659,13 @@ MonoBehaviour:
   original: {x: 682, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6492436240054186510
 GameObject:
   m_ObjectHideFlags: 0
@@ -20825,6 +21812,13 @@ MonoBehaviour:
   original: {x: 1848, y: 142}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6527978981104833640
 GameObject:
   m_ObjectHideFlags: 0
@@ -20971,6 +21965,13 @@ MonoBehaviour:
   original: {x: 1386, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6554986531319906364
 GameObject:
   m_ObjectHideFlags: 0
@@ -21209,6 +22210,13 @@ MonoBehaviour:
   original: {x: 1134, y: 154}
   role: "\u4E92\u52D5\u6C34\u6676 2"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &2515503779471983608
 SpriteRenderer:
   serializedVersion: 3
@@ -21323,6 +22331,13 @@ MonoBehaviour:
   original: {x: 470, y: 184}
   role: Puddle
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6575804750654162291
 GameObject:
   m_ObjectHideFlags: 0
@@ -21377,6 +22392,13 @@ MonoBehaviour:
   original: {x: 350, y: 184}
   role: Critter
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6599258110900097930
 GameObject:
   m_ObjectHideFlags: 0
@@ -21615,6 +22637,13 @@ MonoBehaviour:
   original: {x: 1214, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6623241631191504298
 GameObject:
   m_ObjectHideFlags: 0
@@ -21669,6 +22698,13 @@ MonoBehaviour:
   original: {x: 1934, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6630020679335222185
 GameObject:
   m_ObjectHideFlags: 0
@@ -21907,6 +22943,13 @@ MonoBehaviour:
   original: {x: 801, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6713535987997249747
 GameObject:
   m_ObjectHideFlags: 0
@@ -21961,6 +23004,13 @@ MonoBehaviour:
   original: {x: 2113, y: 108}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6763543692242583445
 GameObject:
   m_ObjectHideFlags: 0
@@ -22291,6 +23341,13 @@ MonoBehaviour:
   original: {x: 2100, y: 117}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &6860723194562820056
 GameObject:
   m_ObjectHideFlags: 0
@@ -22529,6 +23586,13 @@ MonoBehaviour:
   original: {x: 2040, y: 104}
   role: "\u5E73\u53F0"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &5284372930857634789
 SpriteRenderer:
   serializedVersion: 3
@@ -22919,6 +23983,13 @@ MonoBehaviour:
   original: {x: 1695, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7068689612915463571
 GameObject:
   m_ObjectHideFlags: 0
@@ -22973,6 +24044,13 @@ MonoBehaviour:
   original: {x: 16, y: 170}
   role: "\u5730\u5F62 1"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &7243345695821412214
 SpriteRenderer:
   serializedVersion: 3
@@ -23307,6 +24385,13 @@ MonoBehaviour:
   original: {x: 2260, y: 184}
   role: "\u706B\u76C6 6"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7125369707655125860
 GameObject:
   m_ObjectHideFlags: 0
@@ -23453,6 +24538,13 @@ MonoBehaviour:
   original: {x: 782, y: 149}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7153418386015874056
 GameObject:
   m_ObjectHideFlags: 0
@@ -23507,6 +24599,13 @@ MonoBehaviour:
   original: {x: 520, y: 100}
   role: "\u5E73\u53F0"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &3755996538664784158
 SpriteRenderer:
   serializedVersion: 3
@@ -23713,6 +24812,13 @@ MonoBehaviour:
   original: {x: 762, y: 149}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7172336887615233276
 GameObject:
   m_ObjectHideFlags: 0
@@ -23767,6 +24873,13 @@ MonoBehaviour:
   original: {x: 30, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7178298862654393531
 GameObject:
   m_ObjectHideFlags: 0
@@ -24005,6 +25118,13 @@ MonoBehaviour:
   original: {x: 330, y: 134}
   role: "\u5E73\u53F0"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &5539680053676147225
 SpriteRenderer:
   serializedVersion: 3
@@ -24119,6 +25239,13 @@ MonoBehaviour:
   original: {x: 2287, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7308407504284874314
 GameObject:
   m_ObjectHideFlags: 0
@@ -24173,6 +25300,13 @@ MonoBehaviour:
   original: {x: 403, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7327312355653298536
 GameObject:
   m_ObjectHideFlags: 0
@@ -24319,6 +25453,13 @@ MonoBehaviour:
   original: {x: 1437, y: 138}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7366323834301818082
 GameObject:
   m_ObjectHideFlags: 0
@@ -24373,6 +25514,13 @@ MonoBehaviour:
   original: {x: 1753, y: 120}
   role: junk
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &4298540730356433840
 SpriteRenderer:
   serializedVersion: 3
@@ -24422,7 +25570,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 521
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 8f9cfa87467ebcf4e9552e7b53ed1d05, type: 3}
+  m_Sprite: {fileID: 21300000, guid: a936ad2e02af74240ba1089a011971fe, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -24579,6 +25727,13 @@ MonoBehaviour:
   original: {x: 1432, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7537135384068873035
 GameObject:
   m_ObjectHideFlags: 0
@@ -24633,6 +25788,13 @@ MonoBehaviour:
   original: {x: 1906, y: 151}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7543092785526581414
 GameObject:
   m_ObjectHideFlags: 0
@@ -24687,6 +25849,13 @@ MonoBehaviour:
   original: {x: 58, y: 162}
   role: grass
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &3125989221592498736
 SpriteRenderer:
   serializedVersion: 3
@@ -24801,6 +25970,13 @@ MonoBehaviour:
   original: {x: 84, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7561898876403582597
 GameObject:
   m_ObjectHideFlags: 0
@@ -24947,6 +26123,13 @@ MonoBehaviour:
   original: {x: 1599, y: 162}
   role: grass
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &6970731584308770603
 SpriteRenderer:
   serializedVersion: 3
@@ -25153,6 +26336,13 @@ MonoBehaviour:
   original: {x: 1008, y: 122}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7694579205430785315
 GameObject:
   m_ObjectHideFlags: 0
@@ -25207,6 +26397,13 @@ MonoBehaviour:
   original: {x: 1660, y: 160}
   role: Swarm
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7704014530203796514
 GameObject:
   m_ObjectHideFlags: 0
@@ -25261,6 +26458,13 @@ MonoBehaviour:
   original: {x: 1198, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7710642152286918473
 GameObject:
   m_ObjectHideFlags: 0
@@ -25315,6 +26519,13 @@ MonoBehaviour:
   original: {x: 950, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7753723809643235949
 GameObject:
   m_ObjectHideFlags: 0
@@ -25369,6 +26580,13 @@ MonoBehaviour:
   original: {x: 708, y: 140}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7755855303629744918
 GameObject:
   m_ObjectHideFlags: 0
@@ -25515,6 +26733,13 @@ MonoBehaviour:
   original: {x: 1640, y: 112}
   role: "\u5E73\u53F0"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &1800526001979199971
 SpriteRenderer:
   serializedVersion: 3
@@ -25629,6 +26854,13 @@ MonoBehaviour:
   original: {x: 338, y: 138}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7783136999414203042
 GameObject:
   m_ObjectHideFlags: 0
@@ -25683,6 +26915,13 @@ MonoBehaviour:
   original: {x: 2048, y: 108}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7801945132426831901
 GameObject:
   m_ObjectHideFlags: 0
@@ -25921,6 +27160,13 @@ MonoBehaviour:
   original: {x: 326, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7841868592954641915
 GameObject:
   m_ObjectHideFlags: 0
@@ -25975,6 +27221,13 @@ MonoBehaviour:
   original: {x: 1604, y: 184}
   role: Box
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7856482145135460278
 GameObject:
   m_ObjectHideFlags: 0
@@ -26121,6 +27374,13 @@ MonoBehaviour:
   original: {x: 1720, y: 184}
   role: SmallCrystal
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7878446157195762133
 GameObject:
   m_ObjectHideFlags: 0
@@ -26175,6 +27435,13 @@ MonoBehaviour:
   original: {x: 1666, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7879331020346339194
 GameObject:
   m_ObjectHideFlags: 0
@@ -26229,6 +27496,13 @@ MonoBehaviour:
   original: {x: 404, y: 184}
   role: Box
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7902418865604582148
 GameObject:
   m_ObjectHideFlags: 0
@@ -26283,6 +27557,13 @@ MonoBehaviour:
   original: {x: 702, y: 139}
   role: rocks
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &7615473889459237797
 SpriteRenderer:
   serializedVersion: 3
@@ -26397,6 +27678,13 @@ MonoBehaviour:
   original: {x: 1337, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7957835758952786519
 GameObject:
   m_ObjectHideFlags: 0
@@ -26451,6 +27739,13 @@ MonoBehaviour:
   original: {x: 1960, y: 184}
   role: "\u706B\u76C6 5"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7980744482740475711
 GameObject:
   m_ObjectHideFlags: 0
@@ -26505,6 +27800,13 @@ MonoBehaviour:
   original: {x: 1075, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &7995313926144683313
 GameObject:
   m_ObjectHideFlags: 0
@@ -26651,6 +27953,13 @@ MonoBehaviour:
   original: {x: 2016, y: 162}
   role: grass
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &5375765870512573421
 SpriteRenderer:
   serializedVersion: 3
@@ -27225,6 +28534,13 @@ MonoBehaviour:
   original: {x: 1281, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8179154777146988258
 GameObject:
   m_ObjectHideFlags: 0
@@ -27371,6 +28687,13 @@ MonoBehaviour:
   original: {x: 397, y: 138}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8204084867629186439
 GameObject:
   m_ObjectHideFlags: 0
@@ -27425,6 +28748,13 @@ MonoBehaviour:
   original: {x: 1652, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8208916116126302040
 GameObject:
   m_ObjectHideFlags: 0
@@ -27663,6 +28993,13 @@ MonoBehaviour:
   original: {x: 0, y: 0}
   role: Back
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &1593834498912733569
 SpriteRenderer:
   serializedVersion: 3
@@ -27712,7 +29049,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 25817681004829742b42527791cfc155, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 565001ff9e0822a4e84714f1e2d2fbed, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -27777,6 +29114,13 @@ MonoBehaviour:
   original: {x: 0, y: 0}
   role: Near
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &6046964917296001743
 SpriteRenderer:
   serializedVersion: 3
@@ -28259,6 +29603,13 @@ MonoBehaviour:
   original: {x: 1010, y: 184}
   role: Puddle
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8404294573795726156
 GameObject:
   m_ObjectHideFlags: 0
@@ -28313,6 +29664,13 @@ MonoBehaviour:
   original: {x: 740, y: 149}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8410167498989948402
 GameObject:
   m_ObjectHideFlags: 0
@@ -28367,6 +29725,13 @@ MonoBehaviour:
   original: {x: 1560, y: -4}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8431467088892660771
 GameObject:
   m_ObjectHideFlags: 0
@@ -28421,6 +29786,13 @@ MonoBehaviour:
   original: {x: 0, y: 0}
   role: Far
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &1755174987819390530
 SpriteRenderer:
   serializedVersion: 3
@@ -28470,7 +29842,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 1
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 9a3ee4f4c0cccdd48a1a3ef8c3c27081, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 175aa736b46c44d41bd3d5c1c7e79fa0, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -28535,6 +29907,13 @@ MonoBehaviour:
   original: {x: 700, y: 156}
   role: Swarm
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8473054292808051894
 GameObject:
   m_ObjectHideFlags: 0
@@ -28589,6 +29968,13 @@ MonoBehaviour:
   original: {x: 414, y: 154}
   role: "\u4E92\u52D5\u6C34\u6676 1"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &7498291327171073237
 SpriteRenderer:
   serializedVersion: 3
@@ -29071,6 +30457,13 @@ MonoBehaviour:
   original: {x: 895, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8569021772527184641
 GameObject:
   m_ObjectHideFlags: 0
@@ -29217,6 +30610,13 @@ MonoBehaviour:
   original: {x: 2384, y: 0}
   role: "\u5730\u5F62 3"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &5853251035650233160
 SpriteRenderer:
   serializedVersion: 3
@@ -29331,6 +30731,13 @@ MonoBehaviour:
   original: {x: 1054, y: 122}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8605977933127843575
 GameObject:
   m_ObjectHideFlags: 0
@@ -29385,6 +30792,13 @@ MonoBehaviour:
   original: {x: 262, y: 184}
   role: Box
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8612822866685106099
 GameObject:
   m_ObjectHideFlags: 0
@@ -29439,6 +30853,13 @@ MonoBehaviour:
   original: {x: 796, y: 149}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8615935544872877474
 GameObject:
   m_ObjectHideFlags: 0
@@ -29493,6 +30914,13 @@ MonoBehaviour:
   original: {x: 528, y: 104}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8617022115904274923
 GameObject:
   m_ObjectHideFlags: 0
@@ -29547,6 +30975,13 @@ MonoBehaviour:
   original: {x: 1345, y: 162}
   role: grass
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &6463622773554179700
 SpriteRenderer:
   serializedVersion: 3
@@ -29701,6 +31136,13 @@ MonoBehaviour:
   original: {x: 717, y: 149}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8648361595025025103
 GameObject:
   m_ObjectHideFlags: 0
@@ -29939,6 +31381,13 @@ MonoBehaviour:
   original: {x: 441, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8726852191231329929
 GameObject:
   m_ObjectHideFlags: 0
@@ -29993,6 +31442,13 @@ MonoBehaviour:
   original: {x: 265, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8737744653754047573
 GameObject:
   m_ObjectHideFlags: 0
@@ -30139,6 +31595,13 @@ MonoBehaviour:
   original: {x: 967, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8787635160868026071
 GameObject:
   m_ObjectHideFlags: 0
@@ -30193,6 +31656,13 @@ MonoBehaviour:
   original: {x: 596, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8794660480191001192
 GameObject:
   m_ObjectHideFlags: 0
@@ -30247,6 +31717,13 @@ MonoBehaviour:
   original: {x: 1679, y: 154}
   role: shrooms
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &3569613115054470660
 SpriteRenderer:
   serializedVersion: 3
@@ -30361,6 +31838,13 @@ MonoBehaviour:
   original: {x: 1615, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8837087682878501892
 GameObject:
   m_ObjectHideFlags: 0
@@ -30415,6 +31899,13 @@ MonoBehaviour:
   original: {x: 1090, y: 184}
   role: "\u706B\u76C6 3"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8844811028405503745
 GameObject:
   m_ObjectHideFlags: 0
@@ -30469,6 +31960,13 @@ MonoBehaviour:
   original: {x: 1032, y: 131}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8872539417169688348
 GameObject:
   m_ObjectHideFlags: 0
@@ -30523,6 +32021,13 @@ MonoBehaviour:
   original: {x: 493, y: 139}
   role: rocks
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &5732124752018455136
 SpriteRenderer:
   serializedVersion: 3
@@ -30637,6 +32142,13 @@ MonoBehaviour:
   original: {x: 2069, y: 108}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8913544653447650734
 GameObject:
   m_ObjectHideFlags: 0
@@ -30783,6 +32295,13 @@ MonoBehaviour:
   original: {x: 1406, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &8993521574321459948
 GameObject:
   m_ObjectHideFlags: 0
@@ -31113,6 +32632,13 @@ MonoBehaviour:
   original: {x: 516, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &9092629767068267623
 GameObject:
   m_ObjectHideFlags: 0
@@ -31167,6 +32693,13 @@ MonoBehaviour:
   original: {x: 2134, y: 184}
   role: Tuft
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &9138714158894953774
 GameObject:
   m_ObjectHideFlags: 0
@@ -31313,6 +32846,13 @@ MonoBehaviour:
   original: {x: 415, y: 147}
   role: Hang
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!1 &9157395048743187059
 GameObject:
   m_ObjectHideFlags: 0
@@ -31551,6 +33091,13 @@ MonoBehaviour:
   original: {x: 1000, y: 118}
   role: "\u5E73\u53F0"
   lights: 
+  sourceTop: 0
+  sourceInsetX: 0
+  useBakedEmission: 1
+  townProject: 
+  townPreview: 0
+  aboveStreet: 0
+  townHiddenAfter: 
 --- !u!212 &3182855480293396141
 SpriteRenderer:
   serializedVersion: 3

@@ -8,9 +8,12 @@ const W = 128, H = 48, L = 5, R = 124, TOP = 4;   // 形狀在 5～124，外框�
 const hash = (a, b = 0, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const C = (hx) => { const n = parseInt(hx.slice(1), 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >>> 16)) >>> 0; };
 
+import { capColours } from "./palette-cap.js";
 export function genPlatform(theme) {
   const px = new Uint32Array(W * H);
-  const put = (x, y, hx) => { if (x >= 0 && y >= 0 && x < W && y < H) px[y * W + x] = C(hx); };
+  // 2026-12-01：先記下每格的顏色（hex），最後壓到 16 色再轉成像素（palette-cap.js）
+  const hexAt = new Array(W * H).fill(null);
+  const put = (x, y, hx) => { if (x >= 0 && y >= 0 && x < W && y < H) { hexAt[y * W + x] = hx; px[y * W + x] = C(hx); } };
   const get = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? px[y * W + x] : 0);
   if (theme === "junk") junk(put); else cave(put);
   // 外框：透明的鄰格補一圈最暗色
@@ -18,6 +21,9 @@ export function genPlatform(theme) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!get(x, y) && (get(x - 1, y) || get(x + 1, y) || get(x, y - 1) || get(x, y + 1)) && !(y < TOP)) add.push([x, y]);
   for (const [x, y] of add) put(x, y, ol);
   void get;
+  const counts = new Map(); for (const h of hexAt) if (h) counts.set(h, (counts.get(h) ?? 0) + 1);
+  const m = capColours(counts, 16);
+  for (let i = 0; i < W * H; i++) if (hexAt[i]) px[i] = C(m(hexAt[i]));
   return { w: W, h: H, px };
 }
 
