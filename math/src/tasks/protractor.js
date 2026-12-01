@@ -51,6 +51,7 @@ export function runAngle(host, def, { W, onHint, onCharge } = {}) {
   const T = def.target, t0 = performance.now(), traps = new Set();
   let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, glow = null;
   const result = new Promise((res) => (done = res));
+  let wrongPicks = 0;          // 選答案那一步錯了幾次（跟前面動手時的錯分開算）
   const Wu = W * 0.79;
   let board;
   const say = (lv, text) => { board.say("頁頁：" + text); onHint?.(lv, text); };
@@ -103,7 +104,7 @@ export function runAngle(host, def, { W, onHint, onCharge } = {}) {
       tries++; board.buttons[`c${v}`].disabled = true;
       if (v === 180 - T) traps.add("wrong-scale");
       glow = { outer: def.left, from: baseA, to: otherA };
-      if (tries >= 2) { hints = 3; say(3, `從金線指著的 0 開始，順著粉紅色的弧線數過去，是 ${T}°。`); board.locked = true; setTimeout(finish, 1800); }
+      if (++wrongPicks >= 2) { hints = 3; say(3, `從金線指著的 0 開始，順著粉紅色的弧線數過去，是 ${T}°。`); board.locked = true; setTimeout(finish, 1800); }
       else { hints = 1; say(1, `金色的底線指著${def.left ? "左" : "右"}邊的 0，所以要讀${def.left ? "外" : "內"}圈。順著粉紅色的弧線數數看。`); }
     };
     board = openBoard(host, { W, title: "把量角器拖到角上，中心對準頂點。這個角是幾度？", buttons: opts.map((v) => ({ id: `c${v}`, label: `${v}°`, gold: true, on: () => pick(v) })) });

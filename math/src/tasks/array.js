@@ -26,6 +26,7 @@ export function runArray(host, def, { W, onHint, onCharge } = {}) {
   const S = Math.min((Wu - 46) / a, 98 / b), X0 = Math.round((Wu - a * S) / 2 + 8), Y0 = Math.round(20 + (98 - b * S) / 2);
   let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, asking = false, grab = null, prev = null, badT = -1, guide = false;
   const result = new Promise((res) => (done = res));
+  let wrongPicks = 0;          // 選答案那一步錯了幾次（跟前面動手時的錯分開算）
   const cuts = { v: [], h: [] };          // 直切（把長切開）、橫切（把寬切開）的位置
   const segs = (len, list) => { const p = [0, ...[...list].sort((x, y) => x - y), len]; return p.slice(1).map((v, i) => [p[i], v - p[i]]); };      // [開始, 長度]
   let board;
@@ -58,7 +59,7 @@ export function runArray(host, def, { W, onHint, onCharge } = {}) {
       tries++; btn.disabled = true;
       if (b >= 10 && v === at * bt + ao * bo) traps.add("missed-cross-parts");
       if (b < 10) traps.add(v === wrongs[0] ? "digits-side-by-side" : "forgot-tens");
-      if (tries >= 2) { hints = 3; say(3, `把每一塊加起來：${parts().map((p) => p.w * p.h).join(" ＋ ")} ＝ ${T}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2600); }
+      if (++wrongPicks >= 2) { hints = 3; say(3, `把每一塊加起來：${parts().map((p) => p.w * p.h).join(" ＋ ")} ＝ ${T}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2600); }
       else { hints = Math.max(hints, 1); say(1, b >= 10 && v === at * bt + ao * bo ? "只加了兩塊。一共有四塊，每一塊都要加進去。" : "把每一塊裡面寫的數全部加起來。"); }
     });
   }

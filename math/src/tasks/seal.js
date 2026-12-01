@@ -23,6 +23,8 @@ import { makeExpr, runExpr } from "./expr.js";
 import { makeRound, runRound } from "./round.js";
 import { makeTimeline, runTimeline } from "./timeline.js";
 import { makeRoute, runRoute } from "./route.js";
+import { makeChart, runChart } from "./chart.js";
+import { makePattern, runPattern } from "./pattern.js";
 
 // 每一種操作板：make(難度) 出題、run 開始
 export const BOARDS = {
@@ -44,8 +46,10 @@ export const BOARDS = {
   round: { name: "概數滑桿", make: (lv, seed) => makeRound(lv, seed), run: runRound },
   timeline: { name: "時間線", make: (lv, seed) => makeTimeline(lv, seed), run: runTimeline },
   route: { name: "路線圖", make: (lv, seed) => makeRoute(lv, seed), run: runRoute },
+  chart: { name: "長條圖", make: (lv, seed) => makeChart(lv, seed), run: runChart },
+  pattern: { name: "數字表", make: (lv, seed) => makePattern(lv, seed), run: runPattern },
 };
-const POOL = { g34: ["place", "angle", "array", "frac", "pack", "tri", "expr", "hundred", "route"], g56: ["congruent", "equiv", "grid", "round", "lines", "numline", "timeline", "blocks", "quad"] };
+const POOL = { g34: ["place", "angle", "array", "frac", "pack", "tri", "expr", "hundred", "route", "chart"], g56: ["congruent", "equiv", "grid", "round", "lines", "numline", "timeline", "blocks", "pattern", "quad"] };
 
 /** 這一關有沒有封印。回傳 { board, def, run(host, hooks), apply（運用段幾題）, level } 或 null。save＝存檔（看玩過幾次、熟到第幾級） */
 export function sealFor(gradeId, mode, stageIdx, save = null) {
@@ -520,6 +524,67 @@ const Q = {
       tips: ["", "1500 公尺是 1 公里 500 公尺。", "1 公里是 1000 公尺，不是 100 公尺。", "1 公里是 1000 公尺，不是 10000 公尺。"],
     },
   },
+  // ── 長條圖、數字表（第 7 批）。課程手冊 D-4-1 列的錯誤：把數量對到長條的寬度或面積；R-4-4 不可以出現公式 ──
+  barHeight: {
+    text: "在長條圖上要比哪一種最多，要看長條的什麼？",
+    options: ["高度", "寬度", "顏色", "排在第幾個"],
+    tips: ["", "長條的寬度都一樣，數量是看它有多高。", "顏色只是用來分辨是哪一種。", "排的順序不代表多少，要看高度。"],
+  },
+  cellIsTwo: {
+    text: "圖上一格代表 2 隻。頁頁說：「這個長條畫了 4 格，所以是 4 隻。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "看左邊的刻度：第 4 格旁邊寫的是多少？"],
+    reason: {
+      text: "那 4 格是幾隻？",
+      options: ["8 隻：一格 2 隻，4 格是 4 個 2", "2 隻", "6 隻", "4 隻"],
+      tips: ["", "一格就已經是 2 隻了，4 格不會只有 2 隻。", "4 個 2 是 8，不是 4 ＋ 2。", "要看一格代表多少：一格 2 隻。"],
+    },
+  },
+  lineForChange: {
+    text: "要看數量隨著時間怎麼變多、變少，用哪一種圖比較看得出來？",
+    options: ["折線圖：線往上就是變多、往下就是變少", "長條圖：因為有顏色", "兩種都看不出來", "只能用表格"],
+    tips: ["", "長條圖適合比「哪一種多」。要看一天一天怎麼變，折線圖的線一看就知道。", "折線圖看得出來：線往上是變多、往下是變少。", "表格只有數字，圖比較容易一眼看出變化。"],
+  },
+  lineUp: {
+    text: "折線圖的線往右上斜，代表什麼？",
+    options: ["數量變多了", "數量變少了", "數量沒有變", "過了比較多天"],
+    tips: ["", "往右是時間往後，線變高就是數量變多。", "沒有變的話，線會是平的。", "往右本來就是時間往後；線變高是說數量變多。"],
+  },
+  diagSame: {
+    text: "金色的框不管移到哪裡，兩條對角線各自相加，結果怎麼樣？",
+    options: ["一樣", "↘ 那一條比較大", "↙ 那一條比較大", "每個地方不一定"],
+    tips: ["", "看看剛剛上面寫的兩個和：每次都相等。", "看看剛剛上面寫的兩個和：每次都相等。", "你移了好幾個地方，兩個和每次都一樣。"],
+  },
+  weekSeven: {
+    text: "月曆上，正下面的數比正上面的數多多少？",
+    options: ["多 7，因為剛好過了一個星期", "多 10，跟百數表一樣", "多 1", "每個月不一樣"],
+    tips: ["", "百數表一排 10 個；月曆一排是一個星期，只有 7 天。", "多 1 的是右邊那一格（隔天）。", "不管哪個月，一個星期都是 7 天。"],
+  },
+  threeTimes: {
+    text: "頁頁說：「直的三個數加起來，剛好是中間那個數的 3 倍。」頁頁說得對嗎？",
+    options: ["對", "不對"],
+    tips: ["", "拿你剛剛框到的三個數試試看。"],
+    reason: {
+      text: "為什麼會這樣？",
+      options: ["上面的比中間少 7、下面的多 7，一多一少剛好補平", "因為 3 是奇數", "因為月曆只有 3 排", "只是這一次剛好"],
+      tips: ["", "跟奇數偶數沒有關係。看看上面、下面的數各跟中間差多少。", "月曆不只 3 排。看看上面、下面的數各跟中間差多少。", "換別的地方框也會一樣：上面少 7、下面多 7。"],
+    },
+  },
+  oddPlusOdd: {
+    text: "奇數 ＋ 奇數，答案是奇數還是偶數？",
+    options: ["偶數：兩個落單的剛好湊成一組", "奇數：因為兩個都是奇數", "有時候奇數、有時候偶數", "要算出來才知道"],
+    tips: ["", "兩個兩個一組排：每個奇數都剩 1 個，兩個剩下的可以湊成一組。", "不管是哪兩個奇數，落單的都是 1 個加 1 個。", "不用算：想想落單的有幾個。"],
+  },
+  oddTimesEven: {
+    text: "頁頁說：「奇數 × 偶數，有時候會是奇數。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "乘法是同一個數加好幾次。加了偶數次，落單的有幾個？"],
+    reason: {
+      text: "為什麼不對？",
+      options: ["同一個數加偶數次，落單的都能兩兩湊對，所以一定是偶數", "因為奇數比較小", "因為乘法的答案都是偶數", "因為偶數不能乘"],
+      tips: ["", "跟大小沒有關係。", "不是喔：奇數 × 奇數就是奇數。", "偶數可以乘。"],
+    },
+  },
 };
 
 /** 這個任務做完要問哪幾題發現題：第 1 級 1 題；第 2 級 1 題＋「他說得對嗎」和理由；第 3 級再多 1 題 */
@@ -551,6 +616,8 @@ export function discoveryFor(def) {
     const t = Math.floor(def.target / 10), o = def.target % 10, name = (def.target / 100).toFixed(2);
     return [{ text: `${name} 的「${t}」，代表塗了什麼？`, options: [`${t} 條（${t} 個 0.1）`, `${t} 小格`, `${t} 整塊`, "什麼都沒有"], tips: ["", `小格是最後面那個 ${o}。小數點後面第一個數是「條」。`, "一整塊是 1，要寫在小數點前面。", "每個數字都有意思：它是幾條。"] }];
   }
+  if (def.type === "chart") return def.mode === "line" ? [Q.lineForChange, Q.lineUp] : def.unit > 1 ? [Q.cellIsTwo, Q.barHeight] : [Q.barHeight];
+  if (def.type === "pattern") return def.mode === "parity" ? [Q.oddPlusOdd, Q.oddTimesEven] : def.mode === "calendar" ? [Q.weekSeven, Q.threeTimes] : [Q.diagSame];
   if (def.type === "round") return def.level >= 3 ? [Q.busSeats, Q.upVsRound] : def.level === 2 ? [Q.upVsRound, Q.halfUp] : [Q.whichDigit];
   if (def.type === "timeline") return def.level >= 3 ? [Q.afterMidnight, Q.hundredMin] : def.level === 2 ? [Q.clock24, Q.sixtyMin] : [Q.sixtyMin];
   if (def.type === "route") return def.level >= 3 ? [Q.howShortest, Q.km50] : def.level === 2 ? [Q.kmIs1000, Q.howShortest] : [Q.kmIs1000];

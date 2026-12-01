@@ -28,6 +28,7 @@ export function runHundred(host, def, { W, onHint, onCharge } = {}) {
   const t0 = performance.now(), traps = new Set(), Wu = Math.floor(W * 0.79);
   let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, showCount = false, badT = -1, asking = false, mode = 1, lastCell = null;
   const result = new Promise((res) => (done = res));
+  let wrongPicks = 0;          // 選答案那一步錯了幾次（跟前面動手時的錯分開算）
   // 兩塊板子：cells[b][i]＝0 沒塗、1 題目先塗好的、2 自己塗的。格子的順序：一直條一直條排（i＝直條 × 10＋第幾格，由上往下）
   const cells = [new Uint8Array(100), new Uint8Array(100)];
   const gx = [Math.round(Wu * 0.5 - 108), Math.round(Wu * 0.5 + 8)];
@@ -84,7 +85,7 @@ export function runHundred(host, def, { W, onHint, onCharge } = {}) {
       if (v === two(T)) return finish();
       tries++; btn.disabled = true;
       if (v === wrong.toFixed(2)) traps.add("misaligned-point");
-      if (tries >= 2) { hints = 3; say(3, `左邊滿滿一塊是 1，右邊還有 ${T - 100} 格是 ${two(T - 100)}，合起來是 ${two(T)}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2400); }
+      if (++wrongPicks >= 2) { hints = 3; say(3, `左邊滿滿一塊是 1，右邊還有 ${T - 100} 格是 ${two(T - 100)}，合起來是 ${two(T)}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2400); }
       else { hints = Math.max(hints, 1); say(1, v === wrong.toFixed(2) ? `${dec(def.a)} 是 ${def.a / 10} 條，不是 ${def.a / 10} 格。條和條加、格和格加。` : "數數看：滿滿一塊是 1，再加上右邊塗的格子。"); }
     });
   }

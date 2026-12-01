@@ -20,6 +20,7 @@ export function runPack(host, def, { W, onHint, onCharge } = {}) {
   const t0 = performance.now(), traps = new Set(), Wu = Math.floor(W * 0.79), { p, q, k, n } = def, un = def.mode === "unpack";
   let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, asking = false, pulse = -1, pulseAt = "";
   const result = new Promise((res) => (done = res));
+  let wrongPicks = 0;          // 選答案那一步錯了幾次（跟前面動手時的錯分開算）
   // 現在有幾個散的果子、幾個箱子（還沒上車的）、幾台裝好的車
   let items = un ? 0 : n, boxes = 0, carts = un ? k : 0;
   let board;
@@ -53,7 +54,7 @@ export function runPack(host, def, { W, onHint, onCharge } = {}) {
       steps++;
       if (v === right) return finish();
       tries++; btn.disabled = true; traps.add(v.includes("＋") ? "added-instead" : "multiplied-instead-of-divided");
-      if (tries >= 2) { hints = 3; say(3, un ? `一箱 ${p} 個、一車 ${q} 箱是 ${p} × ${q} 個，${k} 車再乘 ${k}。` : `${n} 個每 ${p} 個一箱是 ${n} ÷ ${p}＝${n / p} 箱；${n / p} 箱每 ${q} 箱一車，再 ÷ ${q}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2800); }
+      if (++wrongPicks >= 2) { hints = 3; say(3, un ? `一箱 ${p} 個、一車 ${q} 箱是 ${p} × ${q} 個，${k} 車再乘 ${k}。` : `${n} 個每 ${p} 個一箱是 ${n} ÷ ${p}＝${n / p} 箱；${n / p} 箱每 ${q} 箱一車，再 ÷ ${q}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2800); }
       else { hints = Math.max(hints, 1); say(1, un ? "想想剛剛做的：一車有幾箱？一箱有幾個？一樣多的東西有好幾份，用乘的。" : "想想剛剛做的兩步：先把果子分成一箱一箱，再把箱子分成一車一車——兩次都是「分」。"); }
     });
     board.btns.classList.add("wide");

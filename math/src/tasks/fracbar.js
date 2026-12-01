@@ -61,6 +61,7 @@ export function runFrac(host, def, { W, onHint, onCharge } = {}) {
   const t0 = performance.now(), traps = new Set(), { d } = def, NB = 3, YS = [14, 52, 90];
   let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, badT = -1, asking = false, mode = 1, painting = false, showCount = false;
   const result = new Promise((res) => (done = res));
+  let wrongPicks = 0;          // 選答案那一步錯了幾次（跟前面動手時的錯分開算）
   const cells = new Uint8Array(NB * d);           // 0 沒塗、1 題目先塗好的、2 自己塗的
   if (def.mode === "add") for (let i = 0; i < def.a; i++) cells[i] = 1;
   const want = def.mode === "add" ? def.b : def.n, count = () => cells.reduce((n, c) => n + (c === 2 ? 1 : 0), 0);
@@ -97,7 +98,7 @@ export function runFrac(host, def, { W, onHint, onCharge } = {}) {
       if (v === right) return finish();
       tries++; btn.disabled = true;
       if (def.mode === "add" && v === fr(n, d * 2)) traps.add("add-denominators");
-      if (tries >= 2) { hints = 3; say(3, def.mode === "toMixed" ? `滿的有 ${q} 條，還多 ${r} 格，是 ${right}。` : `一共塗了 ${n} 格，每格是 ${fr(1, d)}，所以是 ${right}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2400); }
+      if (++wrongPicks >= 2) { hints = 3; say(3, def.mode === "toMixed" ? `滿的有 ${q} 條，還多 ${r} 格，是 ${right}。` : `一共塗了 ${n} 格，每格是 ${fr(1, d)}，所以是 ${right}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2400); }
       else { hints = Math.max(hints, 1); say(1, def.mode === "add" && v === fr(n, d * 2) ? `格子的大小沒有變，還是一條切成 ${d} 格，所以下面的數還是 ${d}。` : `數數看：滿的有幾條？還多幾格？一格是 ${fr(1, d)}。`); }
     });
     board.btns.classList.add("wide");
@@ -134,6 +135,7 @@ export function runEquiv(host, def, { W, onHint, onCharge } = {}) {
   const t0 = performance.now(), traps = new Set(), Y1 = 26, Y2 = 80, cmp = def.mode === "compare";
   let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, badT = -1, asking = false, mode = 1, painting = false, guide = false;
   const result = new Promise((res) => (done = res));
+  let wrongPicks = 0;          // 選答案那一步錯了幾次（跟前面動手時的錯分開算）
   // 找等值：下面那一條切成 cut 格、自己塗；比大小：上面那一條（a/d）可以切細，塗色跟著變細（長度不變）
   const cuts = cmp ? [def.d, ...MULT[def.d]] : def.list;
   let ci = 0, cut = cuts[0], cells = new Uint8Array(cut);
@@ -172,7 +174,7 @@ export function runEquiv(host, def, { W, onHint, onCharge } = {}) {
       if (v === right) return finish();
       tries++; btn.disabled = true;
       if ((v === "R" && def.c > def.a) || (v === "L" && def.a > def.c)) traps.add("bigger-number-bigger");
-      if (tries >= 2) { hints = 3; say(3, `切成一樣大的格子：${L} 是 ${(def.a * def.e) / def.d} 格，${Rr} 是 ${def.c} 格。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2400); }
+      if (++wrongPicks >= 2) { hints = 3; say(3, `切成一樣大的格子：${L} 是 ${(def.a * def.e) / def.d} 格，${Rr} 是 ${def.c} 格。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2400); }
       else { hints = Math.max(hints, 1); say(1, "不是看數字大小。兩條的格子現在一樣大了，比比看哪一條塗得長。"); }
     });
     board.btns.classList.add("wide");

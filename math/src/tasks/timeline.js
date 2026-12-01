@@ -33,6 +33,7 @@ export function runTimeline(host, def, { W, onHint, onCharge } = {}) {
   const xOf = (m) => X0 + (m - H0 * 60) * PXM;
   let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, asking = false, at = def.start, grab = false, badT = -1, showNow = false;
   const result = new Promise((res) => (done = res));
+  let wrongPicks = 0;          // 選答案那一步錯了幾次（跟前面動手時的錯分開算）
   let board;
   const sayP = (lv, t) => { board.say("頁頁：" + t); onHint?.(lv, t); };
   const finish = () => { if (doneT >= 0) return; doneT = 0; board.locked = true; onCharge?.(1); setTimeout(() => done({ ok: true, steps, par: def.level >= 2 ? 3 : 2, tries, hints, ms: Math.round(performance.now() - t0), traps: [...traps] }), 900); };
@@ -62,7 +63,7 @@ export function runTimeline(host, def, { W, onHint, onCharge } = {}) {
       steps++;
       if (v === right) return finish();
       tries++; btn.disabled = true; traps.add(e >= 1440 ? (v.startsWith("當天") ? "past-24" : "am-pm") : "am-pm");
-      if (tries >= 2) { hints = 3; sayP(3, e >= 1440 ? `過了半夜 12 點就是隔天，重新從 0 點算：${hm(e)} 是${right}。` : `過了中午 12 點是下午：${Math.floor(e / 60)} − 12 ＝ ${Math.floor(e / 60) - 12}，所以是${right}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2800); }
+      if (++wrongPicks >= 2) { hints = 3; sayP(3, e >= 1440 ? `過了半夜 12 點就是隔天，重新從 0 點算：${hm(e)} 是${right}。` : `過了中午 12 點是下午：${Math.floor(e / 60)} − 12 ＝ ${Math.floor(e / 60) - 12}，所以是${right}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2800); }
       else { hints = Math.max(hints, 1); sayP(1, e >= 1440 ? "一天只有 24 小時。過了 24 點（半夜 12 點），就換成隔天、從 0 點開始。" : "13 點、14 點是 24 時制。換成平常的說法，要減 12、前面說「下午」。"); }
     });
     board.btns.classList.add("wide");

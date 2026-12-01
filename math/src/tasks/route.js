@@ -43,6 +43,7 @@ export function runRoute(host, def, { W, onHint, onCharge } = {}) {
   const PX = (u) => 22 + u * (Wu - 44), PY = (v) => 20 + v * 96, P = M.nodes.map(([, u, v]) => [PX(u), PY(v)]);
   let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, asking = false, badT = -1, showSum = false, guide = false;
   const result = new Promise((res) => (done = res));
+  let wrongPicks = 0;          // 選答案那一步錯了幾次（跟前面動手時的錯分開算）
   let path = [M.from];
   const edgeOf = (a, b) => M.edges.findIndex((e) => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a));
   const total = () => path.slice(1).reduce((s, n, i) => s + def.len[edgeOf(path[i], n)], 0);
@@ -73,7 +74,7 @@ export function runRoute(host, def, { W, onHint, onCharge } = {}) {
       steps++;
       if (v === right) return finish();
       tries++; btn.disabled = true; traps.add(v === w2 ? "km-is-100m" : "place-shift");
-      if (tries >= 2) { hints = 3; sayP(3, `1000 公尺是 1 公里。${T} 公尺裡有 ${k} 個 1000，還剩 ${r} 公尺，所以是 ${right}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2800); }
+      if (++wrongPicks >= 2) { hints = 3; sayP(3, `1000 公尺是 1 公里。${T} 公尺裡有 ${k} 個 1000，還剩 ${r} 公尺，所以是 ${right}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2800); }
       else { hints = Math.max(hints, 1); sayP(1, v === w2 ? "1 公里是 1000 公尺，不是 100 公尺。" : `先拿出整數的 1000 公尺當作公里，看看還剩下多少公尺。`); }
     });
     board.btns.classList.add("wide");

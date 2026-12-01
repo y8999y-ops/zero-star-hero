@@ -36,6 +36,7 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
   const t0 = performance.now(), traps = new Set(), Wu = Math.floor(W * 0.79);
   let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, draft = null, grab = null, cutPrev = null, cutBad = null, badT = -1, showCalc = false;
   const result = new Promise((res) => (done = res));
+  let wrongPicks = 0;          // 選答案那一步錯了幾次（跟前面動手時的錯分開算）
   const found = [];                 // 面積、周長：找到的 [長, 寬]；複合圖形：放好的長方形 { c, r, w, h }
   let board;
   const say = (lv, text) => { board.say("頁頁：" + text); onHint?.(lv, text); };
@@ -96,7 +97,7 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
     if (v === def.target) return finish();
     tries++; btn.disabled = true; showCalc = true;
     if (v === def.a * def.b) traps.add("bounding-box");
-    if (tries >= 2) { hints = 3; say(3, `把兩塊各自的面積加起來：${found.map((f) => `${f.w}×${f.h}＝${f.w * f.h}`).join("，")}，一共 ${def.target}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2400); }
+    if (++wrongPicks >= 2) { hints = 3; say(3, `把兩塊各自的面積加起來：${found.map((f) => `${f.w}×${f.h}＝${f.w * f.h}`).join("，")}，一共 ${def.target}。`); board.locked = true; setTimeout(() => { board.locked = false; finish(); }, 2400); }
     else { hints = Math.max(hints, 1); say(1, v === def.a * def.b ? "那是把缺的那一角也算進去了。分開算兩塊長方形，再加起來。" : "分開算：每一塊「一排幾格 × 幾排」，再把兩塊加起來。"); }
   }
   const giveHint = () => {
