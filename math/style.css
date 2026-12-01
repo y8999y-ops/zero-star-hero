@@ -1107,3 +1107,6 @@ canvas.hubsea { filter: saturate(.6) brightness(1.03) contrast(.9); }
 @keyframes spGlow { 0%, 12% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 34% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 60%, 100% { opacity: .75; transform: translate(-50%, -50%) scale(1); } }
 @keyframes spLetter { 0% { opacity: 0; transform: translateY(14px) scale(.7); filter: blur(8px) brightness(3); } 60% { opacity: 1; filter: blur(0) brightness(1.8); } 100% { opacity: 1; transform: none; filter: none; } }
 @keyframes spStar { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
+
+/* 載入、下載更新的畫面：背景圖還沒好之前的底色＝這個時段的天空和雲海（2026-12-01 使用者：不要紫色的底，一律是標題那個畫面） */
+.screen.boot { background: linear-gradient(var(--sky-a, #74b9f4), var(--sky-b, #8fc6f2) 35%, var(--sky-c, #b4d8f4) 70%, var(--sea, #e2eafc) 70%); }

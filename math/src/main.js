@@ -37,6 +37,7 @@ const game = {
   save: loadSave(),
   go(scene, arg = {}) {
     if (firstShow || scene === "battle") { firstShow = false; return this.show(scene, arg); }
+    if (scene === "title" && hasPendingUpdate()) return this.show(scene, arg);                                   // 有新版本、回標題就要更新：直接換成更新畫面（標題那張背景），不蓋紫色的轉場
     if (scene === "title" && document.querySelector("#app > .screen.title")) return this.show(scene, arg);      // 已經在標題頁（登入、登出）：直接更新，不蓋轉場
     switching = switching.then(async () => {
       xfade.classList.add("on"); await later(230);
