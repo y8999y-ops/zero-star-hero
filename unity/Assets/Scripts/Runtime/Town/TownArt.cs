@@ -329,6 +329,7 @@ namespace ZeroStar
             var list = LIGHTS.Select(l => new LightSrc(l.x, l.y, l.r + (l.r > 50 ? Math.Floor(time * 6) % 2 : 0), l.lv * dl, l.col)).ToList();
             list.Add(new LightSrc(106 + farMove.x, StreetTop + 128 + farMove.y, 110, 1.6 * dl, "#ffd27a", 0.12));   // 坑底的大星星（遠景圖左邊那顆）
             foreach (int x in new[] { 1623, 1876, 2291 }) list.Add(new LightSrc(x, FLOOR - 50, 40, 0.7 * dl, "#ffdc93"));
+            TownNightLights.Append(list, dl);   // 擴建的新建築：窗、門燈、鐘面、星星
             return list;
         }
 
@@ -569,6 +570,7 @@ namespace ZeroStar
                 for (int y = -R; y <= R; y++) for (int x = -R; x <= R; x++) { double f = 1 - Pf.Hypot(x, y) / R; if (f > 0) Add(sx + x, sy2 + y, 120, 110, 140, f * (1 - t) * 0.45); }
             }
             TownSnow.DrawCover(frame, time, SnowK(), DAY, elevated);   // 積雪（場景的一部分，角色站在雪前面）
+            TownNightLights.DrawGlow(frame, Lights(time), 1 - DayInfo().d, elevated);   // 晚上燈的光暈（照到雪、牆、空氣）
             if (PostFx.ActiveFor(frame))
             {
                 frame.BeginWeatherMask();   // 角色和雨不參與屋頂變濕。

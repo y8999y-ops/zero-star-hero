@@ -100,7 +100,7 @@ namespace ZeroStar
                     Place(ox, oy);
                 }
                 if (TownRainHits.DebugLog) Debug.Log($"[TownStructure] 找 {name} 花了 {sw.ElapsedMilliseconds} ms");
-                if (!Placed.Exists(p => p.name == name)) Debug.Log("[TownStructure] 城鎮裡找不到 " + name + "（這次沒有擺這棟，或建築的圖換了、結構圖要重做）");
+                if (TownRainHits.DebugLog && !Placed.Exists(p => p.name == name)) Debug.Log("[TownStructure] 城鎮裡找不到 " + name + "（這次沒有擺這棟，或建築的圖換了、結構圖要重做）");
             }
         }
         public static byte At(int x, int y) => Cls == null || x < 0 || x >= TOWN_W || y < 0 || y >= H ? NONE : Cls[y * TOWN_W + x];

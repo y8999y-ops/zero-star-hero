@@ -70,6 +70,7 @@ namespace ZeroStar.Tests
                 for (int y = 0; y < sh2; y++) for (int x = 0; x < sw2; x++) { byte v = sc[y * sw2 + x]; px[(sh2 - 1 - y) * sw2 + x] = top[x] == y ? new Color32(255, 0, 0, 255) : new Color32(v, v, v, 255); }
                 tex.SetPixels32(px); tex.Apply(); File.WriteAllBytes(Path.Combine(outDir, "score.png"), tex.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(tex);
                 Debug.Log($"[WeatherShot] 鏡頭 {frame.Ox},{frame.Oy}");
+                if (TownNightLights.GlowCalls > 0) Debug.Log($"[WeatherShot] 晚上光暈每格 {TownNightLights.GlowMs / TownNightLights.GlowCalls:0.000} ms（{TownNightLights.GlowCalls} 格），中位數 {TownNightLights.GlowTimes.OrderBy(v => v).ElementAt(TownNightLights.GlowTimes.Count / 2):0.000} ms");
             }
             Debug.Log($"[WeatherShot] {string.Join(",", at)} → {outDir}");
         }
