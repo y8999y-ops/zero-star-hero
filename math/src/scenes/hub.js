@@ -90,7 +90,6 @@ export function hubScene(game, { from } = {}) {
   const far = el("div.hubfar", { style: { backgroundImage: `url(${BHD("mid.png")})` } });
   const haze = el("div.hubhaze");
   const floor = el("div.hubfloor", { style: { backgroundImage: `url(${A("floor.jpg")})` } });
-  const lawn = el("div.hublawn", { style: { backgroundImage: `url(${A("lawn.jpg")})` } });
   const label = el("div.hublabel", { hidden: true });
   // 狀態卡下面：登入的名稱或「未登入」（2026-11-26 使用者）；點了開登入
   const stu = getStudent();
@@ -113,7 +112,7 @@ export function hubScene(game, { from } = {}) {
       Object.keys(s.review).length ? el("span.wpdot", {}, `${Object.keys(s.review).length}`) : null),
     acct),
     el("div.whudr", {}, questBtn, el("button.btn.small.menuBtn", { onclick: () => menu() }, "選單")));
-  world.append(floor, lawn);
+  world.append(floor);
   pan.append(world);
   // 左右兩邊的半透明大箭頭：提示可以左右滑（2026-11-26 使用者）；點了也會滑一段；滑到底那一邊就淡掉
   const arrowL = el("button.hubarrow.l", { "aria-label": "往左看", onclick: () => smoothScroll(pan.scrollLeft - app.clientWidth * 0.6, 500) }, "◀");
@@ -179,8 +178,8 @@ export function hubScene(game, { from } = {}) {
     world.style.width = `${PW * SP * u}px`;
     Object.assign(far.style, { top: `${(GY - 58) * u}px`, height: `${56 * u}px`, backgroundSize: `auto ${56 * u}px` });
     // 地板是平的（2026-11-25 使用者：3D 透視會讓地板變形）；遠近感改用顏色：後面亮、前面暗一點（樣式在 .hubfloor::after）
-    Object.assign(floor.style, { top: `${(GY - 6) * u}px`, height: `${(U - GY - 4) * u}px`, backgroundSize: `auto ${22 * u}px` });
-    Object.assign(lawn.style, { top: `${(U - 10) * u}px`, bottom: "0", backgroundSize: `auto ${30 * u}px` });
+    // 2026-12-01 使用者：只要白色地磚、不要草地；建築看起來浮空 → 地板往上移（GY-6 → GY-16），一路鋪到畫面最下面
+    Object.assign(floor.style, { top: `${(GY - 16) * u}px`, height: "auto", bottom: "0", backgroundSize: `auto ${22 * u}px` });
     for (const it of items) {
       const n = it.node, im = n.tagName === "IMG" ? n : n.querySelector("img, canvas");
       if (!im) { const w = Number(n.dataset.w) * u, h = it.h * u; Object.assign(n.style, { left: `${it.x * u - w / 2}px`, top: `${it.y * u - h}px`, width: `${w}px`, height: `${h}px` }); continue; }
