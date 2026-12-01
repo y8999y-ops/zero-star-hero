@@ -115,9 +115,7 @@ function build() {
   }
   for (let x = 0; x < TOWN_W; x++) for (let y = FLOOR - 9 + gt.h; y < H; y++) MAIN[y * TOWN_W + x] = gt.px[(gt.h - 1) * gt.w + (x % gt.w)];
   const p = pen(MAIN, TOWN_W);
-  // 鎮的入口拱門（左）
-  for (const x of [8, 64]) { p.rect(x, 128, x + 5, FLOOR - 1, WOOD[2]); p.rect(x, 128, x + 1, FLOOR - 1, WOOD[3]); p.rect(x + 5, 128, x + 5, FLOOR - 1, WOOD[1]); }
-  for (let x = 4; x <= 74; x++) { const y = 124 - Math.round(Math.sin(((x - 4) / 70) * Math.PI) * 9); p.rect(x, y, x, y + 4, WOOD[x < 30 ? 3 : 2]); p.px(x, y + 5, WOOD[0]); }
+  // 鎮的入口拱門（程式畫的木頭拱門）2026-12-01 拿掉：擴建後城門換成通過的 town2/gate.png，舊拱門的左柱從城門旁邊露出來
   // 三棟店：底部對齊地面；亮的窗戶、水晶、爐火標成自己發光，並變成光源
   const glow = [];
   for (const [name, x0] of SHOPS) {

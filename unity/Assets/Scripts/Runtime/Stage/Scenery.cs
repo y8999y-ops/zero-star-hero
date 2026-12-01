@@ -21,6 +21,26 @@ namespace ZeroStar
         static readonly uint OUT = C("#120c1a");
         static readonly uint[] WATER = Ramp("#08121e", "#0e2034", "#16324e", "#20486c", "#2e6690", "#4a8cb4", "#7ab8d8", "#c8ecf8");
         static readonly uint[] DROP = Ramp("#2a7fc4", "#45a9e3", "#86d3f5", "#cdf1ff");
+        /// 苔藤圖（Resources/Art/props/moss，144×49，6 種，用透明欄分開）；讀不到就是 null，退回程式畫的藤蔓
+        static readonly (int w, int h, uint[] px)[] MossPieces = LoadMoss();
+        static (int w, int h, uint[] px)[] LoadMoss()
+        {
+            var t = UnityEngine.Resources.Load<UnityEngine.Texture2D>("Art/props/moss");
+            if (!t || !t.isReadable) return null;
+            var c = t.GetPixels32(); int W = t.width, H = t.height; var list = new List<(int, int, uint[])>();
+            bool Col(int x) { for (int y = 0; y < H; y++) if (c[y * W + x].a > 0) return true; return false; }
+            for (int x = 0; x < W;)
+            {
+                if (!Col(x)) { x++; continue; }
+                int x0 = x; while (x < W && Col(x)) x++;
+                int w = x - x0, h = 0;
+                for (int y = 0; y < H; y++) for (int i = x0; i < x; i++) if (c[(H - 1 - y) * W + i].a > 0) h = Math.Max(h, y + 1);
+                var px = new uint[w * h];
+                for (int y = 0; y < h; y++) for (int i = 0; i < w; i++) { var q = c[(H - 1 - y) * W + x0 + i]; if (q.a > 0) px[y * w + i] = 0xff000000u | ((uint)q.b << 16) | ((uint)q.g << 8) | q.r; }
+                list.Add((w, h, px));
+            }
+            return list.Count > 0 ? list.ToArray() : null;
+        }
         static readonly uint[] VINE = Ramp("#07120e", "#0e2219", "#163626", "#1f4d35", "#2c6a46", "#3f8c58", "#5cb06c", "#86d488");
         static readonly uint[] CHAIN = Ramp("#14141c", "#262632", "#3a3a4a", "#565668", "#7a7a8e", "#a0a0b4");
         static readonly uint[] LAMP = Ramp("#3a1a06", "#7a3a0c", "#c06a14", "#f0a030", "#ffd060", "#fff2b0");
@@ -132,7 +152,7 @@ namespace ZeroStar
             for (int j = 0; j < o.Platforms.Count; j++)
             {
                 var p = o.Platforms[j];
-                for (double x = p.X + 6; x < p.X + p.W - 4; x += 11 + Math.Floor(Rnd2(j, x) * 14))
+                for (double x = p.X + 6; x < p.X + p.W - 4; x += (MossPieces != null ? 24 : 11) + Math.Floor(Rnd2(j, x) * 14))   // 苔藤圖約 20 寬：間距拉大，不互相疊
                     Hangs.Add(new Hang { kind = "vine", x = x, y = p.Y + 9, len = 6 + Math.Floor(Rnd2(j, x + 1) * 11), a = 0, av = 0, bulb = Rnd2(j, x + 2) < 0.35, ph = Rnd2(j, x + 3) * 6 });
             }
             if (!town && runs == null) foreach (double x in new double[] { 820, 1560, 2120 }) if (x < o.W - 30) Hangs.Add(new Hang { kind = "lamp", x = x, y = -4, len = 92 + (x % 3) * 6, a = 0, av = 0, ph = x });
@@ -305,7 +325,20 @@ namespace ZeroStar
             {
                 if (h.x < x0 || h.x > x1) continue;
                 double s = Pf.Sin(h.a), c = Pf.Cos(h.a);
-                if (h.kind == "vine")
+                if (h.kind == "vine" && MossPieces != null)
+                {
+                    // 2026-12-01：改用通過的 art/3-已通過/props/moss.png（6 種垂掛的苔藤，頂端平）；挑高度最接近 len×2.5 的那一種，
+                    //   每一列照「越下面晃越多」往旁邊偏（跟原本程式畫的藤蔓一樣的晃法）
+                    var pc = MossPieces[0]; double want = h.len * 2.5, best = 1e9;
+                    for (int q = 0; q < MossPieces.Length; q++) { double d = Math.Abs(MossPieces[q].h - want) + ((q + (int)h.x) % 3) * 0.5; if (d < best) { best = d; pc = MossPieces[q]; } }
+                    for (int yy = 0; yy < pc.h; yy++)
+                    {
+                        double k = yy / (double)pc.h, bend = Pf.Sin(h.a * (0.6 + 0.8 * k)) * yy;
+                        for (int xx = 0; xx < pc.w; xx++) { uint mc = pc.px[yy * pc.w + xx]; if (mc != 0) Put(h.x - pc.w / 2 + xx + bend, h.y - 2 + yy, mc); }
+                    }
+                    if (h.bulb) { double bx = h.x + Pf.Sin(h.a * 1.4) * pc.h, by = h.y - 2 + pc.h + 1; Put(bx, by, BULB, BULB_LIGHT); Put(bx, by + 1, OUT); }
+                }
+                else if (h.kind == "vine")
                 {
                     for (int i = 0; i <= h.len; i++)
                     {

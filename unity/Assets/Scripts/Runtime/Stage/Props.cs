@@ -47,7 +47,7 @@ namespace ZeroStar
         }
 
         public class Blade { public double dx, h, lean, t; }
-        public class Tuft { public double x, y, bend, vel, cutT; public Blade[] blades; public bool cut, near; }
+        public class Tuft { public double x, y, bend, vel, cutT; public Blade[] blades; public bool cut, near; public int piece; }
         public class Box { public double x, y, cool, shakeT, seed; public string type; public int hp; public bool broken; }
         public class Crystal
         {
@@ -80,7 +80,7 @@ namespace ZeroStar
             {
                 int n = 3 + (int)Math.Floor(Rnd2(k, 1) * 4); var blades = new Blade[n];
                 for (int i = 0; i < n; i++) blades[i] = new Blade { dx = i * 2 - n + 1 + Pf.Round(Rnd2(k, i + 10) - 0.5), h = 4 + Math.Floor(Rnd2(k, i + 20) * (town ? 5 : 7)), lean = Rnd2(k, i + 30) * 2 - 1, t = 4 + Math.Floor(Rnd2(k, i + 40) * 3) };
-                Tufts.Add(new Tuft { x = x, y = y, blades = blades, bend = 0, vel = 0, cut = false, cutT = 0, near = false });
+                Tufts.Add(new Tuft { x = x, y = y, blades = blades, bend = 0, vel = 0, cut = false, cutT = 0, near = false, piece = (int)Math.Floor(Rnd2(k, 77) * 64) });
             }
             foreach (var R in o.Runs ?? new List<(double, double, double)> { (0, o.W, floor) })
                 for (double x = R.x0 + 30, k = R.x0 + R.y; x < R.x1 - 30; k++)
@@ -285,6 +285,31 @@ namespace ZeroStar
             }
         }
 
+        /// 草叢圖（Resources/Art/props/grass，192×24，8 種，每格 24）：每一格存色階（照這一種的顏色由暗到亮排 0～4），太高的（> 14）不用；讀不到就是 null，退回程式畫
+        static readonly (int w, int h, int[] tone)[] GrassPieces = LoadGrass();
+        static (int w, int h, int[] tone)[] LoadGrass()
+        {
+            var t = UnityEngine.Resources.Load<UnityEngine.Texture2D>("Art/props/grass");
+            if (!t || !t.isReadable) return null;
+            var c = t.GetPixels32(); int W = t.width, H = t.height; var list = new List<(int, int, int[])>();
+            for (int cell = 0; cell + 24 <= W; cell += 24)
+            {
+                int xa = 99, xb = -1, ya = 99, yb = -1;
+                for (int y = 0; y < H; y++) for (int x = cell; x < cell + 24; x++) if (c[(H - 1 - y) * W + x].a > 0) { xa = Math.Min(xa, x); xb = Math.Max(xb, x); ya = Math.Min(ya, y); yb = Math.Max(yb, y); }
+                if (xb < 0 || yb - ya + 1 > 14) continue;
+                int w = xb - xa + 1, h = yb - ya + 1; var lum = new List<int>();
+                for (int y = ya; y <= yb; y++) for (int x = xa; x <= xb; x++) { var q = c[(H - 1 - y) * W + x]; if (q.a > 0) { int L = q.r * 3 + q.g * 6 + q.b; if (!lum.Contains(L)) lum.Add(L); } }
+                lum.Sort(); var tone = new int[w * h];
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+                {
+                    var q = c[(H - 1 - (y + ya)) * W + x + xa];
+                    tone[y * w + x] = q.a > 0 ? (int)Math.Round(lum.IndexOf(q.r * 3 + q.g * 6 + q.b) * 4.0 / Math.Max(1, lum.Count - 1)) : -1;
+                }
+                list.Add((w, h, tone));
+            }
+            return list.Count > 0 ? list.ToArray() : null;
+        }
+
         public delegate void PutFn(double x, double y, uint[] pal, double t, double emissive = 0);
 
         /// 畫：跟遊玩層一樣，色階位置加上光照（lv 是畫布座標的亮度，可以是 null）
@@ -303,6 +328,18 @@ namespace ZeroStar
             if (part <= 0) foreach (var t in Tufts)
             {
                 if (t.x < x0 || t.x > x1) continue;
+                if (GrassPieces != null)
+                {
+                    // 2026-12-01：草叢的形狀改用通過的 art/3-已通過/props/grass.png（每一格的明暗順序當色階，照舊吃場景光、會倒、會被砍）
+                    var g = GrassPieces[t.piece % GrassPieces.Length]; int hh = t.cut ? Math.Min(2, g.h) : g.h;
+                    for (int r = 0; r < hh; r++)
+                    {
+                        double k = r / Math.Max(1.0, g.h - 1), off = Pf.Round(t.bend * k * k);
+                        int row = g.h - 1 - r;
+                        for (int i = 0; i < g.w; i++) { int tn = g.tone[row * g.w + i]; if (tn >= 0) put(t.x - g.w / 2 + i + off, t.y - 1 - r, grassPal, tn); }
+                    }
+                    continue;
+                }
                 foreach (var b in t.blades)
                 {
                     double h = t.cut ? 2 : b.h;
