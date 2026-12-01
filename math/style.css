@@ -1096,16 +1096,16 @@ canvas.hubsea { filter: saturate(.6) brightness(1.03) contrast(.9); }
 #splash .spglow { position: absolute; left: 50%; top: 50%; width: min(90vmin, 560px); height: min(40vmin, 240px); transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(255, 240, 190, .55), rgba(154, 124, 255, .25) 55%, transparent); animation: spGlow 3.1s ease-in-out both; }
 #splash .splogo { position: relative; font-size: clamp(44px, 12vmin, 84px); }
 #splash .splogo span span { display: inline-block; animation: spLetter .7s cubic-bezier(.2, .8, .2, 1) both, spFlash .5s ease-out 1.75s; }
-@keyframes spFlash { 0% { filter: brightness(2.4) drop-shadow(0 0 12px #fff3b0); } 100% { filter: none; } }
+@keyframes spFlash { 0% { transform: scale(1.14); } 100% { transform: none; } }
 #splash .splogo .l1 span:nth-child(1) { animation-delay: .55s; } #splash .splogo .l1 span:nth-child(2) { animation-delay: .7s; }
 #splash .splogo .l2 span:nth-child(1) { animation-delay: .85s; } #splash .splogo .l2 span:nth-child(2) { animation-delay: 1s; }
 #splash .sps { position: absolute; width: 3px; height: 3px; background: #fff3b0; box-shadow: 0 0 6px #f2c24a, 3px 0 0 -1px #fff3b0, -3px 0 0 -1px #fff3b0, 0 3px 0 -1px #fff3b0, 0 -3px 0 -1px #fff3b0; opacity: 0; animation: spStar 1.6s ease-in-out infinite; }
-@keyframes spBg { 0% { opacity: 1; filter: brightness(.5); } 20%, 100% { filter: none; } }
+@keyframes spBg { 0% { opacity: .55; } 20%, 100% { opacity: 1; } }
 @keyframes spRing1 { 0% { opacity: 0; transform: scale(.5) rotate(-90deg); } 22% { opacity: 1; } 100% { opacity: 1; transform: scale(1) rotate(40deg); } }
 @keyframes spRing2 { 0% { opacity: 0; transform: scale(1.5) rotate(60deg); } 26% { opacity: 1; } 100% { opacity: 1; transform: scale(1) rotate(-70deg); } }
 @keyframes spOrbit { 0% { opacity: 0; transform: rotate(-60deg) scale(.6); } 25% { opacity: 1; } 100% { opacity: 1; transform: rotate(60deg) scale(1); } }
 @keyframes spGlow { 0%, 12% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 34% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 60%, 100% { opacity: .75; transform: translate(-50%, -50%) scale(1); } }
-@keyframes spLetter { 0% { opacity: 0; transform: translateY(14px) scale(.7); filter: blur(8px) brightness(3); } 60% { opacity: 1; filter: blur(0) brightness(1.8); } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes spLetter { 0% { opacity: 0; transform: translateY(16px) scale(.6); } 60% { opacity: 1; transform: translateY(-2px) scale(1.08); } 100% { opacity: 1; transform: none; } }
 @keyframes spStar { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
 
 /* 載入、下載更新的畫面：背景圖還沒好之前的底色＝這個時段的天空和雲海（2026-12-01 使用者：不要紫色的底，一律是標題那個畫面） */
@@ -1142,3 +1142,10 @@ html:not(.reducemo) .qside .btn.qdone { animation: tbreathe 1.6s ease-in-out inf
 .qside { flex-direction: row; gap: 10px; }
 .qtitle { font-size: 15px; }
 @media (max-height: 420px) { .qtip { display: none; } .questpanel { gap: 6px !important; } .qlist { gap: 6px; } }
+
+/* 開場小動畫會卡（2026-12-01 使用者）：動的東西各自一層，只動位移、縮放、透明度；底下再墊一層不透明的深色，淡入時不會透出後面 */
+#splash { background: #0a0718; }
+#splash .spbg, #splash .spring, #splash .sporbit, #splash .spglow, #splash .splogo span span, #splash .sps { will-change: transform, opacity; }
+#splash .sps { box-shadow: 3px 0 0 -1px #fff3b0, -3px 0 0 -1px #fff3b0, 0 3px 0 -1px #fff3b0, 0 -3px 0 -1px #fff3b0; }
+#splash .r1 { box-shadow: none; }
+#splash .r2 { box-shadow: none; }

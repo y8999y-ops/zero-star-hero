@@ -113,9 +113,12 @@ export function loadingBar({ label = "載入中…", tips = true, firstTip = nul
     if (n !== pageN) { pageN = n; const f = pagepageFrame("idle", n / 12, 0); pageCv ??= document.createElement("canvas"); pageCv.width = f.w; pageCv.height = f.h; pageCv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0); }
     return pageCv;
   };
+  let lastDraw = 0;
   const step = (now) => {
+    if (now - lastDraw < 30 || document.querySelector("#splash:not(.out)")) { if (root.isConnected || now - t0 < 500) raf = requestAnimationFrame(step); return; }   // 每秒 30 張；開場小動畫蓋著時不畫
+    lastDraw = now;
     if (autoT !== null) target = Math.max(target, 0.9 - 0.9 * Math.exp(-(now - autoT) / 2500));   // 不知道進度：慢慢靠近 90%
-    k += (target - k) * 0.18;
+    k += (target - k) * 0.32;
     if (Math.abs(target - k) < 0.002) k = target;
     if (finT !== null) fin = Math.min(1, (now - finT) / 350);
     const t = (now - t0) / 1000;

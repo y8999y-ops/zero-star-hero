@@ -40,7 +40,7 @@ function moodAt(hour) {
   let i = 0;
   while (i < DAY.length - 2 && hour >= DAY[i + 1][0]) i++;
   const [h0, a] = DAY[i], [h1, b] = DAY[i + 1], k = a === b ? 0 : Math.max(0, Math.min(1, (hour - h0) / (h1 - h0)));
-  const A = MOODS[a], B = MOODS[b], out = { key: `${a}>${b}:${k.toFixed(2)}`, moon: (k < 0.5 ? a : b) === "night" };
+  const A = MOODS[a], B = MOODS[b], out = { key: `${a}>${b}:${(Math.round(k * 20) / 20).toFixed(2)}`, moon: (k < 0.5 ? a : b) === "night" };
   for (const f of ["sky", "sea", "orb"]) out[f] = A[f].map((c, j) => mix(c, B[f][j], k));
   for (const f of ["tint", "isle"]) out[f] = mix(A[f], B[f], k);
   for (const f of ["stars", "lamp", "dim", "birds"]) out[f] = A[f] + (B[f] - A[f]) * k;
@@ -335,6 +335,8 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
   const tick = (now) => {
     if (!cv.isConnected) { if (!keep || ++idle > 180) { running = false; return; } last = now; return requestAnimationFrame(tick); }   // 共用的畫布：從一個畫面搬到下一個畫面的那一下先等著，不要停
     idle = 0;
+    // 省力（2026-12-01 使用者：標題動畫會卡）：開場小動畫還蓋著時不畫；平常每秒 30 張（像素畫夠順了），往前飛的鏡頭才用全速
+    if (document.querySelector("#splash:not(.out)") || (!entering && now - last < 30)) return requestAnimationFrame(tick);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     step(dt);
     requestAnimationFrame(tick);
