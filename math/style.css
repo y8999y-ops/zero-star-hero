@@ -1180,3 +1180,22 @@ html:not(.reducemo) .sealboard { animation: sbin .3s cubic-bezier(.2, 1.3, .4, 1
 .answers.wide .btn.answer { font-size: clamp(13px, 2.3vw, 18px); line-height: 1.3; padding: 4px 10px 4px 20px; }
 /* 發現題的選項比較高：頁頁說話的那一行跟著往上，不要被選項蓋住 */
 .battle:has(.answers.wide) .pagepage { bottom: calc(clamp(118px, 36%, 190px) + 6px); }
+
+/* ── 2026-12-01 第 2 批：頁頁的話不要擋畫面；操作板上的字、量角盤的選項 ── */
+/* 頁頁說的話：只有字那麼寬（不再橫跨整個畫面），說完自己淡掉 */
+.pagepage { right: auto; width: fit-content; max-width: min(78%, 34em); transition: opacity .5s; pointer-events: none; }
+.pagepage.fade { opacity: 0; }
+/* 解封印的時候不顯示（改寫在操作板上面那一行，不會蓋到主角和怪物） */
+.battle.sealing .pagepage { display: none; }
+.sbtitle.hint { color: #ffd0e0; }
+.sbtitle { min-height: 1.4em; }
+.sblabel { position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; font-size: clamp(11px, 1.9vw, 15px); font-weight: 800; color: #f1ecff; text-shadow: 0 1px 0 #000, 0 0 4px #120d24; }
+.sblabel.sub { font-size: clamp(9px, 1.5vw, 12px); font-weight: 600; color: #b9aee6; }
+.sblabel.a { color: #f2c24a; }
+.sblabel.b { color: #58d0b8; }
+.sbbtns.one { grid-template-columns: 1fr; }
+.sbbtns.col { grid-template-columns: 1fr; gap: 5px; }
+.sbbtns.col .sbbtn { height: clamp(28px, 7.5vh, 44px); }
+.sbbtn:disabled { opacity: .35; }
+/* 發現題答錯時頁頁的說明：寫在題目框裡（不蓋到主角和怪物） */
+.word .wtip { margin-top: 5px; padding-top: 5px; border-top: 2px dashed #d8c8a8; color: #a02858; font-size: .88em; font-weight: 700; }

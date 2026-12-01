@@ -23,7 +23,7 @@ import { trackAnswer, flushCloud } from "../cloud.js";
 import { sfx } from "../audio.js";
 import { printable } from "./mathmagic-more.js";
 import { loadAreaArt, loadBattleHD } from "./areaart.js";
-import { sealFor, tierOf, discoveryFor } from "../tasks/seal.js";
+import { sealFor, sealDone as markSeal, tierOf, discoveryFor } from "../tasks/seal.js";
 
 // 題數（2026-11-25 使用者：遊戲裡要有 3、5、10 題的關）：每一區第 1 關 3 題、第 2 關 5 題、第 3 關 10 題；王 5 格護盾
 const COUNT = 3;
@@ -52,7 +52,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     loadBattleHD(gradeId, AC?.area).then((hd) => hd ?? loadAreaArt(gradeId))]);
 
   // 素養任務（四年級素養任務企劃書）：這一關有封印的話，第一隻怪要先「動手」解封印、再答「發現」題，之後才是原本的題目（運用段，題數比較少）
-  const seal = sealFor(gradeId, mode, stageIdx);
+  const seal = sealFor(gradeId, mode, stageIdx, s);
   if (seal) { qs.length = Math.min(qs.length, seal.apply); total = qs.length; }
   let sealDone = false, taskLog = null;
 
@@ -133,7 +133,14 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
 
   // 王的血條（2026-11-26 使用者：顯示怪的血條、不寫數字）：固定一條在右上角，護盾少一格就縮短（有動畫）
   const bossFill = el("i"), bossBar = boss ? el("div.bossbar", {}, el("span", {}, "墨水大王"), el("div.bhp", {}, bossFill)) : null;
-  const say = (t) => { line.textContent = t; if (t) stage?.setPage("talk", Math.min(2.4, 0.5 + t.length * 0.06)); };
+  // 頁頁說的話（2026-12-01 使用者：文字有點擋 → 只有字那麼寬、說完自己淡掉；解封印的時候改寫在操作板上面那一行）
+  let sayTimer = 0;
+  const say = (t, keep = false) => {
+    line.textContent = t; clearTimeout(sayTimer); line.classList.remove("fade");
+    if (!t) return;
+    stage?.setPage("talk", Math.min(2.4, 0.5 + t.length * 0.06));
+    if (!keep) sayTimer = setTimeout(() => line.classList.add("fade"), 2600 + t.length * 110);
+  };
   let lastHp = maxHp(s.lv);
   // 連擊計數器（2026-12-01，從《零星勇者》搬來）：像素數字，靠左放在魔力愛心下面；每一格由遊戲迴圈更新
   const comboBox = el("div.comboart", {}, el("canvas"), el("span", {}, "連擊"));
@@ -221,7 +228,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     wordPanel.replaceChildren(...(isWord ? [el("div.wtext", {}, mathText(q.text))] : []));
     speakText = q.text;
     if (s.settings.voice) setTimeout(() => speak(q.text, s.settings.mute), 250);
-    if (q.tut) { say(q.tut.text); glow(q.tut.glow); }
+    if (q.tut) { say(q.tut.text, true); glow(q.tut.glow); }
     else if (qi === 0 && !isWord && !q.prefix) {}             // 第一題：留著開場說明（練習、挑戰、特訓的說明）
     else if (qi > 0) say("");
 
@@ -372,8 +379,8 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   async function runSeal(mon) {
     wrap.classList.add("sealing");
     bubble.textContent = ""; wordPanel.hidden = true; answers.replaceChildren();
-    say("這隻墨水怪身上有封印！動手把它解開。");
-    const running_ = seal.run(wrap, { W: viewW, onHint: (lv, text) => { say(text); sfx("tick"); } });
+    say("");
+    const running_ = seal.run(wrap, { W: viewW, onHint: () => { sfx("tick"); stage.setPage("talk", 2.4); } });
     window.__seal = running_;   // 開發用：在主控台操作操作板
     const res = await running_;
     if (aborted) return;
@@ -402,7 +409,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       const pick = dq.options.indexOf(r.pick);
       found.push({ q: dq.text, ok: r.ok, pick });
       if (r.ok) { say("答對了！"); sfx("good"); stage.setPage("happy", 1.4); await wait(900); }
-      else { say(dq.tips[pick] || "再想想看。"); sfx("tick"); stage.setPage("talk", 3); await wait(2600); }
+      else { const tip = dq.tips[pick] || "再想想看。"; wordPanel.append(el("div.wtip", {}, "頁頁：" + tip)); sfx("tick"); stage.setPage("talk", 3); await wait(2200 + tip.length * 90); }
       answers.classList.remove("wide");
       return r.ok;
     };
@@ -412,7 +419,8 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       if (dq.reason && !aborted) await askPlain(dq.reason);        // 「他說得對嗎」之後再問一句理由
     }
     wordPanel.hidden = true; say("");
-    taskLog = { type: seal.def.type, code: seal.def.code, level: seal.def.level, ...res, tier, found };
+    taskLog = { type: seal.def.type, board: seal.board, mode: seal.def.mode, code: seal.def.code, level: seal.def.level, ...res, tier, found };
+    markSeal(s, gradeId, stageIdx, seal.board, tier);
     if (found.every((f) => f.ok)) { gained += 10; floatText(wrap, "＋10 經驗", "exp"); }
     // 記在存檔裡（之後老師後台、研究用的紀錄從這裡來；雲端同步的欄位在第 8 批補上）
     s.taskLog = [...(s.taskLog ?? []).slice(-49), { at: Date.now(), grade: gradeId, stage: stageIdx, ...taskLog, traps: res.traps }];

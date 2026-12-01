@@ -1,15 +1,41 @@
 // 解封印（四年級素養任務企劃書 第 4、5 節）：一關的「動手 → 發現」兩段在這裡排；「運用」是原本的戰鬥。
 //   哪一關有封印、封印是哪一種操作板、做完魔法幾級、發現題問什麼，都在這個檔。
-//   目前（第 1 批樣板）：分晶溫室（四年級下）三關都是「全等疊合」——基礎不用轉、進階要轉、精熟要翻面。
+//   第 2 批起（2026-12-01）：
+//     ・刻度鐘塔（四年級上）：量角盤、三角形分類
+//     ・分晶溫室（四年級下）：全等疊合、畫線板、四邊形分類
+//     ・每一關有好幾種操作板輪流出：同一關每玩一次換下一種（不同關從不同的開始）。
+//     ・難度跟著「這種操作板做得多熟」走，不是跟著第幾關：沒用提示做完一次，下次那種操作板就升一級（最多第 3 級）。
 
 import { makeCongruent, runCongruent } from "./congruent.js";
+import { makeAngle, runAngle } from "./protractor.js";
+import { makeSort, runSort } from "./sort.js";
+import { makeLines, runLines } from "./lines.js";
 
-/** 這一關有沒有封印。回傳 { def, run(host, hooks), apply（運用段幾題）, level } 或 null */
-export function sealFor(gradeId, mode, stageIdx) {
-  if (gradeId !== "g56" || mode !== "stage") return null;
-  const level = Math.min(3, (stageIdx ?? 0) + 1), def = makeCongruent(level);
-  // 運用段的題數（企劃書第 13 節第 3 點）：基礎 2、進階 2、精熟 3
-  return { def, level, apply: level >= 3 ? 3 : 2, run: (host, hooks) => runCongruent(host, def, hooks) };
+// 每一種操作板：make(難度) 出題、run 開始
+export const BOARDS = {
+  congruent: { name: "全等疊合", make: (lv, seed) => makeCongruent(lv, seed), run: runCongruent },
+  angle: { name: "量角盤", make: (lv, seed) => makeAngle(lv, seed), run: runAngle },
+  tri: { name: "三角形分類", make: (lv, seed) => makeSort("tri", lv, seed), run: runSort },
+  quad: { name: "四邊形分類", make: (lv, seed) => makeSort("quad", lv, seed), run: runSort },
+  lines: { name: "畫線板", make: (lv, seed) => makeLines(lv, seed), run: runLines },
+};
+const POOL = { g34: ["angle", "tri"], g56: ["congruent", "lines", "quad"] };
+
+/** 這一關有沒有封印。回傳 { board, def, run(host, hooks), apply（運用段幾題）, level } 或 null。save＝存檔（看玩過幾次、熟到第幾級） */
+export function sealFor(gradeId, mode, stageIdx, save = null) {
+  const pool = POOL[gradeId];
+  if (!pool || mode !== "stage") return null;
+  const seen = save?.taskSeen?.[`${gradeId}-${stageIdx}`] ?? 0;
+  const board = pool[((stageIdx ?? 0) + seen) % pool.length];
+  const level = Math.min(3, 1 + (save?.taskLv?.[board] ?? 0)), def = BOARDS[board].make(level);
+  // 運用段的題數（企劃書第 13 節第 3 點）：第 1、2 關 2 題、第 3 關 3 題
+  return { board, def, level, apply: (stageIdx ?? 0) >= 2 ? 3 : 2, run: (host, hooks) => BOARDS[board].run(host, def, hooks) };
+}
+/** 做完一次：記下這一關玩過幾次；沒用提示做完（魔法第 3 級以上）→ 這種操作板下次升一級 */
+export function sealDone(save, gradeId, stageIdx, board, tier) {
+  const k = `${gradeId}-${stageIdx}`;
+  save.taskSeen = { ...(save.taskSeen ?? {}), [k]: (save.taskSeen?.[k] ?? 0) + 1 };
+  if (tier >= 3) save.taskLv = { ...(save.taskLv ?? {}), [board]: Math.min(2, (save.taskLv?.[board] ?? 0) + 1) };
 }
 
 /** 動手段的表現 → 魔法幾級（企劃書 5.3）：做對 2；沒用提示 3；沒用提示而且步數在標準內 4 */
@@ -17,7 +43,7 @@ export function tierOf(res) {
   if (!res?.ok) return 1;
   if (res.hints >= 3) return 1;                 // 頁頁帶著做完的
   if (res.hints > 0) return 2;
-  return res.tries === 0 && res.steps <= res.par + 1 ? 4 : 3;      // 第 4 級：沒有拿錯片、步數在標準內
+  return res.tries === 0 && res.steps <= res.par + 1 ? 4 : 3;      // 第 4 級：沒有做錯、步數在標準內
 }
 
 // ── 發現題（選擇題）：考的是「有沒有看出來」，不是計算。錯的選項都是學生真的會有的想法（課程手冊 S-4-6 的錯誤類型），
@@ -53,11 +79,145 @@ const Q = {
     options: ["疊在一起的邊一樣長，疊在一起的角一樣大", "邊一樣長，但是角不一定一樣大", "角一樣大，但是邊不一定一樣長", "都不一定"],
     tips: ["", "完全疊上的時候，每個角也是疊在一起的。", "完全疊上的時候，每條邊也是疊在一起的。", "能完全疊上，邊和角就全部一樣。"],
   },
+
+  // ── 量角盤（N-4-10、S-4-2）。錯的選項來自課程手冊：角的大小跟邊長、量角器大小混在一起；讀錯圈；順逆弄反 ──
+  whichScale: {
+    text: "量角器有兩圈數字。金色的底線指著右邊的 0，這時候要順著哪一圈讀？",
+    options: ["0 在右邊的那一圈", "數字比較大的那一圈", "一定是外面那一圈", "哪一圈都可以"],
+    tips: ["", "不是看數字大小喔。底線指著哪一圈的 0，就從那一圈的 0 開始數。", "不一定是外圈。底線朝另一邊的時候，就換讀另一圈。", "兩圈讀出來不一樣（像 60 和 120），要從 0 開始的那一圈才對。"],
+  },
+  bigTool: {
+    text: "同一個角，換一把比較大的量角器來量，量出來的度數會怎麼樣？",
+    options: ["一樣", "變大", "變小", "要看角的邊畫多長"],
+    tips: ["", "量角器變大，刻度只是離得比較遠，度數還是一樣。", "量角器變大，刻度只是離得比較遠，度數還是一樣。", "角的大小是看兩條邊張開多少，跟邊畫多長沒有關係。"],
+  },
+  longSides: {
+    text: "頁頁說：「把這個角的兩條邊畫長一點，角就變大了。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "把邊畫長，再量一次看看——張開的程度沒有變。"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["角的大小是看兩條邊張開多少，跟邊畫多長沒有關係", "因為邊變長，度數會變小", "因為要換更大的量角器才量得出來", "因為角最大只能到 90°"],
+      tips: ["", "邊變長，度數不會變。", "同一個角用大的、小的量角器量都一樣。", "角可以比 90° 大，像 120°、180°。"],
+    },
+  },
+  sameEnd: {
+    text: "指針從同一個地方開始：順時針轉 90°，和逆時針轉 270°。兩次最後停在哪裡？",
+    options: ["停在同一個地方", "停在正相反的兩邊", "兩個地方差 90°", "逆時針轉的那次回到原點"],
+    tips: ["", "一圈是 360°，270＋90＝360：逆時針轉 270°，會跟順時針轉 90° 停在同一個地方。", "90＋270＝360，剛好是一整圈，所以停在同一個地方。", "逆時針 270° 還差 90° 才滿一圈，沒有回到原點。"],
+  },
+  threeRight: {
+    text: "頁頁說：「轉 270°，就是轉了 3 個直角。」頁頁說得對嗎？",
+    options: ["對", "不對"],
+    tips: ["", "一個直角是 90°，算算看 3 個是多少。"],
+    reason: {
+      text: "為什麼頁頁說得對？",
+      options: ["一個直角是 90°，90＋90＋90＝270", "因為 270 比 180 大", "因為轉超過半圈的都是直角", "因為順時針轉的都是直角"],
+      tips: ["", "比 180 大不代表就是 3 個直角。算算看 90＋90＋90。", "要用 90° 一個一個合起來看。", "直角跟順時針、逆時針沒有關係，它就是 90°。"],
+    },
+  },
+  fullTurn: {
+    text: "指針轉一整圈、回到原來的地方，是轉了幾度？",
+    options: ["360°", "180°", "100°", "0°"],
+    tips: ["", "180° 是半圈（平角），一整圈是兩個半圈。", "一整圈是 4 個直角，4 個 90° 是 360°。", "它雖然回到原來的地方，可是真的轉了一整圈，是 360°。"],
+  },
+  // ── 三角形分類（S-4-7）──
+  upsideDown: {
+    text: "把一個三角形倒過來擺、尖尖朝下。它還是原來那一種三角形嗎？",
+    options: ["是。轉一轉、倒過來，邊和角都沒有變", "不是，倒過來就變成另一種", "不一定，要看倒過來之後哪個角在上面", "不是，尖尖朝下的不算三角形"],
+    tips: ["", "倒過來只是換個方向擺，邊長和角度都沒有變。", "哪個角在上面沒有關係，要看的是邊和角本身。", "三條邊圍起來就是三角形，怎麼擺都是。"],
+  },
+  isoLook: {
+    text: "要知道一個三角形是不是等腰三角形，要看什麼？",
+    options: ["有沒有兩邊一樣長", "是不是尖尖朝上", "有沒有一個直角", "看起來是不是瘦瘦高高的"],
+    tips: ["", "怎麼擺都沒關係，要量邊長：有兩邊一樣長就是。", "有直角的是直角三角形；等腰要看邊。", "不能只用看的，要量邊長：有兩邊一樣長就是。"],
+  },
+  thinTall: {
+    text: "頁頁說：「這個三角形矮矮扁扁的，所以它一定不是等腰三角形。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "等腰是量邊長決定的。矮矮扁扁的，也可能有兩邊一樣長。"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["等腰是看有沒有兩邊一樣長，跟高矮胖瘦沒有關係", "因為矮扁的都是直角三角形", "因為等腰三角形一定是矮扁的", "因為要三邊都一樣長才算等腰"],
+      tips: ["", "矮扁的不一定有直角。", "等腰三角形有高有矮，只要兩邊一樣長。", "兩邊一樣長就是等腰三角形了。"],
+    },
+  },
+  triMiddle: {
+    text: "放在中間的那個三角形，同時符合哪兩件事？",
+    options: ["有兩邊一樣長，而且有一個角是直角", "三邊都一樣長，而且有一個直角", "有兩個直角", "三個角都一樣大"],
+    tips: ["", "量量看：它只有兩邊一樣長，第三邊比較長。", "它只有一個直角。", "它的三個角是 90°、45°、45°，不一樣大。"],
+  },
+  oneName: {
+    text: "頁頁說：「是直角三角形，就不可能是等腰三角形。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "看看你放在中間的那一個——它兩個都是。"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["一個是看角、一個是看邊，可以兩個都符合", "因為直角三角形全部都是等腰三角形", "因為等腰三角形全部都有直角", "因為三角形只能看邊，不能看角"],
+      tips: ["", "不是全部喔，有的直角三角形三邊都不一樣長。", "不是全部喔，有的等腰三角形沒有直角。", "邊和角都可以看。"],
+    },
+  },
+  // ── 四邊形分類（S-4-8）。課程手冊：不評量包含關係、也不教成互斥；學生說正方形不是平行四邊形時，請他檢查對邊 ──
+  paraTilt: {
+    text: "一個平行四邊形斜著擺。它還是平行四邊形嗎？",
+    options: ["是。斜著擺，兩雙對邊還是互相平行", "不是，斜的就不算", "不是，它變成梯形了", "要擺正了才知道"],
+    tips: ["", "平行是看兩條邊之間的距離是不是到處一樣，跟斜不斜沒有關係。", "梯形只有一雙對邊平行；它還是有兩雙。", "不用擺正，直接檢查對邊有沒有平行就可以。"],
+  },
+  tiltSquare: {
+    text: "斜著擺的那一個，量起來四邊一樣長、四個角都是直角。它是什麼形？",
+    options: ["正方形", "只是菱形，不是正方形", "長方形，不是正方形", "梯形"],
+    tips: ["", "它四邊一樣長沒錯，可是四個角也都是直角——這就是正方形。斜著擺不會改變它。", "四個角是直角沒錯，可是四邊也都一樣長——這就是正方形。", "梯形只有一雙對邊平行，它有兩雙。"],
+  },
+  equalRight: {
+    text: "頁頁說：「四邊一樣長的四邊形，四個角一定都是直角。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "看看放在「四邊一樣長」那一格的——它的角不是直角。"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["有的四邊一樣長，可是角不是直角（像被壓扁的那一個）", "因為四邊形沒有直角", "因為四邊一樣長的一定是長方形", "因為只有三角形才有直角"],
+      tips: ["", "四邊形可以有直角，像長方形。", "長方形的長和寬可以不一樣長。", "四邊形也可以有直角。"],
+    },
+  },
+  rectSquare: {
+    text: "長方形和正方形，有什麼一樣的地方？",
+    options: ["四個角都是直角", "四邊都一樣長", "都只有一雙對邊平行", "都沒有平行的邊"],
+    tips: ["", "長方形的長和寬可以不一樣長。", "檢查看看：它們上下、左右兩雙對邊都平行。", "檢查看看：它們上下、左右兩雙對邊都平行。"],
+  },
+  // ── 畫線板（S-4-5）──
+  perp90: {
+    text: "三角板貼齊金線畫出來的線，跟金線夾的角是幾度？",
+    options: ["90°，是直角", "45°", "180°", "每次畫都不一樣"],
+    tips: ["", "三角板那個角是直角，所以畫出來是 90°。", "180° 是一條直線（平角）；這裡是直角，90°。", "只要三角板貼齊了，畫出來一定是 90°。"],
+  },
+  twoPerp: {
+    text: "你畫的兩條線都跟金線垂直。這兩條線彼此是什麼關係？",
+    options: ["互相平行", "互相垂直", "延長之後會碰在一起", "沒有關係"],
+    tips: ["", "它們都跟金線垂直，彼此之間的距離到處一樣，是平行。", "看粉紅色的短線：兩條之間到處一樣寬，延長也不會碰到。", "跟同一條線垂直的兩條線，會互相平行。"],
+  },
+  slantPar: {
+    text: "頁頁說：「這兩條線是斜的，所以不算平行。平行線一定要是橫的或直的。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "看粉紅色的短線：斜的兩條線之間，還是到處一樣寬。"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["平行是看兩條線之間的距離是不是到處一樣，跟斜不斜沒有關係", "因為斜的線都互相垂直", "因為平行線一定要一樣長", "因為金線太短了"],
+      tips: ["", "斜的線不一定垂直。", "平行跟線畫多長沒有關係。", "跟線的長短沒有關係。"],
+    },
+  },
+  sameGap: {
+    text: "粉紅色的短線量了三個地方。兩條平行線之間的距離怎麼樣？",
+    options: ["到處都一樣", "越往右越寬", "越往右越窄", "中間最寬"],
+    tips: ["", "三條粉紅色的短線一樣長：平行線之間到處一樣寬。", "三條粉紅色的短線一樣長：平行線之間到處一樣寬。", "三條粉紅色的短線一樣長：平行線之間到處一樣寬。"],
+  },
 };
 
-/** 這個任務做完要問哪幾題發現題：基礎 1 題；進階 1 題＋「他說得對嗎」和理由；精熟 2 題＋「他說得對嗎」和理由 */
+/** 這個任務做完要問哪幾題發現題：第 1 級 1 題；第 2 級 1 題＋「他說得對嗎」和理由；第 3 級再多 1 題 */
 export function discoveryFor(def) {
-  if (def.type !== "congruent") return [];
-  const first = def.level >= 3 ? Q.flip : def.level === 2 ? Q.turn : Q.color;
-  return def.level >= 3 ? [first, Q.bigger, Q.parts] : def.level === 2 ? [first, Q.bigger] : [first];
+  const L = def.level;
+  if (def.type === "congruent") { const first = L >= 3 ? Q.flip : L === 2 ? Q.turn : Q.color; return L >= 3 ? [first, Q.bigger, Q.parts] : L === 2 ? [first, Q.bigger] : [first]; }
+  if (def.type === "angle") return def.mode === "turn" ? [Q.sameEnd, Q.threeRight, Q.fullTurn] : def.mode === "measure" ? [Q.bigTool, Q.longSides] : [Q.whichScale];
+  if (def.type === "sort" && def.kind === "tri") return def.mode === "triBoth" ? [Q.triMiddle, Q.oneName] : def.mode === "triSide" ? [Q.isoLook, Q.thinTall] : [Q.upsideDown];
+  if (def.type === "sort") return def.mode === "quadPar" ? [Q.paraTilt] : L >= 3 ? [Q.tiltSquare, Q.equalRight, Q.rectSquare] : [Q.tiltSquare, Q.equalRight];
+  if (def.type === "lines") return L >= 3 ? [Q.sameGap, Q.slantPar] : L === 2 ? [Q.twoPerp, Q.slantPar] : [Q.perp90];
+  return [];
 }
