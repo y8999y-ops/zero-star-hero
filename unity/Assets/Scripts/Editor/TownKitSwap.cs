@@ -81,6 +81,33 @@ namespace ZeroStar.Tests
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }
 
+        /// 2026-12-01 特效 session 在遊戲裡看過後回報兩處：
+        ///   1. 城門的高石柱立在拱洞正中間（從中層往下看像把城門堵住）。城牆步道台地本來就壓在城門屋頂上，這根柱子不撐任何東西 → 拿掉。
+        ///   2. 大樹上段的木梯（新零件）橫木密、顏色深，跟正下方大樹原圖畫的梯子接在一起差很多 → 換回從大樹原圖梯子抽出來的 tree-ladder-tile。
+        public static void FixGateAndTree()
+        {
+            var tile = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/StagePieces/World/TownExpansion/tree-ladder-tile.png");
+            var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+            try
+            {
+                var all = root.GetComponentsInChildren<WorldStamp>(true).ToList();
+                var gate = all.Where(t => t.name.StartsWith("pillar-tall-") && t.Position(root.transform).x < 150).ToList();
+                if (gate.Count == 0) throw new System.Exception("找不到城門的高石柱");
+                foreach (var t in gate) Object.DestroyImmediate(t.gameObject);
+                foreach (var (name, y, h) in new[] { ("樹冠繩梯", 140, 62), ("樹屋之間的繩梯", 202, 85) })
+                {
+                    var parts = all.Where(t => t && t.name.StartsWith(name + "-")).ToList();
+                    if (parts.Count == 0) throw new System.Exception("找不到 " + name);
+                    var keep = parts[0]; foreach (var t in parts.Skip(1)) Object.DestroyImmediate(t.gameObject);
+                    keep.name = name; keep.kind = StampKind.TownPathArt; keep.GetComponent<SpriteRenderer>().sprite = tile;
+                    keep.size = new Vector2Int(18, h); keep.sourceTop = 0; keep.sourceInsetX = 0;
+                    var q = keep.Position(root.transform); keep.transform.position += new Vector3(2183 - q.x, -(y - q.y), 0); keep.original = keep.Position(root.transform);
+                }
+                PrefabUtility.SaveAsPrefabAsset(root, PrefabPath); Debug.Log($"[TownKitSwap] gate pillar removed ({gate.Count}), tree ladders restored");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
         /// 吊橋：每座橋的圖換成三段零件 bridge-kit（左橋頭｜中段｜右橋頭），畫法在 TownBridgeShape（中段重複、橋柱對齊原本的位置、踏面平的）
         [MenuItem("ZeroStar/場景擺設/碎星鎮：吊橋換成三段零件")]
         public static void SwapBridges()
