@@ -20,6 +20,9 @@ import { makePlace, runPlace } from "./place.js";
 import { makeArray, runArray } from "./array.js";
 import { makePack, runPack } from "./pack.js";
 import { makeExpr, runExpr } from "./expr.js";
+import { makeRound, runRound } from "./round.js";
+import { makeTimeline, runTimeline } from "./timeline.js";
+import { makeRoute, runRoute } from "./route.js";
 
 // 每一種操作板：make(難度) 出題、run 開始
 export const BOARDS = {
@@ -38,8 +41,11 @@ export const BOARDS = {
   array: { name: "拆乘陣列", make: (lv, seed) => makeArray(lv, seed), run: runArray },
   pack: { name: "分裝臺", make: (lv, seed) => makePack(lv, seed), run: runPack },
   expr: { name: "算式拼卡", make: (lv, seed) => makeExpr(lv, seed), run: runExpr },
+  round: { name: "概數滑桿", make: (lv, seed) => makeRound(lv, seed), run: runRound },
+  timeline: { name: "時間線", make: (lv, seed) => makeTimeline(lv, seed), run: runTimeline },
+  route: { name: "路線圖", make: (lv, seed) => makeRoute(lv, seed), run: runRoute },
 };
-const POOL = { g34: ["place", "angle", "array", "frac", "pack", "tri", "expr", "hundred"], g56: ["congruent", "equiv", "grid", "lines", "numline", "blocks", "quad"] };
+const POOL = { g34: ["place", "angle", "array", "frac", "pack", "tri", "expr", "hundred", "route"], g56: ["congruent", "equiv", "grid", "round", "lines", "numline", "timeline", "blocks", "quad"] };
 
 /** 這一關有沒有封印。回傳 { board, def, run(host, hooks), apply（運用段幾題）, level } 或 null。save＝存檔（看玩過幾次、熟到第幾級） */
 export function sealFor(gradeId, mode, stageIdx, save = null) {
@@ -443,6 +449,77 @@ const Q = {
     options: ["25 × 4，剛好是 100", "25 × 7", "7 × 4", "都一樣難"],
     tips: ["", "25 × 7 是 175，還要再乘 4，比較難。", "7 × 4 是 28，還要再乘 25，比較難。", "先湊出 100，再乘 7 一下就好了。"],
   },
+  // ── 概數滑桿、時間線、路線圖（第 6 批）──
+  whichDigit: {
+    text: "用四捨五入取到「千位」，要看哪一位來決定進位還是捨去？",
+    options: ["百位（千位的下一位）", "千位自己", "個位", "萬位"],
+    tips: ["", "千位是要留下來的那一位。決定它要不要加 1 的，是它右邊那一位。", "個位太遠了，要看緊接在千位右邊的那一位。", "萬位在左邊，不會受影響。"],
+  },
+  halfUp: {
+    text: "頁頁說：「3500 剛好在 3000 和 4000 正中間，四捨五入要變成 3000。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "四捨五入：4 以下捨去，5 以上進位。"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["下一位是 5，四捨五入要進位，變成 4000", "因為 3500 比較靠近 3000", "因為正中間的數不能取概數", "因為應該變成 3500"],
+      tips: ["", "它到兩邊一樣遠。大家約定：剛好是 5 就進位。", "可以取：約定是 5 就進位。", "取到千位，百位以後都要變成 0。"],
+    },
+  },
+  upVsRound: {
+    text: "「無條件進入」和「四捨五入」，什麼時候答案會不一樣？",
+    options: ["下一位是 1 到 4 的時候", "下一位是 5 到 9 的時候", "永遠都一樣", "永遠都不一樣"],
+    tips: ["", "5 到 9 的時候，兩種都是進位，答案一樣。", "下一位是 1 到 4 的時候：四捨五入捨去、無條件進入還是進位。", "下一位是 5 到 9 的時候，兩種答案是一樣的。"],
+  },
+  busSeats: {
+    text: "37 個人要搭車，座位 10 個 10 個訂。要讓每個人都有位子，該用哪一種取法？",
+    options: ["無條件進入：訂 40 個，不然有人沒位子", "四捨五入：因為最準", "無條件捨去：訂 30 個比較省", "哪一種都可以"],
+    tips: ["", "這一題四捨五入剛好也是 40，可是如果是 32 個人，四捨五入只訂 30 個，就有人沒位子了。", "訂 30 個的話，有 7 個人沒位子。", "不一樣喔：要每個人都有位子，只能往上取。"],
+  },
+  sixtyMin: {
+    text: "40 分鐘加 35 分鐘是 75 分鐘。75 分鐘是多久？",
+    options: ["1 小時 15 分", "75 分，不能再換", "7 小時 5 分", "1 小時 75 分"],
+    tips: ["", "滿 60 分鐘就是 1 小時，可以換。", "不是把 7 和 5 拆開。60 分鐘是 1 小時，75 − 60 ＝ 15。", "拿出 60 分鐘換成 1 小時之後，只剩 15 分。"],
+  },
+  clock24: {
+    text: "24 時制的「15 點」，是平常說的幾點？",
+    options: ["下午 3 點", "下午 5 點", "上午 3 點", "晚上 15 點"],
+    tips: ["", "15 − 12 ＝ 3，不是看個位數的 5。", "超過 12 的是下午。15 − 12 ＝ 3，是下午 3 點。", "平常的說法只到 12 點。15 − 12 ＝ 3，是下午 3 點。"],
+  },
+  afterMidnight: {
+    text: "過了半夜 12 點之後，時間怎麼算？",
+    options: ["換成隔天，從 0 點重新開始", "繼續往上數：25 點、26 點", "回到中午 12 點", "時間不再往前"],
+    tips: ["", "一天只有 24 小時，沒有 25 點。過了就是隔天的 1 點。", "中午 12 點是白天。半夜過後是隔天的凌晨。", "時間一直在走，只是換了一天。"],
+  },
+  hundredMin: {
+    text: "頁頁說：「1 小時是 100 分鐘，所以 40 分加 35 分還不到 1 小時。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "看看時間線：1 小時切成 6 小格，一小格是 10 分鐘。"],
+    reason: {
+      text: "為什麼頁頁說得不對？",
+      options: ["1 小時是 60 分鐘，75 分鐘已經超過 1 小時了", "因為 1 小時是 10 分鐘", "因為分鐘不能相加", "因為 40 加 35 是 85"],
+      tips: ["", "1 小時是 60 分鐘。", "分鐘可以相加，滿 60 再換成小時。", "40 ＋ 35 ＝ 75。"],
+    },
+  },
+  kmIs1000: {
+    text: "1 公里是幾公尺？",
+    options: ["1000 公尺", "100 公尺", "10 公尺", "10000 公尺"],
+    tips: ["", "100 公分才是 1 公尺。1 公里是 1000 公尺。", "1 公里很長：操場一圈 200 公尺，要走 5 圈。", "1 公里是 1000 公尺。"],
+  },
+  howShortest: {
+    text: "要知道哪一條路最短，要怎麼做？",
+    options: ["把每一條路上的公尺數加起來，再比", "選經過最少地點的那一條", "看地圖上哪一條線畫得比較短", "選第一條看到的"],
+    tips: ["", "經過的地點少，不一定比較短：每一段的長度不一樣。", "地圖上的線只是示意，要看寫在上面的數字。", "要比過才知道。"],
+  },
+  km50: {
+    text: "頁頁說：「1 公里 50 公尺就是 150 公尺。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "1 公里是幾公尺？"],
+    reason: {
+      text: "那 1 公里 50 公尺是幾公尺？",
+      options: ["1050 公尺：1000 加 50", "1500 公尺", "150 公尺", "10050 公尺"],
+      tips: ["", "1500 公尺是 1 公里 500 公尺。", "1 公里是 1000 公尺，不是 100 公尺。", "1 公里是 1000 公尺，不是 10000 公尺。"],
+    },
+  },
 };
 
 /** 這個任務做完要問哪幾題發現題：第 1 級 1 題；第 2 級 1 題＋「他說得對嗎」和理由；第 3 級再多 1 題 */
@@ -474,6 +551,9 @@ export function discoveryFor(def) {
     const t = Math.floor(def.target / 10), o = def.target % 10, name = (def.target / 100).toFixed(2);
     return [{ text: `${name} 的「${t}」，代表塗了什麼？`, options: [`${t} 條（${t} 個 0.1）`, `${t} 小格`, `${t} 整塊`, "什麼都沒有"], tips: ["", `小格是最後面那個 ${o}。小數點後面第一個數是「條」。`, "一整塊是 1，要寫在小數點前面。", "每個數字都有意思：它是幾條。"] }];
   }
+  if (def.type === "round") return def.level >= 3 ? [Q.busSeats, Q.upVsRound] : def.level === 2 ? [Q.upVsRound, Q.halfUp] : [Q.whichDigit];
+  if (def.type === "timeline") return def.level >= 3 ? [Q.afterMidnight, Q.hundredMin] : def.level === 2 ? [Q.clock24, Q.sixtyMin] : [Q.sixtyMin];
+  if (def.type === "route") return def.level >= 3 ? [Q.howShortest, Q.km50] : def.level === 2 ? [Q.kmIs1000, Q.howShortest] : [Q.kmIs1000];
   if (def.type === "place") return def.mode === "add" ? [Q.samePlace, Q.zeroPlace] : def.mode === "wan" ? [Q.zeroPlace, Q.fourAfterWan] : [Q.zeroPlace];
   if (def.type === "array") {
     const at = Math.floor(def.a / 10) * 10, d = at / 10, b1 = def.b < 10 ? def.b : Math.floor(def.b / 10) * 10;
