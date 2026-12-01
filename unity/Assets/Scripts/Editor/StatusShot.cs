@@ -33,7 +33,7 @@ namespace ZeroStar.Tests
             const double FLOOR = 150;
             var es = new Enemy[sets.Length];
             for (int i = 0; i < sets.Length; i++) { es[i] = new Enemy(kind, 52 + i * 56, FLOOR); g.Enemies.Add(es[i]); }
-            uint bg = Col.Hex("#3a4058"), ground = Col.Hex("#262a3a");
+            uint bg = Col.Hex(Env("STATUS_BG", "#2a2e44")), ground = Col.Hex("#1c1f2c");
             int last = at.Max(); const double dt = 1 / 60.0;
             for (int n = 0; n <= last; n++)
             {
@@ -44,6 +44,10 @@ namespace ZeroStar.Tests
                 g.RunTimers(); g.SimMs += 1000 * dt;
                 frame.Clear(); frame.Ox = 0; frame.Oy = 0;
                 for (int y = 0; y < frame.H; y++) for (int x = 0; x < frame.W; x++) frame.Color[y * frame.W + x] = y > FLOOR ? ground : bg;
+                // 跟關卡一樣：收集光源、算光，照到的背景加上光的顏色（看反應照亮周圍）
+                var lights = new System.Collections.Generic.List<LightSrc>(); g.Status.AppendLights(lights);
+                var lv = SceneLight.Compute(frame, lights);
+                for (int i = 0; i < frame.W * frame.H; i++) if (lv[i] > 0.02) frame.Light[i] = 0xff000000u | ((uint)Math.Min(255, SceneLight.Tb[i] * 0.9) << 16) | ((uint)Math.Min(255, SceneLight.Tg[i] * 0.9) << 8) | (uint)Math.Min(255, SceneLight.Tr[i] * 0.9);
                 g.Status.DrawStains(frame);
                 foreach (var e in es) e.Draw(frame, g.Fx, g.SimMs);
                 frame.Composite(rgba, null, 0.8);

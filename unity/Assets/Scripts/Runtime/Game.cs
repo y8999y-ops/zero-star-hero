@@ -1012,6 +1012,7 @@ namespace ZeroStar
             lights.Add(new LightSrc(Player.X, Player.Y - 10, 64, 1.6, "#ffcf6a"));
             foreach (var e in Enemies) e.Lights(lights);
             foreach (var e in Enemies) if (e.Elite && !e.Dead) lights.Add(new LightSrc(e.X, e.Y - 10, 36, 1.2, "#ff4a3a"));
+            Status.AppendLights(lights);   // 燒著、帶電、中毒的怪，反應的光（跟著擴散長大）
             foreach (var s in Shots) lights.Add(new LightSrc(s.X, s.Y, 64, 3, (SHOT_PAL.ContainsKey(s.Form) ? SHOT_PAL[s.Form] : SHOT_PAL["star"]).light));
             foreach (var d in Drops.List) if (d.Landed && d.Item.Rarity >= Items.RARE) lights.Add(new LightSrc(d.X, d.Y - 10, d.Item.Rarity == Items.LEGEND ? 48 : 30, 2, Items.RARITY[d.Item.Rarity].Color));
             layout?.Lights(lights);

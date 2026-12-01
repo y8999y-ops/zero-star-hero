@@ -7,6 +7,8 @@
 //   反應從打中的地方沿著沾到的範圍擴散（0.15 秒），把原本的元素變成反應的樣子（像雪融成水）。傷害、爆炸照舊立刻發生。
 //   液體（濕、黏液、油、毒）沿著身體的弧度往下流（照 DEV LOG 的水路：能往下就往下，不行就往外側斜下），
 //   流到凸出去的地方（傘緣、下巴、肚子）才滴；滴到地上、流到腳下的會在地上留一攤痕跡，幾秒後慢慢乾掉。
+//   光（AppendLights）：燒著的怪帶一團會閃的暖光、帶電的閃藍光、中毒的淡綠光；反應的光跟著擴散從小長大再退掉；
+//   地上的痕跡正上方有光，水面那一列映出閃動的火光、電光（DrawStains）。
 // 網頁版用 setTimeout 延後的事，這裡排進遊戲時間的計時器（Game.After）。
 using System;
 using System.Collections.Generic;
@@ -463,6 +465,43 @@ namespace ZeroStar
             }
         }
 
+        // ================= 光：燒著、帶電、中毒的怪，和反應的擴散 =================
+        struct Glow { public double X, Y; public uint Col; public double K; }
+        static readonly List<Glow> glows = new List<Glow>();   // 這一格會映在地上痕跡裡的光
+        static readonly uint GLOW_FIRE = P("#ff9a3a"), GLOW_VOLT = P("#9af0ff"), GLOW_TOX = P("#8ae060");
+        /// 加進場景的光源（Game 收集光源時叫）
+        public void AppendLights(List<LightSrc> lights)
+        {
+            glows.Clear(); double t = Now;
+            foreach (var e in G.Enemies)
+            {
+                var S = e.St; if (S == null || e.Dead) continue;
+                var b = e.Box(); double cx = e.X, cy = (b.y0 + b.y1) / 2;
+                double fl = 0.75 + 0.25 * Hash(Math.Floor(t * 12), e.X);   // 火光一閃一閃
+                if (S.Burn > 0)
+                {
+                    double k = Math.Min(1, S.Burn / 0.5);
+                    lights.Add(new LightSrc(cx, cy - 4, S.Big ? 56 : 34, (S.Big ? 1.6 : 1.0) * fl * k, "#ff8a30"));
+                    glows.Add(new Glow { X = cx, Y = b.y1, Col = GLOW_FIRE, K = fl * k });
+                }
+                if (S.Shock > 0 && Hash(Math.Floor(t * 20), e.X + 3) < 0.6)
+                {
+                    lights.Add(new LightSrc(cx, cy, 28, 1.4, "#9af0ff"));
+                    glows.Add(new Glow { X = cx, Y = b.y1, Col = GLOW_VOLT, K = 1 });
+                }
+                if (S.Poison > 0) lights.Add(new LightSrc(cx, cy, 20, 0.45, "#8ae060"));
+                if (S.Reacting(t))
+                {
+                    // 反應的光：跟著擴散（0.15 秒）從小長大，之後 0.25 秒退掉
+                    double p = t - S.RxT0, grow = Math.Min(1, p / RX_SPREAD), fade = p < RX_SPREAD ? 1 : Math.Max(0, 1 - (p - RX_SPREAD) / (RX_TOTAL - RX_SPREAD));
+                    string col = S.RxKind == "wildfire" ? "#ffa040" : S.RxKind == "chain" || S.RxKind == "stuck" ? "#9af0ff" : S.RxKind == "toxic" ? "#8ae060" : "#dfe8f4";
+                    double r = (S.RxKind == "steam" ? 30 : 46) * (0.4 + 0.6 * grow), lv = (S.RxKind == "steam" ? 0.6 : 2.2) * fade;
+                    if (lv > 0.02) lights.Add(new LightSrc(cx, cy, r, lv, col));
+                    if (S.RxKind != "steam" && fade > 0) glows.Add(new Glow { X = cx, Y = b.y1, Col = S.RxKind == "wildfire" ? GLOW_FIRE : S.RxKind == "toxic" ? GLOW_TOX : GLOW_VOLT, K = fade });
+                }
+            }
+        }
+
         // ================= 地上的痕跡 =================
         /// 畫在敵人之前（敵人站在痕跡上）
         public void DrawStains(Frame frame)
@@ -493,6 +532,19 @@ namespace ZeroStar
                     if (edge < 0.75) Put(frame, X, Y, c0);
                     if (edge < 0.45) Put(frame, X, Y + 1, c0);
                 }
+                // 倒影：正上方有火光、電光，水面那一列映出閃動的光（焦痕不反光）
+                if (s.Kind != 16)
+                    foreach (var g in glows)
+                    {
+                        if (Math.Abs(g.Y - s.Y) > 4 || Math.Abs(g.X - s.X) > s.W / 2 + 6) continue;
+                        for (int dx = -5; dx <= 5; dx++)
+                        {
+                            double X = g.X + dx; if (Math.Abs(X - s.X) > hw * 0.75) continue;
+                            if (Hash(X, Math.Floor(t * 14)) > 0.55 * g.K * (1 - Math.Abs(dx) / 6.0)) continue;
+                            Put(frame, X, s.Y - 1, g.Col, true);
+                            if (Hash(X + 7, Math.Floor(t * 14)) < 0.3) Put(frame, X, s.Y, g.Col);
+                        }
+                    }
                 if (s.Kind == 8 && a > 0.4)   // 毒：冒泡
                 {
                     double p = (t * 1.3 + s.X * 0.1) % 1; int bx = (int)(s.X + (Hash(s.X, Math.Floor(t * 1.3)) - 0.5) * s.W);
