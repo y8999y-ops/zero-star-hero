@@ -1040,3 +1040,12 @@ canvas.hubsea { filter: saturate(.6) brightness(1.03) contrast(.9); }
 @media (max-height: 420px) { .screen.title { padding-top: 12px; } .screen.title .titlemenu { margin-bottom: 38px; } .screen.title .titlemenu .btn.gold { height: 46px; font-size: 19px; } }
 /* 點了開始：介面淡掉，讓鏡頭往前推的動畫露出來 */
 .screen.title.leaving > :not(canvas) { opacity: 0 !important; transition: opacity .22s; pointer-events: none; }
+/* 戰鬥中的「選項」（2026-12-01）：調戰鬥設定、退出戰鬥 */
+.panel.cloudmodal.boptions { width: min(86%, 560px); max-height: 92%; display: flex; flex-direction: column; gap: 6px; }
+.boptions .privhead { display: flex; align-items: center; justify-content: space-between; }
+.boptions .btn.setclose { width: 40px; height: 40px; font-size: 22px; }
+.bopts { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px; }
+.bopts .set-row { min-height: 42px; border-bottom: 1px solid rgba(201, 184, 255, .14); font-size: 15px; }
+.bopts .slider input { width: min(30vw, 200px); }
+.bquit { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bquit small { font-size: 12px; color: var(--dim); }

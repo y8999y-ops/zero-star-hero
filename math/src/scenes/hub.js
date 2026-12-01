@@ -25,9 +25,10 @@ import { getStudent, isCloudAvailable, isTeacher, openLoginModal } from "../clou
 import { talk } from "../world/talk.js";
 
 const U = 270;                 // 畫面高幾格
-const GY = 232;                // 建築站的線（石板廣場的後緣）；下面一直到畫面底都是地面（石板廣場→草地），不會空
-// 2026-11-26 使用者：建築往下 15%（192 → 232，畫面高 270 的 15%），建築之間的間隔加 15%（所有東西的 x 乘 SP）
-const SP = 1.15;
+const GY = 214;                // 建築站的線（石板廣場的後緣）；下面一直到畫面底都是地面（石板廣場→草地），不會空
+// 2026-11-26 使用者：建築往下 15%（192 → 232），建築之間的間隔加 15%（所有東西的 x 乘 SP）
+// 2026-12-01 使用者：鏡頭往下移一點、建築在畫面中間（232 → 214）；建築放大 20%（BS）、間隔也放大 20%（SP 1.15 → 1.38）
+const SP = 1.38, BS = 1.2;
 const A = (n) => new URL(`../../assets/hub/${n}`, import.meta.url).href;
 const BHD = (n) => new URL(`../../assets/battle-hd/garden/${n}`, import.meta.url).href;
 
@@ -138,7 +139,7 @@ export function hubScene(game, { from } = {}) {
   for (const b of BUILDINGS) {
     const n = el("button.hubb", { "aria-label": b.name }, img(b.art), el("span.hubname", {}, b.name));
     n.addEventListener("click", (e) => tap(e, b));
-    put(n, b.x, b.h, GY + b.dy, 10);
+    put(n, b.x, b.h * BS, GY + b.dy, 10);
     if (b.id === "well") glow(n, b.x, GY + b.dy, 10, "altarOn", "#ffb428");      // 共鳴之井：光點從井邊往上流
   }
   for (const [src, x, h, front] of DECOR) put(img(src, ".hubd"), x, h, GY + (front ? 16 : 2), front ? 30 : 5);
@@ -209,7 +210,7 @@ export function hubScene(game, { from } = {}) {
   const tb = BUILDINGS.find((x) => x.id === Q.target);
   if (tb) {
     const arrow = el("div.qarrow", {}, "▼");
-    put(arrow, tb.x, 16, GY + tb.dy - tb.h - 2, 45);
+    put(arrow, tb.x, 16, GY + tb.dy - tb.h * BS - 2, 45);
     arrow.dataset.w = 16;
     world.querySelector(`.hubb[aria-label="${tb.name}"]`)?.classList.add("qtarget");
     layout();

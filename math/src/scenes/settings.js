@@ -8,27 +8,31 @@ import { applySettings } from "../settings.js";
 import { sfx } from "../audio.js";
 import { slideIn } from "../motion.js";
 
-export function settingsScene(game, { from = "title" } = {}) {
-  const s = game.save, st = s.settings;
-  const save = () => { writeSave(s); applySettings(st); };
-
+/** 設定的一列一列（設定頁、戰鬥中的「選項」共用）。onChange：改了之後要做的事（戰鬥要馬上套到畫面） */
+export function settingRows(save, onChange = null) {
+  const st = save.settings;
+  const commit = () => { writeSave(save); applySettings(st); onChange?.(st); };
   const toggle = (label, key, note) => el("label.set-row", {},
     el("span.set-label", {}, label, note ? el("small", {}, note) : null),
-    el("input.switch", { type: "checkbox", checked: !!st[key], onchange: (e) => { st[key] = e.target.checked; save(); sfx("click"); } }));
-
+    el("input.switch", { type: "checkbox", checked: !!st[key], onchange: (e) => { st[key] = e.target.checked; commit(); sfx("click"); } }));
   const choice = (label, key, options) => {
     const box = el("div.seg");
     const draw = () => box.replaceChildren(...options.map(([v, t]) =>
-      el(`button.btn.small${st[key] === v ? ".on" : ""}`, { onclick: () => { st[key] = v; save(); sfx("click"); draw(); } }, t)));
+      el(`button.btn.small${st[key] === v ? ".on" : ""}`, { onclick: () => { st[key] = v; commit(); sfx("click"); draw(); } }, t)));
     draw();
     return el("div.set-row", {}, el("span.set-label", {}, label), box);
   };
-
   const slider = (label, key) => {
     const val = el("span.val", {}, `${st[key]}`);
     return el("label.set-row", {}, el("span.set-label", {}, label),
-      el("span.slider", {}, el("input", { type: "range", min: 0, max: 100, step: 10, value: st[key], oninput: (e) => { st[key] = Number(e.target.value); val.textContent = e.target.value; save(); }, onchange: () => sfx("click") }), val));
+      el("span.slider", {}, el("input", { type: "range", min: 0, max: 100, step: 10, value: st[key], oninput: (e) => { st[key] = Number(e.target.value); val.textContent = e.target.value; commit(); }, onchange: () => sfx("click") }), val));
   };
+  return { toggle, choice, slider };
+}
+
+export function settingsScene(game, { from = "title" } = {}) {
+  const s = game.save;
+  const { toggle, choice, slider } = settingRows(s);
 
   let clearStep = 0;
   const clearBtn = el("button.btn.red", { onclick: () => {

@@ -1,5 +1,6 @@
 // 一關的流程（企劃書 7.2～7.5）：出題 → 答題 → 施法或受傷 → 下一隻；王有護盾；結束時結算星星與成長。
 
+import { settingRows } from "../scenes/settings.js";
 import { daily } from "../world/island-life.js";
 import { el, show, floatText, wait, mathText } from "../ui.js";
 import { Stage, fitWidth } from "./stage.js";
@@ -63,7 +64,31 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   let speakText = "";
   const speakBtn = el("button.btn.small.speak", { hidden: !canSpeak(), "aria-label": "念題目", onclick: () => speak(speakText, s.settings.mute) }, "🔊");
   let aborted = false;
-  const leave = tut ? null : el("button.btn.small.leave", { onclick: () => { if (confirm("離開這一關？這關的進度不會保存。")) { aborted = true; running = false; game.go("map"); } } }, "離開");
+  // 2026-12-01 使用者：「離開」改成「選項」→ 打開可以調戰鬥設定、也可以退出戰鬥（退出要按兩次確認）
+  const leave = tut ? null : el("button.btn.small.leave", { onclick: () => battleOptions() }, "選項");
+  function battleOptions() {
+    if (document.querySelector("#app .cloudback")) return;
+    sfx("click");
+    const { toggle, choice, slider } = settingRows(s, (st) => {
+      stage.opt = { shake: st.shake !== false, softFlash: st.flash === "soft", shortMagic: st.magic === "short" };   // 馬上套到戰鬥畫面
+    });
+    const close = () => { sfx("click"); back.remove(); };
+    let step = 0;
+    const quit = el("button.btn.red", { onclick: () => {
+      if (step === 0) { step = 1; quit.textContent = "再按一次退出"; sfx("click"); return; }
+      back.remove(); aborted = true; running = false; game.go("map");
+    } }, "退出戰鬥");
+    const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) close(); } });
+    back.append(el("div.panel.cloudmodal.boptions", {},
+      el("div.privhead", {}, el("div.ptitle", {}, "選項"), el("button.btn.setclose", { "aria-label": "關閉", onclick: close }, "✕")),
+      el("div.bopts", {},
+        slider("音樂音量", "music"), slider("音效音量", "sfx"), toggle("全部靜音", "mute"),
+        choice("數學變魔法演出", "magic", [["full", "完整"], ["short", "簡短"]]),
+        toggle("戰鬥文字放大", "bigText"), toggle("自動朗讀題目", "voice"),
+        toggle("畫面晃動", "shake"), choice("閃光效果", "flash", [["full", "開"], ["soft", "減弱"]])),
+      el("div.bquit", {}, el("small", {}, "退出後，這一關的進度不會保存"), el("div.cloudbtns", {}, el("button.btn.gold", { onclick: close }, "繼續戰鬥"), quit))));
+    document.querySelector("#app").append(back);
+  }
   const wrap = el("div.battle", {}, el("div.view", {}, canvas, hud, qstack, speakBtn, leave), line, answers);
   show(wrap);
   const app = document.querySelector("#app");
