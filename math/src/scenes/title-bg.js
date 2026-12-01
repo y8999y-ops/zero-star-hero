@@ -174,7 +174,20 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
   const artReady = loadAreaArt("g1").catch(() => null);
   if (freeze != null) art = await artReady;
   if (!keep && !cv.isConnected) return;
-  const g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  const g = cv.getContext("2d");
+  // SS: one art pixel = SS canvas pixels, so layers can move by less than one art pixel (smooth drifting)
+  let SS = 1, cap = 3;
+  const fitScale = (force = 0) => {
+    const dpr = window.devicePixelRatio || 1, cw = cv.clientWidth || window.innerWidth, ch = cv.clientHeight || window.innerHeight;
+    if (force) cap = force;
+    const dev = Number(new URLSearchParams(location.search).get("ss")); if (dev >= 1 && dev <= 4) force = dev;          // 開發用：?ss=1～4 指定解析度
+    const want = force || (freeze != null || reduced() ? 1 : Math.max(2, Math.min(cap, Math.ceil(Math.max(cw / W, ch / H) * dpr - 0.15))));
+    if (want !== SS || cv.width !== W * want) { SS = want; cv.width = W * SS; cv.height = H * SS; }
+    g.imageSmoothingEnabled = false;
+  };
+  fitScale();
+  const q = (v) => Math.round(v * SS) / SS;          // snap to the finest step the canvas can show
+  const base = () => g.setTransform(SS, 0, 0, SS, 0, 0);
   const frame = createFrame(W, H), img = new ImageData(W, H), layer = canvas();
   const balloon = balloonArt(), pg = canvas(8, 8);
   const farSrc = [towerArt(8, 74, 21), towerArt(10, 92, 25, true), towerArt(7, 64, 29), towerArt(9, 84, 33, true), towerArt(8, 70, 37), towerArt(11, 100, 41, true)];
@@ -214,14 +227,14 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
   // 魔法：一次一個
   let fx = null, lastSpell = -1, shoot = null, cam = camAt;
   // 鏡頭：把接下來要畫的這一層依遠近放大（cam＝0 就是原樣）
-  const depth = (z) => { const k = 1 + cam * z; g.setTransform(k, 0, 0, k, CX * (1 - k), CY * (1 - k)); };
-  const scroll = (c, x, y = 0) => { const o = ((Math.round(x) % W) + W) % W; g.drawImage(c, -o, y); g.drawImage(c, W - o, y); };
+  const depth = (z) => { const k = 1 + cam * z; g.setTransform(k * SS, 0, 0, k * SS, CX * (1 - k) * SS, CY * (1 - k) * SS); };
+  const scroll = (c, x, y = 0) => { const o = ((q(x) % W) + W) % W; g.drawImage(c, -o, y); g.drawImage(c, W - o, y); };
 
   function draw(t, dt) {
-    const m = M, bob = (sp, ph = 0) => Math.round(Math.sin((t / sp) * Math.PI * 2 + ph) * 1.5);
+    const m = M, bob = (sp, ph = 0) => q(Math.sin((t / sp) * Math.PI * 2 + ph) * 1.5);
     // ① 天空：三個相近的顏色之間平順漸變（2026-12-01 使用者：層次差太大、不要一條一條）
     const skyAt = (y) => { const u = Math.max(0, Math.min(1, y / (HORIZON + 10))); return u < 0.5 ? mix(m.sky[0], m.sky[1], u * 2) : mix(m.sky[1], m.sky[2], (u - 0.5) * 2); };
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    base();
     { const gr = g.createLinearGradient(0, 0, 0, HORIZON + 10); gr.addColorStop(0, m.sky[0]); gr.addColorStop(0.5, m.sky[1]); gr.addColorStop(1, m.sky[2]); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
     depth(Z.sky);
     // 星星（夜晚、清晨黃昏淡淡幾顆）
@@ -233,7 +246,7 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
     }
     g.globalAlpha = 1;
     // 流星（夜晚才有）：白頭、拖一條越來越淡的尾巴
-    if (shoot) { shoot.t += dt; const u = shoot.t / 0.7; if (u >= 1) shoot = null; else { const x = shoot.x + u * 90, y = shoot.y + u * 38; for (let i = 0; i < 14; i++) { g.globalAlpha = (1 - i / 14) * (1 - u * 0.6) * m.stars; g.fillStyle = i < 2 ? "#ffffff" : i < 7 ? "#ffe9a0" : "#c9a0ff"; g.fillRect(Math.round(x - i * 2.2), Math.round(y - i * 0.93), i < 3 ? 2 : 1, 1); } g.globalAlpha = 1; } }
+    if (shoot) { shoot.t += dt; const u = shoot.t / 0.7; if (u >= 1) shoot = null; else { const x = shoot.x + u * 90, y = shoot.y + u * 38; for (let i = 0; i < 14; i++) { g.globalAlpha = (1 - i / 14) * (1 - u * 0.6) * m.stars; g.fillStyle = i < 2 ? "#ffffff" : i < 7 ? "#ffe9a0" : "#c9a0ff"; g.fillRect(q(x - i * 2.2), q(y - i * 0.93), i < 3 ? 2 : 1, 1); } g.globalAlpha = 1; } }
     // 太陽／月亮：兩階的圓＋外面一圈淡光（網點），月亮缺一角
     { const [ox, oy, r] = m.orbAt; if (oy - r < HORIZON + 30) {
         g.fillStyle = m.orb[1]; g.globalAlpha = 0.22; g.beginPath(); g.arc(ox, oy, r + 7, 0, 7); g.fill(); g.globalAlpha = 0.4; g.beginPath(); g.arc(ox, oy, r + 3, 0, 7); g.fill(); g.globalAlpha = 1;
@@ -257,9 +270,9 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
     // ④ 原圖的高雲、低雲
     if (L.hi) { scroll(L.hi, t * 7); scroll(L.lo, t * 3); }
     // 熱氣球：在主島後面，從左到右飄一整輪（看不到的時候在畫面外）
-    { const u = ((t + 6) % 64) / 64, x = -20 + u * (W + 40), y = 58 + Math.sin(t * 0.5) * 3 + Math.sin(u * Math.PI) * -10; g.drawImage(balloon, Math.round(x), Math.round(y)); }
+    { const u = ((t + 6) % 64) / 64, x = -20 + u * (W + 40), y = 58 + Math.sin(t * 0.5) * 3 + Math.sin(u * Math.PI) * -10; g.drawImage(balloon, q(x), q(y)); }
     // 鳥群（白天）：五隻，兩格拍翅
-    if (m.birds > 0.3) { const u = ((t + 18) % LOOP) / 11; if (u < 1) for (let i = 0; i < 5; i++) { const x = Math.round(W + 20 - u * (W + 60) + i * 9 + (i % 2) * 3), y = Math.round(44 + i * 4 * (i % 2 ? 1 : -1) + Math.sin(t * 2 + i) * 2), up = Math.floor(t * 5 + i * 0.4) % 2; g.fillStyle = mix("#2a2f5a", m.sky[1], 0.25); g.fillRect(x, y, 1, 1); g.fillRect(x - 1, y + (up ? -1 : 1), 1, 1); g.fillRect(x + 1, y + (up ? -1 : 1), 1, 1); g.fillRect(x - 2, y + (up ? -2 : 1), 1, 1); g.fillRect(x + 2, y + (up ? -2 : 1), 1, 1); } }
+    if (m.birds > 0.3) { const u = ((t + 18) % LOOP) / 11; if (u < 1) for (let i = 0; i < 5; i++) { const x = q(W + 20 - u * (W + 60) + i * 9 + (i % 2) * 3), y = q(44 + i * 4 * (i % 2 ? 1 : -1) + Math.sin(t * 2 + i) * 2), up = Math.floor(t * 5 + i * 0.4) % 2; g.fillStyle = mix("#2a2f5a", m.sky[1], 0.25); g.fillRect(x, y, 1, 1); g.fillRect(x - 1, y + (up ? -1 : 1), 1, 1); g.fillRect(x + 1, y + (up ? -1 : 1), 1, 1); g.fillRect(x - 2, y + (up ? -2 : 1), 1, 1); g.fillRect(x + 2, y + (up ? -2 : 1), 1, 1); } }
     // ⑤ 主島（原圖）＋窗戶的燈
     const iy = bob(4) + ISLAND_DY;
     depth(Z.island);
@@ -276,7 +289,7 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
       fx.t += dt; fx.inst.update(dt * fx.speed);
       if (fx.t >= fx.dur && !fx.stopped) { fx.stopped = true; fx.inst.stop(); }
       if (fx.inst.done() || fx.t > fx.dur + 1.2) fx = null;
-      else { fx.inst.options.y = fx.y + sideY[fx.side]; clearFrame(frame); fx.inst.draw(frame); composite(frame, img.data, null, fxPrefs.softFlash ? 0.5 : 0.9); layer.getContext("2d").putImageData(img, 0, 0); g.drawImage(layer, 0, 0); }
+      else { fx.inst.options.y = fx.y + Math.round(sideY[fx.side]); clearFrame(frame); fx.inst.draw(frame); composite(frame, img.data, null, fxPrefs.softFlash ? 0.5 : 0.9); layer.getContext("2d").putImageData(img, 0, 0); g.drawImage(layer, 0, 0); }
     }
     // ⑦ 近處的大雲（比較快），蓋住畫面下緣
     // 近景：兩側的高塔（左邊一座大的；右邊一座＋前面一根有尖頂的細塔），腳被近處的雲蓋住
@@ -297,16 +310,16 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
     scroll(L.seaNear, t * 6 + 60, bob(9));
     depth(Z.wisp);
     // 頁頁：每一輪從左下飛到右上一次
-    { const u = ((t + 9) % LOOP) / 5; if (u < 1) { const f = pagepageFrame("idle", t % 1, 0), x = -20 + u * (W + 40), y = 150 - u * 70 + Math.sin(u * 9) * 6; pg.width = f.w; pg.height = f.h; pg.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0); g.drawImage(pg, Math.round(x), Math.round(y)); } }
+    { const u = ((t + 9) % LOOP) / 5; if (u < 1) { const f = pagepageFrame("idle", t % 1, 0), x = -20 + u * (W + 40), y = 150 - u * 70 + Math.sin(u * 9) * 6; pg.width = f.w; pg.height = f.h; pg.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0); g.drawImage(pg, q(x), q(y)); } }
     // ⑧ 最前面：幾縷雲絲很快地橫過去、往上飄的光點
-    for (let i = 0; i < 4; i++) { const sp = 14 + i * 5, x = ((t * sp + i * 137) % (W + 120)) - 60, y = 24 + i * 46 + Math.round(Math.sin(t * 0.3 + i) * 3), len = 34 + i * 9; g.globalAlpha = 0.16; g.fillStyle = L.wisp; g.fillRect(Math.round(W - x), y, len, 2); g.fillRect(Math.round(W - x) + 6, y + 2, len - 14, 1); g.fillRect(Math.round(W - x) + 10, y - 1, len - 22, 1); }
+    for (let i = 0; i < 4; i++) { const sp = 14 + i * 5, x = ((t * sp + i * 137) % (W + 120)) - 60, y = 24 + i * 46 + q(Math.sin(t * 0.3 + i) * 3), len = 34 + i * 9, wx = q(W - x); g.globalAlpha = 0.16; g.fillStyle = L.wisp; g.fillRect(wx, y, len, 2); g.fillRect(wx + 6, y + 2, len - 14, 1); g.fillRect(wx + 10, y - 1, len - 22, 1); }
     g.globalAlpha = 1;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    base();
     // 進學院：最後一段整個畫面亮起來（「閃光效果：減弱」時亮得淡一點）
     if (cam > 0.55) { g.globalAlpha = Math.min(1, (cam - 0.55) / 0.4) * (fxPrefs.softFlash ? 0.6 : 1); g.fillStyle = mix(m.sea[0], "#ffffff", 0.5); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
     g.fillStyle = `rgba(23,18,42,${m.dim * (1 - cam)})`; g.fillRect(0, 0, W, H);                         // 壓暗一點，字比較清楚（夜晚本來就暗，幾乎不壓）
     for (let i = 0; i < 26; i++) {
-      const u = (t * (0.05 + rand(i) * 0.08) + rand(i + 7)) % 1, x = Math.round(rand(i + 3) * W + Math.sin(t + i) * 4), y = Math.round(H - u * 230);
+      const u = (t * (0.05 + rand(i) * 0.08) + rand(i + 7)) % 1, x = q(rand(i + 3) * W + Math.sin(t + i) * 4), y = q(H - u * 230);
       if (Math.sin(t * 3 + i) < -0.4) continue;
       g.fillStyle = i % 3 ? "#fff3b0" : "#c9b8ff"; g.fillRect(x, y, 1, 1);
     }
@@ -331,14 +344,25 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
   // 回到還沒往前飛的樣子；迴圈停了就叫醒
   const reset = () => { cam = 0; entering = null; idle = 0; if (reduced()) { draw(3, 0); return; } if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } };
   if (reduced()) { draw(3, 0); return { enter, reset }; }
-  let running = false, idle = 0;
+  let statN = 0, gap = 16, running = false, idle = 0, cost = 0, half = false, lastW = 0, lastH = 0, slowFor = 0;
   const tick = (now) => {
     if (!cv.isConnected) { if (!keep || ++idle > 180) { running = false; return; } last = now; return requestAnimationFrame(tick); }   // 共用的畫布：從一個畫面搬到下一個畫面的那一下先等著，不要停
     idle = 0;
-    // 省力（2026-12-01 使用者：標題動畫會卡）：開場小動畫還蓋著時不畫；平常每秒 30 張（像素畫夠順了），往前飛的鏡頭才用全速
-    if (document.querySelector("#splash:not(.out)") || (!entering && now - last < 30)) return requestAnimationFrame(tick);
+    // 開場小動畫還蓋著時不畫
+    if (document.querySelector("#splash:not(.out)")) { last = now; return requestAnimationFrame(tick); }
+    // 2026-12-01 使用者：雲海和其他移動要順 → 不再固定每秒 30 張，跟著螢幕更新；
+    //   這台裝置畫一張太久（平均超過 11 毫秒）才改成隔一張畫一次，還是太久就把畫布的解析度降一級
+    if (half && !entering && now - last < 25) return requestAnimationFrame(tick);
+    if (cv.clientWidth !== lastW || cv.clientHeight !== lastH) { lastW = cv.clientWidth; lastH = cv.clientHeight; fitScale(); }
+    gap += (Math.min(200, now - last) - gap) * 0.05;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const c0 = performance.now();
     step(dt);
+    cost += (performance.now() - c0 - cost) * 0.08;
+    if (++statN % 60 === 0) cv.dataset.stat = `${SS}x ${cost.toFixed(1)}ms gap ${gap.toFixed(0)}${half ? " half" : ""}`;          // 開發用：看這台裝置畫一張要多久
+    // 太吃力的兩種樣子：畫的程式本身很久（cost）→ 先改成隔一張畫；螢幕更新跟不上（gap：兩張之間平均超過 40 毫秒）→ 解析度降一級
+    if (cost > 11 && !half) { half = true; cost = 6; }
+    if ((cost > 11 || (gap > 40 && !document.hidden)) && SS > 1) { if (++slowFor > 120) { slowFor = 0; cost = 6; gap = 20; fitScale(SS - 1); lastW = cv.clientWidth; lastH = cv.clientHeight; } } else slowFor = 0;
     requestAnimationFrame(tick);
   };
   running = true; requestAnimationFrame(tick);
