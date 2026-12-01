@@ -1049,3 +1049,23 @@ canvas.hubsea { filter: saturate(.6) brightness(1.03) contrast(.9); }
 .bopts .slider input { width: min(30vw, 200px); }
 .bquit { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .bquit small { font-size: 12px; color: var(--dim); }
+
+/* ── 標題頁第二次排版（2026-12-01）：歡迎／未登入在開始下面、右下角直排、載入與更新的畫面跟標題頁同一個樣子 ── */
+.screen.title .titlemenu { margin-bottom: max(30px, 8vh); gap: 10px; }
+.titleacct { position: static !important; display: inline-flex; align-items: center; gap: 10px; min-width: 0; height: auto; padding: 5px 14px !important; font: inherit; font-size: 15px; font-weight: 700; color: #fff; background: rgba(14, 10, 28, .62); border: 2px solid rgba(255, 255, 255, .28); border-radius: 999px; text-shadow: 0 1px 0 #000; cursor: pointer; }
+.titleacct b { color: var(--gold); }
+.titleacct small { font-size: 12px; font-weight: 400; color: #cfc6ea; }
+.titleacct .go { padding: 3px 14px; border-radius: 999px; color: #2a1a05; background: var(--gold); text-shadow: none; }
+.titleacct:disabled { cursor: default; }
+.titleacct.need { outline: none; animation: none; border-color: #f2c24a; }
+.titlebr { flex-direction: column; align-items: stretch; gap: 5px; }
+.titlebr .btn { min-width: 0; height: 30px; padding: 0 12px !important; font-size: 15px; }
+.titlebr .btn[hidden] { display: none; }
+/* 載入、下載更新：同一張背景、標題在同一個位置，跑條放在「開始」的位置 */
+.screen.boot { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: max(22px, 7vh); padding-bottom: 0; }
+.screen.boot > .bootpanel { position: relative; z-index: 1; flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.screen.boot .bootpanel .logo { font-size: 64px; }
+.screen.boot .bootpanel > .loader { margin-top: auto; margin-bottom: max(22px, 6vh); }
+.screen.boot .bootpanel > .ptitle, .screen.boot .bootpanel > .bootmsg { padding: 8px 16px; background: rgba(14, 10, 28, .7); border-radius: 8px; }
+.screen.boot .bootpanel > .ptitle { margin-top: 18vh; }
+@media (max-height: 420px) { .screen.boot { padding-top: 12px; } .screen.boot .bootpanel .logo { font-size: 48px; } .screen.boot .bootpanel > .loader { margin-bottom: 10px; } .screen.title .titlemenu { margin-bottom: 20px; gap: 6px; } .titlebr .btn { height: 28px; } }

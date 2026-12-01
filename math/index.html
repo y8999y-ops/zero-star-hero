@@ -14,14 +14,12 @@
   <meta name="theme-color" content="#17122a">
   <!-- 雲海先載（三個小檔），網路慢時載入畫面也先有雲海 -->
   <link rel="modulepreload" href="src/preboot-sea.js">
-  <link rel="modulepreload" href="fx/cloud-sea.js">
-  <link rel="modulepreload" href="fx/_grid.js">
+  <link rel="modulepreload" href="src/scenes/title-bg.js">
 </head>
 <body>
   <!-- 一打開就看到的載入畫面（2026-11-30）：遊戲程式還在下載時先顯示，程式好了換成真正的啟動畫面（src/online.js） -->
   <div id="preboot" class="screen boot"><canvas id="preboot-sea" class="titlebg" width="384" height="216"></canvas><div class="bootpanel">
     <div class="logo"><span class="l1">魔數</span><span class="l2">學院</span></div>
-    <div class="tag">數學是一種魔法</div>
     <div class="loader"><div class="ldmsg">載入中…</div><div class="ldbar indet"><i></i><b></b></div><span class="ldpct">&nbsp;</span>
       <div class="ldtip"><span class="ldtipk">小提示</span><span class="ldtipt" id="pretip">答得又快又對，會觸發「完美詠唱」，魔法升一級！</span></div></div>
   </div></div>

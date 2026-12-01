@@ -37,6 +37,7 @@ const game = {
   save: loadSave(),
   go(scene, arg = {}) {
     if (firstShow || scene === "battle") { firstShow = false; return this.show(scene, arg); }
+    if (scene === "title" && document.querySelector("#app > .screen.title")) return this.show(scene, arg);      // 已經在標題頁（登入、登出）：直接更新，不蓋轉場
     switching = switching.then(async () => {
       xfade.classList.add("on"); await later(230);
       try { this.show(scene, arg); } catch (e) { console.error(e); }

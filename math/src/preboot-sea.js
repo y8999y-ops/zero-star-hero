@@ -1,17 +1,7 @@
-// 一打開的載入畫面（index.html 的 #preboot）的雲海：只載 fx/cloud-sea.js 兩個小檔，網路慢時遊戲程式還在下載，雲海就先動起來。
-// 時間跟 src/cloudsea.js 用同一個算法（20 ＋ 開頁後幾秒），換到真正的啟動畫面、標題頁時雲接得上，不會跳。
-import { createCloudSea } from "../fx/cloud-sea.js";
+// 一打開的載入畫面（index.html 的 #preboot）的背景。
+// 2026-12-01 使用者：下載、有新版本的畫面也統一用標題頁那個畫面 → 這裡直接換成標題頁的背景（scenes/title-bg.js 共用的那一張畫布），
+// 之後的啟動畫面、標題頁都接著用同一張，雲的時間不會重來。
+import { sharedTitleBg } from "./scenes/title-bg.js";
 
-const cv = document.getElementById("preboot-sea");
-if (cv) {
-  const sea = createCloudSea(), g = cv.getContext("2d");
-  const img = new ImageData(sea.w, sea.h), px = new Uint32Array(img.data.buffer);
-  const still = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } })();
-  let last = -1e9;
-  const loop = (now) => {
-    if (!cv.isConnected) return;
-    if (now - last >= 33) { last = now; sea.frame(20 + now / 1000, px); g.putImageData(img, 0, 0); cv.classList.add("on"); }
-    if (!still) requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
-}
+const old = document.getElementById("preboot-sea");
+if (old) old.replaceWith(sharedTitleBg().cv);

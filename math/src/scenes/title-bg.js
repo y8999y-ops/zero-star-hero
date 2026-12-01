@@ -29,10 +29,10 @@ const canvas = (w = W, h = H) => { const c = document.createElement("canvas"); c
 
 // ── 四個時段的顏色。sky＝天空由上到下三個顏色；sea＝雲海 [受光的頂, 身體, 陰影]；tint＝原圖要乘上的顏色（白＝不變）
 const MOODS = {
-  dawn:  { sky: ["#a593c6", "#f2aebe", "#ffe0a8"], sea: ["#fff4de", "#f6ccd0", "#b99bd0"], tint: "#f2dade", isle: "#d9c2d6", orb: ["#fff6d8", "#ffd27a"], orbAt: [300, 132, 13], stars: 0.15, lamp: 0.3, dim: 0.14, birds: 1 },
-  day:   { sky: ["#68bafc", "#a2ccee", "#b5c1f8"], sea: ["#ffffff", "#e2eafc", "#b6c6ee"], tint: "#ffffff", isle: "#ffffff", orb: ["#ffffff", "#fff3b8"], orbAt: [318, 30, 9], stars: 0, lamp: 0, dim: 0.2, birds: 1 },
-  dusk:  { sky: ["#7c4a82", "#cf5f7c", "#ffac58"], sea: ["#ffdca6", "#e58f84", "#7c5c9c"], tint: "#f0a892", isle: "#c2909a", orb: ["#fff0c0", "#ff9a4a"], orbAt: [82, 136, 14], stars: 0.25, lamp: 0.7, dim: 0.12, birds: 1 },
-  night: { sky: ["#0b0d28", "#1a2256", "#363c84"], sea: ["#aebcec", "#5c6aac", "#2a306e"], tint: "#8894d4", isle: "#8e9ae0", orb: ["#f4f6ff", "#b8c4f0"], orbAt: [70, 34, 8], stars: 1, lamp: 1, dim: 0.04, birds: 0 },
+  dawn:  { sky: ["#c9a6d2", "#e6b0c8", "#f8c6bc"], sea: ["#fff4de", "#f6ccd0", "#b99bd0"], tint: "#f2dade", isle: "#d9c2d6", orb: ["#fff6d8", "#ffd27a"], orbAt: [300, 132, 13], stars: 0.15, lamp: 0.3, dim: 0.14, birds: 1 },
+  day:   { sky: ["#74b9f4", "#8fc6f2", "#b4d8f4"], sea: ["#ffffff", "#e2eafc", "#b6c6ee"], tint: "#ffffff", isle: "#ffffff", orb: ["#ffffff", "#fff3b8"], orbAt: [318, 30, 9], stars: 0, lamp: 0, dim: 0.2, birds: 1 },
+  dusk:  { sky: ["#8c5590", "#b8607f", "#e0806e"], sea: ["#ffdca6", "#e58f84", "#7c5c9c"], tint: "#f0a892", isle: "#c2909a", orb: ["#fff0c0", "#ff9a4a"], orbAt: [82, 136, 14], stars: 0.25, lamp: 0.7, dim: 0.12, birds: 1 },
+  night: { sky: ["#10153c", "#182050", "#263068"], sea: ["#aebcec", "#5c6aac", "#2a306e"], tint: "#8894d4", isle: "#8e9ae0", orb: ["#f4f6ff", "#b8c4f0"], orbAt: [70, 34, 8], stars: 1, lamp: 1, dim: 0.04, birds: 0 },
 };
 // 一天的時間軸：[開始小時, 時段]；兩個時段之間的空檔＝過渡
 const DAY = [[-4.5, "night"], [5.5, "dawn"], [6.5, "dawn"], [7.5, "day"], [15.5, "day"], [16.5, "dusk"], [18.5, "dusk"], [19.5, "night"], [28.5, "night"]];
@@ -136,19 +136,24 @@ function towerArt(w, h, seed, roof = false) {
 // ── 霧：一條往下越來越濃的網點（像素風的「柔邊」），蓋在東西的腳上，讓它像泡在雲裡 ──
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function fogStrip(color, h, max = 1) {
-  const c = canvas(W, h), g = c.getContext("2d"); g.fillStyle = color; c.dataset.c = color;
-  for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) if (BAYER[((y & 3) << 2) | (x & 3)] / 16 < (y / h) * max) g.fillRect(x, y, 1, 1);
+  const c = canvas(W, h), g = c.getContext("2d"), [r, gg, b] = rgb(color), gr = g.createLinearGradient(0, 0, 0, h);
+  c.dataset.c = color;
+  gr.addColorStop(0, `rgba(${r},${gg},${b},0)`); gr.addColorStop(1, `rgba(${r},${gg},${b},${max})`);
+  g.fillStyle = gr; g.fillRect(0, 0, W, h);
   return c;
 }
 // 把霧「印」在一張圖的腳上（只蓋在圖有畫東西的地方，不會變成橫過整個畫面的一條網點）
 function bake(c, fog, y) { const g = c.getContext("2d"); g.globalCompositeOperation = "source-atop"; g.drawImage(fog, 0, y); g.fillStyle = fog.dataset.c; g.fillRect(0, y + fog.height, c.width, c.height); g.globalCompositeOperation = "source-over"; return c; }
+const ISLAND_DY = 24;          // 主島比原圖往下移這麼多格：放在畫面正中間，不被上面的標題擋住
 const TOWER_AT = [[-10, -12], [346, -12], [322, 34]];
 // ── 光束：從上面斜斜照到主島的一道光（中間密、兩邊疏的網點） ──
 function shaftArt(color) {
   const c = canvas(), g = c.getContext("2d"); g.fillStyle = color;
-  for (let y = 0; y < HORIZON + 10; y++) { const cx = 286 - y * 0.62, hw = 16 + y * 0.2; for (let x = Math.floor(cx - hw); x < cx + hw; x++) { const k = 1 - Math.abs(x - cx) / hw; if (BAYER[((y & 3) << 2) | (x & 3)] / 16 < k * 0.5) g.fillRect(x, y, 1, 1); } }
+  for (const [hw, a] of [[34, 0.22], [22, 0.28], [11, 0.36]]) { g.globalAlpha = a; g.beginPath(); g.moveTo(290 - hw * 0.6, 0); g.lineTo(290 + hw * 0.6, 0); g.lineTo(190 + hw * 1.5, HORIZON + 20); g.lineTo(190 - hw * 1.5, HORIZON + 20); g.fill(); }
   return c;
 }
+// 在一張圖上蓋一層顏色（強度 k）：越遠的東西越接近天空的顏色＝空氣感
+function fade(c, color, k) { const g = c.getContext("2d"); g.globalCompositeOperation = "source-atop"; g.globalAlpha = k; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; return c; }
 
 // 五種屬性在小島上放的那一招（都縮小了：這裡是遠景）；一輪 32 秒，每 6 秒一招，左右輪流
 const SPELLS = [
@@ -158,17 +163,18 @@ const SPELLS = [
   { mod: greatVine, speed: 1, dur: 1.5, opts: { height: 46, thick: 0.6 } },
   { mod: strike, speed: 1.5, dur: 1.2, opts: {} },
 ];
-const SPOTS = [[112, 148], [276, 152]];          // 兩側練習小島的草頂（魔法的腳下）
-const LOOP = 32, CX = 192, CY = 112;          // CX、CY：鏡頭往前推時的中心（主島的城堡）
+const SPOTS = [[110, 156], [278, 160]];          // 兩側練習小島的草頂（魔法的腳下）
+const LOOP = 32, CX = 192, CY = 124;          // CX、CY：鏡頭往前推時的中心（主島的城堡）
 // 每一層離鏡頭多近（數字越大越近）：點「開始」之後鏡頭往前，近的東西放大得快、往兩邊滑出去，遠的幾乎不動
 const Z = { sky: 0.08, seaFar: 0.3, farIsle: 0.5, seaMid: 0.8, cloud: 1.0, isle: 1.5, island: 2.0, seaNear: 2.4, tower: 3.4, wisp: 5 };
 
-export async function titleBackground(cv, { freeze = null, hour = null, camAt = 0 } = {}) {      // freeze、hour：開發用的定格頁（dev/title-bg.html）指定第幾秒、幾點
+export async function titleBackground(cv, { freeze = null, hour = null, camAt = 0, keep = false } = {}) {      // freeze、hour：開發用的定格頁（dev/title-bg.html）指定第幾秒、幾點
   const art = await loadAreaArt("g1");
-  if (!art || !cv.isConnected) return;
+  if (!art || (!keep && !cv.isConnected)) return;
   const g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
   const frame = createFrame(W, H), img = new ImageData(W, H), layer = canvas();
   const balloon = balloonArt(), pg = canvas(8, 8);
+  const farSrc = [towerArt(8, 74, 21), towerArt(10, 92, 25, true), towerArt(7, 64, 29), towerArt(9, 84, 33, true), towerArt(8, 70, 37), towerArt(11, 100, 41, true)];
   const towerSrc = [towerArt(50, H + 20, 3), towerArt(40, H + 20, 8), towerArt(16, H - 30, 14, true)];
   // 夜晚的窗戶：在主島上半部（城堡）挑幾格當亮著的窗
   const lamps = [];
@@ -187,8 +193,9 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
       seaFar: cloudSea(m.sea.map((c) => far(c, 0.6)), { top: HORIZON - 14, amp: 4, r: 7, seed: 3 }),
       seaMid: cloudSea(m.sea.map((c) => far(c, 0.3)), { top: HORIZON + 2, amp: 7, r: 12, seed: 11 }),
       seaNear: cloudSea(m.sea, { top: HORIZON + 30, amp: 10, r: 20, seed: 23 }),
-      hi: tinted(art.cloudsHi.color, m.tint), lo: tinted(art.cloudsLo.color, m.tint), island: bake(tinted(art.island.color, m.isle), fogStrip(mix(m.sea[1], hz, 0.3), 40, 0.9), HORIZON - 22),
+      hi: tinted(art.cloudsHi.color, m.tint), lo: tinted(art.cloudsLo.color, m.tint), island: bake(tinted(art.island.color, m.isle), fogStrip(mix(m.sea[1], hz, 0.3), 44, 0.92), HORIZON - 20 - ISLAND_DY),
       farIsles: [[26, 16, 5, true], [18, 12, 9, false], [22, 14, 13, true]].map(([w, h, s, t]) => isletArt(w, h, [far("#8fd08a", 0.72), far("#7a6a9a", 0.72), far("#4a3f78", 0.66)].map((c) => mix(c, m.isle, 0.25)), s, t)),
+      farA: farSrc.map((tw) => fade(tinted(tw.c, m.isle), hz, 0.8)), farB: farSrc.map((tw) => fade(tinted(tw.c, m.isle), hz, 0.58)), hz,
       towers: towerSrc.map((tw, i) => bake(tinted(tw.c, m.isle), fogStrip(m.sea[0], 64, 1), H - 78 - TOWER_AT[i][1])),
       shaft: shaftArt(m.orb[0]), shaftA: m.moon ? 0.1 : 0.22,
       sideIsles: [[34, 20, 2], [30, 18, 6]].map(([w, h, s]) => tinted(isletArt(w, h, ["#8fd87a", "#a696c4", "#7466a4"], s), mix(m.isle, hz, 0.25))),
@@ -205,11 +212,10 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
 
   function draw(t, dt) {
     const m = M, bob = (sp, ph = 0) => Math.round(Math.sin((t / sp) * Math.PI * 2 + ph) * 1.5);
-    // ① 天空：三條色帶，硬邊
-    const bands = [m.sky[0], m.sky[1], mix(m.sky[2], "#ffffff", 0.3)];      // 2026-12-01 使用者：天空不用那麼多層 → 跟原圖一樣三條（最下面那條加亮）
-    const edges = [0, 58, 122, H];
+    // ① 天空：三個相近的顏色之間平順漸變（2026-12-01 使用者：層次差太大、不要一條一條）
+    const skyAt = (y) => { const u = Math.max(0, Math.min(1, y / (HORIZON + 10))); return u < 0.5 ? mix(m.sky[0], m.sky[1], u * 2) : mix(m.sky[1], m.sky[2], (u - 0.5) * 2); };
     g.setTransform(1, 0, 0, 1, 0, 0);
-    bands.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, edges[i], W, edges[i + 1] - edges[i]); });
+    { const gr = g.createLinearGradient(0, 0, 0, HORIZON + 10); gr.addColorStop(0, m.sky[0]); gr.addColorStop(0.5, m.sky[1]); gr.addColorStop(1, m.sky[2]); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
     depth(Z.sky);
     // 星星（夜晚、清晨黃昏淡淡幾顆）
     if (m.stars > 0.02) for (const s of stars) {
@@ -226,13 +232,18 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
         g.fillStyle = m.orb[1]; g.globalAlpha = 0.22; g.beginPath(); g.arc(ox, oy, r + 7, 0, 7); g.fill(); g.globalAlpha = 0.4; g.beginPath(); g.arc(ox, oy, r + 3, 0, 7); g.fill(); g.globalAlpha = 1;
         const disc = (x, y, rr, c) => { g.fillStyle = c; for (let dy = -rr; dy <= rr; dy++) { const w = Math.floor(Math.sqrt(rr * rr - dy * dy)); g.fillRect(x - w, y + dy, w * 2, 1); } };
         disc(Math.round(ox), Math.round(oy), r, m.orb[1]); disc(Math.round(ox) - 1, Math.round(oy) - 1, r - 2, m.orb[0]);
-        if (m.moon) { const yy = oy - 3; let bi = 0; while (bi < bands.length - 1 && yy >= edges[bi + 1]) bi++; disc(Math.round(ox) + 4, Math.round(oy) - 3, r - 2, bands[bi]); }      // 缺的那一角＝月亮所在那一條天空的顏色
+        if (m.moon) disc(Math.round(ox) + 4, Math.round(oy) - 3, r - 2, skyAt(oy - 3));
       } }
     // ② 遠方雲海（很慢）　③ 遠方的小島（各自輕輕浮）
-    depth(Z.seaFar); scroll(L.seaFar, t * 1.2);
+    depth(Z.seaFar);
+    [[66, 0], [150, 2], [232, 4], [316, 1]].forEach(([x, i]) => { const c = L.farA[i]; g.drawImage(c, x, HORIZON + 4 - c.height); });      // 最遠的一排塔：幾乎就是天空的顏色
+    scroll(L.seaFar, t * 1.2);
+    g.globalAlpha = 0.22; g.fillStyle = L.hz; g.fillRect(-W, 50, W * 3, H); g.globalAlpha = 1;                                        // 後面的東西全部蓋一層薄薄的空氣
     depth(Z.farIsle);
     [[40, 0], [262, 1.7], [330, 3.1]].forEach(([x, ph], i) => g.drawImage(L.farIsles[i], x, HORIZON - 44 + i * 5 + bob(7 + i, ph)));
+    [[104, 5], [270, 3], [28, 1]].forEach(([x, i]) => { const c = L.farB[i]; g.drawImage(c, x, HORIZON + 16 - c.height); });           // 第二排：清楚一點
     depth(Z.seaMid); scroll(L.seaMid, t * 2.6 + 130);
+    g.globalAlpha = 0.12; g.fillStyle = L.hz; g.fillRect(-W, 70, W * 3, H); g.globalAlpha = 1;
     // 一道光從上面斜斜照到主島
     g.globalAlpha = L.shaftA; g.drawImage(L.shaft, 0, 0); g.globalAlpha = 1;
     depth(Z.cloud);
@@ -243,8 +254,10 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
     // 鳥群（白天）：五隻，兩格拍翅
     if (m.birds > 0.3) { const u = ((t + 18) % LOOP) / 11; if (u < 1) for (let i = 0; i < 5; i++) { const x = Math.round(W + 20 - u * (W + 60) + i * 9 + (i % 2) * 3), y = Math.round(44 + i * 4 * (i % 2 ? 1 : -1) + Math.sin(t * 2 + i) * 2), up = Math.floor(t * 5 + i * 0.4) % 2; g.fillStyle = mix("#2a2f5a", m.sky[1], 0.25); g.fillRect(x, y, 1, 1); g.fillRect(x - 1, y + (up ? -1 : 1), 1, 1); g.fillRect(x + 1, y + (up ? -1 : 1), 1, 1); g.fillRect(x - 2, y + (up ? -2 : 1), 1, 1); g.fillRect(x + 2, y + (up ? -2 : 1), 1, 1); } }
     // ⑤ 主島（原圖）＋窗戶的燈
-    const iy = bob(4) + 10;
+    const iy = bob(4) + ISLAND_DY;
     depth(Z.island);
+    for (const [rx, ry, a] of [[118, 64, 0.07], [84, 46, 0.08], [54, 30, 0.1]]) { g.globalAlpha = a; g.fillStyle = m.sea[0]; g.beginPath(); g.ellipse(CX, 92 + iy, rx, ry, 0, 0, 7); g.fill(); }   // 主島後面一團柔光，把它從背景裡托出來
+    g.globalAlpha = 1;
     g.drawImage(L.island, 0, iy);
     if (m.lamp > 0.05) lamps.forEach(([x, y], i) => { if (rand(i + 9) > m.lamp + 0.05) return; const fl = 0.8 + 0.2 * Math.sin(t * 3 + i * 2); g.globalAlpha = 0.28 * fl; g.fillStyle = "#ffb84a"; g.fillRect(x - 2, y + iy - 2, 6, 6); g.globalAlpha = 1; g.fillStyle = fl > 0.9 ? "#fff3c0" : "#ffd27a"; g.fillRect(x, y + iy, 2, 2); });
     // ⑥ 兩側的練習小島（魔法放在這上面），跟著輕輕浮
@@ -260,6 +273,10 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
     }
     // ⑦ 近處的大雲（比較快），蓋住畫面下緣
     // 近景：兩側的高塔（左邊一座大的；右邊一座＋前面一根有尖頂的細塔），腳被近處的雲蓋住
+    // 主島和近處的塔之間，幾片薄霧慢慢飄過
+    depth(2.2);
+    for (let i = 0; i < 3; i++) { const x = ((t * (3 + i * 2) + i * 170) % (W + 240)) - 120, y = 158 + i * 10; g.globalAlpha = 0.2; g.fillStyle = m.sea[0]; g.beginPath(); g.ellipse(x, y, 74 + i * 22, 5 + i * 2, 0, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
     depth(Z.tower);
     // 畫布是「蓋滿」螢幕的：比較方的螢幕（平板）左右會被裁掉 → 塔跟著看得到的範圍往內靠，才不會跑到畫面外
     const vis = cv.clientHeight ? Math.min(W, (H * cv.clientWidth) / cv.clientHeight) : W, ex = Math.round((W - vis) / 2);
@@ -304,13 +321,25 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
   /** 播「進入學院」的鏡頭。回傳 Promise，播完才 resolve；減少動畫時馬上 resolve */
   const enter = () => new Promise((done) => { if (reduced() || entering || !cv.isConnected) return done(); entering = { t: 0, done }; setTimeout(done, (ENTER_T + 0.4) * 1000); });
   if (freeze != null) { while (t < freeze) step(1 / 30); return { enter }; }
-  if (reduced()) { draw(3, 0); return { enter }; }                 // 減少動畫：一張靜態的
+  // 回到還沒往前飛的樣子；迴圈停了就叫醒
+  const reset = () => { cam = 0; entering = null; idle = 0; if (reduced()) { draw(3, 0); return; } if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } };
+  if (reduced()) { draw(3, 0); return { enter, reset }; }
+  let running = false, idle = 0;
   const tick = (now) => {
-    if (!cv.isConnected) return;
+    if (!cv.isConnected) { if (!keep || ++idle > 180) { running = false; return; } last = now; return requestAnimationFrame(tick); }   // 共用的畫布：從一個畫面搬到下一個畫面的那一下先等著，不要停
+    idle = 0;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     step(dt);
     requestAnimationFrame(tick);
   };
-  requestAnimationFrame(tick);
-  return { enter };
+  running = true; requestAnimationFrame(tick);
+  return { enter, reset };
+}
+
+let shared = null;
+/** 載入畫面、下載更新畫面、標題頁共用的那一張背景：{ cv 畫布, ctl: Promise<{ enter 往前飛, reset 回到原樣 }> } */
+export function sharedTitleBg() {
+  if (!shared) { const cv = canvas(); cv.className = "titlebg"; shared = { cv, ctl: titleBackground(cv, { keep: true }) }; }
+  shared.ctl.then((c) => c?.reset());
+  return shared;
 }

@@ -3,7 +3,7 @@
 import { el, show, dialog } from "../ui.js";
 import { sfx } from "../audio.js";
 import { resetSave, writeSave } from "../save.js";
-import { getStudent, isCloudAvailable, isTeacher, accountLabel, openLoginModal, flushCloud } from "../cloud.js";
+import { getStudent, isCloudAvailable, isTeacher, openLoginModal, flushCloud, logoutCloud, logoutTeacher, onAuthChange } from "../cloud.js";
 import { qrSvg } from "../../admin/qr.js";
 import { isApp, GAME_URL, quitGame } from "../platform.js";
 import { onlineInfo, noticeUnseen, openNotice, isOffline, PAGE_VERSION } from "../online.js";
@@ -37,32 +37,32 @@ function openQr() {
 }
 import { heroFrame } from "../../fx/hero.js";
 import { ATTRS } from "../data.js";
-import { titleBackground } from "./title-bg.js";
+import { sharedTitleBg } from "./title-bg.js";
 
+// 2026-12-01 使用者：
+//   ・建築在畫面正中間、不能被字擋住 → 標題在最上面，介紹文字（數學是一種魔法、還沒登入的說明）拿掉
+//   ・「歡迎回來，某某」放在開始按鈕下面；沒登入就寫「未登入」，旁邊就是登入（原本在右上角）
+//   ・右下角直排：設定、登出、退出遊戲（字不縮小、按鈕縮小）
+//   ・登入、登出後不重畫整個畫面（背景、標題都不動），只換會變的字
+//   ・背景跟載入、下載更新的畫面是同一張畫布（title-bg.js 的 sharedTitleBg），換畫面時雲不會跳
+let titleRefresh = null;
 export function titleScene(game) {
-  const s = game.save;
-  const started = !!s.attr;
-  const st = getStudent();
-  const bg = el("canvas.titlebg", { width: 384, height: 216 });
-  const cloudBar = st || isTeacher() || isCloudAvailable()
-    ? el("button.btn.small.titleacct", { onclick: () => { sfx("click"); openLoginModal(game, (changed) => { if (changed) game.show("title"); }); } },
-        accountLabel())
-    : null;
-  // 2026-11-26 使用者：沒登入也能玩，但登入提示要明顯 → 下面一條提示列；按開始時再提醒一次
-  const needLogin = !st && !isTeacher() && isCloudAvailable();
-  const login = () => { sfx("click"); openLoginModal(game, (changed) => { if (changed) game.show("title"); }); };
-  // 進學院（2026-12-01 使用者）：介面先淡掉，背景的鏡頭往前推（兩側的塔和雲往左右滑開、主島越來越近、最後亮起來），再換畫面
-  let bgCtl = null, leaving = false;
+  if (titleRefresh && document.querySelector("#app > .screen.title")) return titleRefresh();      // 已經在標題頁：只更新，不重畫
+  const shared = sharedTitleBg(), bg = shared.cv;
+  const needLogin = () => !getStudent() && !isTeacher() && isCloudAvailable();
+  const login = () => { sfx("click"); openLoginModal(game, () => refresh()); };
+  // 進學院：介面先淡掉，背景的鏡頭往前推（兩側的塔和雲往左右滑開、主島越來越近、最後亮起來），再換畫面
+  let leaving = false;
   const goIn = async () => {
     if (leaving) return; leaving = true;
-    document.querySelector("#app > .screen.title")?.classList.add("leaving");
+    scr.classList.add("leaving");
     sfx("whoosh");
-    await Promise.race([Promise.resolve(bgCtl).then((c) => c?.enter()), new Promise((r) => setTimeout(r, 2000))]);
+    await Promise.race([shared.ctl.then((c) => c?.enter()), new Promise((r) => setTimeout(r, 2000))]);
     game.go("map");
   };
   const start = () => {
     sfx("click");
-    if (!needLogin) return goIn();
+    if (!needLogin()) return goIn();
     const back = el("div.cloudback");
     back.append(el("div.panel.cloudmodal", {},
       el("div.ptitle", {}, "還沒登入喔"),
@@ -72,33 +72,41 @@ export function titleScene(game) {
         el("button.btn", { onclick: () => { sfx("click"); back.remove(); goIn(); } }, "先玩再說"))));
     document.querySelector("#app").append(back);
   };
-  const who = st ? el("div.titlewho", {}, "歡迎回來，", el("b", {}, st.name)) : isTeacher() ? el("div.titlewho", {}, el("b", {}, "老師"), "試玩中") : null;
-  // 離線中（2026-11-30 斷網測試）：告訴玩家進度先存在這台裝置，有網路時會自動同步
-  const offBar = !isCloudAvailable() && isOffline() ? el("div.loginbar.offline", {}, el("span.lbdot.off"), st ? "離線中：進度先存在這台裝置，有網路時會自動同步" : "離線中：可以先玩，有網路時再登入") : null;
-  const bar = needLogin ? el("button.loginbar", { onclick: login }, el("span.lbdot"), "還沒登入：進度只存在這台裝置", el("b", {}, "登入")) : null;
-  if (needLogin) cloudBar?.classList.add("need");
   const qrBtn = el("button.btn.small.titleqr", { onclick: () => { sfx("click"); openQr(); } }, "QR Code");
-  // 公告（2026-11-30 第 2 批）：有新公告時按鈕有紅點，第一次進標題頁自動打開一次
-  // 2026-11-30 使用者：標題頁做一個公告 → 「公告」按鈕一直都在（公告＋更新內容）；有沒看過的就有紅點，第一次進標題頁自動打開
+  // 公告：按鈕一直都在（公告＋更新內容）；有沒看過的就有紅點，第一次進標題頁自動打開
   const noticeBtn = el(`button.btn.small.titlenotice${noticeUnseen() ? ".new" : ""}`, { onclick: () => { sfx("click"); openNotice(); } }, "公告");
   const tl = el("div.titletl", {}, qrBtn, noticeBtn);
   const logo = el("div.logo", {}, el("span.l1", {}, el("span.lch", {}, "魔"), el("span.lch", {}, "數")), el("span.l2", {}, el("span.lch", {}, "學"), el("span.lch", {}, "院")));
-  const tag = el("div.tag", {}, "數學是一種魔法");
   const ver = el("div.titlever", {}, `版本 ${PAGE_VERSION}`);
+  const startBtn = el("button.btn.gold", { onclick: start }, "");
+  const acct = el("button.titleacct", { onclick: login });                    // 開始按鈕下面那一行：歡迎回來／未登入＋登入
+  const outBtn = el("button.btn.small", { onclick: async () => {
+    sfx("click");
+    if (isTeacher()) logoutTeacher(); else await logoutCloud(game, { stay: true });
+    refresh();
+  } }, "登出");
   const br = el("div.titlebr", {},
     el("button.btn.small", { onclick: () => { sfx("click"); game.go("settings", { from: "title" }); } }, "設定"),
+    outBtn,
     el("button.btn.small", { onclick: () => { sfx("click"); askQuit(); } }, "退出遊戲"));
-  const scr = el("div.screen.title", {}, bg, cloudBar, tl, logo, tag,
-    who,
-    // 2026-11-30 使用者：封面的按鈕都一樣大、要有退出遊戲（「重新入學」跟設定裡的「清除存檔」重複，拿掉）
-    // 2026-12-01 使用者：只留一顆明顯的金色「開始」，其他收到角落（風景當主角，不要一排按鈕擋住學院）
-    el("div.titlemenu", {},
-      el("button.btn.gold", { onclick: start }, started ? "繼續冒險" : "開始入學")),
-    br, bar ?? offBar, ver,
-  );
+  const scr = el("div.screen.title", {}, bg, tl, logo, el("div.titlemenu", {}, startBtn, acct), br, ver);
+  // 會變的地方都在這裡：開始按鈕的字、歡迎那一行、登出鈕
+  let offAuth = null;
+  function refresh() {
+    if (!scr.isConnected) { offAuth?.(); if (titleRefresh === refresh) titleRefresh = null; return; }
+    const st = getStudent(), teacher = isTeacher(), can = isCloudAvailable();
+    startBtn.textContent = game.save.attr ? "繼續冒險" : "開始入學";
+    acct.replaceChildren(...(st ? ["歡迎回來，", el("b", {}, st.name)] : teacher ? [el("b", {}, "老師"), "試玩中"]
+      : ["未登入", can ? el("span.go", {}, "登入") : isOffline() ? el("small", {}, "離線中") : null].filter(Boolean)));
+    acct.classList.toggle("need", needLogin());
+    acct.disabled = !st && !teacher && !can;
+    outBtn.hidden = !st && !teacher;
+  }
   show(scr);
-  bgCtl = titleBackground(bg);
-  const introMs = titleIntro(scr, { logo, tag, who, menu: scr.querySelector(".titlemenu"), late: [tl, cloudBar, br, ver, bar ?? offBar] });
+  titleRefresh = refresh;
+  offAuth = onAuthChange(() => refresh());
+  refresh();
+  const introMs = titleIntro(scr, { logo, tag: null, who: acct, menu: { children: [startBtn] }, late: [tl, br, ver] });
   if (noticeUnseen() && onlineInfo()?.notice) setTimeout(() => { if (document.querySelector("#app > .screen.title") && !document.querySelector(".cloudback")) openNotice(); }, 600 + introMs);
 }
 
@@ -118,8 +126,6 @@ function titleIntro(scr, { logo, tag, who, menu, late }) {
   let raf = 0, total;
   if (full) {
     total = 2900;
-    const veil = el("div.tiveil"); scr.append(veil); extra.push(veil);
-    A(veil, [{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 2300, easing: "linear", fill: "forwards" });
     // 書：放在標題字的正中間（字在書上面）
     const cv = el("canvas.tibookcv", { width: 80, height: 52 });
     const burst = el("div.tiburst"), book = el("div.tibook", {}, el("div.tiglow"), cv, burst);

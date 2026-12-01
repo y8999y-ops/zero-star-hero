@@ -112,10 +112,10 @@ await check("標題頁：一顆金色開始、設定和退出在右下角；退�
   // 2026-12-01 使用者改排版：中間只留一顆金色的「開始」，設定、退出遊戲收到右下角（兩顆一樣大）
   const main = await js("[...document.querySelectorAll('.titlemenu .btn')].map((b) => b.className)");
   assert(main.length === 1 && main[0].includes("gold"), `中間應該只有一顆金色的開始按鈕：${JSON.stringify(main)}`);
-  const sizes = await js("[...document.querySelectorAll('.titlebr .btn')].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.height), b.textContent]; })");
+  const sizes = await js("[...document.querySelectorAll('.titlebr .btn:not([hidden])')].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.height), b.textContent]; })");
   assert(sizes.length === 2 && sizes[0][0] === sizes[1][0], `右下角的按鈕大小不一樣：${JSON.stringify(sizes)}`);
   assert(sizes[1][1] === "退出遊戲", "沒有退出遊戲");
-  await js("[...document.querySelectorAll('.titlebr .btn')][1].click(), 1");
+  await js("[...document.querySelectorAll('.titlebr .btn:not([hidden])')][1].click(), 1");
   await waitFor("document.body.innerText.includes('要離開魔數學院嗎')", 5);
   await js("document.querySelector('.cloudback').remove(), 1");
   await js("import('/math/src/scenes/settings.js').then((m) => m.openPrivacy()), 1");

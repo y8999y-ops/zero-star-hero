@@ -6,7 +6,7 @@
 // 沒有後台（GitHub Pages 靜態版、離線版 html、連不上）就照舊直接玩。
 
 import { toast, slideIn } from "./motion.js";
-import { cloudSeaCanvas } from "./cloudsea.js";
+import { sharedTitleBg } from "./scenes/title-bg.js";
 import { el, show } from "./ui.js";
 import { sfx } from "./audio.js";
 import { applyBalance } from "./balance.js";
@@ -57,14 +57,16 @@ function bootScreen() {
   const pre = document.getElementById("preboot");
   const bar = loadingBar({ label: "連線中…", firstTip: pre?.querySelector("#pretip")?.textContent });
   let root, box;
+  const bg = sharedTitleBg().cv;                                   // 跟標題頁同一張畫布：換畫面時背景不會重來
   if (pre) {
     pre.removeAttribute("id");
     box = pre.querySelector(".bootpanel");
     box.querySelector(".loader")?.replaceWith(bar.el);
+    const old = pre.querySelector("canvas.titlebg"); if (old !== bg) { if (old) old.replaceWith(bg); else pre.prepend(bg); }
     root = pre;
   } else {
-    box = el("div.bootpanel", {}, el("div.logo", {}, el("span.l1", {}, "魔數"), el("span.l2", {}, "學院")), el("div.tag", {}, "數學是一種魔法"), bar.el);
-    root = el("div.screen.boot", {}, cloudSeaCanvas("canvas.titlebg"), box);
+    box = el("div.bootpanel", {}, el("div.logo", {}, el("span.l1", {}, "魔數"), el("span.l2", {}, "學院")), bar.el);
+    root = el("div.screen.boot", {}, bg, box);
   }
   return {
     root, box, bar,
