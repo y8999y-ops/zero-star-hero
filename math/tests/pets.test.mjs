@@ -10,7 +10,7 @@ import { createAutoMagic } from "../src/battle/auto-magic.js";
 test("寵物圖：五隻 × 三個樣子、五顆蛋都畫得出來，每張 12 色以內、會眨眼", () => {
   for (const id of PET_IDS) {
     for (const f of [0, 1, 2]) {
-      const a = petFrame(id, f, "idle", 0), b = petFrame(id, f, "idle", 4.2), h = petFrame(id, f, "happy", 0.3);
+      const a = petFrame(id, f, "idle", 0), b = petFrame(id, f, "idle", 44 / 12), h = petFrame(id, f, "happy", 0.3);
       assert.ok(a.colors <= 12, `${id}${f} ${a.colors} 色`);
       assert.notDeepEqual(a.px, b.px, `${id}${f} 眨眼有變`);
       assert.notDeepEqual(a.px, h.px, `${id}${f} 開心有變`);
@@ -65,4 +65,32 @@ test("寵物放魔法：幼年只有第一招；成長兩招；進化每招多�
   assert.equal(auto.left("shield"), 2);
   P.active = null;
   assert.deepEqual(petMagic(s, false), [], "沒帶寵物就沒有分支魔法");
+});
+
+test("寵物動態：六個姿勢每格 12 色以內、只用自己色盤的顏色；畫布大小與腳底不跳；不認得的姿勢當待機", async () => {
+  const { ART, PET_FRAMES } = await import("../fx/pets.js");
+  const u32 = (hex) => { const n = parseInt(hex, 16); return ((0xff << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; };
+  for (const id of PET_IDS) for (const form of [0, 1, 2]) {
+    const pal = new Set(ART[id][form].pal.split(" ").map((s) => u32(s.slice(1))));
+    pal.add(0xff000000);
+    const ref = petFrame(id, form, "idle", 0);
+    for (const pose of Object.keys(PET_FRAMES)) {
+      const seen = new Set();
+      for (let i = 0; i < PET_FRAMES[pose]; i++) {
+        const f = petFrame(id, form, pose, i / 12);
+        assert.ok(f.colors <= 12, `${id}${form} ${pose}#${i} ${f.colors} 色`);
+        assert.deepEqual([f.w, f.h, f.ox, f.oy], [ref.w, ref.h, ref.ox, ref.oy], `${id}${form} ${pose} 大小、腳底固定`);
+        for (const v of f.px) if (v) assert.ok(pal.has(v >>> 0), `${id}${form} ${pose} 有色盤外的顏色`);
+        seen.add(f.px.join());
+      }
+      assert.ok(seen.size >= Math.min(4, PET_FRAMES[pose]), `${id}${form} ${pose} 要會動（${seen.size} 種格）`);
+    }
+    assert.deepEqual(petFrame(id, form, "dance", 1.5).px, petFrame(id, form, "idle", 1.5).px);
+    // 戰鬥用的身體大小：跟原圖一樣，不會被雪花、火星抬高（頁頁站的高度、影子寬度用這個）
+    const { petBox, PET_PAD_X, PET_PAD_TOP } = await import("../fx/pets.js");
+    const box = petBox(id, form);
+    assert.equal(box.bw, ref.w - PET_PAD_X * 2, `${id}${form} 身體寬`);
+    assert.ok(box.top > 0 && box.top <= ref.oy - PET_PAD_TOP, `${id}${form} 頭頂高度 ${box.top}`);
+    assert.deepEqual(petFrame(id, form, "idle", 0).px, petFrame(id, form, "idle", 120).px, `${id}${form} 長循環（120 秒）接得起來`);
+  }
 });

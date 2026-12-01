@@ -8,6 +8,7 @@ import { reduced } from "../motion.js";
 import { petFrame, eggFrame, PET_IDS } from "../../fx/pets.js";
 import { ACADEMIES } from "../practice.js";
 import { UNIT_NAME } from "../data.js";
+import { css } from "../inject-css.js";
 import { PET, FOODS, petsOf, formOf, petName, petExpNext, moodOf, HAPPY, eggNeed, eggReady, hatch, feed, petSkills, skillName, skillDesc, MAX_PET_LV } from "../pets.js";
 
 /** 會動的像素圖：fn(t) 回傳一格（petFrame / eggFrame 的格式），每秒 12 格 */
@@ -25,6 +26,28 @@ function pixelCanvas(fn, cls = "", k = 3) {
   cv.restart = () => { t0 = performance.now(); last = -1; };
   return cv;
 }
+
+// 排版修正（2026-12-02 寵物動態審查）：
+// - 手機橫放時面板高度不夠，右邊資訊欄原本會長到下面那排學院格裡面，字和「餵食」鈕被蓋住。
+//   改成上面那一大格吃剩下的高度、資訊欄自己捲動，學院格固定在最下面，不會再疊在一起；矮螢幕再把字距收小一點。
+// - 寵物動態的畫布上面多留 8 格給跳躍和特效：舞台底下的留白從 14px 收到 8px，最高的冰晶企鵝跳起來冰冠也不會被切到。
+css("pet-panel-fit", `
+.petpanel .petmain { flex: 1 1 auto; min-height: 0; }
+.petpanel .petinfo { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.petpanel .petinfo > * { flex-shrink: 0; }   /* 資訊欄改成捲動後，經驗條（14px）不能被擠扁成 4px、字被切掉（整合檢查） */
+.petpanel .petslots { flex: none; }
+.petpanel .petinfo > .petbtns { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding-top: 8px; background: linear-gradient(rgba(35, 28, 60, 0), #231c3c 8px); }
+.petpanel .petstage { padding-bottom: 8px; }
+@media (max-height: 420px) {
+  .panel.cloudmodal.petpanel { gap: 6px; padding: 8px 12px; }
+  .petpanel .petmain { margin-bottom: 0; }
+  .petpanel .petinfo { gap: 4px; }
+  .petpanel .petinfo .pname { font-size: 17px; }
+  .petpanel .petrow { font-size: 13px; gap: 6px; }
+  .petpanel .pskill { padding: 1px 6px; }
+  .petpanel .petline { font-size: 12px; line-height: 1.4; }
+}
+`);
 
 const place = (id) => ACADEMIES[id].place;
 const units = (id) => ACADEMIES[id].branches.map((b) => UNIT_NAME[b]).join("、");
@@ -68,7 +91,7 @@ export function petPanel(s, onClose) {
             formOf(p.lv) < 1 ? el("span.pskill.lock", {}, `Lv4 學會${skillName(ACADEMIES[sel].branches[1])}`) : formOf(p.lv) < 2 ? el("span.pskill.lock", {}, "Lv8 進化：每招多放一次") : el("span.pmood", {}, "進化：每招多放一次"))),
           el("div.petline", {}, PET[sel].line),
           el("div.petbtns", {},
-            el("button.btn.small.gold", { onclick: () => { sfx("click"); foods.hidden = !foods.hidden; } }, "餵食"),
+            el("button.btn.small.gold", { onclick: () => { sfx("click"); foods.hidden = !foods.hidden; if (!foods.hidden) foods.scrollIntoView?.({ block: "nearest" }); } }, "餵食"),
             active ? el("button.btn.small", { disabled: true }, "跟著你出門中") : el("button.btn.small", { onclick: () => { P.active = sel; writeSave(s); sfx("click"); modeUntil = performance.now() + 800; drawMain(); drawSlots(); } }, "帶牠出門")),
           foods));
     } else if (egg) {
@@ -118,7 +141,8 @@ export function petPanel(s, onClose) {
       const p = P.have[id], egg = P.eggs[id] != null;
       const f = p ? petFrame(id, formOf(p.lv), "idle", 0) : egg ? eggFrame(id, 0, {}) : null;
       const cv = el("canvas.pxcv.small");
-      if (f) { const k = p ? Math.min(1.5, 46 / f.h) : 1.8; cv.width = f.w; cv.height = f.h; cv.style.width = `${f.w * k}px`; cv.style.height = `${f.h * k}px`; cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0); }
+      // 寵物畫布上面多留了特效的空間（比原本高 2 格），扣掉後縮圖跟原本一樣大
+      if (f) { const k = p ? Math.min(1.5, 46 / (f.h - 2)) : 1.8; cv.width = f.w; cv.height = f.h; cv.style.width = `${f.w * k}px`; cv.style.height = `${f.h * k}px`; cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0); }
       return el(`button.petslot${id === sel ? ".on" : ""}${!p && !egg ? ".none" : ""}${egg && eggReady(s, id) ? ".ready" : ""}`, { onclick: () => { if (id !== sel) { sfx("click"); sel = id; drawMain(); drawSlots(); } } },
         f ? cv : el("span.petq", {}, "？"),
         el("span.psn", {}, p ? petName(id, p.lv) : egg ? "蛋" : place(id)),

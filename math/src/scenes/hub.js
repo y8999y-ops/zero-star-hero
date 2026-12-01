@@ -26,6 +26,9 @@ import { PAGES, CHESTS, QUESTS, riddleFor, daily } from "../world/island-life.js
 import { writeSave } from "../save.js";
 import { getStudent, isCloudAvailable, isTeacher, openLoginModal } from "../cloud.js";
 import { talk } from "../world/talk.js";
+import { css } from "../inject-css.js";
+import { mainQuest, nextStep, lockAt, newAt, markSeen, syncGuide, adoptLegacy, LOCK_ART, LOCK_PAL } from "../guide.js";
+export { mainQuest };
 
 const U = 270;                 // 畫面高幾格
 const GY = 214;                // 建築站的線（石板廣場的後緣）；下面一直到畫面底都是地面（石板廣場→草地），不會空
@@ -66,17 +69,64 @@ const PAGE_AT = [182, 322, 600, 868, 1002, 1146, 1300, 1458, 1600, 1742, 1872, 1
 const CHEST_AT = [20, 1455, 1985];
 const INK_AT = [[985, "p/ink-3.png"], [1300, "p/ink-1.png"], [1745, "p/ink-0.png"]];
 
-// 主線任務（2026-11-25 使用者：主線任務太不明顯）：照順序淨化五區；還沒入學時是「到共鳴之井」
-const MAIN = [["g1", "toGarden"], ["g2", "library"], ["g34", "b_clock"], ["g56", "b_greenhouse"], ["jh", "library"]];
-export function mainQuest(s) {
-  if (!s.attr) return { text: "到共鳴之井參加入學典禮", target: "well" };
-  for (const [g, target] of MAIN) {
-    if ((s.stars[`${g}-boss`] ?? 0) > 0) continue;
-    const n = [1, 2, 3].filter((k) => (s.stars[`${g}-${k}`] ?? 0) > 0).length;
-    return { text: `淨化${GRADES[g].area}${n < 3 ? `：墨水怪 ${n}/3` : "：打倒墨水大王"}`, target };
+// 主線任務（2026-11-25 使用者：主線任務太不明顯）：規則搬到 src/guide.js（mainQuest、nextStep）。
+// 2026-12-02 引導（企劃書 8b.4）：上方提示列改成「下一步」——新開的功能 → 蛋可以孵 → 升階考核 → 主線；
+//   還沒開的設施名牌旁有小鎖（點了頁頁說什麼時候開、不進去）；剛開的名牌亮「新」，第一次點進去前頁頁教一次。
+
+// 小鎖：guide.js 的像素圖，2 倍整數放大
+let lockCanvas = null;
+function lockIcon() {
+  if (!lockCanvas) {
+    const h = LOCK_ART.length, w = LOCK_ART[0].length;
+    lockCanvas = Object.assign(document.createElement("canvas"), { width: w, height: h });
+    const g = lockCanvas.getContext("2d");
+    LOCK_ART.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") { g.fillStyle = LOCK_PAL[ch]; g.fillRect(x, y, 1, 1); } }));
   }
-  return { text: "主線完成！", target: null };
+  const c = el("canvas.glock", { width: lockCanvas.width, height: lockCanvas.height, "aria-hidden": "true" });
+  c.getContext("2d").drawImage(lockCanvas, 0, 0);
+  return c;
 }
+
+css("hub-guide", `
+/* 上方一排：個人卡｜下一步｜寵物・委託・選單（2026-12-02：改成格子排版，互相不會蓋到；窄畫面時「下一步」放到第二排） */
+.hubscr .whud { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; row-gap: 4px; align-items: start; justify-content: stretch; }
+.hubscr .whud > .wpcol { grid-column: 1; grid-row: 1 / span 2; min-width: 0; }
+.hubscr .whud > .questbar { grid-column: 2; grid-row: 1; justify-self: center; max-width: 100%; margin: 2px 0 0; }
+.hubscr .whud > .whudr { grid-column: 3; grid-row: 1; }
+.hubscr .whud .wpmain { flex: none; min-width: max-content; }
+.hubscr .whud .wpname { overflow: visible; }
+@media (max-width: 780px) {
+  .hubscr .whud > .questbar { grid-column: 2 / span 2; grid-row: 2; justify-self: end; margin: 0; }
+}
+.questbar .qlabel { white-space: nowrap; }
+.questbar.gnewbar .qlabel { background: #ff8a5b; }
+/* 小鎖、新字 */
+canvas.glock { width: 14px; height: 20px; image-rendering: pixelated; flex: none; display: block; }
+.hubname.gname { display: inline-flex; align-items: center; gap: 4px; }
+.hubname .glock { width: 14px; height: 20px; margin: -3px 0 -3px -4px; }
+.gnew { flex: none; display: inline-block; font-size: 11px; line-height: 15px; font-weight: 800; color: #fff; background: #e0565b; padding: 0 4px; border-radius: 4px; box-shadow: 0 0 0 2px #1b1433; text-shadow: none; }
+.hubname .gnew { margin-right: -4px; }
+html:not(.reducemo) .gnew { animation: gnewpop 1.1s ease-in-out infinite alternate; }
+@keyframes gnewpop { to { transform: scale(1.15); } }
+.hubb.glocked img { filter: saturate(.5) brightness(.9) drop-shadow(0 4px 3px rgba(20, 14, 40, .35)); }
+.hubb.glocked:hover img, .hubb.glocked:active img { filter: saturate(.6) brightness(.95) drop-shadow(0 0 4px #c9bdf0); }
+.hubb.glocked .hubname { color: #c9bdf0; }
+.hubd.gboard.glocked { filter: saturate(.5) brightness(.9) drop-shadow(0 3px 2px rgba(20, 14, 40, .3)); }
+/* 點建築時上方的名字：窄畫面「下一步」在第二排，名字往下放，不疊到提示列（審查 2026-12-02，667 寬長句會疊到） */
+@media (max-width: 780px) { .hubscr .hublabel { top: max(108px, calc(env(safe-area-inset-top) + 102px)); } }
+.whudr .btn.gbtn { display: inline-flex; align-items: center; gap: 3px; }
+.whudr .btn .glock { width: 14px; height: 20px; margin: -4px 0; }
+.whudr .btn.glocked { color: #c9bdf0; }
+.whudr .btn > .gnew { margin-left: 1px; }   /* 新字放在按鈕裡、字的右邊（放在角落會蓋到字或旁邊的紅點） */
+.whudr .btn.questBtn.new::after { top: -6px; right: -6px; }   /* 紅點往外移一點，不碰到「物」「託」字 */
+.btn.questBtn.ghint { box-shadow: 0 0 0 3px #ffe27a; }
+html:not(.reducemo) .btn.questBtn.ghint, html:not(.reducemo) .btn.petBtn.hint { animation: ghintpulse 1s ease-in-out infinite alternate; }
+@keyframes ghintpulse { to { box-shadow: 0 0 0 3px #ffe27a, 0 0 12px 2px #ffe27a; } }
+html:not(.reducemo) .hubb.gflash img { animation: gflash .5s ease-in-out 3; }
+@keyframes gflash { 50% { filter: drop-shadow(0 0 14px #fff3b0) drop-shadow(0 0 6px #f2c24a) brightness(1.2); } }
+html.reducemo .hubb.qtarget img { animation: none; filter: drop-shadow(0 0 8px #fff3b0) drop-shadow(0 0 3px #f2c24a); }
+html.reducemo .qarrow { animation: none; }
+`);
 
 let current = null;
 
@@ -101,11 +151,17 @@ export function hubScene(game, { from } = {}) {
         stu ? [el("small", {}, "學生"), stu.name] : isTeacher() ? [el("small", {}, "老師"), "試玩中"] : [el("i"), "未登入", el("small", {}, "點這裡登入")])
     : null;
   // 每日委託（2026-12-01 使用者：要有一個面板，完成後可以按完成）：右上角「委託」按鈕，有可以領的就有紅點
-  const questBtn = el("button.btn.small.questBtn", { onclick: () => { if (!busy) { sfx("click"); questPanel(); } } }, "委託");
+  // 引導（2026-12-02）：還沒開就說什麼時候開；剛開的第一次按先教一次
+  const questBtn = el("button.btn.small.questBtn.gbtn", { onclick: () => hudTap("quest", () => questPanel()) }, "委託");
   // 寵物（企劃書 8b.1）：有蛋可以孵就亮紅點
-  const petBtn = el("button.btn.small.questBtn.petBtn", { onclick: () => { if (!busy) { busy = true; sfx("click"); petPanel(s, () => { busy = false; petDot(); }); } } }, "寵物");
+  let petHint = false;                // 頁頁剛送蛋：「寵物」按鈕亮框，打開過就不亮
+  const openPets = () => { busy = true; petHint = false; petPanel(s, () => { busy = false; petDot(); refreshGuide(); }); };
+  const petBtn = el("button.btn.small.questBtn.petBtn.gbtn", { onclick: () => hudTap("pets", openPets) }, "寵物");
   const petDot = () => petBtn.classList.toggle("new", petNotice(s));
   petDot();
+  adoptLegacy(s);                   // 引導上線前就打過關的人：開著的功能直接算看過
+  syncGuide(s);                     // 舊存檔用過的功能直接算看過（不亮新字、不再教）
+  const qbar = el("div.questbar");  // 「下一步」：內容在 refreshGuide() 填
   const questDot = () => { const d = daily(s); questBtn.classList.toggle("new", QUESTS.some((q) => q.done(s) && !d.claimed.includes(q.id))); };
   const hud = el("div.whud", {},
     el("div.wpcol", {},
@@ -118,6 +174,7 @@ export function hubScene(game, { from } = {}) {
       el("span.wpcoin", {}, `${s.coins}`, el("small", {}, "晶幣")),
       Object.keys(s.review).length ? el("span.wpdot", {}, `${Object.keys(s.review).length}`) : null),
     acct),
+    qbar,
     el("div.whudr", {}, petBtn, questBtn, el("button.btn.small.menuBtn", { onclick: () => menu() }, "選單")));
   world.append(floor);
   pan.append(world);
@@ -147,7 +204,7 @@ export function hubScene(game, { from } = {}) {
     }
   };
   for (const b of BUILDINGS) {
-    const n = el("button.hubb", { "aria-label": b.name }, img(b.art), el("span.hubname", {}, b.name));
+    const n = el("button.hubb", { "aria-label": b.name, "data-id": b.id }, img(b.art), el("span.hubname.gname", {}, b.name));
     n.addEventListener("click", (e) => tap(e, b));
     put(n, b.x, b.h * BS, GY + b.dy, 10);
     if (b.id === "well") glow(n, b.x, GY + b.dy, 10, "altarOn", "#ffb428");      // 共鳴之井：光點從井邊往上流
@@ -176,7 +233,8 @@ export function hubScene(game, { from } = {}) {
   for (const it of [...items]) if (it.node._gx != null) glow(it.node, it.node._gx, GY + 24, 35, "stele", "#ffa818");      // 書頁：字一筆一筆浮起來
   CHESTS.forEach((_, i) => { if (!s.chests.includes(i)) { const n = img("p/chest.png", ".hubd.hubtap"); n.addEventListener("click", (e) => tap(e, { id: `chest_${i}`, name: "數字鎖寶箱" })); put(n, CHEST_AT[i], 26, GY + 22, 35); glow(n, CHEST_AT[i], GY + 22, 35, "chest", "#ffb428"); } });
   INK_AT.forEach(([x, src], i) => { if (!daily(s).ink.includes(i)) { const n = img(src, ".hubd.hubtap"); n.addEventListener("click", (e) => tap(e, { id: `ink_${i}`, name: "墨水小點" })); put(n, x, 16, GY + 30, 34); glow(n, x, GY + 30, 34, "fossil", "#9a7cff"); } });
-  { const n = img("p/board.png", ".hubd.hubtap"); n.addEventListener("click", (e) => tap(e, { id: "board", name: "布告欄・今日委託" })); put(n, 596, 44, GY + 4, 12); }
+  const boardImg = img("p/board.png", ".hubd.hubtap.gboard");
+  { const n = boardImg; n.addEventListener("click", (e) => tap(e, { id: "board", name: "布告欄・今日委託" })); put(n, 596, 44, GY + 4, 12); }
 
   // ── 版面：依畫面高算 1 格多大 ──
   let u = 1;
@@ -212,19 +270,50 @@ export function hubScene(game, { from } = {}) {
   const startX = !s.attr ? 100 * SP : focus != null ? focus * SP : s.hub?.x ?? 520 * SP;
   pan.scrollLeft = startX * u - app.clientWidth / 2;
 
-  // ── 主線任務：上方的任務列＋目標建築頭上的箭頭、建築發光 ──
-  const Q = mainQuest(s);
-  const goTarget = (smooth = true) => { const b = BUILDINGS.find((x) => x.id === Q.target); if (b) smoothScroll(b.x * SP * u - app.clientWidth / 2, smooth ? 900 : 0); };
-  const qbar = el("div.questbar", {}, el("span.qlabel", {}, "主線"), el("span.qtext", {}, Q.text), Q.target ? el("button.btn.small.gold.qgo", { onclick: () => { sfx("click"); goTarget(); } }, "前往") : null);
-  hud.querySelector(".menuBtn")?.before(qbar);
-  const tb = BUILDINGS.find((x) => x.id === Q.target);
-  if (tb) {
-    const arrow = el("div.qarrow", {}, "▼");
-    put(arrow, tb.x, 16, GY + tb.dy - tb.h * BS - 2, 45);
-    arrow.dataset.w = 16;
-    world.querySelector(`.hubb[aria-label="${tb.name}"]`)?.classList.add("qtarget");
+  // ── 下一步（引導＋主線）：上方的提示列＋目標建築頭上的箭頭、建築發光 ──
+  let Q = nextStep(s);
+  const bNode = (id) => world.querySelector(`.hubb[data-id="${id}"]`);
+  const scrollTo = (id, ms = 900) => { const b = BUILDINGS.find((x) => x.id === id); if (b) smoothScroll(b.x * SP * u - app.clientWidth / 2, ms); return b; };
+  const goTarget = (smooth = true) => {
+    if (Q.target === "pets") { hudTap("pets", openPets); return; }
+    if (Q.target === "quest") { hudTap("quest", () => questPanel()); return; }
+    const b = scrollTo(Q.target, smooth ? 900 : 0);
+    // 捲到了讓建築閃三下（減少動畫時只有常亮的光）
+    const n = b && bNode(b.id);
+    if (n && smooth) { n.classList.remove("gflash"); setTimeout(() => { n.classList.add("gflash"); setTimeout(() => n.classList.remove("gflash"), 1600); }, 900); }
+  };
+  const arrow = el("div.qarrow", { hidden: true }, "▼");
+  arrow.dataset.w = 16;
+  put(arrow, 0, 16, 0, 45); const arrowIt = items.at(-1);
+  // 名牌：小鎖、「新」字；右上角按鈕也一樣；提示列和箭頭跟著「下一步」換
+  function refreshGuide() {
+    for (const b of BUILDINGS) {
+      const n = bNode(b.id); if (!n) continue;
+      const lock = !isTeacher() && lockAt(s, b.id), nw = !lock && newAt(s, b.id).length > 0;
+      n.classList.toggle("glocked", !!lock);
+      n.querySelector(".hubname").replaceChildren(...(lock ? [lockIcon()] : []), b.name, ...(nw ? [el("span.gnew", {}, "新")] : []));
+      n.setAttribute("aria-label", lock ? `${b.name}，還沒開放` : nw ? `${b.name}，新開放` : b.name);
+    }
+    // 布告欄沒有名牌：委託還沒開時跟鎖著的建築一樣變淡（審查 2026-12-02：原本看起來跟開著一樣）
+    boardImg.classList.toggle("glocked", !isTeacher() && !!lockAt(s, "board"));
+    for (const [btn, id, text] of [[petBtn, "pets", "寵物"], [questBtn, "quest", "委託"]]) {
+      const lock = s.attr && !isTeacher() ? lockAt(s, id) : null, nw = !lock && newAt(s, id).length > 0;
+      btn.classList.toggle("glocked", !!lock);
+      btn.replaceChildren(...(lock ? [lockIcon()] : []), text, ...(nw ? [el("span.gnew", {}, "新")] : []));
+    }
+    Q = nextStep(s);
+    qbar.classList.toggle("gnewbar", Q.kind === "new");
+    qbar.replaceChildren(el("span.qlabel", {}, Q.label), el("span.qtext", { title: Q.text }, Q.text),
+      Q.target ? el("button.btn.small.gold.qgo", { onclick: () => { if (Q.target !== "pets" && Q.target !== "quest") sfx("click"); goTarget(); } }, Q.target === "pets" || Q.target === "quest" ? "打開" : "前往") : null);
+    world.querySelectorAll(".hubb.qtarget").forEach((n) => n.classList.remove("qtarget"));
+    petBtn.classList.toggle("hint", Q.target === "pets" || petHint);
+    questBtn.classList.toggle("ghint", Q.target === "quest");
+    const tb = BUILDINGS.find((x) => x.id === Q.target);
+    arrow.hidden = !tb;
+    if (tb) { arrowIt.x = tb.x * SP; arrowIt.y = GY + tb.dy - tb.h * BS - 2; bNode(tb.id)?.classList.add("qtarget"); }
     layout();
   }
+  refreshGuide();
   function smoothScroll(to, ms) {
     const from = pan.scrollLeft, t0 = performance.now();
     if (!ms) { pan.scrollLeft = to; return; }
@@ -271,12 +360,42 @@ export function hubScene(game, { from } = {}) {
     busy = true; sfx("click");
     label.hidden = false; label.textContent = t.name;
     const fn = !s.attr ? (t.id === "well" || t.id === "dean" ? ceremony : remind) : EVENTS[t.id] ?? PREFIX[t.id.split("_")[0]];
-    try { await (fn ?? (() => {}))(t); } finally {
+    try {
+      // 引導：還沒開 → 頁頁說什麼時候開、不進去；剛開 → 先教一次再進去
+      if (s.attr && !(await guideGate(t.id))) return;
+      await (fn ?? (() => {}))(t);
+    } finally {
       busy = false; label.hidden = true;
       // 拿到晶幣（許願、領委託獎勵…）：從點的那個東西噴出幾枚金幣；已經自己放過特效的（寶箱、書頁…）不重複
       if (s.coins > coins0 && !fxDone) uiFx(coinBurst, spot, { opts: { count: Math.min(10, 4 + Math.floor((s.coins - coins0) / 5)) } });
       refreshCoins();
+      if (root.isConnected) refreshGuide();
     }
+  }
+  const P = (text) => ({ who: "page", name: "頁頁", text });
+  /** 引導關卡：place 是建築 id、"board"、"pets"、"quest"。回傳 true＝可以進去 */
+  async function guideGate(place) {
+    const lock = isTeacher() ? null : lockAt(s, place);
+    if (lock) { sfx("tick"); await say([P(`${lock.name}還沒開放喔。${lock.when}`)]); return false; }
+    const steps = newAt(s, place);
+    if (!steps.length) return true;
+    markSeen(s, steps.map((x) => x.id)); writeSave(s);
+    await say(steps.flatMap((x) => x.teach.map(P)));
+    refreshGuide();
+    return true;
+  }
+  /** 右上角按鈕（寵物、委託）：跟點建築一樣先過引導 */
+  async function hudTap(place, open) {
+    if (busy) return;
+    sfx("click");
+    if (!s.attr) { busy = true; try { await remind(); } finally { busy = false; } return; }
+    if ((!isTeacher() && lockAt(s, place)) || newAt(s, place).length) {
+      busy = true;
+      let ok = false;
+      try { ok = await guideGate(place); } finally { busy = false; }
+      if (!ok) return;
+    }
+    open();
   }
   // 晶幣、經驗變了：數字跑動、經驗條滑過去；升級時放慶祝（2026-11-30 動態介面）
   let shownCoins = s.coins, shownLv = s.lv, fxDone = false;
@@ -379,16 +498,9 @@ export function hubScene(game, { from } = {}) {
     const r0 = await say([{ who: null, name: "分晶溫室", text: "水晶葉在玻璃屋頂下閃著光。" }], ["數晶盆栽", "溫室深處", "離開"]);
     if (r0 === 1) { leave(); game.go("area", { grade: "g56" }); return; }
     if (r0 !== 0) return;
-    if (!s.plant) {
-      const r = await say([{ who: null, name: "數晶盆栽", text: "種下數晶種子，每答對題目它就會跟著長大。" }], ["種下種子", "先不要"]);
-      if (r === 0) { s.plant = { base: okTotal }; writeSave(s); sfx("good"); sparkAt(lastSpot, ramp8("#52a03e")); await say([{ who: null, name: "", text: "種下了一顆亮晶晶的種子！" }]); }
-      return;
-    }
-    const grown = okTotal - s.plant.base, stage = Math.min(4, Math.floor(grown / 15));
-    const LOOK = ["一顆發光的種子靜靜埋在土裡。", "冒出一根小小的嫩芽！", "長出兩片閃著微光的葉子。", "長成小苗了，頂端含著發光的花苞！", "開花了！花心結出閃亮的數晶果實！"];
-    if (stage < 4) { await say([{ who: null, name: "數晶盆栽", text: LOOK[stage] }]); return; }
-    const r = await say([{ who: null, name: "數晶盆栽", text: LOOK[4] }], ["收成", "先放著"]);
-    if (r === 0) { addExp(s, 30); s.plant = { base: okTotal }; writeSave(s); sfx("level"); sparkAt(lastSpot, ramp8(ATTRS[s.attr]?.color ?? "#8a7cff")); await say([{ who: "page", name: "頁頁", text: "經驗＋30！盆栽裡又冒出新的種子了。" }]); }
+    // 數晶盆栽搬到宿舍的陽台了（企劃書 8b.2，2026-12-02）：同一棵、同一套規則（src/home.js）
+    const r = await say([{ who: "page", name: "頁頁", text: "數晶盆栽搬到宿舍的陽台了！在房間按「陽台」就看得到。" }], ["去宿舍", "先不要"]);
+    if (r === 0) { leave(); game.go("dorm"); }
   }
   // 入學典禮：劇情動畫（scenes/story.js）→ 共鳴儀式
   async function ceremony() { leave(); game.go("ceremony"); }
@@ -399,7 +511,7 @@ export function hubScene(game, { from } = {}) {
     const d = daily(s);
     const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) close(); } });
     const list = el("div.qlist");
-    const close = () => { back.remove(); busy = false; questDot(); refreshCoins(); };
+    const close = () => { back.remove(); busy = false; questDot(); refreshCoins(); refreshGuide(); };
     const draw = () => {
       list.replaceChildren(...QUESTS.map((q) => {
         const [c, n] = q.progress(s), claimed = d.claimed.includes(q.id), done = q.done(s);
@@ -444,13 +556,13 @@ export function hubScene(game, { from } = {}) {
 
   // 入學後第一次回到大廳：頁頁送一顆寵物蛋（自己屬性的那座學院）；之前就玩過的人也會補送
   if (s.attr && s.seenIntro && !petsOf(s).giftId && !Object.keys(petsOf(s).have).length && ACADEMIES[s.attr]) {
-    giveEgg(s, s.attr, { gift: true }); writeSave(s);
+    giveEgg(s, s.attr, { gift: true }); syncGuide(s); writeSave(s); refreshGuide();
     busy = true;
     setTimeout(() => say([
       { who: "page", name: "頁頁", text: `等一下！剛才的戰鬥之後，${ACADEMIES[s.attr].place}的導師托我把這顆蛋交給你。` },
       { who: "page", name: "頁頁", text: `只要答對題目，蛋就會慢慢長大。答對 ${EGG_NEED.gift} 題就會孵出來，孵出來的寵物會跟著你一起戰鬥喔！` },
       { who: "page", name: "頁頁", text: "右上角的「寵物」可以看蛋長得怎麼樣了。" },
-    ]).finally(() => { busy = false; petDot(); petBtn.classList.add("hint"); }), 900);
+    ]).finally(() => { busy = false; petDot(); petHint = true; refreshGuide(); }), 900);
   }
 
   // 剛下浮空船的新生：引導點共鳴之井（進學院後不再彈重複教學）

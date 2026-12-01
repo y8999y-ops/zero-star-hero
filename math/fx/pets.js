@@ -4,8 +4,9 @@
 //   fire 焰尾狐（尾巴 1→2→4 條火）、water 泡泡海豹（月牙花紋、水冠）、ice 霜冠企鵝（冰冠、冰晶斗篷）、
 //   forest 六角龜（六角殼片、芽→葉→小樹）、thunder 雷紋貓（閃電尾巴、雷雲圍脖）
 //
-// petFrame(id, form, pose, t) → { w, h, ox, oy, px, colors }（原點＝腳底中央）
-//   pose：idle（上半身一呼一吸、偶爾眨眼）、happy（跳一下、眼睛笑瞇瞇）
+// petFrame(id, form, pose, t) → { w, h, ox, oy, px, colors }（原點＝腳底中央；同一隻同一個樣子每個姿勢都一樣大）
+//   pose：idle 待機、happy 開心、cast 放魔法、walk 走路、sleep 睡覺、eat 吃東西（不認得的當 idle）
+//   每隻各自的風格動態寫在 fx/pets-motion.js
 // eggFrame(id, t, { shake, crack }) → 同上。shake 0～1 搖多大、crack 0～3 裂幾道
 
 export const ART = {
@@ -623,6 +624,9 @@ export const EGG_ART = {
   ] },
 };
 
+import { petMotion } from "./pets-motion.js";
+export { PET_FRAMES, PET_LOOP, PAD_X as PET_PAD_X, PAD_TOP as PET_PAD_TOP } from "./pets-motion.js";
+
 export const PET_IDS = ["fire", "water", "ice", "forest", "thunder"];
 const OUT = 0xff000000;      // 外框黑（0xAABBGGRR）
 const u32 = (hex) => { const n = parseInt(hex, 16); return (0xff << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16); };
@@ -645,6 +649,7 @@ function parse(sp) {
       seen.add(k); cells.push([cx, cy]);
       st.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
     }
+    if (!cells.some(([cx, cy]) => g[cy][cx] === "e")) continue;     // 水泡、雷雲的白色高光不是眼睛
     const top = Math.min(...cells.map((c) => c[1])), bot = Math.max(...cells.map((c) => c[1]));
     eyes.push({ cells, top, bot });
   }
@@ -684,13 +689,15 @@ function render(sp, { lift = 0, closed = false, dy = 0, dx = 0, jitter = null } 
 }
 
 export function petFrame(id = "fire", form = 0, pose = "idle", t = 0) {
-  const sp = ART[id][form];
-  if (pose === "happy") {
-    const ph = (t % 0.6) / 0.6;
-    return render(sp, { closed: true, dy: -Math.round(Math.sin(ph * Math.PI) * 5) });
-  }
-  const D = 1.6, ph = (t % D) / D;
-  return render(sp, { lift: ph > 0.25 && ph < 0.75 ? 1 : 0, closed: (t % 4.3) > 4.1 });
+  return petMotion(parse(ART[id][form]), id, form, pose, t);
+}
+
+/** 原圖本身（不含留邊、不含特效粒子）的大小：top＝頭頂外框比腳底高幾格、bw＝含外框的身體寬。
+ *  戰鬥裡頁頁要站多高、影子多寬用這個；直接掃 petFrame 的格子會掃到雪花、火星，頁頁會被抬高。 */
+export function petBox(id = "fire", form = 0) {
+  const P = parse(ART[id][form]);
+  const r0 = P.g.findIndex((r) => r.some((c) => c !== "."));
+  return { top: P.h + 1 - Math.max(0, r0), bw: P.w + 2 };
 }
 
 export function eggFrame(id = "fire", t = 0, { shake = 0, crack = 0 } = {}) {

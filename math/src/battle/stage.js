@@ -7,7 +7,7 @@ import { createFrame, clearFrame, createFx, composite, painterFor, hex as pfHex 
 import { pickSpell, ATTR_HIT, UNIT_SPELL, ULT, REACT, FX, INK, INK_POOF, crystalLight } from "./spells.js";
 import { GRADES, ATTRS } from "../data.js";
 import { heroFrame } from "../../fx/hero.js";
-import { petFrame } from "../../fx/pets.js";
+import { petFrame, petBox, PET_LOOP } from "../../fx/pets.js";
 import { inkDropFrame } from "../../fx/ink-drop.js";
 import { pagepageFrame } from "../../fx/pagepage.js";
 import { crookedFlowerFrame } from "../../fx/crooked-flower.js";
@@ -485,7 +485,7 @@ export class Stage {
     if (this.hero) shadow(PX, 12);
     // 寵物（企劃書 8b.1）：站在主角左後方、比主角遠一點（小一號），放魔法時跳一下
     const pet = this.extra.pet ? this.petSprite() : null;
-    if (pet) { const rx = Math.min(14, Math.round(pet.canvas.width * 0.32)); shadow(PET_X, rx); }
+    if (pet) { const rx = Math.min(14, Math.round(pet.bw * 0.32)); shadow(PET_X, rx); }
     if (m && m.alpha > 0 && !(m.rise < 0.3) && !(m.state === "die" && m.t > (m.dieAt ?? 0)) && !m.kind.startsWith("king")) shadow(m.x, m.kind === "slime" ? 20 : 13);
     if (m && m.kind === "slime" && m.alpha > 0) {
       clearFrame(this.bossFrame);
@@ -648,23 +648,26 @@ export class Stage {
     return c;
   }
 
-  /** 寵物放魔法：跳一下、眼睛笑瞇瞇 */
-  petCast() { this.petHappyUntil = this.t + 0.6; }
-  /** 寵物這一格的圖（12 格／秒，快取）；top＝頭頂比腳底高幾格 */
+  /** 寵物放魔法：cast 姿勢從第 0 格放一次（12 格＝1 秒：蓄力、跳起、屬性特效、落地） */
+  petCast() { this.petCastAt = this.t; }
+  /** 寵物這一格的圖（12 格／秒）；top＝頭頂比腳底高幾格、bw＝身體寬（都從原圖算，特效飄上去頁頁不會跟著跳、影子不會變大）。
+   *  待機用連續的時間（不取 48 格的餘數）：火星、雪花、雷球繞圈的週期不是都整除 48，取餘數每 4 秒會跳一下。
+   *  所以不快取每一格，只留一張畫布，換格時重畫一次（一隻寵物、每秒 12 次，很便宜）。 */
   petSprite() {
-    const { id, form } = this.extra.pet, happy = this.t < (this.petHappyUntil ?? -1);
-    const n = happy ? Math.floor((this.t * 12) % 7) : Math.floor((this.t % 4.3) * 12);
-    const key = `pet:${id}:${form}:${happy ? "h" : "i"}:${n}`;
-    let c = this.heroCache.get(key);
-    if (!c) {
-      const f = petFrame(id, form, happy ? "happy" : "idle", n / 12);
-      const canvas = document.createElement("canvas");
-      canvas.width = f.w; canvas.height = f.h;
-      canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0);
-      let top = f.h;
-      for (let y = 0; y < f.h && top === f.h; y++) for (let x = 0; x < f.w; x++) if (f.px[y * f.w + x]) { top = y; break; }
-      c = { canvas, ox: f.ox, oy: f.oy, top: f.oy - top };
-      this.heroCache.set(key, c);
+    const { id, form } = this.extra.pet, ct = this.t - (this.petCastAt ?? -9);
+    const cast = ct >= 0 && ct < PET_LOOP.cast;
+    const f12 = cast ? Math.floor(ct * 12) : Math.floor(this.t * 12);
+    const key = `${id}:${form}:${cast ? "c" : "i"}:${f12}`;
+    let c = this.petCv;
+    if (!c || c.id !== id || c.form !== form) {
+      const box = petBox(id, form), canvas = document.createElement("canvas");
+      c = this.petCv = { id, form, key: "", canvas, g: canvas.getContext("2d"), top: box.top, bw: box.bw, ox: 0, oy: 0 };
+    }
+    if (c.key !== key) {
+      const f = petFrame(id, form, cast ? "cast" : "idle", f12 / 12);
+      if (c.canvas.width !== f.w || c.canvas.height !== f.h) { c.canvas.width = f.w; c.canvas.height = f.h; }
+      c.g.putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0);
+      c.key = key; c.ox = f.ox; c.oy = f.oy;
     }
     return c;
   }
