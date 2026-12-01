@@ -368,6 +368,18 @@ export class Stage {
       if (m.barHit > 0) m.barHit -= dt;
       // 血條：紅色很快縮到目前的血、後面白色那段慢慢跟上
       const hpT = m.hpView ?? m.hp;
+      // 扣血那一段碎成小方塊往下掉（2026-12-01 使用者：補上血條扣除的特效）：位置記在畫血條時的 barX、barY
+      if (m.hpLastT != null && hpT < m.hpLastT && m.barX != null && m.maxHp) {
+        const W = 34, a = Math.max(0, hpT) / m.maxHp, b = m.hpLastT / m.maxHp, n = Math.max(3, Math.min(10, Math.round((b - a) * 24)));
+        for (let i = 0; i < n; i++) {
+          const x = m.barX + W * (a + (b - a) * ((i + Math.random()) / n));
+          (m.chips ??= []).push({ x, y: m.barY + Math.random() * 4, vx: -6 + Math.random() * 20, vy: -26 - Math.random() * 30, life: 0.45 + Math.random() * 0.3, t: 0, s: Math.random() < 0.4 ? 3 : 2, c: i % 3 });
+        }
+        m.cutT = 0.16; m.cutX = m.barX + W * b;
+      }
+      m.hpLastT = hpT;
+      if (m.chips) { for (const c of m.chips) { c.t += dt; c.vy += 150 * dt; c.x += c.vx * dt; c.y += c.vy * dt; } m.chips = m.chips.filter((c) => c.t < c.life); }
+      if (m.cutT > 0) m.cutT -= dt;
       m.hpShow = m.hpShow == null ? hpT : m.hpShow + (hpT - m.hpShow) * Math.min(1, dt * 14);
       m.hpLag = m.hpLag == null ? m.hp : m.hpLag > m.hpShow ? Math.max(m.hpShow, m.hpLag - dt * 0.9 * (m.maxHp ?? 1)) : m.hpShow;
       if (m.state === "walk" && m.target != null) m.x += (m.target - m.x) * Math.min(1, dt * 3);
@@ -541,6 +553,17 @@ export class Stage {
     ctx.fillStyle = low ? "#ffd08a" : "#ff8aa0"; ctx.fillRect(x, yy, fw, 2);
     ctx.fillStyle = "#b02848"; ctx.fillRect(x, yy + 4, fw, 1);
     if (hit > 0.22) { ctx.globalAlpha = m.alpha * 0.8; ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 1, yy - 1, w + 2, 7); }
+    // 剛扣掉的那一段：先亮金白、再變回白色慢慢縮；斷口冒一道亮光
+    if (m.cutT > 0 && lag > k) { ctx.globalAlpha = m.alpha * Math.min(1, m.cutT / 0.08); ctx.fillStyle = "#ffe27a"; ctx.fillRect(x + fw, yy, Math.max(1, Math.round(w * lag) - fw), 5); }
+    if (m.cutT > 0.06) { ctx.globalAlpha = m.alpha; ctx.fillStyle = "#ffffff"; ctx.fillRect(x + fw - 1, yy - 3, 2, 11); ctx.fillRect(x + fw - 2, yy + 1, 4, 3); }
+    // 碎片：紅、亮紅、金三種，往上噴一點再掉下去，快消失時一閃一閃
+    const CC = ["#e8405e", "#ff8aa0", "#ffe27a"];
+    for (const c of m.chips ?? []) {
+      if (c.t > c.life * 0.7 && Math.floor(c.t * 30) % 2) continue;
+      ctx.globalAlpha = m.alpha; ctx.fillStyle = "#11102e"; ctx.fillRect(Math.round(c.x) - 1, Math.round(c.y) - 1 + (hit > 0 ? 0 : 0), c.s + 2, c.s + 2);
+      ctx.fillStyle = CC[c.c]; ctx.fillRect(Math.round(c.x), Math.round(c.y), c.s, c.s);
+    }
+    m.barX = Math.round(cx - w / 2); m.barY = y;
     ctx.globalAlpha = 1;
   }
 

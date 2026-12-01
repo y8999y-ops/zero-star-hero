@@ -122,12 +122,34 @@ canvas.stage.small { width: min(100%, 480px); aspect-ratio: 16 / 9; height: auto
 .hearts { display: flex; gap: 5px; filter: drop-shadow(0 2px 0 #11102e) drop-shadow(0 0 1px #11102e) drop-shadow(0 0 1px #11102e); }
 .heart { width: 27px; height: 24px; background: radial-gradient(circle at 32% 30%, #ffd0da 0 14%, #ff5a7a 15% 62%, #d8304f 63%); clip-path: polygon(50% 100%, 0 40%, 15% 5%, 50% 25%, 85% 5%, 100% 40%); }
 .heart.empty { background: #3a3058; }
-.heart.lost { animation: heartlost .45s ease-out; }
-@keyframes heartlost { 0% { transform: scale(1.35); background: #ff5a7a; } 100% { transform: scale(1); } }
+/* 掉一顆魔力：愛心碎成兩半往兩邊掉、噴小碎片（2026-12-01） */
+.hslot { position: relative; display: block; width: 27px; height: 24px; }
+.hslot > .heart { display: block; }
+.hhalf { position: absolute; inset: 0; background: radial-gradient(circle at 32% 30%, #ffd0da 0 14%, #ff5a7a 15% 62%, #d8304f 63%); pointer-events: none; }
+.hhalf.l { clip-path: polygon(50% 100%, 0 40%, 15% 5%, 50% 25%, 56% 45%, 44% 62%, 54% 80%); --rx: -9px; --rr: -28deg; }
+.hhalf.r { clip-path: polygon(50% 100%, 100% 40%, 85% 5%, 50% 25%, 56% 45%, 44% 62%, 54% 80%); --rx: 9px; --rr: 28deg; }
+.hchip { position: absolute; left: 11px; top: 9px; width: 4px; height: 4px; background: #ff8aa0; box-shadow: 0 0 0 1px #11102e; opacity: 0; pointer-events: none; }
+.hchip:nth-of-type(2n) { background: #ffd0da; width: 3px; height: 3px; }
+html:not(.reducemo) .hslot.lost { animation: hslotpop .5s ease-out; }
+.hbreak { position: absolute; width: 27px; height: 24px; z-index: 40; pointer-events: none; filter: drop-shadow(0 2px 0 #11102e) drop-shadow(0 0 1px #11102e); }
+.hbreak .hhalf { animation: hhalf .8s cubic-bezier(.3, .6, .6, 1) forwards; }
+.hbreak .hchip { animation: hchip .6s ease-out var(--d) forwards; }
+@keyframes hslotpop { 0% { transform: none; } 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 100% { transform: none; } }
+@keyframes hhalf { 0% { transform: scale(1.25); filter: brightness(2); } 18% { transform: scale(1.25); filter: none; } 100% { transform: translate(var(--rx), 22px) rotate(var(--rr)); opacity: 0; } }
+@keyframes hchip { 0% { opacity: 1; transform: none; } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 26px)); } }
 /* 王的血條：右上角一條（不寫數字） */
 .bossbar { display: flex; align-items: center; gap: 6px; margin-right: 64px; font-size: 13px; color: #e9ddff; }
 .bhp { width: clamp(120px, 24vw, 220px); height: 12px; background: #3a3058; border: 2px solid #11102e; border-radius: 3px; overflow: hidden; box-shadow: 0 2px 0 #0008; }
-.bhp i { display: block; height: 100%; width: 100%; background: linear-gradient(#ff8aa0 0 25%, #e8405e 25%); transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+.bhp { position: relative; }
+.bhp i, .bhp b { position: absolute; left: 0; top: 0; display: block; height: 100%; width: 100%; }
+.bhp i { background: linear-gradient(#ff8aa0 0 25%, #e8405e 25%); transition: width .25s cubic-bezier(.2, .8, .2, 1); }
+.bhp b { background: #fff4e0; transition: width .7s ease-in .45s; }
+.bossbar { position: relative; }
+.bossbar.cut .bhp b { animation: bosslag .45s steps(2) 2; }
+@keyframes bosslag { 0% { background: #ffe27a; } 100% { background: #fff4e0; } }
+.bchip { position: absolute; width: 4px; height: 4px; background: #ff8aa0; box-shadow: 0 0 0 1px #11102e; pointer-events: none; animation: hchip .6s ease-out var(--d) both; }
+.bchip:nth-of-type(3n) { background: #ffe27a; }
+html.reducemo .bchip { display: none; }
 .combo { color: var(--gold); font-size: 18px; }
 .prog { font-size: 14px; margin-right: 64px; }
 .leave { position: absolute; top: 4px; right: 6px; z-index: 5; opacity: .85; }
@@ -1207,3 +1229,14 @@ html:not(.reducemo) .sealboard { animation: sbin .3s cubic-bezier(.2, 1.3, .4, 1
 .sbbtns.col .sbbtn { height: clamp(34px, 10vh, 54px); }
 .sblabel { font-size: clamp(12px, 2.1vw, 17px); }
 .sblabel.sub { font-size: clamp(10px, 1.7vw, 14px); }
+
+/* 第一次使用：讀完並同意隱私權政策（2026-12-01） */
+.privgate { z-index: 95; }
+.privgate .privbtns { display: flex; gap: 8px; }
+.privgate .btn[disabled] { opacity: .45; filter: grayscale(.6); cursor: default; }
+.privtip { flex: none; font-size: 13px; color: #d9cffb; background: #2a2148; border-radius: 6px; padding: 4px 10px; }
+.privtip.done { color: #fff0a8; background: #4a3a18; }
+.privbody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.privno { margin: auto; max-width: 420px; text-align: center; line-height: 1.7; }
+.privno .privbtns { justify-content: center; margin-top: 12px; }
+.privgate [hidden] { display: none !important; }

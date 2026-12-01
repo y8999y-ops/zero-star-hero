@@ -64,6 +64,8 @@ const js = async (expr) => {
   return r.result?.result?.value;
 };
 await send("Runtime.enable"); await send("Page.enable");
+// 隱私權政策的同意視窗：測試一律當作同意過（網址有 gate 的那一項才真的測同意視窗）
+await send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__testAgree = !location.search.includes('gate')" });
 await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
 
 // 3. 測試
@@ -91,6 +93,20 @@ const PLAY = `(async () => {
   return 'timeout';
 })()`;
 const SAVE = (extra = "") => `(() => { localStorage.clear(); const g = window.__game; Object.assign(g.save, { look: 'girl', attr: 'fire', seenIntro: true ${extra} }); return 1; })()`;
+
+await check("第一次使用：要讀完隱私權政策才能按同意", async () => {
+  await open("&gate");
+  await waitFor("!!document.querySelector('.privgate iframe')");
+  const okBtn = "[...document.querySelectorAll('.privgate .btn')].find((b) => b.textContent === '同意')";
+  assert(await js(`${okBtn}.disabled`), "還沒讀完就能按同意");
+  await waitFor("!!document.querySelector('.privgate iframe').contentDocument?.body?.scrollHeight");
+  await js("(() => { const w = document.querySelector('.privgate iframe').contentWindow; w.scrollTo(0, 1e6); w.dispatchEvent(new Event('scroll')); return 1; })()");
+  await waitFor(`!${okBtn}.disabled`, 5);
+  await js(`${okBtn}.click(); 1`);
+  await sleep(300);
+  assert(!(await js("!!document.querySelector('.privgate')")), "按了同意視窗沒關");
+  assert(await js("!!localStorage.getItem('mosu-privacy-ok')"), "同意沒有記下來");
+});
 
 await check("標題頁打得開、有開始按鈕和 QR Code", async () => {
   await open();

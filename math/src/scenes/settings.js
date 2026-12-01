@@ -89,3 +89,45 @@ export function openPrivacy() {
     el("iframe.privframe", { src, title: "隱私權政策" })));
   document.querySelector("#app").append(back);
 }
+
+// 第一次使用要先讀完並同意隱私權政策（2026-12-01 使用者）。同意過記在這台裝置；政策改版（換 PRIVACY_VER）會再問一次。
+//   要捲到最下面「同意」才能按（離線版的政策是別的網站、量不到捲動：等 8 秒）；不同意 → 說明要同意才能玩，可以回去看或離開遊戲
+const PRIVACY_VER = "2026-12-01", PRIVACY_KEY = "mosu-privacy-ok";
+export const privacyAgreed = () => { if (window.__testAgree) return true; try { return localStorage.getItem(PRIVACY_KEY) === PRIVACY_VER; } catch { return true; } };
+export function privacyGate(onQuit) {
+  if (privacyAgreed() || document.querySelector(".privgate")) return;
+  const file = location.protocol === "file:";
+  const back = el("div.cloudback.privgate");
+  const tip = el("div.privtip", {}, "請把隱私權政策捲到最下面讀完，才能按「同意」。");
+  const ok = el("button.btn.gold.small", { disabled: true, onclick: () => {
+    if (ok.disabled) return;
+    sfx("click");
+    try { localStorage.setItem(PRIVACY_KEY, PRIVACY_VER); } catch {}
+    back.remove();
+  } }, "同意");
+  const unlock = () => { if (!ok.disabled) return; ok.disabled = false; tip.textContent = "讀完了！按「同意」就可以開始玩。"; tip.classList.add("done"); };
+  const no = el("button.btn.small", { onclick: () => {
+    sfx("click");
+    headBtns.hidden = tip.hidden = true;
+    body.replaceChildren(el("div.privno", {},
+      el("p", {}, "要同意隱私權政策才能使用《魔數學院》。"),
+      el("p", {}, "政策寫的是遊戲會存哪些資料、怎麼保護、怎麼刪除。不確定的話，可以請爸爸媽媽或老師一起看。"),
+      el("div.privbtns", {},
+        el("button.btn.gold.small", { onclick: () => { sfx("click"); headBtns.hidden = tip.hidden = false; body.replaceChildren(frame); } }, "回去看"),
+        el("button.btn.red.small", { onclick: () => { sfx("click"); onQuit?.(); } }, "離開遊戲"))));
+  } }, "不同意");
+  const frame = el("iframe.privframe", { src: file ? GAME_URL + "privacy.html" : "privacy.html", title: "隱私權政策" });
+  frame.addEventListener("load", () => {
+    let win = null;
+    try { win = frame.contentWindow; void win.document.body; } catch { win = null; }
+    if (!win) { setTimeout(unlock, 8000); return; }                           // 量不到捲動（別的網站）：等一下就能按
+    const check = () => { const d = win.document.scrollingElement || win.document.documentElement; if (d.scrollTop + win.innerHeight >= d.scrollHeight - 24) unlock(); };
+    win.addEventListener("scroll", check, { passive: true });
+    setTimeout(check, 300);
+  });
+  const body = el("div.privbody", {}, frame), headBtns = el("div.privbtns", {}, no, ok);
+  back.append(el("div.panel.cloudmodal.privacy", {},
+    el("div.privhead", {}, el("div.ptitle", {}, "使用前請先讀完隱私權政策"), headBtns),
+    tip, body));
+  document.querySelector("#app").append(back);
+}

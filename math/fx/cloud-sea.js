@@ -134,8 +134,22 @@ export function createCloudSea({ w = W, theme = "dusk", sky: withSky = true } = 
   const MI = toU32(MIST), HZC = toU32(HZ), ST = STAR.map(toU32), WI = toU32(WISP), MO = MOTE.map(toU32), PA = PAPER.map(toU32);
   const put = (out, x, y, c) => { x = ((x % W) + W) % W; if (y >= 0 && y < H) out[y * W + x] = c; };
 
+  // 給「平順捲動」的畫法用（src/cloudsea.js）：不動的天空、每層雲（各自一張）、每層後面的霧、雲絲各自一小張，
+  //   畫的時候每一張用小數位置貼上去（高解析度畫布），雲可以移動不到一格，不會一頓一頓
+  const wispSprite = (w) => {
+    const ww = w.len + 8, wh = 4, px = new Uint32Array(ww * wh);
+    const rows = [[0.35, MI], [0.65, MI], [1, MI], [0.8, HZC]];
+    rows.forEach(([k, c], j) => { const n = Math.round(w.len * k), s0 = Math.round((w.len - n) / 2 + (j === 0 ? -3 : j === 3 ? 3 : 0)) + 4; for (let i = 0; i < n; i++) px[j * ww + s0 + i] = c; });
+    return { px, w: ww, h: wh, x: w.x - 4, y: w.y - 32, sp: w.sp * 0.6 };
+  };
+  const parts = day ? {
+    sky, mist: mistRGB,
+    layers: layers.map(({ L, px }, i) => ({ px, sp: L.sp, f: L.f ?? 0.3, y0: Math.max(0, L.base - L.r[1] - 4), fog: fogRows[i] })),
+    wisps: wisps.map(wispSprite),
+  } : null;
+
   return {
-    w: W, h: H,
+    w: W, h: H, parts,
     frame(t, out, ox = 0) {
       if (!withSky) {
         // 只畫雲：其他透明

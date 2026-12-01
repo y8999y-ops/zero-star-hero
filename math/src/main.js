@@ -8,7 +8,9 @@ import { stableViewport } from "./stable-viewport.js";
 import { uiScale } from "./ui-scale.js";
 import { installUiArt } from "./ui-art.js";
 import { applySettings } from "./settings.js";
-import { settingsScene } from "./scenes/settings.js";
+import { settingsScene, privacyGate, privacyAgreed } from "./scenes/settings.js";
+import { quitGame } from "./platform.js";
+import { toast } from "./motion.js";
 import { titleScene, lookScene, introScene } from "./scenes/intro.js";
 import { resonanceScene } from "./scenes/resonance.js";
 import { mapScene } from "./scenes/map.js";
@@ -46,7 +48,13 @@ const game = {
     });
     return switching;
   },
+  // 換畫面都會把 #app 整個換掉：還沒同意隱私權政策就每次換完補上同意視窗（第一次使用一定要先同意，2026-12-01）
   show(scene, arg = {}) {
+    const r = this.showScene(scene, arg);
+    if (!privacyAgreed()) setTimeout(() => privacyGate(async () => { if (!(await quitGame())) toast("請直接關掉這個分頁。"); }), 0);
+    return r;
+  },
+  showScene(scene, arg = {}) {
     const s = this.save;
     // 還沒選外觀或屬性就先補完入學流程
     // 入學流程：開場動畫（選外觀）→ 學院全景，點共鳴之井（還沒有屬性也能點）→ 共鳴儀式 → 第一場戰鬥

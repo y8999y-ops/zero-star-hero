@@ -132,7 +132,29 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   requestAnimationFrame(loop);
 
   // 王的血條（2026-11-26 使用者：顯示怪的血條、不寫數字）：固定一條在右上角，護盾少一格就縮短（有動畫）
-  const bossFill = el("i"), bossBar = boss ? el("div.bossbar", {}, el("span", {}, "墨水大王"), el("div.bhp", {}, bossFill)) : null;
+  const bossFill = el("i"), bossLag = el("b"), bossBar = boss ? el("div.bossbar", {}, el("span", {}, "墨水大王"), el("div.bhp", {}, bossLag, bossFill)) : null;
+  // 魔力愛心掉一顆：碎成左右兩半往兩邊掉，噴出幾顆小碎片（2026-12-01 使用者：補上扣血的特效）
+  //   碎片另外疊一層（#app 最上面、對準那顆愛心），下一題重畫狀態列也不會被切掉
+  const heartSlot = (i) => el(`span.hslot${i >= hp && i < lastHp ? ".lost" : ""}`, {}, el(`span.heart${i < hp ? "" : ".empty"}`));
+  const breakHearts = () => {
+    if (document.documentElement.classList.contains("reducemo")) return;
+    hud.querySelectorAll(".hslot.lost").forEach((h) => {
+      const r = h.getBoundingClientRect(), app = document.querySelector("#app"), a = app.getBoundingClientRect(), z = a.width / (app.offsetWidth || a.width);
+      const fx = el("div.hbreak", { style: { left: `${(r.left - a.left) / z}px`, top: `${(r.top - a.top) / z}px` } }, el("i.hhalf.l"), el("i.hhalf.r"),
+        ...[[-16, -14], [14, -18], [-8, 10], [12, 8], [0, -22], [20, -4]].map(([dx, dy], j) => el("i.hchip", { style: { "--dx": `${dx}px`, "--dy": `${dy}px`, "--d": `${j * 20}ms` } })));
+      app.append(fx);
+      setTimeout(() => fx.remove(), 1000);
+    });
+  };
+  // 王的血條：扣掉的那段先亮金、停一下再慢慢縮（白色那條跟在後面），斷口噴碎片
+  const bossChips = (from, to) => {
+    const bar = bossBar?.querySelector(".bhp"); if (!bar || to >= from) return;
+    for (let j = 0; j < 7; j++) {
+      const p = to + (from - to) * ((j + 0.5) / 7);
+      bar.parentElement.append(el("i.bchip", { style: { left: `${Math.round(bar.offsetLeft + (bar.offsetWidth * p) / 100)}px`, top: `${bar.offsetTop + 2}px`, "--dx": `${-10 + ((j * 37) % 24)}px`, "--dy": `${-14 - ((j * 13) % 12)}px`, "--d": `${j * 25}ms` }, onanimationend: (e) => e.target.remove() }));
+    }
+  };
+  let bossPct = 100;
   // 頁頁說的話（2026-12-01 使用者：文字有點擋 → 只有字那麼寬、說完自己淡掉；解封印的時候改寫在操作板上面那一行）
   let sayTimer = 0;
   const say = (t, keep = false) => {
@@ -148,12 +170,17 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   const drawHud = () => {
     drawSkills();
     hud.replaceChildren(
-      el("div.hstack", {}, el("div.hearts", {}, ...Array.from({ length: maxHp(s.lv) }, (_, i) => el(`span.heart${i < hp ? "" : ".empty"}${i >= hp && i < lastHp ? ".lost" : ""}`))), ultPips),
+      el("div.hstack", {}, el("div.hearts", {}, ...Array.from({ length: maxHp(s.lv) }, (_, i) => heartSlot(i))), ultPips),
       el("div.combo"),
       boss ? bossBar : el("div.prog", {}, chal ? `連對 ${right}` : exam ? `考核 ${right}/${EXAM}` : `${Math.min(qi + 1, total)}/${total}`),
     );
+    breakHearts();
     lastHp = hp;
-    if (boss) bossFill.style.width = `${(100 * Math.max(0, shieldLeft)) / shield}%`;
+    if (boss) {
+      const pct = (100 * Math.max(0, shieldLeft)) / shield;
+      if (pct < bossPct) { bossChips(bossPct, pct); bossBar.classList.remove("cut"); void bossBar.offsetWidth; bossBar.classList.add("cut"); }
+      bossFill.style.width = `${pct}%`; bossLag.style.width = `${pct}%`; bossPct = pct;
+    }
   };
 
   // 數晶的樣子
