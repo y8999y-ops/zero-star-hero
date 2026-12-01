@@ -100,15 +100,21 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   // 王的血條（2026-11-26 使用者：顯示怪的血條、不寫數字）：固定一條在右上角，護盾少一格就縮短（有動畫）
   const bossFill = el("i"), bossBar = boss ? el("div.bossbar", {}, el("span", {}, "墨水大王"), el("div.bhp", {}, bossFill)) : null;
   const say = (t) => { line.textContent = t; if (t) stage?.setPage("talk", Math.min(2.4, 0.5 + t.length * 0.06)); };
-  let lastHp = maxHp(s.lv);
+  let lastHp = maxHp(s.lv), shownCombo = 0;
+  // 連擊數字（2026-12-01 第 4 批）：增加的那一下彈一下；3、6、10 連擊各大一級；斷掉時原本的數字變灰掉下去
+  const comboEl = () => {
+    const tier = combo >= 10 ? ".c4" : combo >= 6 ? ".c3" : combo >= 3 ? ".c2" : "";
+    if (combo < shownCombo && shownCombo >= 2) return el("div.combo.lost", {}, `連擊 ×${shownCombo}`);
+    return el(`div.combo${tier}${combo > shownCombo && combo >= 2 ? ".up" : ""}`, {}, combo >= 2 ? `連擊 ×${combo}` : "");
+  };
   const drawHud = () => {
     drawSkills();
     hud.replaceChildren(
       el("div.hstack", {}, el("div.hearts", {}, ...Array.from({ length: maxHp(s.lv) }, (_, i) => el(`span.heart${i < hp ? "" : ".empty"}${i >= hp && i < lastHp ? ".lost" : ""}`))), ultPips),
-      el("div.combo", {}, combo >= 2 ? `連擊 ×${combo}` : ""),
+      comboEl(),
       boss ? bossBar : el("div.prog", {}, chal ? `連對 ${right}` : exam ? `考核 ${right}/${EXAM}` : `${Math.min(qi + 1, total)}/${total}`),
     );
-    lastHp = hp;
+    lastHp = hp; shownCombo = combo;
     if (boss) bossFill.style.width = `${(100 * Math.max(0, shieldLeft)) / shield}%`;
   };
 
@@ -203,6 +209,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
 
     if (result.ok) {
       right++; combo++; best = Math.max(best, combo);
+      drawHud();                                 // 連擊數字答對的當下就跳，不等魔法放完
       const perfect = !tut && sec <= perfectSec;
       const ult = !tut && energy >= 3;           // 數晶集滿：這一題答對自動放大招
       const comboTech = !tut && sub && combo % 3 === 0;          // 一般關卡只有 3 題：每連擊 3 下一次
@@ -262,12 +269,13 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
         else { stage.flinch(); if (shieldHit) { sfx("shatter"); say("水晶盾碎了！"); } }
       }
       if (stage.monster && stage.monster.state === "die" && (!boss || shieldLeft <= 0)) { const k = stage.monster.kind; s.dex = { ...(s.dex ?? {}), [k]: (s.dex?.[k] ?? 0) + 1 }; }   // 墨水圖鑑
-      await wait(ult ? 1400 : 650);        // 大招：等光爆散掉才叫下一隻
+      await wait(boss && shieldLeft <= 0 ? 2300 : ult ? 1400 : 650);        // 大招：等光爆散掉才叫下一隻；打倒王：等淨化演完
     } else {
       wrong++; combo = 0; q.missed = true;
       if (!exam && !tut && flags.shield) { flags.shield = false; sfx("tick"); skillPop(wrap, "護陣擋住了", "block"); stage.skillFx("shield"); }
-      else if (!exam && !tut) { hp--; stage.hurt(); sfx("hurt"); }
+      else if (!exam && !tut) { hp--; stage.hurt(() => { sfx("hurt"); drawHud(); }); }      // 撞到的那一刻才響、才掉心、連擊才斷
       else if (tut) sfx("hurt");
+      if (exam || tut || hp === lastHp) drawHud();
       stage.setPage("worried", 3);
       // 2026-11-26 使用者：錯題講解不直接跳出來 → 記下來，戰鬥結束在結算畫面看；這裡只亮出正確答案一下
       wrongs.push({ text: q.text, answer: q.answer, unit: q.unit, explain: q.explain, pick: result.pick ?? null, timeout: result.timeout, branch: q.branch });
@@ -281,7 +289,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       wordPanel.hidden = true;
       if (chal) break;                 // 挑戰模式：答錯就結束
     }
-    if (!boss && mon && mon.state !== "die" && --mon.qLeft <= 0) { stage.purify(); say("墨水怪縮回墨水裡了。"); }
+    if (!boss && mon && mon.state !== "die" && --mon.qLeft <= 0) { stage.purify(true); say("墨水怪縮回墨水裡了。"); await wait(420); }
     drawHud();
   }
 

@@ -33,6 +33,24 @@
   const list = units ? units.map(() => base[Number(q.get("v") ?? 0)]) : base;
   const only = q.has("v") ? Number(q.get("v")) : null;
   out.style.setProperty("--cols", cols);
+  // &show=spawn｜hurt｜purify｜retreat｜react：怪物自己的演出（出場、攻擊、被淨化、縮回去、受擊反應），每列一種怪物（&kinds=ink,bat,kingGear）
+  if (q.has("show")) {
+    const show = q.get("show"), T0 = Number(q.get("t0") ?? 0), T1 = Number(q.get("t1") ?? 1.2);
+    for (const kind of (q.get("kinds") ?? "ink,bat,kingGear").split(",")) {
+      const row = document.createElement("div"); row.className = "row"; out.append(row);
+      for (let i = 0; i < n; i++) {
+        const T = T0 + ((T1 - T0) * i) / (n - 1), c = document.createElement("canvas"), d = document.createElement("div"); d.className = "cell";
+        d.append(c, Object.assign(document.createElement("span"), { textContent: `${kind} ${show} ${attr}  ${T.toFixed(2)}s` })); row.append(d);
+        const s = new Stage(c, "g34", "girl", attr, { shake: false }); s.gray = 0;
+        const boss = kind.startsWith("king");
+        s.spawn(boss, kind); s.monster.maxHp = 10; s.monster.hp = 6;
+        if (show !== "spawn") { for (let k = 0; k < 90; k++) s.update(1 / 60); if (show === "hurt") s.hurt(); else if (show === "purify") { s.impact(2); s.purify(); } else if (show === "retreat") s.purify(true); else s.impact(Number(q.get("tier") ?? 2)); }
+        for (let k = 0; k < Math.round(T * 60); k++) s.update(1 / 60);
+        s.draw();
+      }
+    }
+    window.__done = true;
+  } else
   list.forEach((spell, vi) => {
     const unit = units ? units[vi] : q.get("unit"), pick = units ? Number(q.get("v") ?? 0) : vi;
     if (!units && only != null && vi !== only) return;

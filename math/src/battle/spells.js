@@ -84,9 +84,10 @@ import * as featherBurst from "../../../pixelfx/src/fx/holy/feather-burst.js";
 import * as greatVine from "../../fx/spells/great-vine.js";
 import * as heavyLanding from "../../../pixelfx/src/fx/impacts/heavy-landing.js";
 import * as energyDisc from "../../../pixelfx/src/fx/projectiles/energy-disc.js";
+import { reactFire, reactWater, reactIce, reactLeaf, reactZap, inkSplat, purify, inkPuddle } from "../../fx/spells/monster-fx.js";
 import { PAL } from "../../../pixelfx/src/core/index.js";
 
-export const FX = { castCircle, poof, xpOrb, hitFlash, slime, spellCharge, manaBurst, critHit, hitSpark, implosion, sunburst, healFx, divineShield, haste, slowed, circleCast, fireworkBurst, bluntHit };
+export const FX = { castCircle, poof, xpOrb, hitFlash, slime, spellCharge, manaBurst, critHit, hitSpark, implosion, sunburst, healFx, divineShield, haste, slowed, circleCast, fireworkBurst, bluntHit, inkSplat, purify, inkPuddle };
 
 // 墨水色：深墨藍紫，亮部帶一點紫光（世界觀：被放棄的題目變成的墨水）
 export const INK = ["#05040a", "#0f0b1c", "#1c1533", "#2d2350", "#463a78", "#7a6cb0", "#d8d0ff"];
@@ -195,10 +196,10 @@ export const SPELLS = {
 
 // 每種屬性打中時自己的火花（打擊感也跟著屬性變）
 export const ATTR_HIT = {
-  fire: S(smallExplosion, "target", { speed: 1.8, y: -8, opts: { size: 0.5, light: 0.5 } }),
+  fire: S(smallExplosion, "target", { speed: 1.8, y: -8, dur: 0.3, opts: { size: 0.5, light: 0.5 } }),
   water: S(splash, "target", { speed: 1.8, skip: 0.15, opts: { light: 0.5 } }),
   ice: S(iceShatter, "target", { speed: 1.6, x: 18, skip: 0.66, opts: { light: 0.4 } }),       // skip：冰塊先立著那段跳過，直接碎開
-  forest: S(featherBurst, "target", { speed: 1.6, y: -22, skip: 0.3, dur: 0.9, opts: { palette: LEAF, glow: "#d8ffb0", light: 0.5 } }),   // 羽毛四散的特效換成葉子色＝葉片被打飛
+  forest: S(featherBurst, "target", { speed: 1.6, y: -22, skip: 0.3, dur: 0.3, opts: { palette: LEAF, glow: "#d8ffb0", light: 0.5 } }),   // 羽毛四散的特效換成葉子色＝葉片被打飛
   thunder: S(zapHit, "target", { speed: 1.4, y: -20, opts: { light: 0.6 } }),
 };
 
@@ -280,10 +281,11 @@ export const ULT = {
 };
 
 // 怪物被打中的屬性反應（2026-11-26 使用者：怪被打到要有對應特效表現）：火＝燒起來、冰＝結霜、雷＝觸電、水＝濕答答滴水、森＝冒孢子
+// 2026-12-01 第 4 批：五種都換成自己畫的（fx/spells/monster-fx.js），會照怪物的大小長；水、森不再借「流血」「中毒」改色
 export const REACT = {
-  fire: { mod: burning, dur: 0.9, y: 4, tint: "#ff7a2f" },
-  ice: { mod: frozenFx, dur: 1.0, y: 2, tint: "#9be3ff" },
-  thunder: { mod: electrified, dur: 0.8, y: 4, tint: "#d8b8ff", jitter: true },
-  water: { mod: bleeding, dur: 1.0, y: -6, tint: "#3fa7ff", opts: { palette: PAL.water } },
-  forest: { mod: poisoned, dur: 1.0, y: 0, tint: "#6fd46a", opts: { palette: PAL.leaf } },
+  fire: { mod: reactFire, tint: "#ff7a2f" },
+  ice: { mod: reactIce, tint: "#9be3ff" },
+  thunder: { mod: reactZap, tint: "#d8b8ff", jitter: true },
+  water: { mod: reactWater, tint: "#3fa7ff" },
+  forest: { mod: reactLeaf, tint: "#6fd46a" },
 };
