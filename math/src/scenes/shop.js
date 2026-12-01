@@ -4,7 +4,6 @@
 import { slideIn, countUp } from "../motion.js";
 import { uiFx, sparkAt, ramp8 } from "../ui-fx.js";
 import { el, show } from "../ui.js";
-import { playOpen } from "../ui-trans.js";
 import { sfx } from "../audio.js";
 import { writeSave } from "../save.js";
 import { OUTFIT } from "../../fx/hero.js";
@@ -52,7 +51,7 @@ function preview(s) {
 
 const SHOP_TABS = ["hat", "robe", "furniture"];
 export function shopScene(game, { tab = "hat", from = null, did = null, was = null } = {}) {
-  const s = game.save, already = !!document.querySelector("#app .screen.shop");      // 換分頁、買東西會重畫：那時候不要再播開門
+  const s = game.save;
   s.owned ??= []; s.outfit ??= {};
   applyOutfit(s);
   const tabs = el("div.shoptabs", {}, ...[["hat", "帽子"], ["robe", "斗篷"], ["furniture", "家具"]].map(([k, t]) => el(`button.btn.small${k === tab ? ".gold" : ""}`, { onclick: () => { if (k !== tab) shopScene(game, { tab: k, from: tab }); } }, t)));
@@ -73,7 +72,6 @@ export function shopScene(game, { tab = "hat", from = null, did = null, was = nu
       el("div.shopright", {}, tabs, el("div.shoplist", {}, ...SHOP[tab].map(item)))),
     el("button.btn.gold", { onclick: () => game.go("map") }, "離開商店")));
   // 買了、穿上的那一下（2026-12-01 第 5 批）：那一格亮一下、色塊上爆一圈光點（商品的顏色），試穿的角色彈一下；買的話晶幣數字往下跑
-  if (!already) playOpen("inn");
   if (did) {
     const row = document.querySelector("#app .shopitem.got"), it = SHOP[tab].find((x) => x.id === did);
     sparkAt(row?.querySelector(".swatch"), ramp8(it?.color ?? "#f5b92c"));

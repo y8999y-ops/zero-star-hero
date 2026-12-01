@@ -4,7 +4,6 @@
 //   ・頁頁也住在房間裡，樣子跟著《萬題之書》恢復的章數變（一張紙 → 小冊子 → 精裝書 → 魔導書）
 // 房間是畫布：牆、地板用程式畫（放大 4 倍、方方的），家具是原圖（跟學院全景同一套，平滑縮小），人物是像素。
 
-import { playOpen } from "../ui-trans.js";
 import { el, show } from "../ui.js";
 import { sfx } from "../audio.js";
 import { writeSave } from "../save.js";
@@ -41,7 +40,7 @@ export async function dormScene(game) {
       editBtn,
       el("button.btn", { onclick: () => game.go("shop", { tab: "furniture" }) }, "去商店買家具"),
       el("button.btn.gold", { onclick: () => { writeSave(s); game.go("map", { from: "dorm" }); } }, "離開")));
-  show(root); playOpen("inn");
+  show(root);
 
   async function draw() {
     c.setTransform(K, 0, 0, K, 0, 0); c.imageSmoothingEnabled = false;
