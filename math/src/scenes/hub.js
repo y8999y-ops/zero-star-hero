@@ -16,6 +16,9 @@ import { el, show } from "../ui.js";
 import { sfx } from "../audio.js";
 import { ATTRS, RANKS, GRADES, MAX_LV, expToNext } from "../data.js";
 import { profilePanel } from "./profile.js";
+import { petPanel, petNotice } from "./pet-panel.js";
+import { petsOf, giveEgg, EGG_NEED } from "../pets.js";
+import { ACADEMIES } from "../practice.js";
 import { rankExamReady, addExp } from "../growth.js";
 import { deanFrame } from "../../fx/dean.js";
 import { pageFrame } from "../../fx/pickups.js";
@@ -99,6 +102,10 @@ export function hubScene(game, { from } = {}) {
     : null;
   // 每日委託（2026-12-01 使用者：要有一個面板，完成後可以按完成）：右上角「委託」按鈕，有可以領的就有紅點
   const questBtn = el("button.btn.small.questBtn", { onclick: () => { if (!busy) { sfx("click"); questPanel(); } } }, "委託");
+  // 寵物（企劃書 8b.1）：有蛋可以孵就亮紅點
+  const petBtn = el("button.btn.small.questBtn.petBtn", { onclick: () => { if (!busy) { busy = true; sfx("click"); petPanel(s, () => { busy = false; petDot(); }); } } }, "寵物");
+  const petDot = () => petBtn.classList.toggle("new", petNotice(s));
+  petDot();
   const questDot = () => { const d = daily(s); questBtn.classList.toggle("new", QUESTS.some((q) => q.done(s) && !d.claimed.includes(q.id))); };
   const hud = el("div.whud", {},
     el("div.wpcol", {},
@@ -111,7 +118,7 @@ export function hubScene(game, { from } = {}) {
       el("span.wpcoin", {}, `${s.coins}`, el("small", {}, "晶幣")),
       Object.keys(s.review).length ? el("span.wpdot", {}, `${Object.keys(s.review).length}`) : null),
     acct),
-    el("div.whudr", {}, questBtn, el("button.btn.small.menuBtn", { onclick: () => menu() }, "選單")));
+    el("div.whudr", {}, petBtn, questBtn, el("button.btn.small.menuBtn", { onclick: () => menu() }, "選單")));
   world.append(floor);
   pan.append(world);
   // 左右兩邊的半透明大箭頭：提示可以左右滑（2026-11-26 使用者）；點了也會滑一段；滑到底那一邊就淡掉
@@ -433,6 +440,17 @@ export function hubScene(game, { from } = {}) {
       el("button.btn", { onclick: () => { leave(); game.go("title"); } }, "回標題"),
       el("button.btn.gold", { onclick: () => { p.remove(); busy = false; } }, "關閉"));
     root.append(p);
+  }
+
+  // 入學後第一次回到大廳：頁頁送一顆寵物蛋（自己屬性的那座學院）；之前就玩過的人也會補送
+  if (s.attr && s.seenIntro && !petsOf(s).giftId && !Object.keys(petsOf(s).have).length && ACADEMIES[s.attr]) {
+    giveEgg(s, s.attr, { gift: true }); writeSave(s);
+    busy = true;
+    setTimeout(() => say([
+      { who: "page", name: "頁頁", text: `等一下！剛才的戰鬥之後，${ACADEMIES[s.attr].place}的導師托我把這顆蛋交給你。` },
+      { who: "page", name: "頁頁", text: `只要答對題目，蛋就會慢慢長大。答對 ${EGG_NEED.gift} 題就會孵出來，孵出來的寵物會跟著你一起戰鬥喔！` },
+      { who: "page", name: "頁頁", text: "右上角的「寵物」可以看蛋長得怎麼樣了。" },
+    ]).finally(() => { busy = false; petDot(); petBtn.classList.add("hint"); }), 900);
   }
 
   // 剛下浮空船的新生：引導點共鳴之井（進學院後不再彈重複教學）

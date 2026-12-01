@@ -30,7 +30,7 @@ export const BALANCE = {
   // ── 完美詠唱（答得快：魔法升一級、多經驗、傷害 × 1.25；畫面上不顯示時間條） ──
   perfect: { calcSec: 4, wordSec: 9, exp: 5, damageMul: 1.25, slowFlowMul: 2 },
 
-  // ── 自動魔法（分支魔法 ★2 學會，情況到了自己發動） ──
+  // ── 自動魔法（帶出門的寵物會放，情況到了自己發動） ──
   autoMagic: {
     /** 每招每場能用幾次 */
     usesPerBattle: 1,

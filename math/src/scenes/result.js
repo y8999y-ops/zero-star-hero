@@ -2,7 +2,7 @@
 
 import { el, show, mathText } from "../ui.js";
 import { BRANCHES, UNIT_NAME, LEVEL_REWARDS, GRADES } from "../data.js";
-import { BRANCH_MAGIC } from "../battle/branch-magic.js";
+import { PET } from "../pets.js";
 import { sfx } from "../audio.js";
 import { reduced, countUp, celebrate } from "../motion.js";
 import { ACADEMIES } from "../practice.js";
@@ -21,9 +21,17 @@ export function resultScene(game, r) {
   const tags = [];
   if (r.ups.length) { const rw = r.ups.map((lv) => LEVEL_REWARDS[lv]).filter(Boolean); tags.push(`升到 Lv${r.ups.at(-1)}${rw.length ? "・" + rw.join("、") : ""}`); }
   for (const e of r.events) {
-    if (e.kind === "branchStar" && e.stars === 2) tags.push(`學會「${BRANCH_MAGIC[e.branch]?.name ?? ""}」`);
-    else if (e.kind === "branchStar" && e.stars === 3) tags.push(`${UNIT_NAME[e.branch] ?? BRANCHES[e.branch] ?? ""}精通`);
+    if (e.kind === "branchStar" && e.stars === 3) tags.push(`${UNIT_NAME[e.branch] ?? BRANCHES[e.branch] ?? ""}精通`);
   }
+  // 寵物（企劃書 8b.1）：同一件事只寫一次
+  const seen = new Set(), once = (k, t) => { if (!seen.has(k)) { seen.add(k); tags.push(t); } };
+  for (const e of r.events) {
+    if (e.kind === "eggGet") once("g" + e.pet, `拿到${ACADEMIES[e.pet].place}的寵物蛋`);
+    if (e.kind === "eggReady") once("r" + e.pet, `${ACADEMIES[e.pet].place}的蛋快孵出來了！`);
+    if (e.kind === "petEvolve") once("e" + e.pet, `${PET[e.pet].names[e.form - 1]}進化成${PET[e.pet].names[e.form]}！`);
+  }
+  const lvUp = r.events.filter((e) => e.kind === "petLv").at(-1);
+  if (lvUp && !seen.has("e" + lvUp.pet)) tags.push(`寵物升到 Lv${lvUp.lv}`);
   if (r.mode === "exam" && r.passed) tags.push("升階！");
   const again = r.mode === "challenge" ? { grade: "g34", mode: "challenge" } : r.mode === "practice" ? { grade: r.gradeId, mode: "practice", practice: r.practice } : r.mode === "boss" ? { grade: r.gradeId, mode: "boss" } : r.mode === "exam" ? { grade: r.gradeId, mode: "exam" } : { grade: r.gradeId, mode: "stage", stage: r.stageIdx };
   const head = el("h2.restitle", {}, title);

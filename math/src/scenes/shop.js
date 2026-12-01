@@ -9,6 +9,7 @@ import { writeSave } from "../save.js";
 import { OUTFIT } from "../../fx/hero.js";
 import { heroWalkFrame } from "../../fx/hero-walk.js";
 import { ATTRS } from "../data.js";
+import { FOODS, petsOf } from "../pets.js";
 
 export const SHOP = {
   hat: [
@@ -32,8 +33,10 @@ export const SHOP = {
     { id: "f_lamp", name: "星星燈", art: "lamp", price: 40 },
     { id: "f_planter", name: "花台", art: "planter", price: 30 },
   ],
+  // 寵物食物（企劃書 8b.1）：可以一直買，存在 s.pets.food；從「寵物」面板餵
+  pet: FOODS.map((f) => ({ ...f, color: { cookie: "#e0a050", jelly: "#ff8ab0", cake: "#fff0f4" }[f.id], food: true })),
 };
-const ALL = [...SHOP.hat, ...SHOP.robe, ...SHOP.furniture];
+const ALL = [...SHOP.hat, ...SHOP.robe, ...SHOP.furniture];   // 食物不算在「擁有」裡
 
 /** 依存檔套用外觀（開遊戲、買了、換了的時候） */
 export function applyOutfit(s) {
@@ -49,13 +52,18 @@ function preview(s) {
   return c;
 }
 
-const SHOP_TABS = ["hat", "robe", "furniture"];
+const SHOP_TABS = ["hat", "robe", "furniture", "pet"];
 export function shopScene(game, { tab = "hat", from = null, did = null, was = null } = {}) {
   const s = game.save;
   s.owned ??= []; s.outfit ??= {};
   applyOutfit(s);
-  const tabs = el("div.shoptabs", {}, ...[["hat", "帽子"], ["robe", "斗篷"], ["furniture", "家具"]].map(([k, t]) => el(`button.btn.small${k === tab ? ".gold" : ""}`, { onclick: () => { if (k !== tab) shopScene(game, { tab: k, from: tab }); } }, t)));
+  const tabs = el("div.shoptabs", {}, ...[["hat", "帽子"], ["robe", "斗篷"], ["furniture", "家具"], ["pet", "寵物食物"]].map(([k, t]) => el(`button.btn.small${k === tab ? ".gold" : ""}`, { onclick: () => { if (k !== tab) shopScene(game, { tab: k, from: tab }); } }, t)));
   const item = (it) => {
+    if (it.food) {
+      const P = petsOf(s), n = P.food[it.id] ?? 0;
+      return el(`div.shopitem${it.id === did ? ".got" : ""}`, {}, el("span.swatch", { style: { background: it.color } }), el("span.iname", {}, it.name, el("small", {}, ` 經驗＋${it.exp}、心情＋${it.mood}${n ? `・有 ${n} 個` : ""}`)),
+        el("button.btn.small.gold", { disabled: s.coins < it.price, onclick: () => { const was = s.coins; s.coins -= it.price; P.food[it.id] = n + 1; writeSave(s); sfx("level"); shopScene(game, { tab, did: it.id, was }); } }, `${it.price} 晶幣`));
+    }
     const own = s.owned.includes(it.id);
     const worn = tab !== "furniture" && s.outfit[tab] === it.id;
     const swatch = it.color ? el("span.swatch", { style: { background: it.color } }) : el("span.swatch.furn", {}, "🪑");

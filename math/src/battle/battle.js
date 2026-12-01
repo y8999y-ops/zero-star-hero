@@ -8,7 +8,7 @@ import { createComboArt } from "./combo-art.js";
 import { ACADEMIES, buildPractice, buildArea, buildReview, buildChallenge } from "../practice.js";
 import { talk } from "../world/talk.js";
 import { speak, stopSpeak, canSpeak } from "../speak.js";
-import { learnedMagic } from "./branch-magic.js";
+import { petMagic, petAnswer, petsOf, formOf, giveEgg, PET } from "../pets.js";
 import { createAutoMagic } from "./auto-magic.js";
 import { monsterHp, monsterDamage, bossDamage, segmentsFor, perfectSecFor, starsFor, coinsFor } from "./damage.js";
 import { TUT_Q, tutorialQuestions, comboName, skillPop, visLen, hintOf } from "./battle-data.js";
@@ -99,7 +99,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   show(wrap);
   const app = document.querySelector("#app");
   const viewW = fitWidth(app.clientWidth / app.clientHeight);          // 戰鬥畫面的寬度跟著螢幕比例
-  const stage = new Stage(canvas, gradeId, s.look, s.attr, s.settings, { ...(AC ? { area: AC.area, kinds: [AC.monster] } : {}), ...(chal ? { area: "clock", kinds: ["ink", "flower", "pages", "bat", "tick", "bug", "shade"] } : {}), pageForm: pagePageLevel(s), crystalLv: magicLevel(s.lv) });
+  const stage = new Stage(canvas, gradeId, s.look, s.attr, s.settings, { ...(AC ? { area: AC.area, kinds: [AC.monster] } : {}), ...(chal ? { area: "clock", kinds: ["ink", "flower", "pages", "bat", "tick", "bug", "shade"] } : {}), pageForm: pagePageLevel(s), crystalLv: magicLevel(s.lv), pet: tut ? null : (() => { const P = petsOf(s), p = P.active && P.have[P.active]; return p ? { id: P.active, form: formOf(p.lv) } : null; })() });
   onReady?.();   // 戰鬥畫面準備好了（轉場可以打開）
   window.__stage = stage;   // 開發用：在主控台操作戰鬥畫面
   // 這一區的王已經打倒過＝已經恢復色彩；還沒的話是被墨水弄灰的樣子
@@ -107,8 +107,8 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
 
   const wrongs = [];          // 這場答錯的題目（結算畫面看講解）
   let hp = maxHp(s.lv), combo = 0, best = 0, right = 0, wrong = 0, sparks = 0, shieldLeft = shield, gained = 0;
-  // 分支魔法：學會的每一招這場可以用一次
-  const magic = tut ? [] : learnedMagic(s), flags = { shield: false };
+  // 分支魔法：帶出門的寵物會放（2026-12-01 企劃書 8b.1）
+  const magic = tut ? [] : petMagic(s, boss, { battle: B.autoMagic.usesPerBattle, boss: B.autoMagic.usesPerBoss }), flags = { shield: false };
   let cur = null;          // 現在這一題（分支魔法、副屬性要用）
   // 數晶大招：答對一題集一顆（最多 3 顆），集滿可以按「大招」，下一題答對放終極魔法
   let energy = tut ? 0 : Math.min(3, s.energy ?? 0);      // 數晶跨場保留（一般關卡只有 3 題）
@@ -189,7 +189,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     ultPips.classList.toggle("full", energy >= 3);
   }
   // 分支魔法自動施放（2026-11-26 使用者）：情況到了就自己發動，每招每場一次（王戰兩次）
-  const auto = createAutoMagic(magic, boss, (name, fx) => { sfx("combo"); skillPop(wrap, name, fx); stage.skillFx(fx); });
+  const auto = createAutoMagic(magic, (name, fx) => { sfx("combo"); skillPop(wrap, name, fx); stage.skillFx(fx); stage.petCast?.(); });
   const useMagic = (fx) => auto.use(fx);
 
   wrap.append(comboBox);
@@ -272,6 +272,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     const rec = recordAnswer(s, q, result.ok, sec);
     trackAnswer({ q, ok: result.ok, pick: result.pick ?? (result.timeout ? "逾時未答" : ""), mode, graduated: hadReview && !s.review[q.typeKey] });
     events.push(...rec.events);
+    if (!tut) events.push(...petAnswer(s, q.branch, result.ok));      // 蛋長大、寵物得經驗
     if (rec.exp) { gained += rec.exp; floatText(wrap, `＋${rec.exp} 經驗`, "exp"); }
 
     if (result.ok) {
@@ -376,6 +377,8 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     return;
   }
   // ── 結算 ──
+  // 第一次在這座學院練習：拿到學院的寵物蛋（企劃書 8b.1）
+  if (AC && giveEgg(s, practice.academy)) events.push({ kind: "eggGet", pet: practice.academy });
   let stars = 0, passed = false;
   if (exam) passed = right >= B.exam.pass;
   else stars = starsFor({ right, wrong, hp, cleared: !boss || shieldLeft <= 0 });   // 3、5 題要全對才 3 星；10 題可以錯 1 題；有打完至少 1 星

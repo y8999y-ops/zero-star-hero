@@ -89,6 +89,7 @@ export function freshSave() {
     review: {},          // 錯題本：題型 key → { left: 還要連續答對幾次, sample }
     stars: {},           // "g1-1" → 0～3
     diary: {},           // "2026-11-25" → { n, ok }
+    pets: { eggs: {}, have: {}, active: null, food: {} },   // 寵物（src/pets.js）
     settings: { ...DEFAULT_SETTINGS },
   };
 }

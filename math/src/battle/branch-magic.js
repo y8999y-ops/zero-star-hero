@@ -21,5 +21,5 @@ export const BRANCH_MAGIC = {
   seq: { name: "預知", fx: "hint", desc: "頁頁說出這一題的第一步" },
 };
 
-/** 已經學會的分支魔法（★2 以上；之後改成寵物施放，企劃書 8b.1） */
+/** 已經學會的分支魔法（★2 以上）。2026-12-01 起戰鬥改由寵物施放（src/pets.js petMagic），這個只留給舊程式參考 */
 export const learnedMagic = (s) => Object.keys(BRANCH_MAGIC).filter((b) => (s.branches?.[b]?.best ?? 0) >= 2);
