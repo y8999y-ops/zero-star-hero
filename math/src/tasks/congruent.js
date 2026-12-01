@@ -145,6 +145,7 @@ export function runCongruent(host, def, { W, onHint, onCharge } = {}) {
     // 做對：一圈光往外擴
     if (ok && doneT < 0.6) arc(g, tgt.x, tgt.y, 10 + doneT * 120, 0, 359.9, doneT < 0.2 ? "#ffffff" : "#fff3b0", 2);
   };
+  board.demo([[pieces[0].x, CY], [(pieces[0].x + tgt.x) / 2, CY + 6]]);
   result.then(() => setTimeout(() => board.close(), 100));
   result.board = board; result.pieces = pieces; result.target = tgt;          // 測試、開發頁用
   return result;

@@ -118,6 +118,7 @@ export function runLines(host, def, { W, onHint, onCharge } = {}) {
   board.rotStep = 15;
     const tool = board.add({ id: "tool", pts: TOOL, u, x: Math.round(Wu * 0.84), y: 30, ramp: ["#0e4a4a", "#2a9a8c", "#58d0b8", "#c8fff0"] });
   board.selected = tool;
+  board.demo([[tool.x, tool.y], [tool.x - 46, tool.y + 34]]);
   board.onDragMove = (p) => { p.snap = null; };
   board.onDrop = (p) => snapTool(p);
   board.onChange = (kind, p) => { if (kind === "rot" || kind === "undo") snapTool(tool); board.selected = tool; };

@@ -143,6 +143,7 @@ export function runSort(host, def, { W, onHint, onCharge } = {}) {
     } else if (tries >= 4 && hints < 2) { hints = 2; showAll = true; say(2, "斜著擺、倒著擺都不會改變它是什麼形。點一個圖形、按「量一量」，照量出來的邊和角來分。"); }
     else if (tries >= 2 && hints < 1) { hints = 1; say(1, "不要只用看的。點一個圖形，再按「量一量」，看看它的邊和角。"); }
   };
+  board.demo([[pieces[0].x, 28], [pieces[0].x + 8, 54]]);
   board.onChange = (kind, p) => { if (kind === "select" && p && (p.measured || showAll)) board.setTitle(measure(p.shape)); };
   board.onDrop = (p) => {
     const b = bins.find((q) => p.x >= q.x0 - 2 && p.x <= q.x1 + 2 && p.y >= top - 14);

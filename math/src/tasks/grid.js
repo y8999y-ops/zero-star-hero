@@ -34,7 +34,7 @@ export function makeGrid(level = 1, seed = Date.now()) {
  */
 export function runGrid(host, def, { W, onHint, onCharge } = {}) {
   const t0 = performance.now(), traps = new Set(), Wu = Math.floor(W * 0.79);
-  let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, draft = null, anchor = null, badT = -1, showCalc = false;
+  let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, draft = null, grab = null, cutPrev = null, cutBad = null, badT = -1, showCalc = false;
   const result = new Promise((res) => (done = res));
   const found = [];                 // 面積、周長：找到的 [長, 寬]；複合圖形：放好的長方形 { c, r, w, h }
   let board;
@@ -59,22 +59,8 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
 
   // ── 收下現在拉的這個長方形 ──
   const keep = () => {
-    if (!draft) { board.say("頁頁：先在格子上按住、拉出一個長方形。"); return; }
-    const { c, r, w, h } = draft; steps++;
+    const { w, h } = draft; steps++;
     const bad = (trap, text) => { tries++; badT = board.time; if (trap) traps.add(trap); board.say("頁頁：" + text); giveHint(); };
-    if (compound) {
-      for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) {
-        if (!inShape(x, y)) return bad("outside-shape", "有一部分跑到地板外面了。只蓋亮亮的地方。");
-        if (covered(x, y)) return bad(null, "跟剛剛那一塊疊在一起了，兩塊不可以重疊。");
-      }
-      found.push({ c, r, w, h }); draft = null;
-      let left = 0; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (inShape(x, y) && !covered(x, y)) left++;
-      onCharge?.(left ? 0.4 : 0.7);
-      if (!left) return ask();
-      if (found.length >= 2) { found.pop(); return bad("not-two-rects", "要剛好用兩塊長方形蓋滿。想想看從哪裡切一刀，兩邊都是長方形？"); }
-      board.setTitle("很好！再拉一塊，把剩下的地方蓋滿。");
-      return;
-    }
     const L = Math.max(w, h), S = Math.min(w, h), val = def.mode === "perim" ? (w + h) * 2 : w * h;
     if (val !== def.target) {
       const other = def.mode === "perim" ? w * h : (w + h) * 2;
@@ -82,7 +68,7 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
       return bad(null, `這個的${word}不是 ${def.target}。算算看：${def.mode === "perim" ? "長、寬、長、寬加起來" : "一排幾格、有幾排"}。`);
     }
     if (found.some(([a, b]) => a === L && b === S)) { traps.add("same-rotated"); board.say("頁頁：這個找過了。橫著擺、直著擺是同一種長方形。"); return; }
-    found.push([L, S]); draft = null; onCharge?.(found.length / def.need);
+    found.push([L, S]); onCharge?.(found.length / def.need);
     if (def.mode === "area" && found.length >= def.need) return finish();
     board.setTitle(def.mode === "perim" ? `找到 ${found.length} 種了。還有嗎？覺得都找到了就按「找完了」。` : `找到 ${found.length} 種了，再找一種不一樣的。`);
   };
@@ -98,7 +84,7 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
   let asking = false;
   function ask() {
     asking = true;
-    board.setTitle("蓋滿了！這塊地板的面積一共是幾平方公尺？（一格是 1 平方公尺）");
+    board.setTitle("切好了！這塊地板的面積一共是幾平方公尺？（一格是 1 平方公尺）");
     const A = def.target, wrong1 = def.a * def.b, wrong2 = A - def.c * def.d > 0 && A - def.c * def.d !== A ? A - def.c * def.d : A + def.a;
     const opts = [...new Set([A, wrong1, wrong2])].sort((p, q) => p - q);
     board.btns.replaceChildren(...opts.map((v) => { const b = document.createElement("button"); b.className = "btn small sbbtn gold"; b.textContent = String(v); b.onclick = () => choose(v, b); return b; }));
@@ -119,29 +105,72 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
       hints = 3; board.locked = true;
       if (compound) {
         say(3, "我們一起切：橫著切一刀，上面一塊、下面一塊。");
-        found.length = 0; draft = null;
+        found.length = 0;
         const top = def.corner >= 2, x0 = def.corner % 2 ? ox : ox + def.c;      // 缺角那幾排比較窄
         const narrow = { c: x0, r: top ? oy + def.b - def.d : oy, w: def.a - def.c, h: def.d }, wide = { c: ox, r: top ? oy : oy + def.d, w: def.a, h: def.b - def.d };
         setTimeout(() => { found.push(wide); setTimeout(() => { found.push(narrow); board.locked = false; ask(); }, 600); }, 700);
       } else {
         say(3, `我們一起找：${word}是 ${def.target} 的長方形有這些。`);
         const rest = def.kinds.filter(([a, b]) => !found.some(([p, q]) => p === a && q === b)); let k = 0;
-        const go = () => { const n = rest[k++]; if (!n || (def.mode === "area" && found.length >= def.need)) { board.locked = false; return finish(); } draft = { c: 1, r: 1, w: n[0], h: n[1] }; setTimeout(() => { found.push(n); draft = null; setTimeout(go, 350); }, 650); };
+        const go = () => { const n = rest[k++]; if (!n || (def.mode === "area" && found.length >= def.need)) { board.locked = false; return finish(); } draft = { c: 1, r: 1, w: n[0], h: n[1] }; setTimeout(() => { found.push(n); setTimeout(go, 350); }, 650); };
         setTimeout(go, 700);
       }
-    } else if (tries >= 4 && hints < 2) { hints = 2; showCalc = true; say(2, compound ? "找一條切下去兩邊都是長方形的線：從缺角的那個轉彎往對面切。" : `拉的時候，我把${word}寫在旁邊給你看。`); }
-    else if (tries >= 2 && hints < 1) { hints = 1; say(1, compound ? "L 形可以切成兩塊長方形。先拉一塊蓋住一部分，再拉一塊蓋住剩下的。" : def.mode === "perim" ? "周長是繞外面一圈：長＋寬＋長＋寬。" : "面積是裡面一共有幾格：一排幾格 × 有幾排。"); }
+    } else if (tries >= 4 && hints < 2) { hints = 2; showCalc = true; say(2, compound ? "粉紅色的虛線是可以切的地方，照著劃一刀。" : `拉的時候，我把${word}寫在旁邊給你看。`); }
+    else if (tries >= 2 && hints < 1) { hints = 1; say(1, compound ? "從 L 形「轉彎」的那個角，直直地切過去，兩邊就都是長方形。" : def.mode === "perim" ? "周長是繞外面一圈：長＋寬＋長＋寬。" : "面積是裡面一共有幾格：一排幾格 × 有幾排。"); }
   };
 
-  const title = compound ? "把這塊 L 形的地板分成兩塊長方形：拉兩個長方形，剛好把它蓋滿。" : def.mode === "perim" ? `在格子上拉出「周長」是 ${def.target} 的長方形，找出所有不一樣的。` : `在格子上拉出「面積」是 ${def.target} 格的長方形，找出 ${def.need} 種不一樣的。`;
-  board = openBoard(host, { W, title, buttons: [{ id: "keep", label: "收下", gold: true, on: keep }, ...(def.mode === "perim" ? [{ id: "all", label: "找完了", on: allDone }] : []), "undo"] });
+  const title = compound ? "用手指在 L 形的地板上劃一刀，把它切成兩塊長方形。" : def.mode === "perim" ? `拉長方形右下角的金色圓鈕，做出「周長」是 ${def.target} 的長方形，找出所有不一樣的。` : `拉長方形右下角的金色圓鈕，做出「面積」是 ${def.target} 格的長方形，找出 ${def.need} 種。`;
+  board = openBoard(host, { W, title, buttons: compound ? ["undo"] : [{ id: "keep", label: "就是它", gold: true, on: keep }, ...(def.mode === "perim" ? [{ id: "all", label: "找完了", on: allDone }] : []), "undo"] });
   board.handle = false;
-  board.onUndo = () => { if (asking || !found.length) { draft = null; return true; } found.pop(); if (compound) board.setTitle(title); return true; };
+  board.onUndo = () => { if (asking) return true; if (compound) { found.length = 0; board.setTitle(title); return true; } found.pop(); return true; };
 
   const cell = (x, y) => [Math.max(0, Math.min(COLS, Math.round((x - GX) / CELL))), Math.max(0, Math.min(ROWS, Math.round((y - GY) / CELL)))];      // 最近的格線交點
-  board.onDown = (x, y) => { if (asking || x < GX - 8 || x > GX + COLS * CELL + 8 || y < GY - 8 || y > GY + ROWS * CELL + 8) return false; anchor = cell(x, y); draft = null; return true; };
-  board.onMove = (x, y) => { const [c, r] = cell(x, y), w = Math.abs(c - anchor[0]), h = Math.abs(r - anchor[1]); draft = w && h ? { c: Math.min(c, anchor[0]), r: Math.min(r, anchor[1]), w, h } : null; };
-
+  const inGrid = (x, y) => x >= GX - 10 && x <= GX + COLS * CELL + 10 && y >= GY - 10 && y <= GY + ROWS * CELL + 10;
+  if (!compound) {
+    // 面積、周長：格子上一開始就有一個長方形。拉右下角的圓鈕＝調大小；按住長方形本身＝搬位置；按空的地方＝從那裡重新拉一個
+    draft = { c: 2, r: 1, w: 2, h: 2 };
+    const knob = () => [GX + (draft.c + draft.w) * CELL, GY + (draft.r + draft.h) * CELL];
+    board.onDown = (x, y) => {
+      if (!inGrid(x, y)) return false;
+      const [kx, ky] = knob(), [c, r] = cell(x, y);
+      if (Math.hypot(x - kx, y - ky) < 14) grab = { kind: "size" };
+      else if (x > GX + draft.c * CELL && x < kx && y > GY + draft.r * CELL && y < ky) grab = { kind: "move", dc: (x - GX) / CELL - draft.c, dr: (y - GY) / CELL - draft.r };
+      else { draft = { c: Math.min(c, COLS - 1), r: Math.min(r, ROWS - 1), w: 1, h: 1 }; grab = { kind: "size" }; }
+      return true;
+    };
+    board.onMove = (x, y) => {
+      if (!grab) return;
+      if (grab.kind === "size") { const [c, r] = cell(x, y); draft.w = Math.max(1, Math.min(COLS - draft.c, c - draft.c)); draft.h = Math.max(1, Math.min(ROWS - draft.r, r - draft.r)); }
+      else { draft.c = Math.max(0, Math.min(COLS - draft.w, Math.round((x - GX) / CELL - grab.dc))); draft.r = Math.max(0, Math.min(ROWS - draft.h, Math.round((y - GY) / CELL - grab.dr))); }
+    };
+    board.onUp = () => { grab = null; onCharge?.(0.4); };
+    board.demo(() => { const [kx, ky] = knob(); return [[kx, ky], [kx + CELL * 3, ky + CELL * 2], [kx + CELL, ky + CELL * 3]]; });
+  } else {
+    // L 形：劃一刀。劃橫的＝橫切、劃直的＝直切，吸到最近的格線；只點一下也可以（挑最近的那條格線）
+    const cutAt = (x0, y0, x1, y1) => {
+      const moved = Math.hypot(x1 - x0, y1 - y0) > 6, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, fx = (mx - GX) / CELL, fy = (my - GY) / CELL;
+      const horiz = moved ? Math.abs(x1 - x0) >= Math.abs(y1 - y0) : Math.abs(fy - Math.round(fy)) < Math.abs(fx - Math.round(fx));
+      return horiz ? { dir: "h", at: Math.round(fy) } : { dir: "v", at: Math.round(fx) };
+    };
+    // 可以切的兩條線：都通過缺角的那個轉彎
+    const good = { h: def.corner >= 2 ? oy + def.b - def.d : oy + def.d, v: def.corner % 2 ? ox + def.a - def.c : ox + def.c };
+    const doCut = (cut) => {
+      if (found.length) return;
+      const inside = cut.dir === "h" ? cut.at > oy && cut.at < oy + def.b : cut.at > ox && cut.at < ox + def.a;
+      if (!inside) return;                    // 劃在地板外面：不算
+      steps++;
+      if (cut.at !== good[cut.dir]) { tries++; cutBad = { ...cut, t: board.time }; traps.add("cut-not-at-corner"); board.say("頁頁：這樣切，有一塊不是長方形。找找 L 形轉彎的那個角，從那裡切。"); return giveHint(); }
+      const low = def.corner >= 2, right = def.corner % 2 === 1;      // 缺的角在下面？在右邊？
+      if (cut.dir === "h") found.push({ c: ox, r: low ? oy : oy + def.d, w: def.a, h: def.b - def.d }, { c: right ? ox : ox + def.c, r: low ? oy + def.b - def.d : oy, w: def.a - def.c, h: def.d });
+      else found.push({ c: right ? ox : ox + def.c, r: oy, w: def.a - def.c, h: def.b }, { c: right ? ox + def.a - def.c : ox, r: low ? oy : oy + def.d, w: def.c, h: def.b - def.d });
+      onCharge?.(0.7); ask();
+    };
+    board.onDown = (x, y) => { if (asking || found.length || !inGrid(x, y)) return false; grab = { x0: x, y0: y, x, y }; cutPrev = cutAt(x, y, x, y); return true; };
+    board.onMove = (x, y) => { if (!grab) return; grab.x = x; grab.y = y; cutPrev = cutAt(grab.x0, grab.y0, x, y); };
+    board.onUp = () => { if (!grab) return; const c = cutAt(grab.x0, grab.y0, grab.x, grab.y); grab = null; cutPrev = null; doCut(c); };
+    board.demo([[GX + CELL * 0.5, GY + CELL * 1.5], [GX + Math.max(2, ox - 1) * CELL, GY + CELL * 1.5]]);      // 示範在地板外面的空格子上劃（只示範手勢，不洩漏答案）
+    Object.assign(result, { good });
+  }
   const OKC = ["rgba(88,208,184,.75)", "rgba(240,138,176,.75)"];
   // 一個長方形（格子座標）：底色＋裡面的格線＋外框
   const box = (g, c, r, w, h, fill, edge, lw = 2) => {
@@ -175,9 +204,20 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
       const bad = badT >= 0 && t - badT < 0.5 && Math.floor(t * 12) % 2 === 0, { c, r, w, h } = draft;
       box(g, c, r, w, h, bad ? "rgba(255,90,90,.7)" : "rgba(242,194,74,.7)", bad ? "#ff5a5a" : "#fff0a8");
       // 長和寬寫在邊上（上面寫長、左邊寫寬）
-      text(g, w, GX + (c + w / 2) * CELL, GY + r * CELL - 6, "#fff0a8", 10);
-      text(g, h, GX + c * CELL + (c > 0 ? -4 : 4), GY + (r + h / 2) * CELL, "#fff0a8", 10, true, c > 0 ? "right" : "left");
+      text(g, `長 ${w}`, GX + (c + w / 2) * CELL, r > 0 ? GY + r * CELL - 6 : GY + r * CELL + 7, "#fff0a8", 9);
+      text(g, `寬 ${h}`, GX + c * CELL + (c > 1 ? -4 : 4), GY + (r + h / 2) * CELL, "#fff0a8", 9, true, c > 1 ? "right" : "left");
       if (showCalc && !compound) text(g, `${word} ${def.mode === "perim" ? (w + h) * 2 : w * h}`, GX + (c + w / 2) * CELL, GY + (r + h / 2) * CELL, "#2a1b05", 8);
+    }
+    if (draft && !compound && doneT < 0) {      // 右下角的金色圓鈕（拉它調大小）
+      const kx = GX + (draft.c + draft.w) * CELL, ky = GY + (draft.r + draft.h) * CELL;
+      disc(g, kx, ky, 7.5, grab?.kind === "size" ? "#fff0a8" : "#f2c24a", "#5a3a10", 1.5);
+      line(g, kx - 3, ky - 3, kx + 3, ky + 3, "#5a3a10", 1.6); line(g, kx + 3, ky + 3, kx + 0.2, ky + 3, "#5a3a10", 1.6); line(g, kx + 3, ky + 3, kx + 3, ky + 0.2, "#5a3a10", 1.6); line(g, kx - 3, ky - 3, kx - 0.2, ky - 3, "#5a3a10", 1.6); line(g, kx - 3, ky - 3, kx - 3, ky - 0.2, "#5a3a10", 1.6);
+    }
+    if (compound) {
+      const cutLine = (c, color, lw, dash) => (c.dir === "h" ? line(g, GX + (ox - 0.6) * CELL, GY + c.at * CELL, GX + (ox + def.a + 0.6) * CELL, GY + c.at * CELL, color, lw, dash) : line(g, GX + c.at * CELL, GY + (oy - 0.6) * CELL, GX + c.at * CELL, GY + (oy + def.b + 0.6) * CELL, color, lw, dash));
+      if (hints >= 2 && !found.length) for (const dir of ["h", "v"]) cutLine({ dir, at: result.good[dir] }, "#ff8ab0", 1.6, [4, 3]);
+      if (cutPrev && !found.length) cutLine(cutPrev, "#ffffff", 2.4, [5, 3]);
+      if (cutBad && t - cutBad.t < 0.7) { if (Math.floor(t * 12) % 2 === 0) cutLine(cutBad, "#ff5a5a", 2.6); } else cutBad = null;
     }
     if (doneT >= 0 && doneT < 0.5 && Math.floor(t * 10) % 2 === 0) rect(g, GX, GY, COLS * CELL, ROWS * CELL, null, "#ffffff", 2);
   };

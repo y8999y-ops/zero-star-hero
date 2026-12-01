@@ -102,14 +102,17 @@ export function runFrac(host, def, { W, onHint, onCharge } = {}) {
     });
     board.btns.classList.add("wide");
   }
-  const title = def.mode === "add" ? `綠色的是 ${fr(def.a, d)}。接著再塗上 ${fr(def.b, d)}。` : def.mode === "toImproper" ? `塗出 ${mixed(def.q, def.r, d)}。（一條是 1）` : `塗出 ${fr(def.n, d)}。（一條是 1，一格是 ${fr(1, d)}）`;
+  const title = def.mode === "add" ? `綠色的是 ${fr(def.a, d)}。接著再塗上 ${fr(def.b, d)}：手指碰到哪一格，就塗到那一格。` : def.mode === "toImproper" ? `塗出 ${mixed(def.q, def.r, d)}：手指碰到哪一格，就塗到那一格。（一條是 1）` : `塗出 ${fr(def.n, d)}：手指碰到哪一格，就塗到那一格。（一條是 1）`;
   board = openBoard(host, { W, title, buttons: [{ id: "ok", label: "好了", gold: true, on: () => check() }, { id: "clear", label: "重來", on: () => { for (let i = 0; i < cells.length; i++) if (cells[i] === 2) cells[i] = 0; } }] });
   board.handle = false;
-  const at = (x, y) => { const b = YS.findIndex((yy) => y >= yy - 5 && y <= yy + BHt + 5); if (b < 0 || x < BX || x >= BX + BW) return -1; return b * d + Math.floor(((x - BX) / BW) * d); };
-  const paint = (i) => { if (i >= 0 && cells[i] !== 1) cells[i] = mode ? 2 : 0; };
-  board.onDown = (x, y) => { if (asking) return false; const i = at(x, y); if (i < 0) return false; mode = cells[i] === 2 ? 0 : 1; paint(i); painting = true; onCharge?.(0.5); return true; };
-  board.onMove = (x, y) => { if (painting) paint(at(x, y)); };
+  // 2026-12-01 使用者：操作要很直觀 → 「塗到手指的地方」：碰到第幾格，就從頭塗到那一格（不用一格一格點）；手指移到最左邊外面＝全部擦掉
+  const pre = def.mode === "add" ? def.a : 0;
+  const at = (x, y) => { const b = YS.findIndex((yy) => y >= yy - 6 && y <= yy + BHt + 6); if (b < 0 || x < BX - 16 || x > BX + BW + 8) return null; return x < BX ? b * d - 1 : b * d + Math.min(d - 1, Math.floor(((x - BX) / BW) * d)); };
+  const fillTo = (i) => { if (i == null) return; for (let k = pre; k < cells.length; k++) cells[k] = k <= i ? 2 : 0; };
+  board.onDown = (x, y) => { if (asking) return false; const i = at(x, y); if (i == null) return false; fillTo(i); painting = true; onCharge?.(0.5); return true; };
+  board.onMove = (x, y) => { if (painting) fillTo(at(x, y)); };
   board.onUp = () => { painting = false; };
+  board.demo([[BX + ((pre % d) + 0.5) * (BW / d), YS[Math.floor(pre / d)] + 13], [BX + BW * 0.85, YS[Math.floor(pre / d)] + 13]]);
   board.onDraw = (t, dt) => {
     if (doneT >= 0) doneT += dt;
     const g = board.g, flash = badT >= 0 && t - badT < 0.5 && Math.floor(t * 12) % 2 === 0;
@@ -175,13 +178,15 @@ export function runEquiv(host, def, { W, onHint, onCharge } = {}) {
     board.btns.classList.add("wide");
   }
   const check = () => { steps++; if (cut !== def.e) return bad("not-aligned", "格子還不一樣大。按「切細」，切到上面的格線跟下面的對齊。"); ask(); };
-  const title = cmp ? `${fr(def.a, def.d)} 和 ${fr(def.c, def.e)} 誰大？先把上面那一條切到跟下面的格子一樣大。` : `把下面那一條塗到跟上面的 ${fr(def.a, def.d)} 一樣長，找出 ${def.need} 種。按「切細」可以換切法。`;
+  const title = cmp ? `${fr(def.a, def.d)} 和 ${fr(def.c, def.e)} 誰大？先把上面那一條切到跟下面的格子一樣大。` : `把下面那一條塗到跟上面的 ${fr(def.a, def.d)} 一樣長（手指碰到哪、塗到哪），找出 ${def.need} 種。按「切細」換切法。`;
   board = openBoard(host, { W, title, buttons: cmp ? [{ id: "cut", label: "切細", gold: true, on: finer }, { id: "ok", label: "好了", gold: true, on: check }] : [{ id: "cut", label: "切細", gold: true, on: finer }, { id: "keep", label: "收下", gold: true, on: keep }, { id: "clear", label: "重來", on: () => cells.fill(0) }] });
   board.handle = false;
-  const at = (x, y) => (y >= Y2 - 6 && y <= Y2 + BHt + 6 && x >= BX && x < BX + BW ? Math.floor(((x - BX) / BW) * cut) : -1);
-  board.onDown = (x, y) => { if (asking || cmp) return false; const i = at(x, y); if (i < 0) return false; mode = cells[i] ? 0 : 1; cells[i] = mode; painting = true; return true; };
-  board.onMove = (x, y) => { if (!painting) return; const i = at(x, y); if (i >= 0) cells[i] = mode; };
+  const at = (x, y) => (y >= Y2 - 8 && y <= Y2 + BHt + 8 && x >= BX - 16 && x <= BX + BW + 8 ? (x < BX ? -1 : Math.min(cut - 1, Math.floor(((x - BX) / BW) * cut))) : null);
+  const fillTo = (i) => { if (i == null) return; for (let k = 0; k < cut; k++) cells[k] = k <= i ? 1 : 0; };
+  board.onDown = (x, y) => { if (asking || cmp) return false; const i = at(x, y); if (i == null) return false; fillTo(i); painting = true; return true; };
+  board.onMove = (x, y) => { if (painting) fillTo(at(x, y)); };
   board.onUp = () => { painting = false; };
+  if (!cmp) board.demo([[BX + 8, Y2 + 13], [BX + BW * 0.22, Y2 + 13]]);
   board.onDraw = (t, dt) => {
     if (doneT >= 0) doneT += dt;
     const g = board.g, flash = badT >= 0 && t - badT < 0.5 && Math.floor(t * 12) % 2 === 0;

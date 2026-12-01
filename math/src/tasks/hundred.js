@@ -6,7 +6,7 @@
 //   故意放的陷阱（課程手冊列的常見錯誤）：0.6＋0.75 小數點沒對齊算成 0.81；0.6 和 0.60 以為不一樣大；把 0.07 塗成 7 條。
 // 題目是程式自己出的。
 
-import { openBoard, rect, line, text, poly } from "./board.js";
+import { openBoard, rect, line, text } from "./board.js";
 
 const rnd = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
 const C = 10, GY = 20;          // 一小格 10 格寬；板子上面留一排箭頭
@@ -53,7 +53,7 @@ export function runHundred(host, def, { W, onHint, onCharge } = {}) {
         board.locked = false; check(true);
       }, 900);
     } else if (tries >= 4 && hints < 2) { hints = 2; showCount = true; say(2, "我把你塗了幾格寫在下面。一直條有 10 格。"); }
-    else if (tries >= 2 && hints < 1) { hints = 1; say(1, def.mode === "add" ? `${two(def.b)} 是 ${Math.floor(def.b / 10)} 條再多 ${def.b % 10} 格。點格子上面的箭頭可以一次塗一條。` : `${two(def.target)} 是 ${Math.floor(def.target / 10)} 條${def.target % 10 ? `再多 ${def.target % 10} 格` : ""}。點格子上面的箭頭可以一次塗一條。`); }
+    else if (tries >= 2 && hints < 1) { hints = 1; say(1, def.mode === "add" ? `${two(def.b)} 是 ${Math.floor(def.b / 10)} 條再多 ${def.b % 10} 格。手指碰到哪一格，就塗到那一格。` : `${two(def.target)} 是 ${Math.floor(def.target / 10)} 條${def.target % 10 ? `再多 ${def.target % 10} 格` : ""}。手指碰到哪一格，就塗到那一格。`); }
   }
   function check(auto = false) {
     if (!auto) steps++;
@@ -89,33 +89,30 @@ export function runHundred(host, def, { W, onHint, onCharge } = {}) {
     });
   }
 
-  const title = def.mode === "add" ? `綠色的是 ${dec(def.a)}。再塗上 ${two(def.b)}，看看一共是多少。` : def.mode === "same" ? `左邊塗出 ${dec(def.target)}，右邊塗出 ${two(def.target)}。` : `塗出 ${two(def.target)}。（一整塊是 1）`;
+  const title = def.mode === "add" ? `綠色的是 ${dec(def.a)}。再塗上 ${two(def.b)}：手指碰到哪一格，就塗到那一格。` : def.mode === "same" ? `左邊塗出 ${dec(def.target)}，右邊塗出 ${two(def.target)}：手指碰到哪一格，就塗到那一格。` : `塗出 ${two(def.target)}：手指碰到哪一格，就塗到那一格。（一整塊是 1）`;
   board = openBoard(host, { W, title, buttons: [{ id: "ok", label: "好了", gold: true, on: () => check() }, { id: "clear", label: "重來", on: () => { for (const c of cells) for (let i = 0; i < 100; i++) if (c[i] === 2) c[i] = 0; } }] });
   board.handle = false;
   const nb = def.mode === "paint" ? 1 : 2;
   if (nb === 1) gx[0] = Math.round(Wu * 0.5 - 50);
-  // (x, y) 在哪一塊的哪一格；y 在箭頭那一排的話回傳整條
+  // 2026-12-01 使用者：操作要很直觀 → 「塗到手指的地方」：碰到哪一格，就從左上角一條一條塗到那一格。
+  //   0.37 只要碰一下第 4 條的第 7 格；手指移到板子左邊外面＝全部擦掉
   const at = (x, y) => {
     for (let b = 0; b < nb; b++) {
-      const cx = Math.floor((x - gx[b]) / C), cy = Math.floor((y - GY) / C);
-      if (cx < 0 || cx > 9) continue;
-      if (y >= GY - 14 && y < GY) return { b, col: cx };
-      if (cy >= 0 && cy <= 9) return { b, i: cx * 10 + cy };
+      if (x < gx[b] - 12 || x > gx[b] + 106 || y < GY - 8 || y > GY + 108) continue;
+      if (x < gx[b]) return { b, i: -1 };
+      return { b, i: Math.min(9, Math.floor((x - gx[b]) / C)) * 10 + Math.max(0, Math.min(9, Math.floor((y - GY) / C))) };
     }
     return null;
   };
-  const paint = (h) => { const c = cells[h.b]; if (c[h.i] === 1) return; c[h.i] = mode ? 2 : 0; };
-  board.onDown = (x, y) => {
-    if (asking) return false;
-    const h = at(x, y); if (!h) return false;
-    if (h.col != null) {      // 箭頭：這一條還有沒塗的就塗滿，都塗了就擦掉
-      const c = cells[h.b], idx = Array.from({ length: 10 }, (_, k) => h.col * 10 + k).filter((i) => c[i] !== 1), fill = idx.some((i) => c[i] === 0);
-      idx.forEach((i) => (c[i] = fill ? 2 : 0)); lastCell = null; return true;
-    }
-    mode = cells[h.b][h.i] === 2 ? 0 : 1; paint(h); lastCell = h; onCharge?.(0.5);
-    return true;
+  const fillTo = (h) => {
+    if (!h) return;
+    if (def.mode === "add") { const idx = h.b * 100 + h.i; for (let k = def.a; k < 200; k++) cells[Math.floor(k / 100)][k % 100] = k <= idx ? 2 : 0; }
+    else for (let k = 0; k < 100; k++) cells[h.b][k] = k <= h.i ? 2 : 0;
   };
-  board.onMove = (x, y) => { const h = at(x, y); if (!h || h.col != null || !lastCell) return; paint(h); };
+  board.onDown = (x, y) => { if (asking) return false; const h = at(x, y); if (!h) return false; fillTo(h); lastCell = h; onCharge?.(0.5); return true; };
+  board.onMove = (x, y) => { if (lastCell) fillTo(at(x, y)); };
+  board.onUp = () => { lastCell = null; };
+  { const b0 = def.mode === "add" ? 0 : 0, c0 = def.mode === "add" ? def.a / 10 : 0; board.demo([[gx[b0] + c0 * C + 5, GY + 6], [gx[b0] + c0 * C + 5, GY + 94], [gx[b0] + c0 * C + 15, GY + 30]]); }
 
   const COL = ["rgba(36,28,70,.75)", "#58d0b8", "#f2c24a"];
   board.onDraw = (t, dt) => {
@@ -125,8 +122,6 @@ export function runHundred(host, def, { W, onHint, onCharge } = {}) {
       const x0 = gx[b];
       for (let i = 0; i < 100; i++) { const v = cells[b][i]; rect(g, x0 + Math.floor(i / 10) * C, GY + (i % 10) * C, C, C, v === 2 && flashBad ? "#ff7a7a" : COL[v]); }
       for (let k = 0; k <= 10; k++) { line(g, x0 + k * C, GY, x0 + k * C, GY + 100, k % 10 ? "rgba(154,140,224,.55)" : "#ffffff", k % 10 ? 0.6 : 1.6); line(g, x0, GY + k * C, x0 + 100, GY + k * C, k % 10 ? "rgba(154,140,224,.55)" : "#ffffff", k % 10 ? 0.6 : 1.6); }
-      // 每一條上面一個箭頭（點它塗一整條）
-      if (!asking) for (let k = 0; k < 10; k++) poly(g, [[-3.5, -3], [3.5, -3], [0, 3]], x0 + k * C + C / 2, GY - 7, "rgba(255,240,168,.85)");
       if (showCount || asking || doneT >= 0) text(g, `${count(b) + count(b, 1)} 格`, x0 + 50, GY + 105, "#fff0a8", 7);
       if (def.mode === "same") text(g, b ? two(def.target) : dec(def.target), x0 - 4, GY - 8, "#ffffff", 8, true, "right");
     }

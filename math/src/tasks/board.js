@@ -119,6 +119,33 @@ export function openBoard(host, { W, title, buttons = ["rot", "flip", "undo", "r
     btns.replaceChildren(...opts.map((o) => el("button.btn.small.sbbtn.gold", { onclick: (e) => { if (!locked) onPick(o.value, e.currentTarget); } }, o.label)));
     btns.classList.remove("one"); btns.classList.add("col");
   };
+  /**
+   * 手指示範（2026-12-01 使用者：操作要很直觀）：一開始有一根半透明的手指在板子上示範一次手勢（一直重播），
+   * 玩家自己一碰板子就消失。pts＝手指經過的幾個點（格）；只有一個點＝點一下。給函式的話每一格都重新問一次路線（東西會動的時候用）。
+   */
+  let demo = null, demoT = 0;
+  api.demo = (pts) => { demo = pts; demoT = 0; };
+  const drawDemo = (dt) => {
+    if (!demo || locked) return;
+    demoT += dt;
+    const pts = typeof demo === "function" ? demo() : demo; if (!pts?.length) return;
+    const tap = pts.length === 1, T = tap ? 1.5 : 2.6, u = (demoT % T) / T;
+    // 出現 → 按下 → 移動 → 放開 → 停一下
+    const press = tap ? u > 0.25 && u < 0.5 : u > 0.14 && u < 0.78, k = tap ? 0 : Math.max(0, Math.min(1, (u - 0.2) / 0.5)), e = k * k * (3 - 2 * k);
+    if (u > 0.9) return;
+    let len = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); len += l; }
+    let d = e * len, x = pts[0][0], y = pts[0][1];
+    for (let i = 0; i < seg.length; i++) { if (d <= seg[i] || i === seg.length - 1) { const q = seg[i] ? Math.min(1, d / seg[i]) : 0; x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * q; y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * q; break; } d -= seg[i]; }
+    const a = Math.min(1, u / 0.1) * (u > 0.82 ? (0.9 - u) / 0.08 : 1);
+    if (press && !tap) { g.globalAlpha = a * 0.45; line(g, pts[0][0], pts[0][1], x, y, "#ffffff", 3, [1, 5]); }
+    g.globalAlpha = a;
+    if (press) disc(g, x, y, 11, "rgba(255,243,176,.35)");
+    // 手指：一顆圓（指尖）＋下面一截（指節）
+    g.beginPath(); g.roundRect(x - 4.5, y - 1, 9, 17, 4.5); g.fillStyle = "rgba(255,255,255,.92)"; g.fill(); g.strokeStyle = "rgba(42,32,80,.9)"; g.lineWidth = 1.2; g.stroke();
+    disc(g, x, y, press ? 4.2 : 5.2, "#ffffff", "rgba(42,32,80,.9)", 1.2);
+    g.globalAlpha = 1;
+  };
+
   const remask = (p) => {
     p.P = shapePts(p.pts, p.u, p.ang, p.flip); p.r = Math.max(...p.P.map(([x, y]) => Math.hypot(x, y)));
     p.box = [Math.min(...p.P.map((q) => q[0])), Math.min(...p.P.map((q) => q[1])), Math.max(...p.P.map((q) => q[0])), Math.max(...p.P.map((q) => q[1]))];
@@ -169,6 +196,7 @@ export function openBoard(host, { W, title, buttons = ["rot", "flip", "undo", "r
 
   cv.addEventListener("pointerdown", (e) => {
     if (locked) return;
+    demo = null;                              // 玩家自己動手了：示範的手指收起來
     const [x, y] = api.toLocal(e);
     ptrs.set(e.pointerId, [x, y]);
     try { cv.setPointerCapture?.(e.pointerId); } catch { /* 有些瀏覽器抓不到這根手指：沒關係，照樣收得到移動 */ }
@@ -241,6 +269,7 @@ export function openBoard(host, { W, title, buttons = ["rot", "flip", "undo", "r
       arc(g, kx, ky, 4, 60, 330, "#5a3a10", 1.5);
       poly(g, [[2.2, -5.6], [6.4, -3.2], [2.4, -0.8]], kx, ky, "#5a3a10");
     }
+    drawDemo(dt);
     g.setTransform(1, 0, 0, 1, 0, 0);
     requestAnimationFrame(loop);
   };

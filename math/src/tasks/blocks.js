@@ -157,6 +157,7 @@ export function runBlocks(host, def, { W, onHint, onCharge } = {}) {
     { const [, , , d] = rot(0, 0); plan(g, mineX + ((nx + ny) * HW) / 2 + 8, Math.round(BH / 2 - (d * MC) / 2) + 8); }
     const n = total(); if (labelB.dataset.n !== String(n)) { labelB.dataset.n = n; labelB.textContent = `你疊了 ${n} 個`; }
   };
+  board.demo([[mineX, oyBase + (nx + ny - 2) * HH]]);          // 點最前面那一格
   void labelA;
   result.then(() => setTimeout(() => board.close(), 100));
   result.board = board; result.mine = mine; result.tap = (x, y) => { if (mine[y][x] < def.max) { mine[y][x]++; order.push([x, y]); } }; result.pickAt = pickAt;

@@ -79,6 +79,7 @@ export function runAngle(host, def, { W, onHint, onCharge } = {}) {
     const set = (x, y) => { const a = Math.atan2(vy - y, x - vx) / RAD; ang = Math.max(0, Math.min(180, Math.round((a < -90 ? 180 : Math.max(0, a)) / 5) * 5)); };
     board.onDown = (x, y) => { if (Math.hypot(x - vx, y - vy) > PR + 30) return false; set(x, y); return true; };
     board.onMove = set;
+    board.demo([0, 12, 26].map((a) => [vx + Math.cos(a * RAD) * (PR + 20), vy - Math.sin(a * RAD) * (PR + 20)]));
     board.onDraw = (t, dt) => {
       const g = board.g; if (doneT >= 0) doneT += dt;
       drawProtractor(g, vx, vy, glow);
@@ -109,6 +110,7 @@ export function runAngle(host, def, { W, onHint, onCharge } = {}) {
     board.btns.classList.add("col");
     board.onDown = (x, y) => { if (Math.hypot(x - px, y - py) > PR + 6 || y > py + 10) return false; grab = [px - x, py - y]; aligned = false; return true; };
     board.onMove = (x, y) => { px = Math.round(Math.max(10, Math.min(W - 10, x + grab[0]))); py = Math.round(Math.max(96, Math.min(128, y + grab[1]))); if (Math.hypot(px - vx, py - vy) < 9) { px = vx; py = vy; } };
+    board.demo(() => (aligned ? null : [[px, py - 30], [(px + vx) / 2, (py + vy) / 2 - 30]]));
     board.onUp = () => { if (Math.hypot(px - vx, py - vy) < 18) { px = vx; py = vy; aligned = true; onCharge?.(0.5); } };
     board.onDraw = (t, dt) => {
       const g = board.g; if (doneT >= 0) doneT += dt;
@@ -142,6 +144,7 @@ export function runAngle(host, def, { W, onHint, onCharge } = {}) {
       raw = Math.max(-360, Math.min(360, raw - d)); swept = Math.round(raw / 15) * 15;
     };
     board.onUp = () => { raw = swept; onCharge?.(0.5); };
+    board.demo([[cx, cy - R - 8]]);          // 只示範「按住指針頭」，不示範往哪邊轉（那是題目要他想的）
     board.buttons.re.addEventListener("click", () => { raw = 0; });
     board.onDraw = (t, dt) => {
       const g = board.g; if (doneT >= 0) doneT += dt;

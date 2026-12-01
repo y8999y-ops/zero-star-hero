@@ -56,6 +56,7 @@ export function runNumline(host, def, { W, onHint, onCharge } = {}) {
     restack(); onCharge?.(cards.filter((c) => c.tick != null).length / n * 0.8);
   };
   board.onChange = (kind) => { if (kind === "reset" || kind === "undo") { for (const p of cards) p.tick = p.on ? p.tick : null; if (kind === "reset") for (const p of cards) p.tick = null; restack(); } };
+  board.demo([[cards[0].x, 18], [cards[0].x, LY - 34]]);
   const giveHint = () => {
     if (tries >= 6 && hints < 3) { hints = 3; say(3, "我們一起放：從 0 開始，一格一格數過去。"); board.locked = true; let k = 0; const go = () => { const p = cards[k++]; if (!p) { board.locked = false; return finish(); } p.tick = Math.round(p.card.v * def.parts); p.on = true; restack(); setTimeout(go, 500); }; setTimeout(go, 800); }
     else if (tries >= 4 && hints < 2) { hints = 2; showTicks = true; say(2, "我把每一個刻度是多少寫在下面。"); }
