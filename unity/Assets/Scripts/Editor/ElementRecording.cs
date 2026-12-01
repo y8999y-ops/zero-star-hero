@@ -18,14 +18,14 @@ namespace ZeroStar.EditorTools
         static readonly (float second, Action<Game> play)[] Steps =
         {
             (0.4f, g => Setup(g)),
-            (0.6f, g => Row(g, 5, 32, "wet", "slime", "oil", "poison", "slime")),   // 沾上：包住身體、往下流、地上一攤
+            (0.6f, g => Row(g, 5, 24, "wet", "slime", "oil", "poison", "slime")),   // 沾上：包住身體、往下流、地上一攤
             (3.4f, g => { Hit(g, 0, "burn"); }),                                     // 濕＋火＝蒸氣
             (4.2f, g => { Hit(g, 3, "burn"); }),                                     // 毒＋火＝毒氣爆炸
             (5.0f, g => { Hit(g, 4, "shock"); }),                                    // 黏液＋電＝麻痺黏住
             (5.8f, g => { Hit(g, 1, "burn"); }),                                     // 黏液＋火＝大火（會燒到旁邊的油）
-            (8.6f, g => Row(g, 4, 32, "wet", "wet", "wet", "wet")),                  // 一排濕的
+            (8.6f, g => Row(g, 4, 24, "wet", "wet", "wet", "wet")),                  // 一排濕的
             (10.4f, g => { Hit(g, 0, "shock"); }),                                   // 感電連鎖：跳到旁邊濕的
-            (12.6f, g => Row(g, 4, 32, "oil", "oil", "oil", "oil")),                 // 一排油
+            (12.6f, g => Row(g, 4, 24, "oil", "oil", "oil", "oil")),                 // 一排油
             (14.4f, g => { Hit(g, 0, "burn"); }),                                    // 大火一路燒過去
         };
 
@@ -70,7 +70,7 @@ namespace ZeroStar.EditorTools
             row = new Enemy[n];
             for (int i = 0; i < n; i++)
             {
-                var e = new Enemy("shroom", baseX + 34 + i * gap, floorY);   // 都用香菇怪（綠色史萊姆身上看不出黏液）；排在石頭、木箱後面一點
+                var e = new Enemy("shroom", baseX + 26 + i * gap, floorY);   // 都用香菇怪（綠色史萊姆身上看不出黏液）；排在石頭、木箱後面一點
                 e.X0 = e.X; g.Enemies.Add(e); row[i] = e;
                 g.Status.Apply(e, elems[i]);
             }

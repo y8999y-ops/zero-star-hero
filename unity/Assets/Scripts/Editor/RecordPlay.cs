@@ -52,7 +52,7 @@ namespace ZeroStar.EditorTools
             var movie = ScriptableObject.CreateInstance<MovieRecorderSettings>();
             movie.name = "ZeroStar";
             movie.Enabled = true;
-            movie.EncoderSettings = new CoreEncoderSettings { Codec = CoreEncoderSettings.OutputCodec.MP4, EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.High };
+            movie.EncoderSettings = new CoreEncoderSettings { Codec = CoreEncoderSettings.OutputCodec.MP4, EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.Custom, TargetBitRate = 40 };   // 像素圖細、爆炸一大片變化：位元率拉高才不會糊成方塊
             movie.CaptureAudio = false;
             movie.ImageInputSettings = new GameViewInputSettings { OutputWidth = w, OutputHeight = h };
             movie.OutputFile = outFile;
