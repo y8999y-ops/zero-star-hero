@@ -8,6 +8,7 @@
 import { genPlatform } from "./platform-art.js";
 import { genLayer, THEME_LAYERS } from "./bg-art.js";
 import { paintLair } from "./lair-art.js";
+import { capColours } from "./palette-cap.js";
 import { hex, rand } from "../../pixelfx/src/core/index.js";
 import { tintOf } from "./light.js";
 import { loadArt, cell, baseRow, blit, glows, glowClusters } from "./art.js";
@@ -93,8 +94,12 @@ function build() {
   // 8c：新的大地圖（有 solids）用 terrain-art.js 畫（地表、牆、天花板、轉角、水晶礦脈）；舊關卡維持原本的地面圖
   if (LAYOUT.solids) {
     const gl = [];
-    paintTerrain((x, y) => solidAt(x, y + 0.5), LEVEL_W, MAP_H, (x, y, c) => put(x, y, C(c)), (x, y, c) => { PFE[y * LEVEL_W + x] = 1; gl.push([x, y, C(c)]); }, THEME === "lair" ? "junk" : THEME);
-    if (THEME === "lair") paintLair((x, y) => solidAt(x, y + 0.5), LEVEL_W, MAP_H, (x, y, c) => put(x, y, C(c)), LAYOUT.arena);   // 特效補強 5：巢穴的黏液、抓痕、啃痕
+    // 2026-12-01：地形和巢穴痕跡（黏液、抓痕、啃痕）一起算色數，合起來最多 16 色（地面上限）——先記下來、壓色、再畫
+    const rec = [], cnt = new Map(), R = (x, y, c) => { rec.push(x, y, c); cnt.set(c, (cnt.get(c) ?? 0) + 1); };
+    paintTerrain((x, y) => solidAt(x, y + 0.5), LEVEL_W, MAP_H, R, (x, y, c) => { PFE[y * LEVEL_W + x] = 1; gl.push([x, y, C(c)]); }, THEME === "lair" ? "junk" : THEME);
+    if (THEME === "lair") paintLair((x, y) => solidAt(x, y + 0.5), LEVEL_W, MAP_H, R, LAYOUT.arena);   // 特效補強 5：巢穴的黏液、抓痕、啃痕
+    const capM = capColours(cnt, 16);
+    for (let i = 0; i < rec.length; i += 3) put(rec[i], rec[i + 1], C(capM(rec[i + 2])));
     for (const g of glowClusters(gl, 24)) PROP_LIGHTS.push({ x: g.x, y: g.y, r: 26, lv: 1.3, col: g.col });
   } else {
   // 2026-11-19 新地面（540×78）：草皮最上緣在第 GT 列（找第一列幾乎填滿的），超過圖塊高度改用最下面 30 列循環

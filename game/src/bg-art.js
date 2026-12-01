@@ -13,16 +13,22 @@ function wave(x, w, seed, period) {
   return hash(i % n, seed) * (1 - s) + hash((i + 1) % n, seed) * s;
 }
 
+import { capColours } from "./palette-cap.js";
 export function genLayer(kind, theme) {
   const w = { far: 640, mid: 768, near: 896 }[kind];
   const px = new Uint32Array(w * H);
-  const put = (x, y, hx) => { x = ((Math.round(x) % w) + w) % w; y = Math.round(y); if (y >= 0 && y < H) px[y * w + x] = C(hx); };
+  // 2026-12-01：場景層色數上限（遠 8、中 12、近 12）——先記下每格的 hex，畫完壓色再轉成像素（palette-cap.js）
+  const hexAt = new Array(w * H).fill(null);
+  const put = (x, y, hx) => { x = ((Math.round(x) % w) + w) % w; y = Math.round(y); if (y >= 0 && y < H) { hexAt[y * w + x] = hx; px[y * w + x] = C(hx); } };
   const get = (x, y) => px[y * w + (((x % w) + w) % w)];
   if (theme === "junk" && kind === "far") junkFar(put, w);
   else if (theme === "junk" && kind === "near") junkNear(put, w);
   else if (theme === "cave" && kind === "mid") caveMid(put, w);
   else if (theme === "cave" && kind === "near") caveNear(put, w);
   void get;
+  const counts = new Map(); for (const h of hexAt) if (h) counts.set(h, (counts.get(h) ?? 0) + 1);
+  const m = capColours(counts, { far: 8, mid: 12, near: 12 }[kind]);
+  for (let i = 0; i < w * H; i++) if (hexAt[i]) px[i] = C(m(hexAt[i]));
   return { w, h: H, px };
 }
 /** 這個主題要換掉哪幾層 */
