@@ -453,7 +453,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     }
     wordPanel.hidden = true; say("");
     taskLog = { type: seal.def.type, board: seal.board, mode: seal.def.mode, code: seal.def.code, level: seal.def.level, ...res, tier, found };
-    markSeal(s, gradeId, stageIdx, seal.board, tier);
+    markSeal(s, gradeId, stageIdx, seal.board, tier, seal.def.level, res);
     if (found.every((f) => f.ok)) { gained += 10; floatText(wrap, "＋10 經驗", "exp"); }
     // 記在存檔裡（之後老師後台、研究用的紀錄從這裡來；雲端同步的欄位在第 8 批補上）
     s.taskLog = [...(s.taskLog ?? []).slice(-49), { at: Date.now(), grade: gradeId, stage: stageIdx, ...taskLog, traps: res.traps }];

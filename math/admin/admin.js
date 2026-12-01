@@ -2,6 +2,7 @@
 // 功能：全班學習總覽、單一學生錯題本與遊玩時長明細、全班弱點排行、班級與批量建帳、QR 登入小卡列印、CSV 匯出。
 
 import { qrSvg } from "./qr.js";
+import { BOARD_META, DEFAULT_POOL, AREA_NAME, trapLabel, taskStatus } from "/math/src/tasks/meta.js";      // 素養任務的名冊（跟遊戲共用同一份）
 
 const UNIT_NAME = {
   big: "大數與加減", mul: "乘法", div: "除法", mix: "四則併式", frac: "分數",
@@ -17,6 +18,7 @@ const state = {
   classes: [],
   students: [],
   analytics: null,
+  tasks: null,            // 素養任務：每個學生的累計與最近紀錄
   classId: "",
   group: "",
   q: "",
@@ -72,14 +74,16 @@ async function loadAll() {
   if (state.classId) qs.set("classId", state.classId);
   if (state.group) qs.set("group", state.group);
   if (state.q) qs.set("q", state.q);
-  const [cRes, oRes, aRes] = await Promise.all([
+  const [cRes, oRes, aRes, tRes] = await Promise.all([
     api("/api/admin/classes"),
     api(`/api/admin/overview?${qs}`),
     api(`/api/admin/analytics${state.classId ? `?classId=${state.classId}` : ""}`),
+    api(`/api/admin/tasks${state.classId ? `?classId=${state.classId}` : ""}`).catch(() => ({ students: [] })),      // 後端還沒更新的話先當作沒有資料
   ]);
   state.classes = cRes.classes ?? [];
   state.students = oRes.students ?? [];
   state.analytics = aRes;
+  state.tasks = tRes.students ?? [];
   render();
 }
 
@@ -263,6 +267,88 @@ function renderAnalytics() {
 }
 
 // ── 營運（2026-11-30 第 2 批：線上遊戲基礎）：維護模式、公告、數值調整 ──
+// ── 素養任務（2026-12-01 第 8 批）：全班在每一塊操作板的狀況、卡住的想法、發現題、每個學生的狀態、每一區出哪些操作板 ──
+const STATUS = [["", "還沒做"], ["△", "做過，還要提示"], ["○", "自己做得出來"], ["◎", "做得漂亮"]];
+function renderTasks() {
+  const list = state.tasks;
+  if (!list) return `<div class="card empty">載入中…</div>`;
+  const boards = Object.keys(BOARD_META), N = list.length;
+  const fmtSec = (ms) => (ms >= 60000 ? `${Math.floor(ms / 60000)} 分 ${Math.round((ms % 60000) / 1000)} 秒` : `${Math.round(ms / 1000)} 秒`);
+  // 每一塊操作板：做過幾人、各種狀態幾人、平均一次花多久
+  const rows = boards.map((b) => {
+    const sts = list.map((s) => s.taskStat?.[b]).filter((x) => x?.n);
+    const by = [0, 0, 0, 0]; for (const s of list) by[taskStatus(s.taskStat?.[b])]++;
+    const n = sts.reduce((a, x) => a + x.n, 0), ms = sts.reduce((a, x) => a + (x.ms ?? 0), 0);
+    return { b, done: sts.length, by, avg: n ? ms / n : 0, hint: sts.reduce((a, x) => a + (x.hint ?? 0), 0), n };
+  });
+  // 卡住的想法：幾個人、一共幾次
+  const traps = new Map();
+  for (const s of list) for (const [b, st] of Object.entries(s.taskStat ?? {})) for (const [t, c] of Object.entries(st.traps ?? {})) {
+    const k = `${b}|${t}`, e = traps.get(k) ?? { b, t, people: 0, times: 0 }; e.people++; e.times += c; traps.set(k, e);
+  }
+  const trapList = [...traps.values()].sort((x, y) => y.people - x.people || y.times - x.times).slice(0, 15);
+  // 發現題：每一題幾次作答、幾次答錯（從最近的任務紀錄算）
+  const qs = new Map();
+  for (const s of list) for (const t of s.taskLog ?? []) for (const f of t.found ?? []) {
+    const e = qs.get(f.q) ?? { q: f.q, b: t.board, n: 0, wrong: 0, who: new Set() }; e.n++; if (!f.ok) { e.wrong++; e.who.add(s.id); } qs.set(f.q, e);
+  }
+  const qList = [...qs.values()].filter((e) => e.wrong).sort((x, y) => y.who.size - x.who.size || y.wrong - x.wrong).slice(0, 12);
+  const pool = state.ops?.taskPool ?? null;
+  const inPool = (g, b) => (pool?.[g]?.length ? pool[g] : DEFAULT_POOL[g]).includes(b);
+  const anyData = rows.some((r) => r.done);
+
+  return `
+    <div class="card">
+      <h2>每一塊操作板，全班做得怎麼樣（${N} 人）</h2>
+      <p class="muted">學生在主線關卡「解封印」時動手做的任務。◎ 做得漂亮（沒做錯、步數少）　○ 自己做得出來（沒用提示）　△ 做過，還要提示　空白＝還沒做過。</p>
+      ${anyData ? `<div class="table-wrap"><table>
+        <thead><tr><th>操作板</th><th>課綱條目</th><th>內容</th><th>做過</th><th>◎</th><th>○</th><th>△</th><th>用過提示</th><th>平均一次</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr${r.done ? "" : ` style="opacity:.5"`}>
+          <td><b>${esc(BOARD_META[r.b].name)}</b></td><td class="code">${esc(BOARD_META[r.b].code)}</td><td>${esc(BOARD_META[r.b].topic)}</td>
+          <td>${r.done} 人</td><td>${r.by[3] || ""}</td><td>${r.by[2] || ""}</td><td>${r.by[1] ? `<b style="color:#b45309">${r.by[1]}</b>` : ""}</td>
+          <td>${r.hint ? `${r.hint} 次` : ""}</td><td>${r.n ? fmtSec(r.avg) : ""}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">還沒有學生做過任務。（學生要更新到有「解封印」的版本，並且玩過刻度鐘塔或分晶溫室的關卡。）</div>`}
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>全班卡住的想法</h2>
+        <p class="muted">學生動手做的時候，掉進了哪一種常見的錯誤想法（照課程手冊列的錯誤類型設計）。</p>
+        ${trapList.length ? trapList.map((e) => `
+          <div class="rank-row" style="grid-template-columns: 1fr 90px;">
+            <span><b>${esc(trapLabel(e.t))}</b><br><span class="muted" style="font-size:12px">${esc(BOARD_META[e.b]?.name ?? e.b)}</span></span>
+            <span style="text-align:right;font-size:12px;"><b>${e.people}</b> 人 / ${e.times} 次</span>
+          </div>`).join("") : `<div class="empty">目前沒有紀錄。</div>`}
+      </div>
+      <div class="card">
+        <h2>發現題：最多人答錯的</h2>
+        <p class="muted">做完之後頁頁問的「你發現了什麼」。答錯不扣魔力，但看得出哪個概念還沒有想通。（只算每個學生最近 50 次任務）</p>
+        ${qList.length ? qList.map((e) => `
+          <div class="rank-row" style="grid-template-columns: 1fr 100px;">
+            <span>${esc(e.q)}<br><span class="muted" style="font-size:12px">${esc(BOARD_META[e.b]?.name ?? "")}</span></span>
+            <span style="text-align:right;font-size:12px;"><b>${e.who.size}</b> 人答錯<br>${e.wrong} / ${e.n} 次</span>
+          </div>`).join("") : `<div class="empty">目前沒有答錯的紀錄。</div>`}
+      </div>
+    </div>
+    <div class="card">
+      <h2>每個學生</h2>
+      ${N ? `<div class="table-wrap"><table class="taskmx">
+        <thead><tr><th>學生</th>${boards.map((b) => `<th title="${esc(BOARD_META[b].code)}　${esc(BOARD_META[b].topic)}">${esc(BOARD_META[b].name)}</th>`).join("")}</tr></thead>
+        <tbody>${list.map((s) => `<tr><td style="white-space:nowrap"><b>${esc(s.name)}</b> <span class="muted">${esc(s.seatNo ?? "")}</span></td>${boards.map((b) => {
+          const st = s.taskStat?.[b], k = taskStatus(st);
+          return `<td class="mx${k}" title="${st?.n ? `做過 ${st.n} 次，用過提示 ${st.hint ?? 0} 次${Object.keys(st.traps ?? {}).length ? "；卡過：" + Object.keys(st.traps).map(trapLabel).join("、") : ""}` : "還沒做過"}">${STATUS[k][0]}</td>`;
+        }).join("")}</tr>`).join("")}</tbody></table></div>
+        <p class="muted" style="margin-top:8px">滑鼠移到格子上，可以看這個學生做過幾次、卡過哪些想法。</p>` : `<div class="empty">這個班還沒有學生。</div>`}
+    </div>
+    <div class="card">
+      <h2>每一區出哪些操作板</h2>
+      <p class="muted">學校用的課本順序不一樣時，可以把還沒教到的單元先關掉。打勾的會在那一區的關卡輪流出現；一區至少要留一個。存好之後，學生下次打開遊戲生效。${pool ? "" : "（現在用的是預設：全部都出）"}</p>
+      ${state.ops ? `<div class="grid2">${Object.keys(DEFAULT_POOL).map((g) => `
+        <div><b>${esc(AREA_NAME[g])}</b>
+          ${boards.filter((b) => BOARD_META[b].area === g).map((b) => `<label style="display:block;margin:6px 0"><input type="checkbox" data-pool="${g}" value="${b}" ${inPool(g, b) ? "checked" : ""}> ${esc(BOARD_META[b].name)} <span class="muted" style="font-size:12px">${esc(BOARD_META[b].topic)}</span></label>`).join("")}
+        </div>`).join("")}</div>
+        <div class="form-row" style="margin-top:10px"><button class="btn primary" id="poolSave">儲存</button><button class="btn" id="poolReset">全部都出（回到預設）</button></div>` : `<div class="empty">讀取中…</div>`}
+    </div>`;
+}
+
 async function loadOps() {
   state.ops = await api("/api/admin/ops");
   render();
@@ -515,6 +601,7 @@ function render() {
       <div class="tabs">
         <button class="tab ${state.tab === "overview" ? "on" : ""}" data-tab="overview">全班學習總覽</button>
         <button class="tab ${state.tab === "analytics" ? "on" : ""}" data-tab="analytics">全班弱點分析</button>
+        <button class="tab ${state.tab === "tasks" ? "on" : ""}" data-tab="tasks">素養任務</button>
         <button class="tab ${state.tab === "manage" ? "on" : ""}" data-tab="manage">班級與學生管理</button>
         <button class="tab ${state.tab === "ops" ? "on" : ""}" data-tab="ops">營運</button>
       </div>
@@ -532,13 +619,22 @@ function render() {
             <input id="fSearch" type="search" value="${esc(state.q)}" placeholder="搜尋姓名、座號或登入碼…">` : ""}
           <button class="btn" id="btnRefresh">重新整理</button>
         </div>` : ""}
-      ${state.tab === "overview" ? renderOverview() : state.tab === "analytics" ? renderAnalytics() : state.tab === "ops" ? renderOps() : renderManage()}
+      ${state.tab === "overview" ? renderOverview() : state.tab === "analytics" ? renderAnalytics() : state.tab === "tasks" ? renderTasks() : state.tab === "ops" ? renderOps() : renderManage()}
     </div>
     ${renderDetailDrawer()}
     ${renderPrintModal()}`;
 
   // ── 綁定事件 ──
-  root.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { state.tab = b.dataset.tab; if (state.tab === "ops") state.ops = null; render(); }));
+  root.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { state.tab = b.dataset.tab; if (state.tab === "ops") state.ops = null; if (state.tab === "tasks" && !state.ops) loadOps().catch(() => {}); render(); }));
+  // 素養任務：每一區出哪些操作板
+  const poolSave = root.querySelector("#poolSave");
+  if (poolSave) poolSave.onclick = () => {
+    const tp = {};
+    for (const g of Object.keys(DEFAULT_POOL)) { tp[g] = [...root.querySelectorAll(`[data-pool="${g}"]:checked`)].map((c) => c.value); if (!tp[g].length) { alert(`${AREA_NAME[g]}至少要留一個操作板。`); return; } }
+    saveOps({ taskPool: tp }, "已儲存。學生下次打開遊戲生效。");
+  };
+  const poolReset = root.querySelector("#poolReset");
+  if (poolReset) poolReset.onclick = () => saveOps({ taskPool: null }, "已回到預設：全部都出。");
   // 營運
   const opsMaint = root.querySelector("#opsMaint");
   if (opsMaint) opsMaint.onclick = () => {

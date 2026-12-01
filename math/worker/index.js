@@ -191,9 +191,10 @@ async function createUniqueStudent(db, classId, classCode, groupName, seatNo, na
 //   notice      { id, title, body } 公告：標題頁跳一次，之後在「公告」按鈕看
 //   balance     { …balance.js 的欄位 } 數值調整：不用改版就能調平衡（只蓋有給的欄位）
 //   minShell    { android, windows } App 外殼的最低版本（第 4、5 批用）
-const CONFIG_KEYS = ["maintenance", "notice", "balance", "minShell"];
+//   taskPool    { g34: [...], g56: [...] } 素養任務：每一區輪流出哪些操作板（null＝用遊戲裡的預設）
+const CONFIG_KEYS = ["maintenance", "notice", "balance", "minShell", "taskPool"];
 async function readConfig(db) {
-  const out = { maintenance: { on: false, message: "" }, notice: null, balance: null, minShell: null };
+  const out = { maintenance: { on: false, message: "" }, notice: null, balance: null, minShell: null, taskPool: null };
   try {
     const { results } = await db.prepare(`SELECT key, value FROM app_config`).all();
     for (const r of results ?? []) if (CONFIG_KEYS.includes(r.key)) { try { out[r.key] = JSON.parse(r.value); } catch {} }
@@ -419,6 +420,15 @@ async function handleApi(req, env) {
         await writeConfig(db, "balance", b);
       }
       if ("minShell" in body) await writeConfig(db, "minShell", body.minShell ?? null);
+      if ("taskPool" in body) {
+        // 每一區：操作板代號的清單（只收英文小寫的短代號，最多 30 個）。null＝回到預設
+        const tp = body.taskPool, clean = {};
+        if (tp !== null) {
+          if (typeof tp !== "object" || Array.isArray(tp)) return err("操作板設定格式錯誤");
+          for (const g of ["g34", "g56"]) if (Array.isArray(tp[g])) clean[g] = tp[g].filter((b) => typeof b === "string" && /^[a-z]{2,16}$/.test(b)).slice(0, 30);
+        }
+        await writeConfig(db, "taskPool", tp === null ? null : clean);
+      }
       const cfg = await readConfig(db);
       return json({ ok: true, ...cfg });
     }
@@ -566,6 +576,23 @@ async function handleApi(req, env) {
       const { results } = await db.prepare(sql).bind(...binds).all();
       let students = results.map(formatStudentRow);
       if (q) students = students.filter((s) => `${s.name} ${s.seatNo} ${s.groupName} ${s.loginCode} ${s.className}`.toLowerCase().includes(q));
+      return json({ ok: true, students });
+    }
+
+    // 素養任務報表：每個學生的累計（taskStat）、熟到第幾級（taskLv）、最近的任務紀錄（taskLog）——都在存檔裡，這裡只是挑出來
+    if (m === "GET" && p === "/api/admin/tasks") {
+      const classId = url.searchParams.get("classId");
+      const hasClass = classId && /^\d+$/.test(classId);
+      const { results } = await db.prepare(
+        `SELECT s.id, s.name, s.seat_no, s.group_name, s.save_json, c.code AS class_code, c.name AS class_name
+         FROM students s JOIN classes c ON c.id = s.class_id ${hasClass ? "WHERE s.class_id = ?" : ""}
+         ORDER BY c.code ASC, s.group_name ASC, s.seat_no ASC, s.name ASC`
+      ).bind(...(hasClass ? [Number(classId)] : [])).all();
+      const students = (results ?? []).map((r) => {
+        let sv = null; if (r.save_json) { try { sv = JSON.parse(r.save_json); } catch {} }
+        const log = Array.isArray(sv?.taskLog) ? sv.taskLog.slice(-50).map((t) => ({ at: t.at, board: t.board ?? t.type, level: t.level, tier: t.tier, tries: t.tries, hints: t.hints, ms: t.ms, traps: t.traps ?? [], found: (t.found ?? []).map((f) => ({ q: String(f.q ?? "").slice(0, 120), ok: !!f.ok, pick: f.pick })) })) : [];
+        return { id: r.id, name: r.name, seatNo: r.seat_no, groupName: r.group_name, classCode: r.class_code, className: r.class_name, taskStat: sv?.taskStat ?? {}, taskLv: sv?.taskLv ?? {}, taskLog: log };
+      });
       return json({ ok: true, students });
     }
 

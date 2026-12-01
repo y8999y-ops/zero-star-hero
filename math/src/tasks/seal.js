@@ -7,6 +7,7 @@
 //     ・每一關有好幾種操作板輪流出：同一關每玩一次換下一種（不同關從不同的開始）。
 //     ・難度跟著「這種操作板做得多熟」走，不是跟著第幾關：沒用提示做完一次，下次那種操作板就升一級（最多第 3 級）。
 
+import { taskPool, noteTask } from "./meta.js";
 import { makeCongruent, runCongruent } from "./congruent.js";
 import { makeAngle, runAngle } from "./protractor.js";
 import { makeSort, runSort } from "./sort.js";
@@ -49,11 +50,11 @@ export const BOARDS = {
   chart: { name: "長條圖", make: (lv, seed) => makeChart(lv, seed), run: runChart },
   pattern: { name: "數字表", make: (lv, seed) => makePattern(lv, seed), run: runPattern },
 };
-const POOL = { g34: ["place", "angle", "array", "frac", "pack", "tri", "expr", "hundred", "route", "chart"], g56: ["congruent", "equiv", "grid", "round", "lines", "numline", "timeline", "blocks", "pattern", "quad"] };
+// 每一區輪流出哪些操作板：預設在 meta.js，老師可以在後台改
 
 /** 這一關有沒有封印。回傳 { board, def, run(host, hooks), apply（運用段幾題）, level } 或 null。save＝存檔（看玩過幾次、熟到第幾級） */
 export function sealFor(gradeId, mode, stageIdx, save = null) {
-  const pool = POOL[gradeId];
+  const pool = taskPool(gradeId);
   if (!pool || mode !== "stage") return null;
   const seen = save?.taskSeen?.[`${gradeId}-${stageIdx}`] ?? 0;
   const board = pool[((stageIdx ?? 0) + seen) % pool.length];
@@ -62,7 +63,8 @@ export function sealFor(gradeId, mode, stageIdx, save = null) {
   return { board, def, level, apply: (stageIdx ?? 0) >= 2 ? 3 : 2, run: (host, hooks) => BOARDS[board].run(host, def, hooks) };
 }
 /** 做完一次：記下這一關玩過幾次；沒用提示做完（魔法第 3 級以上）→ 這種操作板下次升一級 */
-export function sealDone(save, gradeId, stageIdx, board, tier) {
+export function sealDone(save, gradeId, stageIdx, board, tier, level = 1, res = null) {
+  noteTask(save, board, level, tier, res);          // 累計（老師後台的報表用）
   const k = `${gradeId}-${stageIdx}`;
   save.taskSeen = { ...(save.taskSeen ?? {}), [k]: (save.taskSeen?.[k] ?? 0) + 1 };
   if (tier >= 3) save.taskLv = { ...(save.taskLv ?? {}), [board]: Math.min(2, (save.taskLv?.[board] ?? 0) + 1) };

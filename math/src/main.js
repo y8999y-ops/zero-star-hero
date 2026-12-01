@@ -19,6 +19,7 @@ import { areaScene } from "./scenes/area.js";
 import { libraryScene } from "./scenes/library.js";
 import { openingStory, ceremonyStory, afterResonanceStory, afterTutorialStory, endingStory } from "./scenes/story.js";
 import { academyScene } from "./scenes/academy.js";
+import { taskroomScene } from "./scenes/taskroom.js";
 import { lessonScene, lessonList } from "./scenes/lesson.js";
 import { dexScene } from "./scenes/dex.js";
 import { shopScene, applyOutfit } from "./scenes/shop.js";
@@ -64,7 +65,7 @@ const game = {
     if (scene === "map" && s.attr && !s.seenIntro) scene = "afterResonance";
     // 背景音樂：照畫面換（同一首不重來）
     const MUSIC = { title: "title", look: "title", intro: "title", opening: "title", settings: null, resonance: "library", afterResonance: "area", ceremony: "hub",
-      map: "hub", academy: "hub", shop: "hub", dorm: "hub", library: "library", lesson: "library", lessons: "library", dex: "library", menu: "hub",
+      map: "hub", academy: "hub", taskroom: "hub", shop: "hub", dorm: "hub", library: "library", lesson: "library", lessons: "library", dex: "library", menu: "hub",
       area: "area", ending: "ending", battle: arg.mode === "boss" ? "boss" : "battle" };
     if (scene in MUSIC && MUSIC[scene] !== null) playMusic(MUSIC[scene]);
     switch (scene) {
@@ -83,6 +84,7 @@ const game = {
       case "area": return areaScene(this, arg);           // 受污染的區域（三群墨水怪＋王）
       case "opening": return openingStory(this, arg);     // 開場動畫＋選外觀（劇情動畫）
       case "ceremony": return ceremonyStory(this);         // 入學典禮（劇情動畫）
+      case "taskroom": return taskroomScene(this, arg);   // 任務練習：自由練一塊操作板
       case "academy": return academyScene(this, arg);     // 學院裡面：兩種數學魔法的練習
       case "lesson": return lessonScene(this, arg);       // 圖書館・魔法教室（一種魔法）
       case "lessons": return lessonList(this);            // 圖書館・魔法教室（清單）

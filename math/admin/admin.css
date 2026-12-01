@@ -141,3 +141,11 @@ td.wrap { white-space: normal; min-width: 220px; max-width: 420px; }
 ::-webkit-scrollbar-thumb:active { background: #f2c24a; box-shadow: inset 2px 2px 0 #fff0a8, inset -2px -2px 0 #c08a2e, inset 0 0 0 1px #5a3a10; }
 ::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; background: transparent; }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #8a6cff #1a1430; } }
+
+/* 素養任務：學生 × 操作板的狀態表 */
+.taskmx th { font-size: 11px; font-weight: 600; white-space: nowrap; padding: 4px 6px; }
+.taskmx td { text-align: center; padding: 4px 6px; font-size: 15px; }
+.taskmx td:first-child { text-align: left; font-size: 13px; }
+.taskmx .mx1 { background: #fef3c7; color: #b45309; }
+.taskmx .mx2 { background: #dcfce7; color: #166534; }
+.taskmx .mx3 { background: #bbf7d0; color: #14532d; font-weight: 800; }

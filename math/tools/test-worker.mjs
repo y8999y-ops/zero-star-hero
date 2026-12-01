@@ -90,6 +90,31 @@ assert.equal(stLogin.status, 200);
 assert.equal(stLogin.data.student.name, "王小明");
 const stToken = stLogin.data.token;
 
+// 5b. 素養任務（第 8 批）：存檔裡的任務累計 → 老師後台的報表；老師選每一區出哪些操作板 → 遊戲啟動時拿得到
+{
+  const taskSave = { lv: 2, taskLv: { grid: 1 }, taskStat: { grid: { n: 2, clean: 1, best: 3, lv: 2, ms: 40000, hint: 1, traps: { "area-for-perimeter": 2 } } },
+    taskLog: [{ at: 1, board: "grid", type: "grid", level: 1, tier: 3, tries: 1, hints: 0, ms: 20000, traps: ["area-for-perimeter"], found: [{ q: "周長一樣的長方形，面積一樣嗎？", ok: false, pick: 2 }] }] };
+  const up = await call("POST", "/api/student/sync", { token: stToken, body: { save: taskSave } });
+  assert.equal(up.status, 200);
+  assert.equal((await call("GET", "/api/admin/tasks")).status, 401);                       // 沒登入不能看
+  const tr = await call("GET", `/api/admin/tasks?classId=${cls1.data.id}`, { token: adminToken });
+  assert.equal(tr.status, 200);
+  const me = tr.data.students.find((x) => x.name === "王小明");
+  assert.equal(me.taskStat.grid.n, 2);
+  assert.equal(me.taskStat.grid.traps["area-for-perimeter"], 2);
+  assert.equal(me.taskLog.length, 1);
+  assert.equal(me.taskLog[0].found[0].ok, false);
+  assert.deepEqual(tr.data.students.find((x) => x.name === "陳小美").taskStat, {});          // 還沒玩過的學生：空的
+  // 老師選操作板：亂寫的代號會被濾掉；null＝回到預設
+  const p1 = await call("POST", "/api/admin/ops", { token: adminToken, body: { taskPool: { g34: ["angle", "place", "DROP TABLE", 7], g56: ["grid"] } } });
+  assert.equal(p1.status, 200);
+  assert.deepEqual(p1.data.taskPool, { g34: ["angle", "place"], g56: ["grid"] });
+  assert.deepEqual((await call("GET", "/api/version")).data.taskPool, { g34: ["angle", "place"], g56: ["grid"] });
+  assert.equal((await call("POST", "/api/admin/ops", { token: adminToken, body: { taskPool: "all" } })).status, 400);
+  const p2 = await call("POST", "/api/admin/ops", { token: adminToken, body: { taskPool: null } });
+  assert.equal(p2.data.taskPool, null);
+}
+
 // 6. Sync Idempotency（活躍時間、場次、錯題與畢業）
 const save1 = {
   lv: 4,

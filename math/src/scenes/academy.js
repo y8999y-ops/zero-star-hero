@@ -7,6 +7,7 @@ import { sfx } from "../audio.js";
 import { UNIT_NAME, LENGTHS, LEN_NAME } from "../data.js";
 import { ACADEMIES, unitStars } from "../practice.js";
 import { writeSave } from "../save.js";
+import { BOARD_META, taskStatus } from "../tasks/meta.js";
 
 const A = (p) => new URL(`../../assets/${p}`, import.meta.url).href;
 
@@ -28,13 +29,24 @@ export function academyScene(game, { academy = "fire" } = {}) {
       el("div.aclvs", {}, ...lv),
       el("button.btn.small.aclearn", { onclick: () => { sfx("click"); game.go("lesson", { branch: b, back: { scene: "academy", academy } }); } }, "學一學"));
   };
+  // 任務練習（四年級素養任務，第 8 批）：這座學院管的操作板，自由練、不限次數。做過的右上角有記號
+  const MARK = ["", "△", "○", "◎"];
+  const taskCard = () => {
+    const mine = Object.entries(BOARD_META).filter(([, m]) => m.academy === academy);
+    if (!mine.length) return null;
+    return el("div.accard", {},
+      el("div.actitle", {}, "動手任務", el("span.acmagic", {}, "自由練習，不限次數")),
+      el("div.actasks", {}, ...mine.map(([id, m]) => el("button.btn.small.actask", { onclick: () => { sfx("click"); game.go("taskroom", { board: id, academy }); } },
+        el("b", {}, m.name), el("span", {}, m.topic), el("i", {}, MARK[taskStatus(s.taskStat?.[id])])))));
+  };
   const root = el("div.screen.acscr", {},
     el("div.acbg", { style: { backgroundImage: `url(${A(`battle-hd/${AC.area}/back.jpg`)})` } }),
     el("img.acbuild", { src: A(`hub/${AC.art}`), alt: AC.name }),
     el("div.acpanel", {},
       el("h2.acname", {}, AC.name, el("span.acschool", {}, AC.place)),
       lenRow,
-      ...AC.branches.map(card)),
+      ...AC.branches.map(card),
+      taskCard()),
     el("button.btn.small.acback", { onclick: () => { sfx("click"); game.go("map", { from: academy }); } }, "回學院大廳"));
   show(root);
 }

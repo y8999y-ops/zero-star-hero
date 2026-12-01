@@ -10,6 +10,7 @@ import { sharedTitleBg } from "./scenes/title-bg.js";
 import { el, show } from "./ui.js";
 import { sfx } from "./audio.js";
 import { applyBalance } from "./balance.js";
+import { applyTaskPool } from "./tasks/meta.js";
 import { isTeacher, openLoginModal } from "./cloud.js";
 import { api, isApp, APP } from "./platform.js";
 import { CHANGELOG } from "./changelog.js";
@@ -85,7 +86,7 @@ export async function bootOnline(game, { preload } = {}) {
   lastCheck = Date.now();
   offline = !info && (isApp || /workers\.dev$/.test(location.hostname));
   if (!info) return finishBoot(scr, preload);          // 沒有後台（或離線）：照舊玩
-  applyBalance(info.balance);
+  applyBalance(info.balance); applyTaskPool(info.taskPool);          // 數值調整、老師選的操作板
   registerUpdater();
   if (isApp && !APP.applyUpdate) import("./app-update.js").then((m) => m.cleanOld(PAGE_VERSION)).catch(() => {});   // Android：刪掉舊版本的資料夾
   if (SHELL && Number(info.minShell?.[SHELL.app] ?? 0) > SHELL.shell) await shellTooOld(scr);
@@ -201,7 +202,7 @@ export function watchOnline() {
     const d = await fetchVersion();
     if (!d) return;
     offline = false;
-    info = d; applyBalance(d.balance);
+    info = d; applyBalance(d.balance); applyTaskPool(d.taskPool);
     if (newer(d) && !pendingUpdate) { pendingUpdate = true; toast("有新版本，回到標題頁就會自動更新", { ms: 4000 }); }
   });
 }
