@@ -28,6 +28,7 @@ const KEY = "mosu-academy-save-v1";
  * @property {Record<string, number>} [practice] 學院訓練星星，"單元-0" → 0～3
  * @property {Record<string, {n: number, ok: number}>} diary 成長日記
  * @property {Record<string, number>} [dex] 墨水圖鑑（打倒幾隻）
+ * @property {{ eggs: Record<string, any>, have: Record<string, any>, active: string | null, food: Record<string, number> }} [pets] pets (src/pets.js)
  * @property {number} [challengeBest] 挑戰模式最高連對
  * @property {string} [lastGrade]
  * @property {any} [returnTo] 戰鬥打完回哪裡
