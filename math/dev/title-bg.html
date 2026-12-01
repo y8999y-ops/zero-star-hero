@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>標題背景定格</title>
+<style>body{margin:0;background:#111;color:#ddd;font:11px system-ui}.row{display:grid;grid-template-columns:repeat(var(--cols,2),1fr);gap:2px;padding:2px}.cell{position:relative}.cell span{position:absolute;left:3px;top:1px;text-shadow:0 1px 0 #000}canvas{width:100%;display:block;image-rendering:pixelated}</style></head>
+<body><!-- 開發用：標題頁背景（src/scenes/title-bg.js）的定格。?hours=6,12,17.5,22 每格一個時間；&t=4.2 第幾秒；&cols=2 -->
+<div id="out" class="row"></div>
+<script type="module">
+  import { titleBackground } from "../src/scenes/title-bg.js";
+  const q = new URLSearchParams(location.search), hours = (q.get("hours") ?? "6,12,17.5,22").split(",").map(Number), ts = (q.get("t") ?? "4.2").split(",").map(Number);
+  out.style.setProperty("--cols", q.get("cols") ?? 2);
+  for (const h of hours) for (const t of ts) {
+    const c = document.createElement("canvas"); c.width = 384; c.height = 216;
+    const d = document.createElement("div"); d.className = "cell"; d.append(c, Object.assign(document.createElement("span"), { textContent: `${h} 點　第 ${t} 秒` })); out.append(d);
+    await titleBackground(c, { freeze: t, hour: h });
+  }
+  window.__done = true;
+</script></body></html>
