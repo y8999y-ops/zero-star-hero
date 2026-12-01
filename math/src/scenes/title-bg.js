@@ -29,9 +29,9 @@ const canvas = (w = W, h = H) => { const c = document.createElement("canvas"); c
 
 // ── 四個時段的顏色。sky＝天空由上到下三個顏色；sea＝雲海 [受光的頂, 身體, 陰影]；tint＝原圖要乘上的顏色（白＝不變）
 const MOODS = {
-  dawn:  { sky: ["#5d78c8", "#f2aebe", "#ffe0a8"], sea: ["#fff4de", "#f6ccd0", "#b99bd0"], tint: "#f2dade", isle: "#d9c2d6", orb: ["#fff6d8", "#ffd27a"], orbAt: [300, 132, 13], stars: 0.15, lamp: 0.3, dim: 0.14, birds: 1 },
+  dawn:  { sky: ["#a593c6", "#f2aebe", "#ffe0a8"], sea: ["#fff4de", "#f6ccd0", "#b99bd0"], tint: "#f2dade", isle: "#d9c2d6", orb: ["#fff6d8", "#ffd27a"], orbAt: [300, 132, 13], stars: 0.15, lamp: 0.3, dim: 0.14, birds: 1 },
   day:   { sky: ["#68bafc", "#a2ccee", "#b5c1f8"], sea: ["#ffffff", "#e2eafc", "#b6c6ee"], tint: "#ffffff", isle: "#ffffff", orb: ["#ffffff", "#fff3b8"], orbAt: [318, 30, 9], stars: 0, lamp: 0, dim: 0.2, birds: 1 },
-  dusk:  { sky: ["#3c3682", "#cf5f7c", "#ffac58"], sea: ["#ffdca6", "#e58f84", "#7c5c9c"], tint: "#f0a892", isle: "#c2909a", orb: ["#fff0c0", "#ff9a4a"], orbAt: [82, 136, 14], stars: 0.25, lamp: 0.7, dim: 0.12, birds: 1 },
+  dusk:  { sky: ["#7c4a82", "#cf5f7c", "#ffac58"], sea: ["#ffdca6", "#e58f84", "#7c5c9c"], tint: "#f0a892", isle: "#c2909a", orb: ["#fff0c0", "#ff9a4a"], orbAt: [82, 136, 14], stars: 0.25, lamp: 0.7, dim: 0.12, birds: 1 },
   night: { sky: ["#0b0d28", "#1a2256", "#363c84"], sea: ["#aebcec", "#5c6aac", "#2a306e"], tint: "#8894d4", isle: "#8e9ae0", orb: ["#f4f6ff", "#b8c4f0"], orbAt: [70, 34, 8], stars: 1, lamp: 1, dim: 0.04, birds: 0 },
 };
 // 一天的時間軸：[開始小時, 時段]；兩個時段之間的空檔＝過渡
@@ -205,11 +205,10 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
 
   function draw(t, dt) {
     const m = M, bob = (sp, ph = 0) => Math.round(Math.sin((t / sp) * Math.PI * 2 + ph) * 1.5);
-    // ① 天空：三個顏色之間各插兩階，硬邊
-    const bands = [m.sky[0], mix(m.sky[0], m.sky[1], 0.35), mix(m.sky[0], m.sky[1], 0.7), m.sky[1], mix(m.sky[1], m.sky[2], 0.35), mix(m.sky[1], m.sky[2], 0.7), m.sky[2]];
-    const edges = [0, 30, 52, 72, 96, 116, 134, H];
+    // ① 天空：三條色帶，硬邊
+    const bands = [m.sky[0], m.sky[1], mix(m.sky[2], "#ffffff", 0.3)];      // 2026-12-01 使用者：天空不用那麼多層 → 跟原圖一樣三條（最下面那條加亮）
+    const edges = [0, 58, 122, H];
     g.setTransform(1, 0, 0, 1, 0, 0);
-    bands[6] = mix(bands[6], "#ffffff", 0.3);                 // 地平線那一條加亮（雲海上方那一段幾乎是白的）
     bands.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, edges[i], W, edges[i + 1] - edges[i]); });
     depth(Z.sky);
     // 星星（夜晚、清晨黃昏淡淡幾顆）
