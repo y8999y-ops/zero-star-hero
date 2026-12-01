@@ -1,6 +1,10 @@
 // game/src/status.js 翻成 C#：元素狀態與反應（只作用在敵人身上）。
 // 狀態：燃燒 burn、黏液 slime、帶電 shock、毒 poison、潮濕 wet、油汙 oil
 // 反應：黏液／油汙＋燃燒＝大火、潮濕＋帶電＝感電連鎖、潮濕＋燃燒＝蒸氣、毒＋燃燒＝毒氣爆炸、黏液＋帶電＝麻痺黏住
+// 2026-12-01（scene-fx skill §9）：
+//   沾上的元素「包住」身體（照 Mushreb DEV LOG.05 雪的堆積遮罩）：每一格分數＝離頭頂多遠＋雜訊，
+//   元素越多門檻越低，從頭頂往下一塊一塊長，最多蓋住約一半；剛沾上 0.15 秒長出來，快消退時從下往上退。
+//   反應從打中的地方沿著沾到的範圍擴散（0.15 秒），把原本的元素變成反應的樣子（像雪融成水）。傷害、爆炸照舊立刻發生。
 // 網頁版用 setTimeout 延後的事，這裡排進遊戲時間的計時器（Game.After）。
 using System;
 using System.Collections.Generic;
@@ -13,6 +17,11 @@ namespace ZeroStar
     public class StatusSet
     {
         public double Burn, Slime, Shock, Poison, Wet, Oil, Stuck, BurnDps, PoisonDps; public bool Big;
+        /// 每種狀態從什麼時候開始（敵人的 Clock）：沾上時包住的範圍 0.15 秒長出來
+        public double WetT0, SlimeT0, OilT0, PoisonT0, BurnT0;
+        /// 反應正在身上擴散：哪一種、什麼時候開始、原本沾著什麼（1 濕、2 黏液、4 油、8 毒）
+        public string RxKind; public double RxT0 = -9; public int RxFrom;
+        public bool Reacting(double now) => RxKind != null && now - RxT0 < Status.RX_TOTAL;
         public double Get(string id) { switch (id) { case "burn": return Burn; case "slime": return Slime; case "shock": return Shock; case "poison": return Poison; case "wet": return Wet; case "oil": return Oil; case "stuck": return Stuck; } return 0; }
         public void Set(string id, double v) { switch (id) { case "burn": Burn = v; break; case "slime": Slime = v; break; case "shock": Shock = v; break; case "poison": Poison = v; break; case "wet": Wet = v; break; case "oil": Oil = v; break; case "stuck": Stuck = v; break; } }
         public bool Any => Burn > 0 || Poison > 0 || Slime > 0 || Stuck > 0 || Shock > 0 || Wet > 0 || Oil > 0;
@@ -63,6 +72,11 @@ namespace ZeroStar
             if (id == "wet" && Has(e, "burn")) { React(e, "steam", depth); return; }
             if (id == "wet" && Has(e, "shock")) { React(e, "chain", depth); return; }
             if (id == "poison" && Has(e, "burn")) { React(e, "toxic", depth); return; }
+            if (S.Get(id) <= 0)
+            {
+                if (id == "wet") S.WetT0 = Now; else if (id == "slime") S.SlimeT0 = Now; else if (id == "oil") S.OilT0 = Now;
+                else if (id == "poison") S.PoisonT0 = Now; else if (id == "burn") S.BurnT0 = Now;
+            }
             S.Set(id, Math.Max(S.Get(id), DUR[id] * (id == "poison" ? PoisonDur : 1)));
             if (id == "burn") S.BurnDps = Atk * 0.3 * BurnMul;
             if (id == "poison") S.PoisonDps = Atk * 0.2 * PoisonMul;
@@ -74,6 +88,7 @@ namespace ZeroStar
         {
             var S = e.St; var (x, y, b) = Center(e); double atk = Atk;
             OnReaction?.Invoke(kind, e);
+            MarkReaction(e, kind);
             switch (kind)
             {
                 case "wildfire":
@@ -103,6 +118,7 @@ namespace ZeroStar
                             var (ox, oy, _) = Center(o);
                             bolts.Add(new BoltLine { X0 = prev.X, Y0 = Center(prev).y, X1 = ox, Y1 = oy });
                             prev = o;
+                            if (o != e && o.St != null) MarkReaction(o, "chain");
                             if (o.St != null) o.St.Wet = 0;
                             o.Stun = Math.Max(o.Stun, 0.8);
                             o.Tick(atk * 1.1, G);
@@ -144,6 +160,17 @@ namespace ZeroStar
             }
         }
 
+        /// 反應的擴散：0.15 秒從打中的地方掃過沾到的範圍，之後 0.25 秒退掉
+        public const double RX_SPREAD = 0.15, RX_TOTAL = 0.4;
+        /// 狀態用的時鐘（遊戲時間，Update 每格加）：敵人被定身時自己的 Clock 會停，沾上、反應的動畫不能跟著停
+        public static double Now;
+        static void MarkReaction(Enemy e, string kind)
+        {
+            var S = e.St; if (S == null) return;
+            S.RxFrom = (S.Wet > 0 ? 1 : 0) | (S.Slime > 0 ? 2 : 0) | (S.Oil > 0 ? 4 : 0) | (S.Poison > 0 ? 8 : 0);
+            if (S.RxFrom == 0) S.RxFrom = kind == "chain" || kind == "steam" ? 1 : kind == "toxic" ? 8 : 2;
+            S.RxKind = kind; S.RxT0 = Now;
+        }
         class BoltLine { public double X0, Y0, X1, Y1, T; }
         class Cloud { public double X, Y, T, Dps; }
         readonly List<BoltLine> bolts = new List<BoltLine>();
@@ -154,6 +181,7 @@ namespace ZeroStar
         /// 每格：持續傷害（每 0.5 秒跳一次）、倒數、蒸氣霧、電流閃線
         public void Update(double dt)
         {
+            Now += dt;
             dotClock += dt;
             bool pulse = dotClock >= 0.5;
             if (pulse) dotClock -= 0.5;
@@ -212,7 +240,7 @@ namespace ZeroStar
         public static Snap TakeSnap(Frame frame, Enemy e)
         {
             var S = e.St;
-            if (S == null || e.Dead || !S.Any) return null;
+            if (S == null || e.Dead || !(S.Any || S.Reacting(Now))) return null;
             var b = e.Box();
             int x0 = (int)Math.Max(0, Pf.Round(b.x0 - MARGIN) - frame.Ox), y0 = (int)Math.Max(0, Pf.Round(b.y0 - MARGIN) - frame.Oy);
             int x1 = (int)Math.Min(frame.W, Pf.Round(b.x1 + MARGIN) - frame.Ox), y1 = (int)Math.Min(frame.H, Pf.Round(b.y1 + 3) - frame.Oy);
@@ -250,6 +278,8 @@ namespace ZeroStar
             int hgt = Math.Max(1, bot - top + 1);
             void P2(double x, double y, uint c, bool glow = false) => Put(frame, x + x0 + frame.Ox, y + y0 + frame.Oy, c, glow);
             Pt? Pick(List<Pt> list, double k, double salt) => list.Count > 0 ? list[(int)(Math.Floor(Hash(k, salt + sd) * list.Count) % list.Count)] : (Pt?)null;
+
+            Coat(frame, e, S, m, w, h, top, bot, x0, y0, px, Now, sd);
 
             void Drip(List<Pt> list, int k, double salt, double life, double len, uint[] cols, bool glowIt = false)
             {
@@ -362,6 +392,168 @@ namespace ZeroStar
                 for (int k = 0; k < 3; k++) { var q = Pick(edges, f + k * 11, 41); double p = (t * 5 + k * 0.33) % 1; if (q != null) P2(q.Value.X + (k != 0 ? 1 : -1) * p * 7, q.Value.Y - p * 5 + p * p * 8, VOLT_P[2], true); }
             }
         }
+
+        // ================= 包住身體的元素（沾滿遮罩）與反應的擴散 =================
+        static int[] colTop = new int[64];
+        // 雜訊表（128×128，第一次用時算好）：每隻怪用固定的偏移去查，走路時花紋不會跟著滑、也不用每格算雜訊
+        const int NT = 128;
+        static float[] NA, NB, NC;
+        static void BuildNoise()
+        {
+            NA = new float[NT * NT]; NB = new float[NT * NT]; NC = new float[NT * NT];
+            for (int y = 0; y < NT; y++) for (int x = 0; x < NT; x++)
+            {
+                NA[y * NT + x] = (float)VNoise(x / 3.5, y / 3.5, 11); NB[y * NT + x] = (float)VNoise(x / 2.2, y / 2.2, 23); NC[y * NT + x] = (float)VNoise(x / 1.8, y / 1.8, 41);
+            }
+        }
+        static double VNoise(double x, double y, double s)
+        {
+            double ix = Math.Floor(x), iy = Math.Floor(y), fx = x - ix, fy = y - iy;
+            fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+            double a = Hash(ix + s, iy), b = Hash(ix + 1 + s, iy), c = Hash(ix + s, iy + 1), d = Hash(ix + 1 + s, iy + 1);
+            return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+        }
+        static uint Mix(uint a, uint b, double k)
+        {
+            double r = (a & 255) + (((int)(b & 255)) - (int)(a & 255)) * k, g = ((a >> 8) & 255) + (((int)((b >> 8) & 255)) - (int)((a >> 8) & 255)) * k, bb = ((a >> 16) & 255) + (((int)((b >> 16) & 255)) - (int)((a >> 16) & 255)) * k;
+            return 0xff000000u | ((uint)Math.Max(0, Math.Min(255, bb)) << 16) | ((uint)Math.Max(0, Math.Min(255, g)) << 8) | (uint)Math.Max(0, Math.Min(255, r));
+        }
+        static readonly uint SCORCH = P("#3a1812"), SLIME_HARD = P("#7a8a6a"), SLIME_HARD_D = P("#4a5a40"), SLIME_HARD_RIM = P("#3a4a30"), STEAM_C = P("#eef2fa"), OIL_FILM = P("#2a1a2a"), WET_HI = P("#d2ecff");
+        /// 沾上多少（0～0.5＝蓋住身體高度的比例）：剩下的時間 ÷ 全部時間，快沒了才開始退；剛沾上 0.15 秒長出來
+        static double Cover(double left, double dur, double t, double t0) => left <= 0 ? 0 : 0.5 * Math.Min(1, left / dur * 1.6) * Math.Max(0, Math.Min(1, (t - t0) / 0.15));
+
+        static void Coat(Frame frame, Enemy e, StatusSet S, byte[] m, int w, int h, int top, int bot, int x0, int y0, uint[] bg, double t, double sd)
+        {
+            double cWet = Cover(S.Wet, DUR["wet"], t, S.WetT0), cSlime = Math.Max(Cover(S.Slime, DUR["slime"], t, S.SlimeT0), S.Stuck > 0 ? 0.5 : 0),
+                   cOil = Cover(S.Oil, DUR["oil"], t, S.OilT0), cPoison = Cover(S.Poison, DUR["poison"], t, S.PoisonT0), cBurn = Cover(S.Burn, DUR["burn"] * 2, t, S.BurnT0) * 0.8;
+            bool rx = S.Reacting(t); double rp = t - S.RxT0;
+            DbgCalls++; DbgCov = Math.Max(DbgCov, Math.Max(cWet, Math.Max(cSlime, Math.Max(cOil, Math.Max(cPoison, cBurn)))));
+            if (cWet <= 0 && cSlime <= 0 && cOil <= 0 && cPoison <= 0 && cBurn <= 0 && !rx) return;
+            if (NA == null) BuildNoise();
+            int nsx = (e.GetHashCode() * 37) & (NT - 1), nsy = (e.GetHashCode() * 91) & (NT - 1);   // 每隻怪固定的花紋
+            sd = nsx * 7 + nsy;   // 亮點、火星的位置也用固定的（原本照怪的 x，走路時會跳）
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            int W = frame.W; var C = frame.Color; var L = frame.Light;
+            if (colTop.Length < w) colTop = new int[Math.Max(w, colTop.Length * 2)];
+            for (int x = 0; x < w; x++) { colTop[x] = -1; for (int y = top; y <= bot; y++) if (m[y * w + x] == 1) { colTop[x] = y; break; } }
+            int hgt = Math.Max(1, bot - top + 1);
+            // 反應從哪裡開始：身體上半、面對主角的那一側
+            double ox = w * 0.5 + (e.Face < 0 ? -1 : 1) * w * 0.15, oy = top + hgt * 0.3, maxD = Math.Sqrt(w * w + hgt * hgt) * 0.6 + 1;
+            double front = rp / RX_SPREAD * maxD;
+            for (int y = top; y <= bot; y++)
+            {
+                int row = (y0 + y) * W + x0;
+                for (int x = 0; x < w; x++)
+                {
+                    if (m[y * w + x] != 1) continue;
+                    int i = row + x; uint c = C[i];
+                    int lum = (int)(c & 255) + (int)((c >> 8) & 255) + (int)((c >> 16) & 255);
+                    if (lum < 90) continue;   // 外框（黑）不碰
+                    double d = colTop[x] < 0 ? 1 : (y - colTop[x]) / (double)hgt;   // 0＝頭頂，1＝腳
+                    // 頂面：上面一格是身體外面，或是外框（黑）——外框不改，所以外框裡面那一列才是看得到的頂
+                    bool Out(int xx, int yy) { if (yy < 0 || yy >= h || m[yy * w + xx] != 1) return true; uint q = C[(y0 + yy) * W + x0 + xx]; return (int)(q & 255) + (int)((q >> 8) & 255) + (int)((q >> 16) & 255) < 90; }
+                    bool up = Out(x, y - 1), dn = Out(x, y + 1);
+                    int ni = ((y + nsy) & (NT - 1)) * NT + ((x + nsx) & (NT - 1));
+                    double n1 = NA[ni], n2 = NB[ni];
+                    double Sc(double nz) => d * 0.85 + (nz - 0.5) * 0.4;   // 分數：越上面越先被蓋
+                    // ---- 反應：擴散的前緣把原本的元素換成反應的樣子
+                    if (rx)
+                    {
+                        bool had = ((S.RxFrom & 1) != 0 && Sc(n1) < 0.5) || ((S.RxFrom & 2) != 0 && Sc(n2) < 0.5) || ((S.RxFrom & 4) != 0 && Sc(n1 * 0.6 + n2 * 0.4) < 0.5) || ((S.RxFrom & 8) != 0 && Sc(n2) < 0.55);
+                        double dist = Math.Sqrt((x - ox) * (x - ox) + (y - oy) * (y - oy)), age = rp - dist / maxD * RX_SPREAD;
+                        if (had && age >= 0)
+                        {
+                            double fade = Math.Max(0, 1 - (age - 0.05) / (RX_TOTAL - RX_SPREAD));
+                            bool edge = Math.Abs(dist - front) < 1.6 && rp < RX_SPREAD + 0.03;
+                            switch (S.RxKind)
+                            {
+                                case "wildfire":
+                                {
+                                    // 前緣一格白黃（燒起來那一下），後面照雜訊分成三種火色，燒完留焦痕
+                                    double heat = n1 + n2 * 0.5 - age * 3;
+                                    uint fc = edge || age < 0.03 ? FIRE_P[3] : heat > 0.9 ? FIRE_P[2] : heat > 0.55 ? FIRE_P[1] : SCORCH;
+                                    c = Mix(Mix(c, SCORCH, 0.5), fc, fade);
+                                    if (fade > 0.3 && fc != SCORCH) L[i] = Mix(L[i], FIRE_P[2], 0.55 * fade);
+                                    break;
+                                }
+                                case "steam":
+                                    if (n2 > 0.45) c = Mix(c, STEAM_C, 0.55 * fade);   // 一塊一塊變白，不是整片
+                                    if (up && fade > 0)
+                                        for (int k = 0; k < 3; k++)
+                                        {
+                                            if (Hash(x * 3 + k, sd) > 0.45) continue;
+                                            double sy = y - 1 - Math.Floor(age * (30 + k * 14)) - k * 2, sx = x + Math.Round(Pf.Sin(age * 12 + k + x) * 1.5);
+                                            Put(frame, sx + x0 + frame.Ox, sy + y0 + frame.Oy, k == 0 ? STEAM_C : WET_HI);   // 往上冒的蒸氣
+                                        }
+                                    break;
+                                case "chain":
+                                    if (edge) { c = VOLT_P[3]; L[i] = VOLT_P[2]; }
+                                    else if (Hash(x * 7 + Math.Floor(t * 30), y + sd) < 0.35 * fade) { c = VOLT_P[1]; L[i] = VOLT_P[1]; }
+                                    break;
+                                case "toxic":
+                                    if (age < 0.1) c = Mix(c, n2 > 0.55 ? TOX_P[2] : TOX_P[1], 0.85);       // 毒斑脹大
+                                    else c = Mix(c, age < 0.14 ? TOX_P[4] : TOX_P[3], 0.8 * fade);         // 一起炸開
+                                    if (fade > 0.3) L[i] = Mix(L[i], TOX_P[1], 0.4 * fade);
+                                    break;
+                                case "stuck":
+                                    if (edge) { c = VOLT_P[3]; L[i] = VOLT_P[2]; }
+                                    break;
+                            }
+                            C[i] = c;
+                            continue;
+                        }
+                    }
+                    // ---- 燒焦：變暗、邊緣有火星
+                    if (cBurn > 0 && Sc(n1 * 0.5 + n2 * 0.5) < cBurn)
+                    {
+                        c = Mix(c, SCORCH, 0.45);
+                        if (dn && Hash(x + Math.Floor(t * 12), y + sd) < 0.3) { c = FIRE_P[1]; L[i] = FIRE_P[1]; }
+                    }
+                    // ---- 油：深色薄膜＋流動的彩虹光
+                    if (cOil > 0 && Sc(n1 * 0.6 + n2 * 0.4) < cOil)
+                    {
+                        c = Mix(c, OIL_FILM, 0.55);
+                        double band = (x + y * 0.6 + Pf.Sin(y * 0.7 + t * 2) * 2 + t * 9) % 13; if (band < 0) band += 13;   // 彩虹光彎彎的
+                        if (band < 1.5) c = Mix(c, band < 0.75 ? OIL_P[3] : OIL_P[4], 0.55);
+                    }
+                    // ---- 毒：一點一點的斑，會脈動
+                    if (cPoison > 0 && Sc(n2) < cPoison + 0.05)
+                    {
+                        double spot = NC[ni] + Pf.Sin(t * 4 + x * 0.3) * 0.06;
+                        if (spot > 0.6) c = Mix(c, spot > 0.72 ? TOX_P[3] : TOX_P[1], 0.8);   // 紫色多一點（有些怪本來就有綠點）
+                    }
+                    // ---- 黏液：綠色包住（保留身體的明暗），下緣厚一點、頂上亮一點；麻痺時變硬、沒有光澤
+                    if (cSlime > 0 && Sc(n2) < cSlime)
+                    {
+                        bool hard = S.Stuck > 0; double l = lum / 765.0;
+                        uint goo = hard ? Mix(SLIME_HARD, SLIME_HARD_D, 1 - l) : l < 0.3 ? GOO_P[0] : l < 0.62 ? Mix(GOO_P[0], GOO_P[1], 0.6) : GOO_P[1];
+                        c = Mix(c, goo, 0.78);
+                        int yb = y + 1; bool rim = yb < h && m[yb * w + x] == 1 && Sc(NB[((yb + nsy) & (NT - 1)) * NT + ((x + nsx) & (NT - 1))]) >= cSlime;
+                        if (rim) c = hard ? SLIME_HARD_RIM : GOO_P[0];
+                        else if (up && !hard) c = GOO_P[2];
+                    }
+                    // ---- 濕：變深、飽和一點、偏冷，頂上一條濕亮邊
+                    if (cWet > 0 && Sc(n1) < cWet)
+                    {
+                        double r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255, gray = r * 0.3 + g * 0.59 + b * 0.11;
+                        r = (gray + (r - gray) * 1.2) * 0.68; g = (gray + (g - gray) * 1.2) * 0.76; b = (gray + (b - gray) * 1.2) * 0.92 + 18;   // 深一點、偏藍（紫色的身體上也看得出來）
+                        c = 0xff000000u | ((uint)Math.Min(255, b) << 16) | ((uint)Math.Min(255, g) << 8) | (uint)Math.Min(255, r);
+                        if (up) c = Mix(c, WET_HI, 0.75);
+                        else
+                        {
+                            // 水光：幾條亮點沿著身體慢慢往下滑
+                            double slide = (y - top) - ((t * 6 + Hash(x, sd + 3) * 40) % (hgt + 6));
+                            if (Hash(x, sd + 5) < 0.18 && slide > -1 && slide <= 0) c = Mix(c, WET_HI, 0.7);
+                        }
+                    }
+                    if (C[i] != c) DbgPx++;
+                    C[i] = c;
+                }
+            }
+            DbgMs += sw.Elapsed.TotalMilliseconds;
+        }
+        /// 開發用（截圖工具印出來）：包住身體那一步叫了幾次、改了幾格、花了多少時間
+        public static int DbgCalls, DbgPx; public static double DbgCov, DbgMs;
 
         /// 電流連鎖的閃線（折線，0.22 秒）
         public void DrawBolts(Frame frame)
