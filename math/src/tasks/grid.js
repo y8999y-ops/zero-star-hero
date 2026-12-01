@@ -10,7 +10,7 @@
 import { openBoard, rect, line, disc, text } from "./board.js";
 
 const rnd = (seed) => { let s = seed >>> 0 || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
-const CELL = 13, ROWS = 8, COLS = 16, GX = 10, GY = 14;          // 一格 13 格寬：手機上大約 2.5 公分，手指對得準
+const CELL = 14, ROWS = 8, COLS = 16, GX = 10, GY = 13;          // 一格 13 格寬：手機上大約 2.5 公分，手指對得準
 
 /** 出一題。level 1 面積、2 周長、3 複合圖形 */
 export function makeGrid(level = 1, seed = Date.now()) {
@@ -133,7 +133,7 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
     board.onDown = (x, y) => {
       if (!inGrid(x, y)) return false;
       const [kx, ky] = knob(), [c, r] = cell(x, y);
-      if (Math.hypot(x - kx, y - ky) < 14) grab = { kind: "size" };
+      if (Math.hypot(x - kx, y - ky) < 18) grab = { kind: "size" };
       else if (x > GX + draft.c * CELL && x < kx && y > GY + draft.r * CELL && y < ky) grab = { kind: "move", dc: (x - GX) / CELL - draft.c, dr: (y - GY) / CELL - draft.r };
       else { draft = { c: Math.min(c, COLS - 1), r: Math.min(r, ROWS - 1), w: 1, h: 1 }; grab = { kind: "size" }; }
       return true;
@@ -195,7 +195,7 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
     } else {
       // 找到的：小小的畫在右邊（一格 2.5 格寬），一排一個，旁邊寫 長 × 寬
       found.forEach(([a, b], i) => {
-        const x0 = LX, y0 = GY + 2 + i * 26, k = 2.5;
+        const x0 = LX, y0 = GY + 2 + i * 26, k = 2.2;
         rect(g, x0, y0, a * k, b * k, OKC[i % 2], "#ffffff", 1);
         text(g, `${a} × ${b}`, x0 + a * k + 5, y0 + (b * k) / 2, "#ffffff", 8, true, "left");
       });
@@ -210,7 +210,7 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
     }
     if (draft && !compound && doneT < 0) {      // 右下角的金色圓鈕（拉它調大小）
       const kx = GX + (draft.c + draft.w) * CELL, ky = GY + (draft.r + draft.h) * CELL;
-      disc(g, kx, ky, 7.5, grab?.kind === "size" ? "#fff0a8" : "#f2c24a", "#5a3a10", 1.5);
+      disc(g, kx, ky, 10, grab?.kind === "size" ? "#fff0a8" : "#f2c24a", "#5a3a10", 1.6);
       line(g, kx - 3, ky - 3, kx + 3, ky + 3, "#5a3a10", 1.6); line(g, kx + 3, ky + 3, kx + 0.2, ky + 3, "#5a3a10", 1.6); line(g, kx + 3, ky + 3, kx + 3, ky + 0.2, "#5a3a10", 1.6); line(g, kx - 3, ky - 3, kx - 0.2, ky - 3, "#5a3a10", 1.6); line(g, kx - 3, ky - 3, kx - 3, ky - 0.2, "#5a3a10", 1.6);
     }
     if (compound) {

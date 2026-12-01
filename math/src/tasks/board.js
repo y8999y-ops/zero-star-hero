@@ -181,14 +181,14 @@ export function openBoard(host, { W, title, buttons = ["rot", "flip", "undo", "r
     for (const p of pieces) {
       if (p.fixed || p.hidden) continue;
       const lx = x - p.x, ly = y - p.y, d = Math.hypot(lx, ly);
-      if (lx >= p.box[0] - 6 && ly >= p.box[1] - 6 && lx <= p.box[2] + 6 && ly <= p.box[3] + 6 && d <= bd) { best = p; bd = d; }
+      if (lx >= p.box[0] - 8 && ly >= p.box[1] - 8 && lx <= p.box[2] + 8 && ly <= p.box[3] + 8 && d <= bd) { best = p; bd = d; }
     }
     return best;
   };
   // 轉的圓鈕：在選到的那一片「上面」，跟著它一起轉；太靠邊就往板子裡面收
   const knob = (p) => {
-    const a = p.ang * RAD, d = p.r + 13;
-    return [Math.max(9, Math.min(W - 9, p.x + Math.sin(a) * d)), Math.max(9, Math.min(BH - 9, p.y - Math.cos(a) * d))];
+    const a = p.ang * RAD, d = p.r + 15;
+    return [Math.max(11, Math.min(W - 11, p.x + Math.sin(a) * d)), Math.max(11, Math.min(BH - 11, p.y - Math.cos(a) * d))];
   };
   api.knobOf = knob;
   const pairAngle = () => { const [a, b] = [...ptrs.values()]; return Math.atan2(b[1] - a[1], b[0] - a[0]) / RAD; };
@@ -209,7 +209,7 @@ export function openBoard(host, { W, title, buttons = ["rot", "flip", "undo", "r
     if (ptrs.size > 2) return;
     if (api.handle && canRot(sel) && !sel.hidden) {
       const [kx, ky] = knob(sel);
-      if (Math.hypot(x - kx, y - ky) < 13) { e.preventDefault(); api.push(); turn = { p: sel, id: e.pointerId }; return; }
+      if (Math.hypot(x - kx, y - ky) < 17) { e.preventDefault(); api.push(); turn = { p: sel, id: e.pointerId }; return; }
     }
     const p = hit(x, y);
     if (!p) { if (api.onDown?.(x, y)) { e.preventDefault(); custom = e.pointerId; } return; }
@@ -265,9 +265,9 @@ export function openBoard(host, { W, title, buttons = ["rot", "flip", "undo", "r
     if (api.handle && !locked && canRot(sel) && !sel.hidden) {
       const [kx, ky] = knob(sel);
       line(g, sel.x, sel.y, kx, ky, "rgba(255,240,168,.7)", 1, [2, 2]);
-      disc(g, kx, ky, 8, turn ? "#fff0a8" : "#f2c24a", "#5a3a10", 1.4);
-      arc(g, kx, ky, 4, 60, 330, "#5a3a10", 1.5);
-      poly(g, [[2.2, -5.6], [6.4, -3.2], [2.4, -0.8]], kx, ky, "#5a3a10");
+      disc(g, kx, ky, 10.5, turn ? "#fff0a8" : "#f2c24a", "#5a3a10", 1.6);
+      arc(g, kx, ky, 5.5, 60, 330, "#5a3a10", 1.8);
+      poly(g, [[3, -7.6], [8.6, -4.4], [3.2, -1.2]], kx, ky, "#5a3a10");
     }
     drawDemo(dt);
     g.setTransform(1, 0, 0, 1, 0, 0);

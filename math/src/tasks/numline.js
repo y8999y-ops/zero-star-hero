@@ -43,7 +43,7 @@ export function runNumline(host, def, { W, onHint, onCharge } = {}) {
   const unit = def.parts === 10 ? "0.1" : `${def.parts} 分之 1`;
   board = openBoard(host, { W, title: `把每一張卡拖到數線上它的位置。數線上每一小格是 ${unit}。`, buttons: [{ id: "ok", label: "好了", gold: true, on: () => check() }, "reset"] });
   board.handle = false;
-  const CW = 31, CHh = 11;
+  const CW = 32, CHh = 13;
   const RAMPS = [["#5a3a10", "", "#f2c24a"], ["#0e4a4a", "", "#58d0b8"], ["#5a1a3a", "", "#f08ab0"], ["#1e2a6a", "", "#7a9cf0"]];
   const n = def.cards.length;
   const cards = def.cards.map((c, i) => board.add({ id: i, card: c, pts: [[-CW, -CHh], [CW, -CHh], [CW, CHh], [-CW, CHh]], u: 1, x: Math.round(((i + 0.5) / n) * (Wu - 20) + 10), y: 18, ramp: RAMPS[i % 4], canRot: false, tick: null }));

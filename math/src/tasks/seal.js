@@ -16,6 +16,10 @@ import { makeBlocks, runBlocks } from "./blocks.js";
 import { makeFrac, runFrac, makeEquiv, runEquiv, fr, mixed } from "./fracbar.js";
 import { makeHundred, runHundred } from "./hundred.js";
 import { makeNumline, runNumline } from "./numline.js";
+import { makePlace, runPlace } from "./place.js";
+import { makeArray, runArray } from "./array.js";
+import { makePack, runPack } from "./pack.js";
+import { makeExpr, runExpr } from "./expr.js";
 
 // 每一種操作板：make(難度) 出題、run 開始
 export const BOARDS = {
@@ -30,8 +34,12 @@ export const BOARDS = {
   equiv: { name: "等值分數", make: (lv, seed) => makeEquiv(lv, seed), run: runEquiv },
   hundred: { name: "百格板", make: (lv, seed) => makeHundred(lv, seed), run: runHundred },
   numline: { name: "數線", make: (lv, seed) => makeNumline(lv, seed), run: runNumline },
+  place: { name: "位值盤", make: (lv, seed) => makePlace(lv, seed), run: runPlace },
+  array: { name: "拆乘陣列", make: (lv, seed) => makeArray(lv, seed), run: runArray },
+  pack: { name: "分裝臺", make: (lv, seed) => makePack(lv, seed), run: runPack },
+  expr: { name: "算式拼卡", make: (lv, seed) => makeExpr(lv, seed), run: runExpr },
 };
-const POOL = { g34: ["angle", "frac", "tri", "hundred"], g56: ["congruent", "equiv", "grid", "lines", "numline", "blocks", "quad"] };
+const POOL = { g34: ["place", "angle", "array", "frac", "pack", "tri", "expr", "hundred"], g56: ["congruent", "equiv", "grid", "lines", "numline", "blocks", "quad"] };
 
 /** 這一關有沒有封印。回傳 { board, def, run(host, hooks), apply（運用段幾題）, level } 或 null。save＝存檔（看玩過幾次、熟到第幾級） */
 export function sealFor(gradeId, mode, stageIdx, save = null) {
@@ -359,6 +367,82 @@ const Q = {
       tips: ["", "5.3 也不對。5 分之 3 是 1 裡面的一部分，比 1 小。", "可以放：把 0 到 1 切成 5 格，數 3 格。", "3.5 比 3 還大，5 分之 3 比 1 小。"],
     },
   },
+  // ── 位值盤、拆乘陣列、分裝臺、算式拼卡（第 5 批）──
+  zeroPlace: {
+    text: "讀一個大數的時候說到「零」。在位值盤上，那一位要怎麼排？",
+    options: ["那一位放 0，位置要留著", "直接跳過，後面的數往前靠", "放 1", "放 10"],
+    tips: ["", "跳過的話，後面的數就跑到別的位值去了，數會變小。", "「零」是那一位什麼都沒有，放 0。", "一位只能放 0 到 9。"],
+  },
+  fourAfterWan: {
+    text: "頁頁說：「『萬』的右邊一定要排滿四位，不夠的用 0 補。」頁頁說得對嗎？",
+    options: ["對", "不對"],
+    tips: ["", "數數看萬的右邊有哪些位：千、百、十、個。"],
+    reason: {
+      text: "為什麼頁頁說得對？",
+      options: ["萬的右邊有千、百、十、個四個位，少了數就變了", "因為數字越多越大", "因為 0 比較好寫", "因為萬的右邊只能放 0"],
+      tips: ["", "不是為了讓數變大，是每一個位都要有東西（沒有就是 0）。", "跟好不好寫沒有關係，是位置要留著。", "萬的右邊可以放別的數字，只是沒有的時候要放 0。"],
+    },
+  },
+  samePlace: {
+    text: "30 萬 1200 ＋ 21 萬 300，為什麼可以「萬跟萬加、後面的跟後面的加」？",
+    options: ["一樣的位值才能合在一起", "因為大的數要先加", "因為萬不可以跟別的數相加", "怎麼加都可以"],
+    tips: ["", "不是因為先後，是「萬」和「萬」才是一樣大的單位。", "可以加，只是要對好位值。", "位值沒對好，答案會錯。"],
+  },
+  rowOfColumn: {
+    text: "直式乘法寫了兩行再加起來。每一行，是長方形裡的什麼？",
+    options: ["一整排的幾塊合起來", "整個長方形", "只有最大的那一塊", "長方形繞一圈的長度"],
+    tips: ["", "整個長方形是最後加起來的答案。", "一行不只一塊：是一整排的幾塊。", "乘法算的是裡面有幾格，不是繞一圈。"],
+  },
+  twoDivides: {
+    text: "先把果子分成一箱一箱，再把箱子分成一車一車。這兩步各是什麼算法？",
+    options: ["兩步都是除", "先除再乘", "先加再除", "兩步都是減"],
+    tips: ["", "第二步是把箱子「分」成一車一車，也是除。", "沒有把東西合起來，兩步都是「分」。", "一次分好幾個一樣的，用除比較快。"],
+  },
+  biggerBox: {
+    text: "果子一樣多。如果每一箱裝的個數變多，需要的箱子會怎麼樣？",
+    options: ["變少", "變多", "一樣多", "不一定"],
+    tips: ["", "每一箱裝得多，就不用那麼多箱。", "每一箱裝的不一樣多，箱數就會變。", "果子一樣多的時候，一箱裝越多、箱子越少。"],
+  },
+  twoSteps: {
+    text: "從一車算到全部，為什麼要乘兩次？",
+    options: ["先算一車有幾個，再算好幾車有幾個", "因為有兩個數字就要乘兩次", "因為乘兩次答案比較大", "其實乘一次就夠了"],
+    tips: ["", "不是看有幾個數字，是看有幾層：箱子一層、車子一層。", "不是為了讓答案變大，是真的有兩層。", "只乘一次，只算到一車（或只算到箱數）。"],
+  },
+  mulFirst: {
+    text: "3 ＋ 4 × 5，要先算哪裡？",
+    options: ["4 × 5", "3 ＋ 4", "先算哪個都一樣", "5 × 3"],
+    tips: ["", "有乘的時候要先算乘。先算 3 ＋ 4 會變成 35，不對。", "不一樣喔：先乘是 23，先加是 35。", "5 和 3 沒有排在一起。"],
+  },
+  alwaysLeft: {
+    text: "頁頁說：「算式一定是從最左邊開始算。」頁頁說得對嗎？",
+    options: ["不對", "對"],
+    tips: ["", "想想 3 ＋ 4 × 5：從左邊算會算錯。"],
+    reason: {
+      text: "那什麼時候才是從左邊開始算？",
+      options: ["只有加減、或只有乘除的時候", "有括號的時候", "數字很大的時候", "永遠都不是"],
+      tips: ["", "有括號的時候，括號裡面的先算。", "跟數字大小沒有關係。", "只有加減（或只有乘除）的時候，就是從左到右。"],
+    },
+  },
+  parensDiffer: {
+    text: "48 ÷ (3 ＋ 5) 和 48 ÷ 3 ＋ 5，算出來一樣嗎？",
+    options: ["不一樣。有括號的要先算 3 ＋ 5", "一樣，括號只是好看", "一樣，數字都相同", "不能比"],
+    tips: ["", "括號會改變先算哪裡：一個是 6，一個是 21。", "數字相同，可是先算的地方不同，答案就不同。", "算出來比比看：一個是 6，一個是 21。"],
+  },
+  whatParens: {
+    text: "括號是用來做什麼的？",
+    options: ["告訴我們哪裡要先算", "讓算式看起來比較長", "表示那裡要用乘的", "表示那裡不用算"],
+    tips: ["", "括號不是裝飾，它會改變答案。", "括號裡面是什麼符號，就算什麼。", "括號裡面不但要算，還要最先算。"],
+  },
+  sameProduct: {
+    text: "三個數相乘，把數字換個順序再乘。積會怎麼樣？",
+    options: ["不變", "變大", "變小", "不一定"],
+    tips: ["", "你剛剛換過順序了，算出來是一樣的。", "你剛剛換過順序了，算出來是一樣的。", "只有乘的時候，怎麼換順序積都一樣。"],
+  },
+  easyPair: {
+    text: "25 × 7 × 4，先算哪兩個最好算？",
+    options: ["25 × 4，剛好是 100", "25 × 7", "7 × 4", "都一樣難"],
+    tips: ["", "25 × 7 是 175，還要再乘 4，比較難。", "7 × 4 是 28，還要再乘 25，比較難。", "先湊出 100，再乘 7 一下就好了。"],
+  },
 };
 
 /** 這個任務做完要問哪幾題發現題：第 1 級 1 題；第 2 級 1 題＋「他說得對嗎」和理由；第 3 級再多 1 題 */
@@ -390,6 +474,21 @@ export function discoveryFor(def) {
     const t = Math.floor(def.target / 10), o = def.target % 10, name = (def.target / 100).toFixed(2);
     return [{ text: `${name} 的「${t}」，代表塗了什麼？`, options: [`${t} 條（${t} 個 0.1）`, `${t} 小格`, `${t} 整塊`, "什麼都沒有"], tips: ["", `小格是最後面那個 ${o}。小數點後面第一個數是「條」。`, "一整塊是 1，要寫在小數點前面。", "每個數字都有意思：它是幾條。"] }];
   }
+  if (def.type === "place") return def.mode === "add" ? [Q.samePlace, Q.zeroPlace] : def.mode === "wan" ? [Q.zeroPlace, Q.fourAfterWan] : [Q.zeroPlace];
+  if (def.type === "array") {
+    const at = Math.floor(def.a / 10) * 10, d = at / 10, b1 = def.b < 10 ? def.b : Math.floor(def.b / 10) * 10;
+    const tensQ = { text: `${at} × ${b1} 那一塊，為什麼不是 ${d} × ${b1}？`, options: [`因為 ${def.a} 的「${d}」在十位，是 ${at}`, "因為要多乘一次", `因為 ${d} 太小了`, "兩個一樣，都可以"], tips: ["", `不是多乘一次，是那個 ${d} 本來就代表 ${at}。`, `${d} 在十位，代表的是 ${at}。`, `不一樣喔：${d} × ${b1} 和 ${at} × ${b1} 差了 10 倍。`] };
+    if (def.b < 10) return [tensQ];
+    const bt = Math.floor(def.b / 10) * 10, ao = def.a % 10, bo = def.b % 10;
+    const cross = { text: `頁頁說：「${def.a} × ${def.b} 只要算 ${at} × ${bt} 和 ${ao} × ${bo}，加起來就好。」頁頁說得對嗎？`, options: ["不對", "對"], tips: ["", "看看你切出來的：一共有四塊。"],
+      reason: { text: "為什麼頁頁說得不對？", options: [`還有 ${at} × ${bo} 和 ${ao} × ${bt} 兩塊沒有算`, "因為乘法不能拆開算", "因為要用加的", "因為數字太大"], tips: ["", "可以拆開算，只是每一塊都要算到。", "每一塊是乘，最後才把四塊加起來。", "數字大也可以拆成幾塊好算的。"] } };
+    return def.level >= 3 ? [tensQ, cross, Q.rowOfColumn] : [tensQ, cross];
+  }
+  if (def.type === "pack") {
+    if (def.mode === "unpack") return [{ text: `一車 ${def.q} 箱、一箱 ${def.p} 個。一車有幾個，要怎麼算？`, options: [`${def.p} × ${def.q}`, `${def.p} ＋ ${def.q}`, `${def.p} － ${def.q}`, `${def.p} ÷ ${def.q}`], tips: ["", "每一箱都有一樣多個、有好幾箱，要用乘的。", "不是拿掉，是好幾箱合起來。", "不是把一箱分開，是好幾箱合起來。"] }, Q.twoSteps];
+    return def.level >= 2 ? [Q.twoDivides, Q.biggerBox] : [Q.twoDivides];
+  }
+  if (def.type === "expr") return def.mode === "reorder" ? [Q.sameProduct, Q.easyPair] : def.mode === "parens" ? [Q.parensDiffer, Q.whatParens] : [Q.mulFirst, Q.alwaysLeft];
   if (def.type === "numline") return def.level >= 3 ? [Q.samePoint, Q.fracNotDecimal] : def.level === 2 ? [Q.mixedOnLine] : [Q.rightBigger];
   return [];
 }

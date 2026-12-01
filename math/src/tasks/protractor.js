@@ -42,7 +42,7 @@ function drawProtractor(g, px, py, glow = null) {
   disc(g, px, py, 2, C.ok);
 }
 const ray = (g, x, y, a, len, c, lw = 2.4) => line(g, x, y, x + Math.cos(a * RAD) * len, y - Math.sin(a * RAD) * len, c, lw);
-const grip = (g, x, y, on) => disc(g, x, y, 6.5, on ? C.ok : C.base, C.raydk, 1.5);      // 指針頭上的握把（夠大，手指抓得到）
+const grip = (g, x, y, on) => disc(g, x, y, 9, on ? C.ok : C.base, C.raydk, 1.6);      // 指針頭上的握把（夠大，手指抓得到）
 
 /**
  * 開始這個任務。回傳 Promise<{ ok, steps, par, tries, hints, ms, traps }>

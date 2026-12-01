@@ -39,7 +39,7 @@ export function makeEquiv(level = 1, seed = Date.now()) {
   return { type: "equiv", code: "N-4-6", level, seed, mode: "find", d, a, need: level === 2 ? 3 : 2, list: MULT[d] };
 }
 
-const BX = 16, BHt = 24;          // 分數條：左邊、高
+const BX = 16, BHt = 28;          // 分數條：左邊、高
 let BW = 240;                    // 寬：跟著板子的寬度（開板子的時候算）
 const fitW = (W) => { BW = Math.max(200, Math.min(320, Math.floor(W * 0.79) - 50)); };
 // 一條分數條：d 格、fill(i) 回傳這一格的顏色（沒塗＝null）
@@ -58,7 +58,7 @@ function stack(g, n, d, x, y, color = "#ffffff", size = 9) {
 /** 同分母分數 */
 export function runFrac(host, def, { W, onHint, onCharge } = {}) {
   fitW(W);
-  const t0 = performance.now(), traps = new Set(), { d } = def, NB = 3, YS = [18, 54, 90];
+  const t0 = performance.now(), traps = new Set(), { d } = def, NB = 3, YS = [14, 52, 90];
   let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, badT = -1, asking = false, mode = 1, painting = false, showCount = false;
   const result = new Promise((res) => (done = res));
   const cells = new Uint8Array(NB * d);           // 0 沒塗、1 題目先塗好的、2 自己塗的
