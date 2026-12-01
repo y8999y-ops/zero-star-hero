@@ -233,6 +233,7 @@ namespace ZeroStar
             ResetSewerEffects();
             TownPuddles.Reset();
             TownSnow.Reset();
+            TownAir.Reset();
         }
 
         internal static void RebuildStructures(WorldComposition composition)
@@ -317,7 +318,17 @@ namespace ZeroStar
             TownSnow.DrawFlakes(frame, time, SnowK());   // 雪花（在角色之後）
             if (wx.rain < 0.03) { TownPuddles.Draw(frame, time, wx.rain, wday); return; }
             int bse = (int)Math.Floor(frame.Ox / 332.0) * 332 + 166;
-            for (int k = 0; k < 3; k++) { var fx = rain[k]; fx.Update(dt); fx.Options.X = bse + k * 332; fx.Options.Y = FLOOR + 1; fx.Options.Num["density"] = wx.rain * 0.25; fx.Draw(frame); }
+            // 越高風越大，雨越斜（TownAir.WindK）；鏡頭在上層時，往上再疊幾段雨（疊上去的不畫落地水花），整個畫面都有雨
+            double windK = TownAir.WindK(frame);
+            for (int k = 0; k < 3; k++)
+            {
+                var fx = rain[k]; fx.Update(dt); fx.Options.X = bse + k * 332; fx.Options.Num["density"] = wx.rain * 0.25; fx.Options.Num["slant"] = -0.2 - 0.3 * windK;
+                for (int j = 0; j < 4; j++)
+                {
+                    int y0 = FLOOR + 1 - 232 * j; if (y0 + 6 < frame.Oy) break; if (y0 - 232 > frame.Oy + frame.H) continue;
+                    fx.Options.Y = y0; fx.Options.Num["splash"] = j == 0 ? 1 : 0; fx.Draw(frame);
+                }
+            }
             TownPuddles.Draw(frame, time, wx.rain, wday);   // 積水（Unity 版自己的）：畫在雨和貼地薄霧之後，才不會被霧蓋掉
         }
 
@@ -571,6 +582,7 @@ namespace ZeroStar
             }
             TownSnow.DrawCover(frame, time, SnowK(), DAY, elevated);   // 積雪（場景的一部分，角色站在雪前面）
             TownNightLights.DrawGlow(frame, Lights(time), 1 - DayInfo().d, elevated);   // 晚上燈的光暈（照到雪、牆、空氣）
+            TownAir.DrawMist(frame, time, elevated, DAY);   // 上層往下看，層和層之間飄的霧；也更新風（越高雨雪越斜）
             if (PostFx.ActiveFor(frame))
             {
                 frame.BeginWeatherMask();   // 角色和雨不參與屋頂變濕。

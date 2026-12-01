@@ -37,6 +37,7 @@ namespace ZeroStar.Tests
             var frame = new Frame(Game.W, Game.H){UseGpuWeather=gpu,SoftLight=true};
             var rgba = new byte[Game.W * Game.H * 4];
             g.StartStage();
+            TownAir.MistOn = Env("SHOT_MIST", "1") != "0";
             if (Env("SHOT_BUILT", "") == "all") g.SetTestTownConstruction(TownProject.All.Select(p => p.Id));   // 擴建全部蓋好（看上面幾層）
             g.Warm(frame);
             TownArt.DayOverride = double.Parse(Env("SHOT_DAY", "0.3"), inv);

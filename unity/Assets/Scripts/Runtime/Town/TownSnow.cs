@@ -326,6 +326,7 @@ namespace ZeroStar
         {
             if (snow < 0.03) return;
             double t = time % (D * 1000);
+            double windK = 1 + 1.6 * TownAir.WindK(frame);   // 越高風越大：雪飄得越橫
             int bse = (int)Math.Floor(frame.Ox / 332.0) * 332 + 166;
             for (int tile = 0; tile < 3; tile++)
             {
@@ -340,7 +341,7 @@ namespace ZeroStar
                         double R(int q) => Rand(sd, i, j, q);
                         double air = L == 0 ? 1 : 0.86, age = Math.Min(u, air) * dur, tf = air * dur;
                         double sw = Ly.sw0 + R(3) * (Ly.sw1 - Ly.sw0), fq = 0.25 + R(4) * 0.35, ph = R(5) * TAU;
-                        double x = ox - 175 + R(2) * 350 + Ly.wind * age + (Gust(t - u * dur + age) - Gust(t - u * dur)) * Ly.gust + sw * Math.Sin(TAU * fq * age + ph);
+                        double x = ox - 175 + R(2) * 350 + Ly.wind * windK * age + (Gust(t - u * dur + age) - Gust(t - u * dur)) * Ly.gust * windK + sw * Math.Sin(TAU * fq * age + ph);
                         double y0 = -14, y1 = L == 0 ? 40 + R(1) * 130 : FLOOR + 1 + R(1) * 4;
                         double y = y0 + (y1 - y0) * (age / tf);
                         // 開頭淡入、結尾淡出（遠的在空中淡掉；中、近的落地後亮一下再消失）
