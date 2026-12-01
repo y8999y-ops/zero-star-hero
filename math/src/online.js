@@ -51,10 +51,21 @@ async function fetchVersion() {
 const newer = (d) => !!d && PAGE_VERSION !== "dev" && d.version !== "dev" && d.version !== PAGE_VERSION;
 
 // ── 啟動畫面（2026-11-30 使用者：開啟時要有好看的跑條與小提示） ──
+//   2026-12-01 使用者：下載更新和載入中用同一個畫面、不要跳 → 直接接手 index.html 一打開的那個畫面（#preboot）：
+//   雲海、標題字都留著繼續動，只把「不知道進度」的條換成真的進度條（小提示也接著原本那則）
 function bootScreen() {
-  const bar = loadingBar({ label: "連線中…" });
-  const box = el("div.bootpanel", {}, el("div.logo", {}, el("span.l1", {}, "魔數"), el("span.l2", {}, "學院")), el("div.tag", {}, "數學是一種魔法"), bar.el);
-  const root = el("div.screen.boot", {}, cloudSeaCanvas("canvas.titlebg"), box);
+  const pre = document.getElementById("preboot");
+  const bar = loadingBar({ label: "連線中…", firstTip: pre?.querySelector("#pretip")?.textContent });
+  let root, box;
+  if (pre) {
+    pre.removeAttribute("id");
+    box = pre.querySelector(".bootpanel");
+    box.querySelector(".loader")?.replaceWith(bar.el);
+    root = pre;
+  } else {
+    box = el("div.bootpanel", {}, el("div.logo", {}, el("span.l1", {}, "魔數"), el("span.l2", {}, "學院")), el("div.tag", {}, "數學是一種魔法"), bar.el);
+    root = el("div.screen.boot", {}, cloudSeaCanvas("canvas.titlebg"), box);
+  }
   return {
     root, box, bar,
     say(t) { bar.label(t); },
@@ -66,8 +77,6 @@ function bootScreen() {
 export async function bootOnline(game, { preload } = {}) {
   const scr = bootScreen();
   show(scr.root);
-  const pre = document.getElementById("preboot");          // 換掉一打開時的載入畫面
-  if (pre) { pre.classList.add("out"); setTimeout(() => pre.remove(), 350); }
   scr.progress(0.1);
   info = await fetchVersion();
   scr.progress(0.35);

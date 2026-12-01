@@ -22,3 +22,26 @@ export function cloudSeaCanvas(spec = "canvas.seabg") {
   requestAnimationFrame((now) => { last = now; requestAnimationFrame(loop); });
   return cv;
 }
+
+/** 只有雲的一層（白天版），疊在大廳、花園戰鬥的天空圖上（2026-12-01 使用者：遊戲裡的天空也要雲海）。
+ *  畫布高 216、寬照實際比例（像素是正方形）；畫面大小變了就重新產生。getOx：大廳左右滑時給捲動量（遊戲格數） */
+export function cloudSeaLayer(spec = "canvas.sealayer", { theme = "day", getOx = null } = {}) {
+  const cv = el(spec, { width: 384, height: 216 });
+  const g = cv.getContext("2d");
+  let s = null, img = null, px = null;
+  const fit = () => {
+    const w = Math.round((216 * (cv.clientWidth || 384)) / (cv.clientHeight || 216));
+    if (s && Math.abs(s.w - w) < 2) return;
+    s = createCloudSea({ w, theme, sky: false });
+    cv.width = s.w; img = new ImageData(s.w, s.h); px = new Uint32Array(img.data.buffer);
+  };
+  const draw = (now) => { fit(); s.frame(20 + now / 1000, px, getOx?.() ?? 0); g.putImageData(img, 0, 0); };
+  let last = 0, started = false;
+  const loop = (now) => {
+    if (!cv.isConnected) { if (started) return; }
+    else { started = true; if (now - last >= 50 || reduced() && !last) { last = now; draw(now); } }   // 20 張／秒（雲很慢，夠順）
+    if (!(reduced() && last)) requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  return cv;
+}

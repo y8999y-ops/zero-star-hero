@@ -3,7 +3,9 @@
 //   天空：上面深藍紫 → 地平線的粉橘光（一階一階的色帶，交界用 2×2 網點過渡），上半有星星在閃
 //   雲海：4 層（遠 → 近），越近越大、越亮、飄得越快；每層左右接得起來，一直往左飄
 //   飄動：天上幾條細雲絲、從雲海往上飄的光點、偶爾一張書頁被風吹過去
-// createCloudSea() → { w, h, frame(t, out: Uint32Array) }（顏色是 ABGR，跟 _grid.js 一樣，可以直接 putImageData）
+// createCloudSea({ w, theme, sky }) → { w, h, frame(t, out: Uint32Array, ox) }（顏色是 ABGR，跟 _grid.js 一樣，可以直接 putImageData）
+//   w：畫面多寬（高固定 216，寬照螢幕比例，像素才是正方形）；theme："dusk" 黃昏（載入畫面）、"day" 白天（大廳、花園戰鬥的天空）
+//   sky：false＝只畫雲（其他透明），疊在原本的天空圖上；ox：橫向捲動（大廳左右滑時雲跟著慢慢動）
 import { toU32 } from "./_grid.js";
 
 export const W = 384, H = 216;
@@ -22,15 +24,23 @@ const LAYERS = [
   { base: 174, r: [13, 24], n: 19, sp: 7, body: "#54428a", top: "#8270b8", rim: "#b9a6e0", line: "#352d6e" },
   { base: 200, r: [18, 30], n: 16, sp: 12, body: "#352d6e", top: "#5f54a8", rim: "#a196e6", line: "#241e52" },
 ];
+// 白天版（2026-12-01 使用者：大廳、花園戰鬥的天空也要雲海）：白、淡藍紫，雲頂剛好在地平線（花園樹籬）上面，浮空學院的下半截埋在雲裡
+const DAY = [
+  { base: 104, r: [5, 11], n: 34, sp: 1.5, body: "#d3e2f8", top: "#e6effc", rim: "#f6f9ff", line: "#bfd2f2", f: 0.15 },
+  { base: 114, r: [8, 15], n: 26, sp: 3, body: "#dde0f8", top: "#eeeffd", rim: "#ffffff", line: "#c8cbf0", f: 0.25 },
+  { base: 126, r: [11, 20], n: 20, sp: 5, body: "#d2cdf2", top: "#e9e6fc", rim: "#ffffff", line: "#b6afe4", f: 0.35 },
+  { base: 140, r: [14, 26], n: 16, sp: 8, body: "#c3bbec", top: "#e0dbfa", rim: "#ffffff", line: "#a69dd8", f: 0.45 },
+];
 
 // 固定種子的亂數（每次畫出來都一樣）
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 // 一層雲：雲團（圓）沿著 x 排一圈（左右接得起來），雲頂＝圓的上緣；後面再一排比較低的雲團，畫出雲團之間的交界線
-function makeLayer(L, seed) {
+function makeLayer(L, seed, W) {
   const R = rng(seed), px = new Uint32Array(W * H);
   const puffs = (n, dy, k) => Array.from({ length: n }, (_, i) => ({ x: ((i + R() * 0.8) / n) * W, r: (L.r[0] + R() * (L.r[1] - L.r[0])) * k, y: L.base + dy + (R() - 0.5) * L.r[0] }));
-  const top = puffs(L.n, 0, 1), low = puffs(Math.round(L.n * 1.3), L.r[1] * 0.55, 0.8);
+  const n = Math.max(4, Math.round(L.n * W / 384));            // 畫面越寬雲團越多（密度一樣）
+  const top = puffs(n, 0, 1), low = puffs(Math.round(n * 1.3), L.r[1] * 0.55, 0.8);
   const edge = (set, x) => {                    // 這一欄的雲頂高度（越小越高），沒有雲就 Infinity
     let e = Infinity;
     for (const p of set) {
@@ -56,7 +66,8 @@ function makeLayer(L, seed) {
   return px;
 }
 
-export function createCloudSea() {
+export function createCloudSea({ w = W, theme = "dusk", sky: withSky = true } = {}) {
+  const W = Math.max(64, Math.round(w)), day = theme === "day";
   // 天空（不會動的部分）
   const sky = new Uint32Array(W * H);
   const S = SKY.map(toU32);
@@ -70,9 +81,9 @@ export function createCloudSea() {
       sky[y * W + x] = S[next ? k + 1 : k];
     }
   }
-  const layers = LAYERS.map((L, i) => ({ L, px: makeLayer(L, 17 + i * 101) }));
+  const layers = (day ? DAY : LAYERS).map((L, i) => ({ L, px: makeLayer(L, 17 + i * 101, W) }));
   const R = rng(5);
-  const stars = Array.from({ length: 46 }, () => ({ x: Math.floor(R() * W), y: Math.floor(R() * 92), c: Math.floor(R() * 3), ph: R() * 6.28, sp: 0.6 + R() * 1.6, big: R() < 0.12 }));
+  const stars = Array.from({ length: Math.round(46 * W / 384) }, () => ({ x: Math.floor(R() * W), y: Math.floor(R() * 92), c: Math.floor(R() * 3), ph: R() * 6.28, sp: 0.6 + R() * 1.6, big: R() < 0.12 }));
   const wisps = Array.from({ length: 5 }, () => ({ x: R() * W, y: 58 + Math.floor(R() * 44), len: 18 + Math.floor(R() * 30), sp: 1 + R() * 2 }));
   const motes = Array.from({ length: 22 }, () => ({ x: R() * W, ph: R(), sp: 0.04 + R() * 0.06, sw: R() * 6.28 }));
   const ST = STAR.map(toU32), WI = toU32(WISP), MO = MOTE.map(toU32), PA = PAPER.map(toU32);
@@ -80,7 +91,16 @@ export function createCloudSea() {
 
   return {
     w: W, h: H,
-    frame(t, out) {
+    frame(t, out, ox = 0) {
+      if (!withSky) {
+        // 只畫雲：其他透明
+        out.fill(0);
+        for (const { L, px } of layers) {
+          const o = (((Math.floor(t * L.sp + ox * (L.f ?? 0.3)) % W) + W) % W);
+          for (let y = Math.max(0, L.base - L.r[1] - 4); y < H; y++) { const row = y * W; for (let x = 0; x < W; x++) { const c = px[row + ((x + o) % W)]; if (c) out[row + x] = c; } }
+        }
+        return;
+      }
       out.set(sky);
       // 星星：一閃一閃（暗的時候不畫）
       for (const s of stars) {

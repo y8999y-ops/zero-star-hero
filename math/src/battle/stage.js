@@ -2,6 +2,7 @@
 // 解析度 384×216（橫版 16:9），用 CSS 放大（image-rendering: pixelated）。
 // 下方 22% 會被答案按鈕蓋住，所以角色站在 y = 144（不是畫面最底）。
 
+import { cloudSeaLayer } from "../cloudsea.js";
 import { createFrame, clearFrame, createFx, composite, painterFor, hex as pfHex } from "../../../pixelfx/src/core/index.js";
 import { pickSpell, ATTR_HIT, UNIT_SPELL, ULT, REACT, FX, INK, INK_POOF, crystalLight } from "./spells.js";
 import { GRADES, ATTRS } from "../data.js";
@@ -139,6 +140,8 @@ export class Stage {
     const fill = document.createElement("div"); fill.className = "gf"; fill.style.backgroundImage = `url(${A.ground.src})`;
     const tint = document.createElement("div"); tint.className = "tint";
     art.append(mid); box.append(back, art, gr, fill, tint);
+    // 花園的天空：原圖底下那排白雲換成會飄的雲海（2026-12-01 使用者），疊在天空圖上、樹籬後面
+    if (A.kind === "garden") back.after(cloudSeaLayer("canvas.sealayer"));
     host.insertBefore(box, this.cv);
     const layout = () => {
       const h = box.clientHeight || 1, w = box.clientWidth, u = h / 216, k = A.k;

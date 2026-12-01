@@ -1025,3 +1025,7 @@ html.reducemo .comboart.end { opacity: 0; }
 @media (max-width: 640px) { .sethead { flex-wrap: wrap; } .settabs { order: 3; flex-basis: 100%; } .sethead h2 { flex: 1; } }
 #preboot-sea { opacity: 0; transition: opacity .6s; }
 #preboot-sea.on { opacity: 1; }
+/* 天空的雲海層（大廳、花園戰鬥）：鋪滿、像素放大；顏色跟原本的天空圖一樣調淡 */
+canvas.sealayer { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.bghd canvas.sealayer { filter: saturate(.6) brightness(1.03) contrast(.9); }
+canvas.hubsea { filter: saturate(.275) brightness(1.04) contrast(.88); }

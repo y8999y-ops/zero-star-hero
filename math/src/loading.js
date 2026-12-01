@@ -26,11 +26,11 @@ let tipStart = Math.floor(Math.random() * TIPS.length);
 export const randomTip = () => TIPS[tipStart++ % TIPS.length];
 
 /** 做一個載入條（可以放在任何容器裡）：{ el, set(0～1), auto(), done(), tip(), stop() } */
-export function loadingBar({ label = "載入中…", tips = true } = {}) {
+export function loadingBar({ label = "載入中…", tips = true, firstTip = null } = {}) {
   const fill = el("i"), shine = el("b");
   const pct = el("span.ldpct", {}, "0%");
   const msg = el("div.ldmsg", {}, label);
-  const tip = tips ? el("div.ldtip", {}, el("span.ldtipk", {}, "小提示"), el("span.ldtipt", {}, randomTip())) : null;
+  const tip = tips ? el("div.ldtip", {}, el("span.ldtipk", {}, "小提示"), el("span.ldtipt", {}, firstTip || randomTip())) : null;
   const root = el("div.loader", {}, msg, el("div.ldbar", {}, fill, shine), pct, tip);
   let k = 0, target = 0, autoT = null, raf = 0, tipT = null;
   const paint = () => { fill.style.width = `${(k * 100).toFixed(1)}%`; pct.textContent = `${Math.round(k * 100)}%`; };
