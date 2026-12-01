@@ -28,8 +28,8 @@
     var still = false; try { still = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
     if (seen || still || navigator.webdriver) { s.remove(); return; }
     try { sessionStorage.setItem("mosu-splash", "1"); sessionStorage.setItem("mosu-title-intro", "1"); } catch (e) {}
-    var done = function () { if (!s.parentNode) return; s.classList.add("out"); setTimeout(function () { s.remove(); }, 500); };
-    s.addEventListener("pointerdown", done); setTimeout(done, 3100); })();</script>
+    var done = function () { if (!s.parentNode) return; s.classList.add("out"); setTimeout(function () { s.remove(); }, 1050); };
+    s.addEventListener("pointerdown", done); setTimeout(done, 3000); })();</script>
   <!-- 一打開就看到的載入畫面（2026-11-30）：遊戲程式還在下載時先顯示，程式好了換成真正的啟動畫面（src/online.js） -->
   <script>(function () { var m = /[?&]hour=([\d.]+)/.exec(location.search), d = new Date(), h = m ? Number(m[1]) : d.getHours() + d.getMinutes() / 60;
     var c = h < 5 || h >= 19 ? ["#10153c", "#182050", "#263068", "#5c6aac"] : h < 7 ? ["#c9a6d2", "#e6b0c8", "#f8c6bc", "#f6ccd0"] : h < 16 ? ["#74b9f4", "#8fc6f2", "#b4d8f4", "#e2eafc"] : ["#8c5590", "#b8607f", "#e0806e", "#e58f84"];

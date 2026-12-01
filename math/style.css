@@ -1149,3 +1149,13 @@ html:not(.reducemo) .qside .btn.qdone { animation: tbreathe 1.6s ease-in-out inf
 #splash .sps { box-shadow: 3px 0 0 -1px #fff3b0, -3px 0 0 -1px #fff3b0, 0 3px 0 -1px #fff3b0, 0 -3px 0 -1px #fff3b0; }
 #splash .r1 { box-shadow: none; }
 #splash .r2 { box-shadow: none; }
+
+/* 開場小動畫的淡入淡出做強一點（2026-12-01 使用者）：一開始整個從黑裡慢慢亮起來（0.9 秒），字浮出來放慢；結束時慢慢淡掉（1 秒）、同時微微放大像往前穿過去 */
+#splash { transition: opacity 1s ease-in-out, transform 1s ease-in; }
+#splash.out { transform: scale(1.12); }
+#splash::after { content: ""; position: absolute; inset: 0; background: #000; pointer-events: none; will-change: opacity; animation: spIn .9s ease-out both; }
+@keyframes spIn { from { opacity: 1; } to { opacity: 0; } }
+#splash .splogo span span { animation: spLetter 1s cubic-bezier(.2, .8, .2, 1) both, spFlash .6s ease-out 2.1s; }
+#splash .splogo .l1 span:nth-child(1) { animation-delay: .7s, 2.1s; } #splash .splogo .l1 span:nth-child(2) { animation-delay: .9s, 2.1s; }
+#splash .splogo .l2 span:nth-child(1) { animation-delay: 1.1s, 2.1s; } #splash .splogo .l2 span:nth-child(2) { animation-delay: 1.3s, 2.1s; }
+#splash .spbg, #splash .r1, #splash .r2, #splash .sporbit, #splash .spglow { animation-duration: 3.8s; }
