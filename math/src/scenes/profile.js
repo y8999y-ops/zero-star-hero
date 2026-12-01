@@ -4,8 +4,8 @@
 import { el, mathText } from "../ui.js";
 import { sfx } from "../audio.js";
 import { slideIn } from "../motion.js";
-import { ATTRS, GRADES, RANKS, UNIT_NAME, expToNext, MAX_LV, LEVEL_REWARDS, crystalLevel, maxHp } from "../data.js";
-import { bookChapters, pagePageForm } from "../growth.js";
+import { ATTRS, GRADES, RANKS, UNIT_NAME, expToNext, MAX_LV, LEVEL_REWARDS, maxHp } from "../data.js";
+import { bookChapters, pagePageForm, totalStars } from "../growth.js";
 import { reviewUnits, ACADEMY_OF, ACADEMIES, unitStars } from "../practice.js";
 
 const TABS = [["me", "我的資料"], ["review", "錯題本"], ["diary", "成長日記"]];
@@ -54,12 +54,12 @@ function meBody(s) {
     el("div.ptiles", {},
       tile("晶幣", `${s.coins}`, "#ffd76a"),
       tile("魔力", `${maxHp(s.lv)} 顆心`, "#ff8aa0"),
-      tile("數晶", `Lv ${crystalLevel(s.crystals[s.attr])}`, a?.color),
+      tile("魔法書", `${totalStars(s)} / 30 ★`, "#ffd76a"),
       tile("副屬性", s.subAttr ? ATTRS[s.subAttr].name : s.lv >= 20 ? "還沒選" : "Lv20 開放", s.subAttr ? ATTRS[s.subAttr].color : null),
       tile("頁頁", pagePageForm(s)),
       tile("萬題之書", `${bookChapters(s)} 章`),
       tile("淨化區域", `${cleared} / ${Object.keys(GRADES).length}`),
-      tile("星星", `${starsAll} ★`, "#ffd76a"),
+      tile("關卡星星", `${starsAll} ★`, "#ffd76a"),
       tile("挑戰最佳", `連對 ${s.challengeBest ?? 0}`),
       tile("墨水圖鑑", `${Object.keys(s.dex ?? {}).length} 種`)),
     next ? el("div.pnote", {}, `下一個等級獎勵：Lv${next[0]} ${next[1]}`) : null,
@@ -103,7 +103,7 @@ export function diaryBody(s) {
           el("span.gun", {}, UNIT_NAME[b]),
           bar(p),
           el("span.gup", {}, p >= 1 ? "通過 ✓" : `${Math.round(p * 100)}%`),
-          el("span.gum", { title: "熟練度" }, m?.recent?.length ? "★".repeat(m.best) + "☆".repeat(5 - m.best) : "還沒練"));
+          el("span.gum", { title: "熟練度" }, m?.recent?.length ? "★".repeat(m.best) + "☆".repeat(3 - m.best) : "還沒練"));
       }))),
     el("div.sub", {}, `最近 30 天：練了 ${played} 天、答對 ${okAll} 題`),
     el("div.bars.b30", {}, ...days.map(([d, v], i) => el("div.bar", { title: `${d}：答對 ${v.ok}／${v.n} 題` },

@@ -20,7 +20,7 @@ const KEY = "mosu-academy-save-v1";
  * @property {number} coins 晶幣
  * @property {number} rank 階級（RANKS 的索引）
  * @property {number} [energy] 數晶大招的能量（跨場保留，0～3）
- * @property {Record<string, number>} crystals 各屬性數晶點數
+ * @property {Record<string, number>} crystals 各屬性數晶點數（v3 起不再使用）
  * @property {Record<string, {recent: any[], best: number}>} branches 各分支最近答題與熟練度星星
  * @property {Record<string, any>} seenTypes 第一次答對某題型
  * @property {Record<string, {left: number, sample?: any}>} review 錯題本
@@ -38,7 +38,7 @@ const KEY = "mosu-academy-save-v1";
 // ── 存檔版本升級（2026-11-30 第 3 批）──
 // 改存檔的格式時：SAVE_VERSION 加 1，在 MIGRATIONS 寫「從上一版怎麼轉過來」。
 // 讀存檔（本機或雲端）時會一版一版升到最新，舊玩家的進度不會讀壞。
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 /** @type {Record<number, (d: any) => void>} 從第 n 版升到第 n+1 版 */
 const MIGRATIONS = {
   // 1 → 2：學院訓練的簡單、困難合併成一關（2026-11-26）→ 星星合併到「單元-0」；限時設定取消（2026-11-26）
@@ -51,6 +51,10 @@ const MIGRATIONS = {
       delete p[k];
     }
     if (d.settings) { delete d.settings.timer; delete d.settings.timerEase; }
+  },
+  // 2 → 3：成長簡化（2026-12-01，企劃書 8.10）：單元星星 5 顆改 3 顆（舊 ★1～2 → 1、★3～4 → 2、★5 → 3）；數晶點數不再使用（留著不刪）
+  2: (d) => {
+    for (const b of Object.values(d.branches ?? {})) if (b && b.best) b.best = b.best >= 5 ? 3 : b.best >= 3 ? 2 : 1;
   },
 };
 

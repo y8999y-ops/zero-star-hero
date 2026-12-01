@@ -1,4 +1,4 @@
-// 分支魔法（企劃書 8.5，2026-11-25 配合中年級十個單元重新分配）：某個單元的熟練度到 ★3，就學會那個單元的戰鬥小技。
+// 分支魔法（企劃書 8.5，2026-11-25 配合中年級十個單元重新分配）：某個單元到 ★2（2026-12-01 星星改 3 顆），就學會那個單元的戰鬥小技。
 // 每場戰鬥每一招只能用一次；效果都很小，不會幫你答題（企劃書 8.1：成長不能取代算數學）。
 //   heal   回復：魔力＋1
 //   shield 護陣：下一次答錯不扣魔力
@@ -21,5 +21,5 @@ export const BRANCH_MAGIC = {
   seq: { name: "預知", fx: "hint", desc: "頁頁說出這一題的第一步" },
 };
 
-/** 已經學會的分支魔法（熟練度 ★3 以上） */
-export const learnedMagic = (s) => Object.keys(BRANCH_MAGIC).filter((b) => (s.branches?.[b]?.best ?? 0) >= 3);
+/** 已經學會的分支魔法（★2 以上；之後改成寵物施放，企劃書 8b.1） */
+export const learnedMagic = (s) => Object.keys(BRANCH_MAGIC).filter((b) => (s.branches?.[b]?.best ?? 0) >= 2);

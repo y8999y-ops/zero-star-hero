@@ -44,7 +44,7 @@ export function libraryScene(game) {
 
   async function bookTalk() {
     await talk(root, [
-      { who: "page", name: "頁頁", text: `這就是《萬題之書》！現在的我已經是「${pagePageForm(s)}」了。每精通一個單元，散落的書頁就會飛回來，我也會跟著長大喔！` },
+      { who: "page", name: "頁頁", text: `這就是《萬題之書》！現在的我已經是「${pagePageForm(s)}」了。每個單元的星星越多，散落的書頁就會飛回來，我也會跟著長大喔！` },
     ]);
   }
 }

@@ -43,14 +43,13 @@ export const EXP = { correct: 10, firstType: 20, review: 15, star: 20, rankUp: 1
 
 // 升級獎勵（企劃書 8.3）
 export const LEVEL_REWARDS = {
-  3: "魔力上限 3 → 4", 5: "數晶點數＋1", 8: "開放練習場", 10: "魔力上限 4 → 5",
-  12: "數晶點數＋1", 15: "開放挑戰模式", 20: "開放副屬性", 25: "數晶點數＋1", 30: "大魔數師資格",
+  3: "魔力上限 3 → 4", 5: "魔法更華麗", 8: "開放練習場", 10: "魔力上限 4 → 5",
+  12: "魔法更華麗", 15: "開放挑戰模式", 20: "開放副屬性、魔法更華麗", 25: "魔法更華麗", 30: "大魔數師資格",
 };
 export const maxHp = (lv) => (lv >= 10 ? 5 : lv >= 3 ? 4 : 3);
 
-// 數晶等級門檻（企劃書 8.7）
-export const CRYSTAL_LV = [0, 50, 150, 300, 500];
-export const crystalLevel = (pts) => CRYSTAL_LV.filter((n) => pts >= n).length;
+// 魔法的華麗程度 1～5（企劃書 8.10，2026-12-01 成長簡化：原本的數晶等級拿掉，改成跟著等級走）
+export const magicLevel = (lv) => (lv >= 25 ? 5 : lv >= 20 ? 4 : lv >= 12 ? 3 : lv >= 5 ? 2 : 1);
 
 // 連擊 → 魔法等級（企劃書 7.3）
 export const spellTier = (combo) => (combo >= 10 ? 4 : combo >= 6 ? 3 : combo >= 3 ? 2 : 1);

@@ -16,7 +16,7 @@ import { BALANCE as B } from "../balance.js";
 import * as strikeMod from "../../../pixelfx/src/fx/lightning/chain-lightning.js";
 import { ULT } from "./spells.js";
 import { UNIT_NAME } from "../data.js";
-import { ATTRS, GRADES, spellTier, maxHp, crystalLevel, EXP, STAGE_LEN } from "../data.js";
+import { ATTRS, GRADES, spellTier, maxHp, magicLevel, EXP, STAGE_LEN } from "../data.js";
 import { recordAnswer, addExp, pagePageLevel } from "../growth.js";
 import { writeSave } from "../save.js";
 import { trackAnswer, flushCloud } from "../cloud.js";
@@ -99,7 +99,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   show(wrap);
   const app = document.querySelector("#app");
   const viewW = fitWidth(app.clientWidth / app.clientHeight);          // 戰鬥畫面的寬度跟著螢幕比例
-  const stage = new Stage(canvas, gradeId, s.look, s.attr, s.settings, { ...(AC ? { area: AC.area, kinds: [AC.monster] } : {}), ...(chal ? { area: "clock", kinds: ["ink", "flower", "pages", "bat", "tick", "bug", "shade"] } : {}), pageForm: pagePageLevel(s), crystalLv: crystalLevel(s.crystals[s.attr]) });
+  const stage = new Stage(canvas, gradeId, s.look, s.attr, s.settings, { ...(AC ? { area: AC.area, kinds: [AC.monster] } : {}), ...(chal ? { area: "clock", kinds: ["ink", "flower", "pages", "bat", "tick", "bug", "shade"] } : {}), pageForm: pagePageLevel(s), crystalLv: magicLevel(s.lv) });
   onReady?.();   // 戰鬥畫面準備好了（轉場可以打開）
   window.__stage = stage;   // 開發用：在主控台操作戰鬥畫面
   // 這一區的王已經打倒過＝已經恢復色彩；還沒的話是被墨水弄灰的樣子
@@ -269,7 +269,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     const sec = (performance.now() - t0) / 1000;
 
     const hadReview = !!s.review[q.typeKey];
-    const rec = recordAnswer(s, { ...q, targetSec: g.time ? g.time / 2 : 8 }, result.ok, sec);
+    const rec = recordAnswer(s, q, result.ok, sec);
     trackAnswer({ q, ok: result.ok, pick: result.pick ?? (result.timeout ? "逾時未答" : ""), mode, graduated: hadReview && !s.review[q.typeKey] });
     events.push(...rec.events);
     if (rec.exp) { gained += rec.exp; floatText(wrap, `＋${rec.exp} 經驗`, "exp"); }
@@ -306,10 +306,10 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
         wrap.classList.add("ulting"); setTimeout(() => wrap.classList.remove("ulting"), 1650);
         skillPop(wrap, ULT[s.attr]?.name ?? "數晶解放", "ult");
         sfx("combo"); setTimeout(() => sfx(`cast_${s.attr}`), 900);
-        await stage.ultimate(crystalLevel(s.crystals[s.attr]), comboTech ? sub : null);
+        await stage.ultimate(magicLevel(s.lv), comboTech ? sub : null);
       } else {
         if (comboTech) { skillPop(wrap, comboName(s.attr, sub), "combo"); stage.flash(ATTRS[sub].color, 0.45, 0.35); }
-        await stage.cast(tier, crystalLevel(s.crystals[s.attr]), q.branch, comboTech ? sub : null);
+        await stage.cast(tier, magicLevel(s.lv), q.branch, comboTech ? sub : null);
       }
       stage.setPage("happy", 1.6);
       // 答案數字跳出來；選擇題的答案可能是中文（像素字寫不出來），就跳一顆星
@@ -407,7 +407,10 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     wrap.classList.add("sealing");
     bubble.textContent = ""; wordPanel.hidden = true; answers.replaceChildren();
     say("");
-    const running_ = seal.run(wrap, { W: viewW, onHint: () => { sfx("tick"); stage.setPage("talk", 2.4); } });
+    // 2026-12-01 使用者：能操作的地方與圖要盡量大 → 板子的寬固定算 384 格（手機上原本是 467 格），圖和把手都跟著放大約兩成、板子變高；
+    //   螢幕太扁、板子會超出畫面時才把格數加回去
+    const boardW = Math.max(384, Math.min(viewW, Math.ceil((130 * (wrap.clientWidth - 20)) / Math.max(120, wrap.clientHeight - 64))));
+    const running_ = seal.run(wrap, { W: boardW, onHint: () => { sfx("tick"); stage.setPage("talk", 2.4); } });
     window.__seal = running_;   // 開發用：在主控台操作操作板
     const res = await running_;
     if (aborted) return;
@@ -418,7 +421,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     wrap.classList.add("casting");
     say(["", "封印解開了！", "封印解開了！", "漂亮！一次就看出來了！", "完美！又快又準！"][tier]);
     if (tier >= 4) floatText(wrap, "完美詠唱！", "exp");
-    await stage.cast(tier, crystalLevel(s.crystals[s.attr]), null);
+    await stage.cast(tier, magicLevel(s.lv), null);
     stage.setPage("happy", 1.6); sfx("hit");
     const dmg = Math.min(mon.hp - 1, Math.max(1, Math.round(mon.maxHp * (0.2 + tier * 0.06))));      // 解封印不會直接打倒，留給後面的題目
     if (dmg > 0) { mon.hp -= dmg; stage.damage(dmg, tier >= 3 ? "crit" : "hit", tier + 1); stage.flinch(); }

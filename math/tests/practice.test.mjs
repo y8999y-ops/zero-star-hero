@@ -65,6 +65,7 @@ test("存檔版本升級：第 1 版 → 最新版（訓練星星合併、限時
   assert.equal(m.settings.music, 30);
   assert.equal(m.lv, 5);
   assert.ok(m.branches.seq, "補上沒有的分支");
+  assert.equal(m.branches.frac.best, 2, "舊 ★3 → 新 ★2（星星改 3 顆）");
   assert.equal(old.practice["frac-1"], 3, "不改到原本的物件");
   // 沒有版本號的很舊存檔、空的存檔
   assert.equal(migrateSave({ lv: 2 }).ver, SAVE_VERSION);
@@ -72,4 +73,29 @@ test("存檔版本升級：第 1 版 → 最新版（訓練星星合併、限時
   // 已經是最新版就不動
   const cur = migrateSave(m);
   assert.deepEqual(cur.practice, m.practice);
+});
+
+test("成長簡化：單元星星 3 顆、頁頁跟著總星數、魔法華麗度跟著等級", async () => {
+  const { branchStars, pagePageLevel, totalStars, bookChapters, addExp } = await import("../src/growth.js");
+  const { magicLevel } = await import("../src/data.js");
+  const { freshSave } = await import("../src/save.js");
+  const r = (n, ok) => Array.from({ length: n }, (_, i) => ({ ok: i < ok, sec: 30 }));
+  assert.equal(branchStars(r(4, 4)), 0, "不到 5 題沒有星");
+  assert.equal(branchStars(r(5, 3)), 1);
+  assert.equal(branchStars(r(9, 9)), 1, "不到 10 題最多 ★1");
+  assert.equal(branchStars(r(10, 8)), 2);
+  assert.equal(branchStars(r(19, 19)), 2, "不到 20 題最多 ★2");
+  assert.equal(branchStars(r(20, 18)), 3, "20 題 90%，慢慢算也可以");
+  const s = freshSave();
+  assert.equal(pagePageLevel(s), 0);
+  ["big", "mul", "div"].forEach((b) => (s.branches[b].best = 1));
+  assert.equal(totalStars(s), 3);
+  assert.equal(pagePageLevel(s), 1);
+  Object.values(s.branches).forEach((b) => (b.best = 2));
+  assert.equal(pagePageLevel(s), 3, "總星數 20 → 魔導書");
+  assert.equal(bookChapters(s), 0);
+  assert.deepEqual([1, 5, 12, 20, 25, 30].map(magicLevel), [1, 2, 3, 4, 5, 5]);
+  const c0 = s.crystals.fire = 0; s.attr = "fire";
+  addExp(s, 400);
+  assert.equal(s.crystals.fire, c0, "升級不再給數晶點數");
 });

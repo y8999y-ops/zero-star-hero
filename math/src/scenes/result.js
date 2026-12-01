@@ -21,9 +21,8 @@ export function resultScene(game, r) {
   const tags = [];
   if (r.ups.length) { const rw = r.ups.map((lv) => LEVEL_REWARDS[lv]).filter(Boolean); tags.push(`升到 Lv${r.ups.at(-1)}${rw.length ? "・" + rw.join("、") : ""}`); }
   for (const e of r.events) {
-    if (e.kind === "branchStar" && e.stars === 3) tags.push(`學會「${BRANCH_MAGIC[e.branch]?.name ?? ""}」`);
-    else if (e.kind === "branchStar" && e.stars === 5) tags.push(`${UNIT_NAME[e.branch] ?? BRANCHES[e.branch] ?? ""}精通`);
-    if (e.kind === "crystal") tags.push(`數晶 Lv${e.lv}`);
+    if (e.kind === "branchStar" && e.stars === 2) tags.push(`學會「${BRANCH_MAGIC[e.branch]?.name ?? ""}」`);
+    else if (e.kind === "branchStar" && e.stars === 3) tags.push(`${UNIT_NAME[e.branch] ?? BRANCHES[e.branch] ?? ""}精通`);
   }
   if (r.mode === "exam" && r.passed) tags.push("升階！");
   const again = r.mode === "challenge" ? { grade: "g34", mode: "challenge" } : r.mode === "practice" ? { grade: r.gradeId, mode: "practice", practice: r.practice } : r.mode === "boss" ? { grade: r.gradeId, mode: "boss" } : r.mode === "exam" ? { grade: r.gradeId, mode: "exam" } : { grade: r.gradeId, mode: "stage", stage: r.stageIdx };

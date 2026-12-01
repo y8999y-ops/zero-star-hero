@@ -1,8 +1,8 @@
 // 學院地圖：選區域（學年）和小關、看成長（企劃書 3、8）、錯題本、成長日記、設定。
 
 import { el, show, mathText } from "../ui.js";
-import { ATTRS, GRADES, GRADE_IDS, RANKS, BRANCHES, UNIT_NAME, expToNext, MAX_LV, LEVEL_REWARDS, crystalLevel, maxHp } from "../data.js";
-import { rankExamReady, bookChapters, pagePageForm } from "../growth.js";
+import { ATTRS, GRADES, GRADE_IDS, RANKS, BRANCHES, UNIT_NAME, expToNext, MAX_LV, LEVEL_REWARDS, maxHp } from "../data.js";
+import { rankExamReady, bookChapters, pagePageForm, totalStars } from "../growth.js";
 import { profilePanel } from "./profile.js";
 
 export function mapScene(game) {
@@ -21,7 +21,7 @@ export function mapScene(game) {
     el("div.expbar", {}, el("div.fill", { style: { width: s.lv >= MAX_LV ? "100%" : `${(100 * s.exp) / need}%` } }), el("span", {}, s.lv >= MAX_LV ? "MAX" : `${s.exp} / ${need}`)),
     el("div.prow.small", {},
       el("span", {}, `魔力 ${maxHp(s.lv)}`),
-      el("span", {}, `數晶 Lv${crystalLevel(s.crystals[s.attr])}`),
+      el("span", {}, `魔法書 ${totalStars(s)} ★`),
       el("span", {}, `頁頁：${pagePageForm(s)}`)),
     nextReward ? el("div.next", {}, `下一個獎勵：Lv${nextReward[0]} ${nextReward[1]}`) : null,
   );

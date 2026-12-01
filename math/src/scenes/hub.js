@@ -300,7 +300,7 @@ export function hubScene(game, { from } = {}) {
       const r = await say([{ who: null, name: "共鳴之井", text: "井水輕輕泛起漣漪。" }], opts);
       if (r === 0 && !d.wish && s.coins >= 1) {
         s.coins -= 1; d.wish = true;
-        const luck = [["井水亮了起來，湧出 15 枚晶幣！", () => (s.coins += 15)], ["一道光鑽進數晶：經驗＋20！", () => addExp(s, 20)], ["水面浮起一顆小數晶：數晶點數＋1！", () => (s.crystals[s.attr] = (s.crystals[s.attr] ?? 0) + 1)], ["井水映出你認真算題的身影，拾得 3 枚晶幣！", () => (s.coins += 3)]];
+        const luck = [["井水亮了起來，湧出 15 枚晶幣！", () => (s.coins += 15)], ["一道光鑽進數晶：經驗＋20！", () => addExp(s, 20)], ["水面浮起一串泡泡，湧出 10 枚晶幣！", () => (s.coins += 10)], ["井水映出你認真算題的身影，拾得 3 枚晶幣！", () => (s.coins += 3)]];
         const [text, fn] = pick(luck); fn(); writeSave(s); sfx("restore");
         await say([{ who: null, name: "共鳴之井", text: `叮咚——${text}` }]);
       } else if (r === 0 && !d.wish) await say([{ who: null, name: "", text: "身上沒有晶幣……" }]);
@@ -381,7 +381,7 @@ export function hubScene(game, { from } = {}) {
     const LOOK = ["一顆發光的種子靜靜埋在土裡。", "冒出一根小小的嫩芽！", "長出兩片閃著微光的葉子。", "長成小苗了，頂端含著發光的花苞！", "開花了！花心結出閃亮的數晶果實！"];
     if (stage < 4) { await say([{ who: null, name: "數晶盆栽", text: LOOK[stage] }]); return; }
     const r = await say([{ who: null, name: "數晶盆栽", text: LOOK[4] }], ["收成", "先放著"]);
-    if (r === 0) { s.crystals[s.attr] = (s.crystals[s.attr] ?? 0) + 3; s.plant = { base: okTotal }; writeSave(s); sfx("level"); sparkAt(lastSpot, ramp8(ATTRS[s.attr]?.color ?? "#8a7cff")); await say([{ who: "page", name: "頁頁", text: "數晶點數＋3！盆栽裡又冒出新的種子了。" }]); }
+    if (r === 0) { addExp(s, 30); s.plant = { base: okTotal }; writeSave(s); sfx("level"); sparkAt(lastSpot, ramp8(ATTRS[s.attr]?.color ?? "#8a7cff")); await say([{ who: "page", name: "頁頁", text: "經驗＋30！盆栽裡又冒出新的種子了。" }]); }
   }
   // 入學典禮：劇情動畫（scenes/story.js）→ 共鳴儀式
   async function ceremony() { leave(); game.go("ceremony"); }
