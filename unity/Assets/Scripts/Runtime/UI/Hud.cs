@@ -93,7 +93,7 @@ namespace ZeroStar.UI
             sysFace = Box(sys); Size(sysFace, 40, 40); Abs(sysFace, 2 + 8, null); sysFace.style.top = new Length(50, LengthUnit.Percent); sysFace.style.marginTop = -20;
             var head = Text(sys, "■ SYSTEM // 系統", 12, "#6ad8ff", true); head.style.letterSpacing = 2;
             sysText = Text(sys, "", 14, "#e8fbff", true, 1, "#04101e"); sysText.style.whiteSpace = WhiteSpace.Normal; sysText.enableRichText = true;
-            toast = Text(root, "", 18, "#f2eefc", true, 2); toast.style.textShadow = new TextShadow { offset = new Vector2(0, 2), blurRadius = 3, color = C("#0a0614") }; Abs(toast, null, null); toast.style.top = new Length(30, LengthUnit.Percent); toast.style.left = new Length(50, LengthUnit.Percent);
+            toast = Text(root, "", 18, "#f2eefc", true, 2); toast.style.textShadow = new TextShadow { offset = new Vector2(0, 2), blurRadius = 0, color = C("#0a0614") }; Abs(toast, null, null); toast.style.top = new Length(30, LengthUnit.Percent); toast.style.left = new Length(50, LengthUnit.Percent);
             toast.style.translate = new Translate(new Length(-50, LengthUnit.Percent), 0); toast.style.whiteSpace = WhiteSpace.NoWrap; toast.style.opacity = 0;
 
             // ---- 右下：技能（E）、大招（Q）
@@ -109,7 +109,7 @@ namespace ZeroStar.UI
             xpBar = Box(root, "xpBar"); Abs(xpBar, 0, null, 0, 0); xpBar.style.height = 6; xpBar.style.backgroundColor = C("#120e1c"); xpBar.style.opacity = 0;
             xpFill = Bands(xpBar, ("#d0f4ff", 1), ("#5ac0f0", 2), ("#2a70b8", 0)); Abs(xpFill, 0, 0, null, 0);
             xpText = Text(root, "", 12, "#d0f4ff", true, 2); Abs(xpText, null, null, 4, 8); xpText.style.opacity = 0;
-            killBox = Text(root, "", 14, "#a59fbd", true, 2); Abs(killBox, null, 172, 12); killBox.style.opacity = 0; killBox.enableRichText = true;
+            killBox = Text(root, "", 14, "#bab3d2", true, 2); Abs(killBox, null, 172, 12); killBox.style.opacity = 0; killBox.enableRichText = true;
             BuildFx(root);
             BuildTownActivityHud();
             Pad = new TouchPad(root, ultTex);
@@ -282,7 +282,7 @@ namespace ZeroStar.UI
                 detail.style.marginLeft = 20;
                 detail.style.whiteSpace = WhiteSpace.Normal;
             }
-            if (hint) Line("paper", "點這裡選要追蹤的支線", "#a59fbd");
+            if (hint) Line("paper", "點這裡選要追蹤的支線", "#bab3d2");
             qtrack.style.display = qtrack.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
         void BuildForms(Game g)

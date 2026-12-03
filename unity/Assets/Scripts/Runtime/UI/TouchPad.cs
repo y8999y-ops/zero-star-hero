@@ -24,7 +24,7 @@ namespace ZeroStar.UI
             stickBase = Box(root, "stickBase"); Size(stickBase, 110, 110); Abs(stickBase, 92 - 55, null, null, 36); Round(stickBase, 55);
             Border(stickBase, 2, C("#ffffff", 0.55f)); stickBase.style.backgroundColor = C("#0a081a", 0.28f); stickBase.style.display = DisplayStyle.None;
             stickKnob = Box(stickBase); Size(stickKnob, 44, 44); Abs(stickKnob, 55 - 2 - 22, 55 - 2 - 22); Round(stickKnob, 22); stickKnob.style.backgroundColor = C("#fff6c8", 0.55f);
-            hintLeft = Text(root, "左右拖動＝移動　往上滑＝跳　往下滑＝穿過平台", 12, "#a59fbd"); Abs(hintLeft, 16, null, null, 14);
+            hintLeft = Text(root, "左右拖動＝移動　往上滑＝跳　往下滑＝穿過平台", 12, "#bab3d2"); Abs(hintLeft, 16, null, null, 14);
 
             pad = Box(root, "rightPad"); Abs(pad, null, null, 14, 12);
             atk = Btn("btnAtk"); dash = Btn("btnDash"); skill = Btn("btnSkill"); ult = Btn("btnUlt");

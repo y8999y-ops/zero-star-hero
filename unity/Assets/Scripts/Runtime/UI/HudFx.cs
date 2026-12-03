@@ -139,7 +139,7 @@ namespace ZeroStar.UI
             var ic = Box(row); Size(ic, 24, 24); var t = Tex("icons/" + f.Icon); if (t != null) Img(ic, t); ic.style.marginRight = 4;
             Text(row, f.Name, 14, f.Color, true, 1);
             if (f.Better) { var up = Text(row, "▲", 14, "#3ad06a", true, 1); up.style.marginLeft = 4; }
-            if (!string.IsNullOrEmpty(f.Note)) { var n = Text(row, f.Note, 12, "#a59fbd", false, 1); n.style.marginLeft = 8; }
+            if (!string.IsNullOrEmpty(f.Note)) { var n = Text(row, f.Note, 12, "#bab3d2", false, 1); n.style.marginLeft = 8; }
             feedRows.Insert(0, (row, 0));
             while (feedRows.Count > 3) { feedRows[feedRows.Count - 1].row.RemoveFromHierarchy(); feedRows.RemoveAt(feedRows.Count - 1); }
         }

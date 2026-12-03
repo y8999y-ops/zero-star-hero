@@ -219,7 +219,7 @@ namespace ZeroStar.UI
         }
         static void Pips(VisualElement p, int plus, int max, int step)
         {
-            var plv = Row(p); Text(plv, "+" + plus, 14, "#ffe98a", true); Text(plv, "/" + max, 12, "#a59fbd");
+            var plv = Row(p); Text(plv, "+" + plus, 14, "#ffe98a", true); Text(plv, "/" + max, 12, "#bab3d2");
             var pips = Row(p); pips.style.paddingLeft = 2;
             for (int i = 0; i < max / step; i++)
             {

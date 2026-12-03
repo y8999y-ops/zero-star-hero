@@ -30,7 +30,7 @@ namespace ZeroStar.UI
                 var ttl = Row(body); ttl.style.marginBottom = 4;
                 Text(ttl, "帶在身上", 13, "#8ae0ff").style.letterSpacing = 2;
                 Text(ttl, $"{g.Carry.Length}/{SkillTree.CARRY_MAX}", 13, "#ffd24a").style.marginLeft = 4;
-                if (!canEdit) Text(ttl, "（戰鬥中不能換，先脫離戰鬥）", 12, "#a59fbd").style.marginLeft = 6;
+                if (!canEdit) Text(ttl, "（戰鬥中不能換，先脫離戰鬥）", 12, "#bab3d2").style.marginLeft = 6;
                 var slots = Row(body); slots.style.marginBottom = 8;
                 for (int i = 0; i < SkillTree.CARRY_MAX; i++)
                 {
@@ -38,7 +38,7 @@ namespace ZeroStar.UI
                     var s = Box(slots); Size(s, 52, 46); s.style.marginRight = 8; s.style.alignItems = Align.Center; s.style.justifyContent = Justify.Center;
                     s.style.backgroundColor = C("#061222", 0.55f); Border(s, 2, id != null && id == cur ? C(Game.FORM_COLOR[id]) : C("#8ae0ff", 0.35f));
                     if (id != null) { var p = Box(s); Size(p, 40, 34); Img(p, "portrait-" + id); var n = Text(s, (i + 1).ToString(), 11, "#8ae0ff", true); Abs(n, 2, 0); }
-                    else Text(s, "空", 12, "#a59fbd");
+                    else Text(s, "空", 12, "#bab3d2");
                 }
                 var grid = Row(body); grid.style.flexWrap = Wrap.Wrap; grid.style.alignItems = Align.Stretch;
                 foreach (var id in owned)
@@ -79,7 +79,7 @@ namespace ZeroStar.UI
                 var left = Box(wrap); left.style.flexGrow = 1; left.style.flexShrink = 1; left.style.marginRight = 8;
                 // 上方：剩幾顆靈核、2 顆換一次屬性
                 var head = Row(left); head.style.marginTop = 2; head.style.marginBottom = 6;
-                Win.Ico(head, FormIcon(id)).style.marginRight = 4; Text(head, SkillTree.FreePts(g, id).ToString(), 16, "#ffe98a", true).style.marginRight = 4; Text(head, "靈核", 12, "#a59fbd");
+                Win.Ico(head, FormIcon(id)).style.marginRight = 4; Text(head, SkillTree.FreePts(g, id).ToString(), 16, "#ffe98a", true).style.marginRight = 4; Text(head, "靈核", 12, "#bab3d2");
                 if (SkillTree.CORE_STAT.TryGetValue(id, out var cs))
                 {
                     bool can = SkillTree.FreePts(g, id) >= SkillTree.CORE_COST;
@@ -98,7 +98,7 @@ namespace ZeroStar.UI
                 if (pn != null) Col(grid, id, "被動", new[] { pn }, true);
                 var cap = T.First(n => n.Path == 3);
                 var capRow = Box(left); capRow.style.alignItems = Align.Center; capRow.style.marginTop = 8; capRow.style.marginBottom = 4;
-                NodeEl(capRow, id, cap, false); Text(capRow, $"三條路線各投入 {SkillTree.CAP_NEED} 顆靈核解鎖", 12, "#a59fbd").style.marginTop = 6;
+                NodeEl(capRow, id, cap, false); Text(capRow, $"三條路線各投入 {SkillTree.CAP_NEED} 顆靈核解鎖", 12, "#bab3d2").style.marginTop = 6;
                 // 右邊：選中的節點
                 var info = Box(wrap); info.style.width = 180; info.style.flexShrink = 0; info.style.paddingLeft = info.style.paddingRight = 8; info.style.paddingTop = info.style.paddingBottom = 6;
                 info.style.borderLeftWidth = 1; info.style.borderLeftColor = C("#7ae8ff", 0.25f); info.style.backgroundColor = C("#0a1428", 0.5f);
@@ -111,7 +111,7 @@ namespace ZeroStar.UI
                     if (r < n0.Max) W.IBtn(info, "check", $"用 {SkillTree.CostOf(n0, r)} 顆靈核", () => Invest(g, id, n0), "go", false, !SkillTree.CanBuy(g, id, n0));
                     else Text(info, "MAX", 12, "#a8f0ff", true);
                 }
-                else Text(info, "點一個節點看說明", 12, "#a59fbd");
+                else Text(info, "點一個節點看說明", 12, "#bab3d2");
             };
             string PathTitle(string id, int p) => $"{SkillTree.PATHS[p]}<color=#ffe98a> {SkillTree.PathSpent(g, id, p)}</color>";
             void Col(VisualElement grid, string id, string title, IEnumerable<SkillTree.Node> nodes, bool pas)

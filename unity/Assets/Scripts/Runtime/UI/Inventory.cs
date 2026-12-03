@@ -88,7 +88,7 @@ namespace ZeroStar.UI
 
             // ---- 左：星星、裝備軌道、數值
             var hero = Pane(250);
-            var ttl = Row(hero); Text(ttl, "星靈", 15, "#ffd24a", true, 2).style.letterSpacing = 2; lvEl = Text(ttl, "Lv 1", 14, "#a59fbd"); lvEl.style.marginLeft = 8;
+            var ttl = Row(hero); Text(ttl, "星靈", 15, "#ffd24a", true, 2).style.letterSpacing = 2; lvEl = Text(ttl, "Lv 1", 14, "#bab3d2"); lvEl.style.marginLeft = 8;
             var xp = Box(hero); xp.style.height = 8; xp.style.backgroundColor = C("#120e1c"); Border(xp, 1, C("#000000")); xp.style.marginTop = 6; xp.style.flexShrink = 0;
             xpFill = Box(xp); Abs(xpFill, 0, 0, null, 0); Stretch(xpFill, Gen(1, 2, (x, y) => C(y == 0 ? "#a8e8ff" : "#3a9ae0"))); xpFill.style.backgroundImage.value.texture.filterMode = FilterMode.Point;
             xpText = Text(xp, "", 12, "#ffffff", false, 1); Abs(xpText, null, -5, 2);
@@ -105,13 +105,13 @@ namespace ZeroStar.UI
 
             // ---- 中：背包
             var bag = Pane(316); bag.style.marginLeft = bag.style.marginRight = 4;
-            var bt = Row(bag); Text(bt, "背包", 15, "#ffd24a", true, 2).style.letterSpacing = 2; bagN = Text(bt, "", 14, "#a59fbd"); bagN.style.marginLeft = 8;
+            var bt = Row(bag); Text(bt, "背包", 15, "#ffd24a", true, 2).style.letterSpacing = 2; bagN = Text(bt, "", 14, "#bab3d2"); bagN.style.marginLeft = 8;
             var cur = Row(bt); cur.style.marginLeft = StyleKeyword.Auto; Win.Ico(cur, "coin", 14).style.marginRight = 3; coinsEl = Text(cur, "", 12, "#f2eefc"); coinsEl.style.marginRight = 6;
             Win.Ico(cur, "scrap", 14).style.marginRight = 3; scrapEl = Text(cur, "", 12, "#f2eefc");
             // 2026-11-12：兩排篩選鈕前面各加一個小標示（部位／稀有），看得出各自是篩什麼
-            var fpRow = Row(bag); fpRow.style.justifyContent = Justify.Center; fpRow.style.marginTop = 6; { var fl = Text(fpRow, "部位", 11, "#a59fbd"); fl.style.marginRight = 4; fl.style.whiteSpace = WhiteSpace.NoWrap; fl.style.flexShrink = 0; }
+            var fpRow = Row(bag); fpRow.style.justifyContent = Justify.Center; fpRow.style.marginTop = 6; { var fl = Text(fpRow, "部位", 12, "#bab3d2"); fl.style.marginRight = 4; fl.style.whiteSpace = WhiteSpace.NoWrap; fl.style.flexShrink = 0; }
             filterPart = Row(fpRow);
-            var frRow = Row(bag); frRow.style.justifyContent = Justify.Center; frRow.style.marginTop = 2; frRow.style.marginBottom = 6; { var fl = Text(frRow, "稀有", 11, "#a59fbd"); fl.style.marginRight = 4; fl.style.whiteSpace = WhiteSpace.NoWrap; fl.style.flexShrink = 0; }
+            var frRow = Row(bag); frRow.style.justifyContent = Justify.Center; frRow.style.marginTop = 2; frRow.style.marginBottom = 6; { var fl = Text(frRow, "稀有", 12, "#bab3d2"); fl.style.marginRight = 4; fl.style.whiteSpace = WhiteSpace.NoWrap; fl.style.flexShrink = 0; }
             filterRar = Row(frRow);
             foreach (var (k, ic, n) in PARTS) { string key = k; FBtn(filterPart, ic, ic == null ? "全" : null, null, () => { fPart = key; Render(); }).userData = "p:" + k; }
             FBtn(filterRar, null, "全", null, () => { fRar = -1; Render(); }).userData = "r:-1";
@@ -170,7 +170,7 @@ namespace ZeroStar.UI
             var b = Box(p); Size(b, 38, 22); b.style.marginLeft = b.style.marginRight = 1; b.style.backgroundColor = C("#1a1430"); Border(b, 2, C("#3a2f52"));
             b.style.alignItems = Align.Center; b.style.justifyContent = Justify.Center; b.pickingMode = PickingMode.Position;
             if (icon != null) Win.Ico(b, icon, 16);
-            if (text != null) Text(b, text, 12, "#a59fbd", true);
+            if (text != null) Text(b, text, 12, "#bab3d2", true);
             if (dot != null) { var d = Box(b); Size(d, 10, 10); d.style.backgroundColor = C(dot); Border(d, 1, C("#000000")); }
             b.AddManipulator(new Clickable(() => { Sfx?.Invoke("ui"); on(); }));
             return b;
@@ -393,7 +393,7 @@ namespace ZeroStar.UI
             }
             double pw = Math.Round(Items.Power(st) * 10, MidpointRounding.AwayFromZero);
             var pwRow = Row(statsEl); pwRow.style.width = Length.Percent(100); pwRow.style.borderTopWidth = 1; pwRow.style.borderTopColor = C("#3a2f52"); pwRow.style.marginTop = 2; pwRow.style.justifyContent = Justify.SpaceBetween;
-            Text(pwRow, "戰力", 12, "#a59fbd"); Text(pwRow, pw.ToString(), 12, prevStats != null && pw != prevPw ? (pw > prevPw ? "#fff6c0" : "#ff8a7a") : "#ffd24a", true);
+            Text(pwRow, "戰力", 12, "#bab3d2"); Text(pwRow, pw.ToString(), 12, prevStats != null && pw != prevPw ? (pw > prevPw ? "#fff6c0" : "#ff8a7a") : "#ffd24a", true);
             prevStats = st; prevPw = pw;
             // 套裝湊到 2 件或 4 件的那一下：人像那邊爆一圈套裝顏色的光
             var sc2 = Items.SetCounts(g.Equip);
@@ -453,7 +453,7 @@ namespace ZeroStar.UI
             var slot = Items.Compare(it, g.Equip, g.Lv)?.slot; var old = slot != null ? g.Equip[slot] : null;
             Text(cmpEl, "身上的", 13, "#ffd24a", true).style.letterSpacing = 2;
             if (old != null) { var c = Box(cmpEl); c.style.marginTop = 4; ItemCard(c, old); if (old.Unique != null) Text(cmpEl, Items.UNIQUES.First(x => x.Id == old.Unique).Name, 12, "#ffcf8a"); }
-            else { var e = Text(cmpEl, "這個部位沒有裝備", 12, "#a59fbd"); e.style.marginTop = 20; e.style.unityTextAlign = TextAnchor.MiddleCenter; }
+            else { var e = Text(cmpEl, "這個部位沒有裝備", 12, "#bab3d2"); e.style.marginTop = 20; e.style.unityTextAlign = TextAnchor.MiddleCenter; }
         }
         void RenderDetail()
         {
@@ -476,10 +476,10 @@ namespace ZeroStar.UI
                     double v = row.v(st0);
                     var r = Row(detail); r.style.justifyContent = Justify.SpaceBetween; r.style.height = 17; r.style.borderBottomWidth = 1; r.style.borderBottomColor = C("#2a2244");
                     var left = Row(r); if (STAT_ICON.TryGetValue(row.k, out var ic)) Win.Ico(left, ic, 12).style.marginRight = 4;
-                    Text(left, row.n, 12, v != 0 ? "#c9c2dc" : "#6f6888");
-                    var val = Text(r, row.f(v), 12, v != 0 ? "#f2eefc" : "#6f6888", true); val.enableRichText = true;
+                    Text(left, row.n, 12, v != 0 ? "#c9c2dc" : "#878099");
+                    var val = Text(r, row.f(v), 12, v != 0 ? "#f2eefc" : "#878099", true); val.enableRichText = true;
                 }
-                var tip = Text(detail, "點物品看詳細，再點一次穿上\n▲ 比身上的好　! 新撿到的\n鎖頭＝鎖定（不會被拆）", 11, "#a59fbd"); tip.style.whiteSpace = WhiteSpace.Normal; tip.style.marginTop = 8;
+                var tip = Text(detail, "點物品看詳細，再點一次穿上\n▲ 比身上的好　! 新撿到的\n鎖頭＝鎖定（不會被拆）", 12, "#bab3d2"); tip.style.whiteSpace = WhiteSpace.Normal; tip.style.marginTop = 8;
                 detailScroll.Update(); return;
             }
             ItemCard(detail, it);
@@ -491,7 +491,7 @@ namespace ZeroStar.UI
                 Stretch(mb, Gen(8, 8, (x, y) => Color.Lerp(new Color(1, 240 / 255f, 160 / 255f, 0.12f), new Color(160 / 255f, 120 / 255f, 1, 0.12f), (x + y) / 14f)));
                 foreach (var (f, t) in MYTH_FORMS[it.Myth])
                 {
-                    bool on = g.Player.Form == f; var l = Text(mb, $"<b>{Game.FORM_NAME[f]}</b>　{t}", 12, on ? "#fff0a0" : "#a59fbd"); l.enableRichText = true; l.style.whiteSpace = WhiteSpace.Normal;
+                    bool on = g.Player.Form == f; var l = Text(mb, $"<b>{Game.FORM_NAME[f]}</b>　{t}", 12, on ? "#fff0a0" : "#bab3d2"); l.enableRichText = true; l.style.whiteSpace = WhiteSpace.Normal;
                 }
                 int stg = Items.AwakenStage(it), k = it.AwakenKills, next = stg < 3 ? Items.AWAKEN[stg] : 0;
                 var aw = Row(mb); aw.style.marginTop = 4; aw.style.marginBottom = 2;
@@ -500,9 +500,9 @@ namespace ZeroStar.UI
                 {
                     var bar = Box(aw); bar.style.flexGrow = 1; bar.style.height = 6; bar.style.backgroundColor = C("#1a1430"); Border(bar, 1, C("#5a4a20"));
                     var f2 = Box(bar); f2.style.height = Length.Percent(100); f2.style.width = Length.Percent(Mathf.Round(k * 100f / next)); f2.style.backgroundColor = C("#ffe066");
-                    Text(aw, $"{k}/{next}", 12, "#a59fbd").style.marginLeft = 6;
+                    Text(aw, $"{k}/{next}", 12, "#bab3d2").style.marginLeft = 6;
                 }
-                else Text(aw, "MAX", 12, "#a59fbd");
+                else Text(aw, "MAX", 12, "#bab3d2");
                 foreach (var l in MYTH_LORE[it.Myth].Take(stg)) Lore(mb, l);
             }
             // 套裝：套名＋身上穿了幾件，2 件／4 件效果（達成的亮起來）
@@ -514,8 +514,8 @@ namespace ZeroStar.UI
                 foreach (var (need, txt) in new[] { (2, S.two), (4, S.four) })
                 {
                     bool on = n >= need; var r = Box(sb); r.style.flexDirection = FlexDirection.Row; r.style.marginTop = 2;
-                    var b = Text(r, need.ToString(), 12, on ? "#0a0810" : "#a59fbd", true); Size(b, 16, 16); b.style.flexShrink = 0; b.style.unityTextAlign = TextAnchor.MiddleCenter; Border(b, 1, on ? C(S.color) : C("#4a3a60")); if (on) b.style.backgroundColor = C(S.color); b.style.marginRight = 6;
-                    var t = Text(r, txt, 12, on ? "#f2eefc" : "#a59fbd"); t.style.whiteSpace = WhiteSpace.Normal; t.style.flexShrink = 1;
+                    var b = Text(r, need.ToString(), 12, on ? "#0a0810" : "#bab3d2", true); Size(b, 16, 16); b.style.flexShrink = 0; b.style.unityTextAlign = TextAnchor.MiddleCenter; Border(b, 1, on ? C(S.color) : C("#4a3a60")); if (on) b.style.backgroundColor = C(S.color); b.style.marginRight = 6;
+                    var t = Text(r, txt, 12, on ? "#f2eefc" : "#bab3d2"); t.style.whiteSpace = WhiteSpace.Normal; t.style.flexShrink = 1;
                 }
             }
             // 按鈕
@@ -524,7 +524,7 @@ namespace ZeroStar.UI
             if (sel.Value.where == "bag" && !junk) PBtn(btns, "裝備", "go", () => Equip(sel.Value.i)).style.marginBottom = 3;
             else if (sel.Value.where == "equip")
             {
-                Text(btns, "已裝備", 12, "#a59fbd").style.width = Length.Percent(100);
+                Text(btns, "已裝備", 12, "#bab3d2").style.width = Length.Percent(100);
                 if (sel.Value.slot != "weapon") PBtn(btns, "卸下", "plain", () => Unequip(sel.Value.slot)).style.marginBottom = 3;
             }
             bool locked = g.Locked.Contains(it);
@@ -536,8 +536,8 @@ namespace ZeroStar.UI
             if (sel.Value.where == "bag" && !locked) PBtn(btns, $"拆解 <size=11>+{Items.RARITY[it.Rarity].Scrap}星塵</size>", "red", SalvageSel).style.marginBottom = 3;
             detailScroll.Update();
         }
-        void Empty(string text) { var e = Text(detail, text, 12, "#a59fbd"); e.enableRichText = true; e.style.unityTextAlign = TextAnchor.MiddleCenter; e.style.whiteSpace = WhiteSpace.Normal; e.style.marginTop = 40; }
-        static void Lore(VisualElement p, string text) { var l = Text(p, text, 12, "#a59fbd"); l.style.unityFontStyleAndWeight = FontStyle.Italic; l.style.whiteSpace = WhiteSpace.Normal; l.style.marginTop = 2; }
+        void Empty(string text) { var e = Text(detail, text, 12, "#bab3d2"); e.enableRichText = true; e.style.unityTextAlign = TextAnchor.MiddleCenter; e.style.whiteSpace = WhiteSpace.Normal; e.style.marginTop = 40; }
+        static void Lore(VisualElement p, string text) { var l = Text(p, text, 12, "#bab3d2"); l.style.unityFontStyleAndWeight = FontStyle.Italic; l.style.whiteSpace = WhiteSpace.Normal; l.style.marginTop = 2; }
 
         /// 每一格：縮放、開啟動畫、裝備軌道（90 秒一圈；拖東西時停下來）、訊息淡出
         public void Update(float dt)
