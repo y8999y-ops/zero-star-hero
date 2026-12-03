@@ -62,11 +62,11 @@ export function settingsScene(game, { from = "title" } = {}) {
       row("清除存檔", "清除後無法復原", clearBtn)]],
   ];
   if (!TABS.some(([t]) => t === lastTab)) lastTab = "sound";
-  const tabs = el("div.settabs"), body = el("section.set-group.setbody");
+  const tabs = el("div.settabs.ui-tabs"), body = el("section.set-group.setbody");
   const draw = (id) => {
     const ix = (x) => TABS.findIndex(([t]) => t === x), dir = Math.sign(ix(id) - ix(lastTab));
     lastTab = id;
-    tabs.replaceChildren(...TABS.map(([t, name]) => el(`button.btn.small${t === id ? ".on" : ""}`, { onclick: () => { if (t !== lastTab) { sfx("click"); draw(t); } } }, name)));
+    tabs.replaceChildren(...TABS.map(([t, name]) => el(`button.ui-tab${t === id ? ".on" : ""}`, { onclick: () => { if (t !== lastTab) { sfx("click"); draw(t); } } }, name)));
     body.replaceChildren(...TABS.find(([t]) => t === id)[2]().filter(Boolean));
     body.scrollTop = 0;
     slideIn(body, dir);
@@ -74,7 +74,7 @@ export function settingsScene(game, { from = "title" } = {}) {
   show(el("div.screen.settings", {},
     el("div.sethead", {},
       el("h2", {}, "設定"), tabs,
-      el("button.btn.setclose", { "aria-label": "關閉設定", title: "關閉", onclick: () => { sfx("click"); game.go(from); } }, "✕")),
+      el("button.pclose.setclose", { "aria-label": "關閉設定", title: "關閉", onclick: () => { sfx("click"); game.go(from); } }, "✕")),
     body));
   draw(lastTab);
 }
@@ -86,7 +86,7 @@ export function openPrivacy() {
   const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) back.remove(); } });
   // 標題列：左邊標題、右邊「關閉」（內容區放最大）
   back.append(el("div.panel.cloudmodal.privacy", {},
-    el("div.privhead", {}, el("div.ptitle", {}, "隱私權政策"), el("button.btn.gold.small", { onclick: () => { sfx("click"); back.remove(); } }, "關閉")),
+    el("div.privhead", {}, el("div.ptitle", {}, "隱私權政策"), el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); back.remove(); } }, "✕")),
     el("iframe.privframe", { src, title: "隱私權政策" })));
   document.querySelector("#app").append(back);
 }

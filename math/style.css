@@ -1738,3 +1738,58 @@ html:not(.reducemo) .pethatch { animation: acnow 1.2s ease-in-out infinite; }
 .pouttag { margin-left: 8px; padding: 1px 8px; background: #f2c24a; color: #2a1b10; border: 2px solid #2a1b10; font-size: 12px; font-weight: 800; vertical-align: middle; white-space: nowrap; }
 
 @media (max-height: 480px) { .petinfo:has(.petfoods) .petline { display: none; } }   /* 畫面矮：寵物的介紹那句話放不下，不要露半行 */
+
+/* ── 介面重新設計第 6 批（2026-12-03）：大廳的選單、委託清單、設定、彈窗、標題頁 ── */
+/* 選單：一張一張紙條，關閉是右上角的紅色蠟封；點旁邊也會關 */
+.panel.cloudmodal.wmenu { width: min(88%, 380px); gap: 10px; }
+.wmenu .privhead, .questpanel .privhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wmlist { display: grid; gap: 8px; }
+button.wmitem { font: inherit; font-size: 18px; font-weight: 800; min-height: 50px; padding: 0 8px; cursor: pointer; text-align: center; white-space: nowrap; }
+button.wmitem:active { filter: brightness(.92); }
+@media (max-height: 420px) { .wmlist { grid-template-columns: 1fr 1fr; } .panel.cloudmodal.wmenu { width: min(88%, 460px); } }
+/* 委託清單：整列是一張紙條，可以點；做完的是金色 */
+button.qcard.ui-slip { font: inherit; width: 100%; cursor: pointer; border: 9px solid transparent; box-shadow: none; padding: 0 4px; gap: 10px; color: #2a1b10; }
+button.qcard.ui-slip:disabled { cursor: default; opacity: .62; }
+button.qcard.ui-slip:not(:disabled):active { filter: brightness(.93); }
+.qcard.ui-slip .qtitle, .qcard.ui-slip .qtip { display: block; }
+.qcard.ui-slip .qtitle { color: #2a1b10; font-size: 16px; }
+.qcard.ui-slip .qtip { color: #6b5330; }
+.qcard.ui-slip .qnum { color: #8a3a12; }
+.qcard.ui-slip .qbar { background: #e2d2a8; border-color: #4a3418; }
+.qcard.ui-slip .qbar i { background: #e08a2a; }
+.qcard.ui-slip.claimed .qbar i { background: #4f9a5e; }
+.qcard.ui-slip .qreward { color: #8a3a12; white-space: nowrap; }
+.qcard.ui-slip .qreward small { color: #6b5330; }
+.qstate { flex: none; min-width: 84px; padding: 5px 8px; text-align: center; background: #2a1b10; color: #fff3b0; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.qcard.ready .qstate { background: #c2401e; color: #fff; }
+.qcard.claimed .qstate { background: none; color: #2f6b3c; }
+html:not(.reducemo) .qcard.ready .qstate { animation: acnow 1.2s ease-in-out infinite; }
+/* 彈窗的關閉鈕一律是紅色蠟封（寵物、戰鬥選項、設定） */
+.btn.setclose { width: 44px !important; height: 44px !important; border-image: var(--b-red) 9 fill stretch; --seam: #d8484e; color: #fff; font-size: 18px !important; font-weight: 800; text-shadow: none; }
+/* 彈窗的按鈕、標題大一點 */
+.cloudmodal > .ptitle { font-size: 20px; }
+.cloudbtns .btn { min-height: 44px; min-width: 104px; font-size: 16px; white-space: nowrap; }
+.loginwarn { font-size: 15px; }
+/* 設定：分類是索引標籤 */
+.settabs.ui-tabs { align-items: flex-end; gap: 4px; flex-wrap: nowrap; }
+.settabs .ui-tab { min-width: 76px; min-height: 40px; font-size: 15px; }
+.sethead .pclose { margin-left: 0; }
+.screen.settings { gap: 0; }
+.screen.settings .sethead { align-items: flex-end; padding-bottom: 0; }
+.screen.settings .sethead h2, .screen.settings .sethead .pclose { align-self: center; margin-bottom: 6px; }
+/* 標題頁：點任何地方就開始；角落小鈕看起來一樣大，但可以按的範圍往外多 6 點 */
+.screen.title { cursor: pointer; }
+.titletl .btn, .titlebr .btn { position: relative; }
+.titletl .btn::before, .titlebr .btn::before { content: ""; position: absolute; inset: -6px; }
+.titlebr { gap: 12px !important; }
+.titletl { gap: 12px !important; }
+@media (max-height: 420px) { .qcard.ui-slip .qtip { display: none; } }
+.qstate { background: none; color: #8a3a12; min-width: 72px; }
+/* 矮的螢幕：委託一列排成一行（名字｜進度｜獎勵），三個委託不用捲就看得完 */
+@media (max-height: 420px) {
+  .qcard.ui-slip .qmain { flex-direction: row; align-items: center; gap: 10px; }
+  .qcard.ui-slip .qtitle { flex: none; font-size: 15px; white-space: nowrap; }
+  .qcard.ui-slip .qprog { flex: 1; min-width: 60px; }
+  .qcard.ui-slip { min-height: 46px; }
+}
+.btn.setclose { min-width: 44px !important; max-width: 44px; flex: none; }

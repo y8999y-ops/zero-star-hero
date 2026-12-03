@@ -17,7 +17,8 @@ import { sfx } from "../audio.js";
 import { ATTRS, RANKS, GRADES, MAX_LV, expToNext } from "../data.js";
 import { profilePanel } from "./profile.js";
 import { petPanel, petNotice } from "./pet-panel.js";
-import { petsOf, giveEgg, EGG_NEED } from "../pets.js";
+import { petsOf, giveEgg, EGG_NEED, formOf, eggReady, eggNeed } from "../pets.js";
+import { petFrame, eggFrame } from "../../fx/pets.js";
 import { ACADEMIES } from "../practice.js";
 import { rankExamReady, addExp } from "../growth.js";
 import { deanFrame } from "../../fx/dean.js";
@@ -62,6 +63,8 @@ const BUILDINGS = [
 const PW = 2010;               // 橫幅全長（格）。2026-11-25 使用者：房子靠近一點、無關的小裝飾拿掉
 const DECOR = [];
 // 人：只有院長在井旁（2026-11-25 使用者：導師、同學的對話全部取消；學院點了直接進去練習）
+// 布告欄、寵物站的位置（格）
+const BOARD_X = 596, PET_X = 318;
 const NPCS = [
   { id: "dean", name: "圓周院長", x: 452, fn: (t) => deanFrame("idle", t) },
 ];
@@ -112,17 +115,18 @@ html:not(.reducemo) .gnew { animation: gnewpop 1.1s ease-in-out infinite alterna
 .hubb.glocked img { filter: saturate(.5) brightness(.9) drop-shadow(0 4px 3px rgba(20, 14, 40, .35)); }
 .hubb.glocked:hover img, .hubb.glocked:active img { filter: saturate(.6) brightness(.95) drop-shadow(0 0 4px #c9bdf0); }
 .hubb.glocked .hubname { color: #c9bdf0; }
-.hubd.gboard.glocked { filter: saturate(.5) brightness(.9) drop-shadow(0 3px 2px rgba(20, 14, 40, .3)); }
 /* 點建築時上方的名字：窄畫面「下一步」在第二排，名字往下放，不疊到提示列（審查 2026-12-02，667 寬長句會疊到） */
 @media (max-width: 780px) { .hubscr .hublabel { top: max(108px, calc(env(safe-area-inset-top) + 102px)); } }
-.whudr .btn.gbtn { display: inline-flex; align-items: center; gap: 3px; }
-.whudr .btn .glock { width: 14px; height: 20px; margin: -4px 0; }
-.whudr .btn.glocked { color: #c9bdf0; }
-.whudr .btn > .gnew { margin-left: 1px; }   /* 新字放在按鈕裡、字的右邊（放在角落會蓋到字或旁邊的紅點） */
-.whudr .btn.questBtn.new::after { top: -6px; right: -6px; }   /* 紅點往外移一點，不碰到「物」「託」字 */
-.btn.questBtn.ghint { box-shadow: 0 0 0 3px #ffe27a; }
-html:not(.reducemo) .btn.questBtn.ghint, html:not(.reducemo) .btn.petBtn.hint { animation: ghintpulse 1s ease-in-out infinite alternate; }
-@keyframes ghintpulse { to { box-shadow: 0 0 0 3px #ffe27a, 0 0 12px 2px #ffe27a; } }
+.gdot { flex: none; display: inline-block; width: 9px; height: 9px; margin-right: -3px; background: #ff5a7a; box-shadow: 0 0 0 2px #1b1433; }
+html:not(.reducemo) .gdot { animation: qdot 1s ease-in-out infinite alternate; }
+.hubp.hubpet .hubname { bottom: -16px; }
+.hubp.qtarget canvas { filter: drop-shadow(0 0 5px #ffe27a); }
+button.questbar { font: inherit; color: inherit; cursor: pointer; text-align: left; }
+button.questbar:disabled { cursor: default; opacity: 1; }
+button.questbar:not(:disabled):active { filter: brightness(.9); }
+.questbar .qchev { flex: none; color: #f2c24a; font-size: 13px; padding: 0 4px 0 2px; }
+html:not(.reducemo) .questbar .qchev { animation: qchev 1s ease-in-out infinite alternate; }
+@keyframes qchev { to { transform: translateX(3px); } }
 html:not(.reducemo) .hubb.gflash img { animation: gflash .5s ease-in-out 3; }
 @keyframes gflash { 50% { filter: drop-shadow(0 0 14px #fff3b0) drop-shadow(0 0 6px #f2c24a) brightness(1.2); } }
 html.reducemo .hubb.qtarget img { animation: none; filter: drop-shadow(0 0 8px #fff3b0) drop-shadow(0 0 3px #f2c24a); }
@@ -151,20 +155,17 @@ export function hubScene(game, { from } = {}) {
     ? el("button.wpacct" + (stu || isTeacher() ? "" : ".no"), { onclick: () => { if (busy) return; busy = true; sfx("click"); openLoginModal(game, (changed) => { busy = false; if (changed) { leave(); game.go("title"); } }); } },
         stu ? [el("small", {}, "學生"), stu.name] : isTeacher() ? [el("small", {}, "老師"), "試玩中"] : [el("i"), "未登入", el("small", {}, "點這裡登入")])
     : null;
-  // 每日委託（2026-12-01 使用者：要有一個面板，完成後可以按完成）：右上角「委託」按鈕，有可以領的就有紅點
-  // 引導（2026-12-02）：還沒開就說什麼時候開；剛開的第一次按先教一次
-  const questBtn = el("button.btn.small.questBtn.gbtn", { onclick: () => hudTap("quest", () => questPanel()) }, "委託");
-  // 寵物（企劃書 8b.1）：有蛋可以孵就亮紅點
-  let petHint = false;                // 頁頁剛送蛋：「寵物」按鈕亮框，打開過就不亮
-  const openPets = () => { busy = true; petHint = false; petPanel(s, () => { busy = false; petDot(); refreshGuide(); }); };
-  const petBtn = el("button.btn.small.questBtn.petBtn.gbtn", { onclick: () => hudTap("pets", openPets) }, "寵物");
-  const petDot = () => petBtn.classList.toggle("new", petNotice(s));
-  petDot();
+  // 2026-12-03 介面重新設計第 6 批（docs/介面設計規範.md 2b「能直接點圖的就不放按鈕」）：
+  //   右上角的「寵物」「委託」兩顆鈕拿掉 → 點廣場上的寵物（或蛋）、點布告欄；兩個東西下面都有名牌，
+  //   小鎖、「新」字、紅點（有蛋可以孵／有委託可以領）都掛在名牌上。右上角只剩「選單」。
+  //   上面的「下一步」整條可以點（「前往」鈕拿掉）。
+  let petHint = false;                // 頁頁剛送蛋：寵物的名牌亮紅點，打開過就不亮
+  let boardTag = null, petSp = null;  // 名牌（東西擺好之後才有）
+  const openPets = () => { busy = true; petHint = false; petPanel(s, () => { busy = false; placePet(); refreshGuide(); }); };
+  const petDot = () => drawTags(), questDot = () => drawTags();
   adoptLegacy(s);                   // 引導上線前就打過關的人：開著的功能直接算看過
   syncGuide(s);                     // 舊存檔用過的功能直接算看過（不亮新字、不再教）
-  const qbar = el("div.questbar");  // 「下一步」：內容在 refreshGuide() 填
-  // 今天的委託（第 11 批委託池）：委託開了才抽，抽好的當天固定
-  const questDot = () => { const d = daily(s); questBtn.classList.toggle("new", !!s.attr && isOpen(s, "quest") && todayQuests(s).some((q) => q.done(s) && !d.claimed.includes(q.id))); };
+  const qbar = el("button.questbar", { onclick: () => { if (!Q.target) return; if (Q.target !== "pets" && Q.target !== "quest") sfx("click"); goTarget(); } });  // 「下一步」：整條可以點；內容在 refreshGuide() 填
   const hud = el("div.whud", {},
     el("div.wpcol", {},
     // 個人卡（2026-11-26 使用者：看不清楚 → 字放大、底色實一點；點了打開個人資料，錯題本也在裡面）
@@ -177,7 +178,7 @@ export function hubScene(game, { from } = {}) {
       Object.keys(s.review).length ? el("span.wpdot", {}, `${Object.keys(s.review).length}`) : null),
     acct),
     qbar,
-    el("div.whudr", {}, petBtn, questBtn, el("button.btn.small.menuBtn", { onclick: () => menu() }, "選單")));
+    el("div.whudr", {}, el("button.btn.small.menuBtn", { onclick: () => menu() }, "選單")));
   world.append(floor);
   pan.append(world);
   // 左右兩邊的半透明大箭頭：提示可以左右滑（2026-11-26 使用者）；點了也會滑一段；滑到底那一邊就淡掉
@@ -185,7 +186,6 @@ export function hubScene(game, { from } = {}) {
   const arrowR = el("button.hubarrow.r", { "aria-label": "往右看", onclick: () => smoothScroll(pan.scrollLeft + app.clientWidth * 0.6, 500) }, "▶");
   const root = el("div.screen.hubscr", {}, sky, far, haze, pan, arrowL, arrowR, hud, label);
   show(root);
-  questDot();
 
   // ── 擺東西（位置都用「格」，換成 CSS 像素在 layout()） ──
   const items = [];          // { node, x, y（底部）, h, w? }
@@ -220,7 +220,7 @@ export function hubScene(game, { from } = {}) {
     const n = el("button.hubp", { "aria-label": name ?? "" }, cv);
     if (onTap) n.addEventListener("click", (e) => tap(e, onTap));
     const sh = el("div.hubshadow"); put(sh, x, 5, yBottom + 2, z - 1); sh.dataset.w = f0.w * scale * 0.55;   // 腳下的影子（不然像浮在空中）
-    const it = put(n, x, f0.h * scale, yBottom + (f0.h - f0.oy) * scale, z);
+    const it = put(n, x, f0.h * scale, yBottom + (f0.h - (f0.oy ?? f0.h)) * scale, z);
     sprites.push({ fn, cv, f0, it });
     return n;
   };
@@ -235,8 +235,41 @@ export function hubScene(game, { from } = {}) {
   for (const it of [...items]) if (it.node._gx != null) glow(it.node, it.node._gx, GY + 24, 35, "stele", "#ffa818");      // 書頁：字一筆一筆浮起來
   CHESTS.forEach((_, i) => { if (!s.chests.includes(i)) { const n = img("p/chest.png", ".hubd.hubtap"); n.addEventListener("click", (e) => tap(e, { id: `chest_${i}`, name: "數字鎖寶箱" })); put(n, CHEST_AT[i], 26, GY + 22, 35); glow(n, CHEST_AT[i], GY + 22, 35, "chest", "#ffb428"); } });
   INK_AT.forEach(([x, src], i) => { if (!daily(s).ink.includes(i)) { const n = img(src, ".hubd.hubtap"); n.addEventListener("click", (e) => tap(e, { id: `ink_${i}`, name: "墨水小點" })); put(n, x, 16, GY + 30, 34); glow(n, x, GY + 30, 34, "fossil", "#9a7cff"); } });
-  const boardImg = img("p/board.png", ".hubd.hubtap.gboard");
-  { const n = boardImg; n.addEventListener("click", (e) => tap(e, { id: "board", name: "布告欄・今日委託" })); put(n, 596, 44, GY + 4, 12); }
+  // 布告欄：點了看今日委託（跟建築一樣是一顆可以點的圖，下面有名牌）
+  const boardImg = el("button.hubb.gboard", { "aria-label": "布告欄・今日委託" }, img("p/board.png"), boardTag = el("span.hubname.gname"));
+  boardImg.addEventListener("click", (e) => tap(e, { id: "quest", name: "布告欄・今日委託" }));
+  put(boardImg, BOARD_X, 44, GY + 4, 12);
+  // 寵物：帶出門的那一隻（沒有就第一隻；還沒孵出來就是蛋）站在宿舍前面，點牠打開寵物面板。換了寵物、孵出來了就重新擺
+  function placePet() {
+    if (petSp) {
+      for (const n of petSp.nodes) { n.remove(); const i = items.findIndex((it) => it.node === n); if (i >= 0) items.splice(i, 1); }
+      const k = sprites.indexOf(petSp.sp); if (k >= 0) sprites.splice(k, 1);
+      petSp = null;
+    }
+    const P = petsOf(s), id = P.active && P.have[P.active] ? P.active : Object.keys(P.have)[0] ?? Object.keys(P.eggs)[0];
+    if (!s.attr || !id) return;
+    const have = P.have[id];
+    const fn = have ? (t) => petFrame(id, formOf(have.lv), "idle", t)
+      : (t) => eggFrame(id, t, { shake: eggReady(s, id) ? (Math.floor(t * 1.2) % 2 ? 1 : 0) : 0, crack: Math.min(3, Math.floor((Math.min(eggNeed(s, id), P.eggs[id]) / eggNeed(s, id)) * 4)) });
+    const n0 = items.length;
+    const n = sprite(fn, PET_X, 1, GY + 22, 41, { id: "pets", name: "寵物" }, "寵物");
+    n.classList.add("hubpet");
+    const tag = el("span.hubname.gname"); n.append(tag);
+    petSp = { sp: sprites.at(-1), nodes: items.slice(n0).map((it) => it.node), n, tag, top: sprites.at(-1).f0.h };
+    drawSprite(petSp.sp, 0);
+  }
+  placePet();
+  // 名牌上的字：小鎖、「新」、紅點
+  function drawTags() {
+    if (!boardTag) return;
+    const dot = () => el("i.gdot");
+    const qlock = s.attr && !isTeacher() ? lockAt(s, "quest") : null, qnew = !qlock && newAt(s, "quest").length > 0;
+    const claim = !!s.attr && isOpen(s, "quest") && todayQuests(s).some((q) => q.done(s) && !daily(s).claimed.includes(q.id));
+    boardImg.classList.toggle("glocked", !!qlock);
+    boardTag.replaceChildren(...(qlock ? [lockIcon()] : []), "今日委託", ...(qnew ? [el("span.gnew", {}, "新")] : []), ...(claim ? [dot()] : []));
+    boardImg.setAttribute("aria-label", qlock ? "布告欄，還沒開放" : claim ? "布告欄・今日委託，有獎勵可以領" : "布告欄・今日委託");
+    if (petSp) petSp.tag.replaceChildren("寵物", ...(petNotice(s) || petHint ? [dot()] : []));
+  }
 
   // ── 版面：依畫面高算 1 格多大 ──
   let u = 1;
@@ -277,8 +310,8 @@ export function hubScene(game, { from } = {}) {
   const bNode = (id) => world.querySelector(`.hubb[data-id="${id}"]`);
   const scrollTo = (id, ms = 900) => { const b = BUILDINGS.find((x) => x.id === id); if (b) smoothScroll(b.x * SP * u - app.clientWidth / 2, ms); return b; };
   const goTarget = (smooth = true) => {
-    if (Q.target === "pets") { hudTap("pets", openPets); return; }
-    if (Q.target === "quest") { hudTap("quest", () => questPanel()); return; }
+    if (Q.target === "pets") { smoothScroll(PET_X * SP * u - app.clientWidth / 2, 0); hudTap("pets", openPets); return; }
+    if (Q.target === "quest") { smoothScroll(BOARD_X * SP * u - app.clientWidth / 2, 0); hudTap("quest", () => questPanel()); return; }
     const b = scrollTo(Q.target, smooth ? 900 : 0);
     // 捲到了讓建築閃三下（減少動畫時只有常亮的光）
     const n = b && bNode(b.id);
@@ -296,23 +329,17 @@ export function hubScene(game, { from } = {}) {
       n.querySelector(".hubname").replaceChildren(...(lock ? [lockIcon()] : []), b.name, ...(nw ? [el("span.gnew", {}, "新")] : []));
       n.setAttribute("aria-label", lock ? `${b.name}，還沒開放` : nw ? `${b.name}，新開放` : b.name);
     }
-    // 布告欄沒有名牌：委託還沒開時跟鎖著的建築一樣變淡（審查 2026-12-02：原本看起來跟開著一樣）
-    boardImg.classList.toggle("glocked", !isTeacher() && !!lockAt(s, "board"));
-    for (const [btn, id, text] of [[petBtn, "pets", "寵物"], [questBtn, "quest", "委託"]]) {
-      const lock = s.attr && !isTeacher() ? lockAt(s, id) : null, nw = !lock && newAt(s, id).length > 0;
-      btn.classList.toggle("glocked", !!lock);
-      btn.replaceChildren(...(lock ? [lockIcon()] : []), text, ...(nw ? [el("span.gnew", {}, "新")] : []));
-    }
+    drawTags();
     Q = nextStep(s);
     qbar.classList.toggle("gnewbar", Q.kind === "new");
-    qbar.replaceChildren(el("span.qlabel", {}, Q.label), el("span.qtext", { title: Q.text }, Q.text),
-      Q.target ? el("button.btn.small.gold.qgo", { onclick: () => { if (Q.target !== "pets" && Q.target !== "quest") sfx("click"); goTarget(); } }, Q.target === "pets" || Q.target === "quest" ? "打開" : "前往") : null);
-    world.querySelectorAll(".hubb.qtarget").forEach((n) => n.classList.remove("qtarget"));
-    petBtn.classList.toggle("hint", Q.target === "pets" || petHint);
-    questBtn.classList.toggle("ghint", Q.target === "quest");
+    qbar.replaceChildren(el("span.qlabel", {}, Q.label), el("span.qtext", { title: Q.text }, Q.text), Q.target ? el("span.qchev", { "aria-hidden": "true" }, "▶") : null);
+    qbar.disabled = !Q.target;
+    world.querySelectorAll(".qtarget").forEach((n) => n.classList.remove("qtarget"));
     const tb = BUILDINGS.find((x) => x.id === Q.target);
-    arrow.hidden = !tb;
     if (tb) { arrowIt.x = tb.x * SP; arrowIt.y = GY + tb.dy - tb.h * BS - 2; bNode(tb.id)?.classList.add("qtarget"); }
+    else if (Q.target === "quest") { arrowIt.x = BOARD_X * SP; arrowIt.y = GY + 4 - 44 - 2; boardImg.classList.add("qtarget"); }
+    else if (Q.target === "pets" && petSp) { arrowIt.x = PET_X * SP; arrowIt.y = GY + 22 - petSp.top - 8; petSp.n.classList.add("qtarget"); }
+    arrow.hidden = !(tb || Q.target === "quest" || (Q.target === "pets" && petSp));
     layout();
   }
   refreshGuide();
@@ -386,7 +413,7 @@ export function hubScene(game, { from } = {}) {
     refreshGuide();
     return true;
   }
-  /** 右上角按鈕（寵物、委託）：跟點建築一樣先過引導 */
+  /** 從「下一步」或委託清單直接打開寵物、委託：跟點建築一樣先過引導 */
   async function hudTap(place, open) {
     if (busy) return;
     sfx("click");
@@ -447,6 +474,8 @@ export function hubScene(game, { from } = {}) {
     library: async () => { leave(); game.go("library"); },
     toGarden: async () => { leave(); game.go("area", { grade: "g1" }); },
     board: async () => { questPanel(); },
+    quest: async () => { questPanel(); },
+    pets: async () => { openPets(); },
   };
 
   const PREFIX = {
@@ -521,27 +550,29 @@ export function hubScene(game, { from } = {}) {
       const qs = todayQuests(s), d = daily(s);
       list.replaceChildren(...qs.map((q) => {
         const [c, n] = q.progress(s), claimed = d.claimed.includes(q.id), done = q.done(s);
-        const btn = claimed ? el("button.btn.small", { disabled: true }, "✔ 已完成")
-          : done ? el("button.btn.small.gold.qdone", { onclick: (e) => {
+        // 2026-12-03 簡化：整列可以點（做完了＝領獎；還沒＝帶你去），每列的按鈕拿掉
+        const go = claimed ? null
+          : done ? (e) => {
               if (d !== daily(s) || d.claimed.includes(q.id)) { draw(); return; }
               d.claimed.push(q.id); s.coins += q.coins; writeSave(s); sfx("level");
               const r = e.currentTarget.getBoundingClientRect();
-              uiFx(coinBurst, { x: r.left + r.width / 2, y: r.top }, { opts: { count: 8 } });
+              uiFx(coinBurst, { x: r.right - 60, y: r.top + r.height / 2 }, { opts: { count: 8 } });
               uiFx(questDone, { x: innerWidth / 2, y: innerHeight * 0.36 }, { lift: -8, shrink: 1 });      // 「任務完成」的緞帶和金印章
               draw(); refreshCoins(); questDot();
-            } }, "完成")
-          : el("button.btn.small", { onclick: () => { if (q.go !== "pets") sfx("click"); close(); questGo(q.go); } }, "前往");
-        return el(`div.qcard${claimed ? ".claimed" : done ? ".ready" : ""}`, {},
-          el("div.qmain", {},
-            el("div.qtitle", {}, q.text),
-            el("div.qprog", {}, el("span.qbar", {}, el("i", { style: { width: `${(100 * c) / n}%` } })), el("span.qnum", {}, `${c} / ${n}`)),
-            el("div.qtip", {}, q.tip)),
-          el("div.qside", {}, el("div.qreward", {}, `＋${q.coins}`, el("small", {}, "晶幣")), btn));
+            }
+            : () => { if (q.go !== "pets") sfx("click"); close(); questGo(q.go); };
+        return el(`button.ui-slip.qcard${claimed ? ".claimed" : done ? ".on.ready" : ""}`, { disabled: claimed, onclick: go },
+          el("span.qmain", {},
+            el("span.qtitle", {}, q.text),
+            el("span.qprog", {}, el("span.qbar", {}, el("i", { style: { width: `${(100 * c) / n}%` } })), el("span.qnum", {}, `${c} / ${n}`)),
+            el("span.qtip", {}, q.tip)),
+          el("span.qside", {}, el("span.qreward", {}, `＋${q.coins}`, el("small", {}, "晶幣")),
+            el("span.qstate", {}, claimed ? "✔ 領過了" : done ? "點我領獎" : "點我前往")));
       }));
     };
     draw(); writeSave(s);              // 今天抽到的委託記進存檔（重新開遊戲也是這三個）
     back.append(el("div.panel.cloudmodal.questpanel", {},
-      el("div.privhead", {}, el("div.ptitle", {}, "今日委託"), el("button.btn.setclose", { "aria-label": "關閉", onclick: () => { sfx("click"); close(); } }, "✕")),
+      el("div.privhead", {}, el("div.ptitle", {}, "今日委託"), el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); close(); } }, "✕")),
       list,
       el("div.qfoot", {}, "每天 0 點換新的委託")));
     document.querySelector("#app").append(back);
@@ -567,26 +598,29 @@ export function hubScene(game, { from } = {}) {
 
   function menu() {
     if (busy) return;
-    busy = true;
+    busy = true; sfx("click");
     const st = getStudent();
-    const p = el("div.panel.wmenu", {},
-      el("div.ptitle", {}, "選單"),
-      el("button.btn", { onclick: () => { leave(); game.go("menu"); } }, "學院島地圖"),
-      st || isTeacher() || isCloudAvailable() ? el("button.btn", { onclick: () => { p.remove(); openLoginModal(game, (changed) => { busy = false; if (changed) { leave(); game.go("title"); } }); } }, isTeacher() ? "老師（後台）" : st ? "切換帳號" : "登入") : null,
-      el("button.btn", { onclick: () => { leave(); game.go("settings", { from: "map" }); } }, "設定"),
-      el("button.btn", { onclick: () => { leave(); game.go("title"); } }, "回標題"),
-      el("button.btn.gold", { onclick: () => { p.remove(); busy = false; } }, "關閉"));
-    root.append(p);
+    const close = () => { back.remove(); busy = false; };
+    const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) close(); } });
+    const item = (text, fn) => el("button.ui-slip.wmitem", { onclick: () => { sfx("click"); fn(); } }, text);
+    back.append(el("div.panel.cloudmodal.wmenu", {},
+      el("div.privhead", {}, el("div.ptitle", {}, "選單"), el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); close(); } }, "✕")),
+      el("div.wmlist", {},
+        item("學院島地圖", () => { back.remove(); leave(); game.go("menu"); }),
+        st || isTeacher() || isCloudAvailable() ? item(isTeacher() ? "老師（後台）" : st ? "切換帳號" : "登入", () => { back.remove(); openLoginModal(game, (changed) => { busy = false; if (changed) { leave(); game.go("title"); } }); }) : null,
+        item("設定", () => { back.remove(); leave(); game.go("settings", { from: "map" }); }),
+        item("回標題", () => { back.remove(); leave(); game.go("title"); }))));
+    document.querySelector("#app").append(back);
   }
 
   // 入學後第一次回到大廳：頁頁送一顆寵物蛋（自己屬性的那座學院）；之前就玩過的人也會補送
   if (s.attr && s.seenIntro && !petsOf(s).giftId && !Object.keys(petsOf(s).have).length && ACADEMIES[s.attr]) {
-    giveEgg(s, s.attr, { gift: true }); syncGuide(s); writeSave(s); refreshGuide();
+    giveEgg(s, s.attr, { gift: true }); syncGuide(s); writeSave(s); placePet(); refreshGuide();
     busy = true;
     setTimeout(() => say([
       { who: "page", name: "頁頁", text: `等一下！剛才的戰鬥之後，${ACADEMIES[s.attr].place}的導師托我把這顆蛋交給你。` },
       { who: "page", name: "頁頁", text: `只要答對題目，蛋就會慢慢長大。答對 ${EGG_NEED.gift} 題就會孵出來，孵出來的寵物會跟著你一起戰鬥喔！` },
-      { who: "page", name: "頁頁", text: "右上角的「寵物」可以看蛋長得怎麼樣了。" },
+      { who: "page", name: "頁頁", text: "蛋就放在宿舍前面，點它可以看長得怎麼樣了。" },
     ]).finally(() => { busy = false; petDot(); petHint = true; refreshGuide(); }), 900);
   }
 

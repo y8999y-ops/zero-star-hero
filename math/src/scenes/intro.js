@@ -47,7 +47,7 @@ import { sharedTitleBg } from "./title-bg.js";
 //   ・右下角直排：設定、登出、退出（字不縮小、按鈕縮小）
 //   ・登入、登出後不重畫整個畫面（背景、標題都不動），只換會變的字
 //   ・背景跟載入、下載更新的畫面是同一張畫布（title-bg.js 的 sharedTitleBg），換畫面時雲不會跳
-let titleRefresh = null;
+let titleRefresh = null, skipAt = 0;
 export function titleScene(game) {
   if (titleRefresh && document.querySelector("#app > .screen.title")) return titleRefresh();      // 已經在標題頁：只更新，不重畫
   const shared = sharedTitleBg(), bg = shared.cv;
@@ -92,6 +92,10 @@ export function titleScene(game) {
     outBtn,
     el("button.btn.small", { onclick: () => { sfx("click"); askQuit(); } }, "退出"));
   const scr = el("div.screen.title", {}, bg, tl, logo, el("div.titlemenu", {}, startBtn, acct), br, ver);
+  // 2026-12-03 簡化（docs/介面設計規範.md 2b）：點畫面任何地方都是開始（角落的小鈕、登入那一行除外）。
+  //   開場動畫還在播的時候點一下是「跳過」，那一下不算開始
+  scr.addEventListener("click", (e) => { if (e.target.closest("button, a") || performance.now() < introEnd || performance.now() - skipAt < 500) return; start(); });
+  let introEnd = 0;
   // 會變的地方都在這裡：開始按鈕的字、歡迎那一行、登出鈕
   let offAuth = null;
   function refresh() {
@@ -109,6 +113,7 @@ export function titleScene(game) {
   offAuth = onAuthChange(() => refresh());
   refresh();
   const introMs = titleIntro(scr, { logo, tag: null, who: acct, menu: { children: [startBtn] }, late: [tl, br, ver] });
+  introEnd = performance.now() + Math.min(introMs, 900);
   if (noticeUnseen() && onlineInfo()?.notice) setTimeout(() => { if (document.querySelector("#app > .screen.title") && !document.querySelector(".cloudback")) openNotice(); }, 600 + introMs);
 }
 
@@ -177,7 +182,7 @@ function titleIntro(scr, { logo, tag, who, menu, late }) {
   // 點一下跳過：一層透明的蓋子先接住這一下（不會誤按到按鈕）
   const skip = el("div.tiskip"); scr.append(skip); extra.push(skip);
   const end = () => { cancelAnimationFrame(raf); anims.forEach((a) => { try { a.finish(); } catch {} }); extra.forEach((n) => n.remove()); };
-  skip.addEventListener("pointerdown", (e) => { e.preventDefault(); end(); });
+  skip.addEventListener("pointerdown", (e) => { e.preventDefault(); skipAt = performance.now(); end(); });
   setTimeout(end, total);
   return total;
 }
