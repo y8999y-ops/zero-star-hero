@@ -42,7 +42,7 @@ namespace ZeroStar.EditorTools
             SessionState.SetBool(KEY, false);
             var rs = Environment.GetEnvironmentVariable("REC_SNOW");   // 開場的積雪程度（錄融雪用）
             if (rs != null) { TownSnow.CoverStart = double.Parse(rs, System.Globalization.CultureInfo.InvariantCulture); TownSnow.Reset(); }
-            int w = int.Parse(Env("REC_W", "1152")), h = int.Parse(Env("REC_H", "648"));
+            int w = int.Parse(Env("REC_W", "2304")), h = int.Parse(Env("REC_H", "1296"));
             float fps = float.Parse(Env("REC_FPS", "60"), System.Globalization.CultureInfo.InvariantCulture);
             float seconds = float.Parse(Env("REC_SECONDS", "18"), System.Globalization.CultureInfo.InvariantCulture);
             string outFile = Env("REC_OUT", Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Golden", "rec", "play"));
@@ -52,7 +52,7 @@ namespace ZeroStar.EditorTools
             var movie = ScriptableObject.CreateInstance<MovieRecorderSettings>();
             movie.name = "ZeroStar";
             movie.Enabled = true;
-            movie.EncoderSettings = new CoreEncoderSettings { Codec = CoreEncoderSettings.OutputCodec.MP4, EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.Custom, TargetBitRate = 40 };   // 像素圖細、爆炸一大片變化：位元率拉高才不會糊成方塊
+            movie.EncoderSettings = new CoreEncoderSettings { Codec = CoreEncoderSettings.OutputCodec.MP4, EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.Custom, TargetBitRate = float.Parse(Env("REC_MBPS", "80"), System.Globalization.CultureInfo.InvariantCulture) };   // 像素圖細：影片壓縮把顏色解析度砍半，畫面要錄兩倍大（2304×1296）、位元率拉高，鮮豔的邊緣才不會暈開
             movie.CaptureAudio = false;
             movie.ImageInputSettings = new GameViewInputSettings { OutputWidth = w, OutputHeight = h };
             movie.OutputFile = outFile;
