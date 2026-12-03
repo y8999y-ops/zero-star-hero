@@ -10,17 +10,21 @@ import { UNIT_NAME } from "../data.js";
 import { LESSONS, lessonExamples, ACADEMIES, ACADEMY_OF } from "../practice.js";
 import { writeSave } from "../save.js";
 
+const A = (p) => new URL(`../../assets/${p}`, import.meta.url).href;
+const BG = () => el("div.mbg", { style: { backgroundImage: `url(${A("battle-hd/library/back.jpg")})` } });
 const backTo = (game, back) => (back?.scene === "academy" ? game.go("academy", { academy: back.academy }) : game.go("library"));
 
 export function lessonList(game) {
   const s = game.save;
   const weak = new Set(Object.values(s.review ?? {}).map((r) => r.branch).filter(Boolean));
   const ids = Object.keys(UNIT_NAME).sort((a, b) => weak.has(b) - weak.has(a));
-  show(el("div.screen.lessons", {},
-    el("h2", {}, "魔法教室"),
-    el("div.lgrid", {}, ...ids.map((b) => el("button.btn.lbtn", { onclick: () => { sfx("click"); game.go("lesson", { branch: b }); } },
-      el("span.ln", {}, UNIT_NAME[b]), el("span.la", {}, ACADEMIES[ACADEMY_OF[b]].name), weak.has(b) ? el("span.lweak", {}, "要複習") : null))),
-    el("button.btn.gold", { onclick: () => game.go("library") }, "回圖書館大廳")));
+  // 2026-12-03 介面重新設計第 3 批：背景是圖書館（調暗）、緞帶、左上角返回；十種魔法各一張紙條（點了就進去），錯題本裡有的排前面、金色、標「要複習」
+  show(el("div.screen.lessons.les2", {},
+    BG(),
+    el("button.btn.ui-back", { onclick: () => { sfx("click"); game.go("library"); } }, "回圖書館"),
+    el("div.mtop", {}, el("span.ui-ribbon", {}, "魔法教室")),
+    el("div.lgrid", {}, ...ids.map((b) => el(`button.ui-slip.lbtn${weak.has(b) ? ".on" : ""}`, { onclick: () => { sfx("click"); game.go("lesson", { branch: b }); } },
+      el("span.ln", {}, UNIT_NAME[b]), el("span.la", {}, ACADEMIES[ACADEMY_OF[b]].name), weak.has(b) ? el("span.lweak", {}, "要複習") : null)))));
 }
 
 export async function lessonScene(game, { branch = "big", back = null } = {}) {
@@ -29,20 +33,25 @@ export async function lessonScene(game, { branch = "big", back = null } = {}) {
   const qs = await lessonExamples(branch);
   const [ex, ...tries] = qs;
   const body = el("div.lbody");
-  const root = el("div.screen.lesson", {},
-    el("h2", {}, `魔法教室・${UNIT_NAME[branch]}`),
-    el("ol.lpoints", {}, ...L.points.map((t) => el("li", {}, mathText(t)))),
-    body,
-    el("div.row", {},
-      el("button.btn", { onclick: () => game.go("lesson", { branch, back }) }, "換一組題目"),
-      el("button.btn.gold", { onclick: () => backTo(game, back) }, back?.scene === "academy" ? `回${ACADEMIES[back.academy].name}` : "回圖書館")));
+  // 2026-12-03 介面重新設計第 3 批：一本攤開的書——左頁「重點」，右頁「例題」和「試試看」（右頁可以往下捲）；
+  //   離開在左上角；「換一組題目」在右上角；例題點一下就看算法（不再有「看算法」按鈕）
+  const root = el("div.screen.lesson.les2", {},
+    BG(),
+    el("button.btn.ui-back", { onclick: () => { sfx("click"); backTo(game, back); } }, back?.scene === "academy" ? "回學院" : "回圖書館"),
+    el("div.mtop", {}, el("span.ui-ribbon", {}, UNIT_NAME[branch])),
+    el("button.btn.lnew", { onclick: () => { sfx("click"); game.go("lesson", { branch, back }); } }, "換一組題目"),
+    el("div.lbook", {},
+      el("div.ui-page.lleft", {}, el("div.lsub", {}, "重點"), el("ol.lpoints", {}, ...L.points.map((t) => el("li", {}, mathText(t))))),
+      el("div.ui-page.lright", {}, body)));
   show(root);
 
   // 例題：先自己想，再看算法
   if (ex) {
     const how = el("div.lhow", { hidden: true }, mathText(`答案：${ex.answer}${ex.unit ? " " + ex.unit : ""}`), el("br"), mathText(ex.explain ?? ""));
-    body.append(el("div.lsec", {}, el("div.lsub", {}, "例題"), el("div.lq", {}, mathText(ex.text)),
-      el("button.btn.small", { onclick: (e) => { how.hidden = false; e.target.remove(); sfx("good"); } }, "看算法"), how));
+    const tip = el("div.ltip", {}, "先自己想一想，再點這一題看算法");
+    const exBox = el("div.ui-slip.lex", { role: "button", tabindex: "0", "aria-label": "看算法", onclick: () => { if (!how.hidden) return; how.hidden = false; tip.remove(); exBox.classList.add("on"); sfx("good"); } },
+      el("div.lq", {}, mathText(ex.text)), tip, how);
+    body.append(el("div.lsec", {}, el("div.lsub", {}, "例題"), exBox));
   }
   // 試三題
   let done = 0, ok = 0;

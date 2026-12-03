@@ -1524,3 +1524,70 @@ html:not(.reducemo) .areaunit.next .areatag { animation: atagbob .8s ease-in-out
 button.shopleft2 { font: inherit; cursor: pointer; }
 button.shopleft2:active { filter: brightness(.95); }
 .shop2 .shopme { padding: 3px 10px; background: #2a2244; color: #fff3b0; border: 2px solid #f2c24a; font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── 介面重新設計第 3 批（2026-12-03）：學院、任務練習、魔法教室 ── */
+.acplace { display: inline-block; vertical-align: top; margin: 6px 0 0 8px; padding: 2px 10px; background: #120d22cc; border: 2px solid #f2c24a; border-radius: 999px; color: #fff3b0; font-weight: 700; font-size: 13px; }
+/* 學院：左邊建築、右邊一張書頁 */
+.ac2 .acbuild { left: 2%; bottom: 3%; height: 76%; max-width: 40%; z-index: 1; }
+.ac2 .acpanel { right: max(12px, env(safe-area-inset-right)); top: 58px; bottom: max(10px, env(safe-area-inset-bottom)); width: min(56%, 600px); background: none; border-radius: 0; padding: 0 2px; gap: 8px; overflow-y: auto; z-index: 1; color: #2a1b10; scrollbar-width: thin; }
+.acsec { display: flex; flex-direction: column; gap: 6px; }
+.ach { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; color: #2a1b10; }
+.ach > span { font-size: 12px; font-weight: 600; color: #6a4a2a; }
+.ac2 .aclen { margin-left: auto; gap: 4px; font-size: 13px; font-weight: 700; color: #6a4a2a; }
+.ac2 .aclen .btn { flex: none; min-width: 52px; min-height: 36px; padding: 0 6px 2px; opacity: 1; outline: none; font-size: 14px; }
+.ac2 .aclen .btn.on { border-image-source: var(--b-gold); --seam: #f2c24a; outline: none; }
+.actrain { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.accard2 { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 92px; box-sizing: border-box; padding: 0 6px 2px; cursor: pointer; }
+.accard2.on { border-image-source: var(--f-slip-on); --seam: #fff3b0; animation: acnow 1.6s ease-in-out infinite; }
+@keyframes acnow { 50% { transform: translateY(-2px); } }
+html.reducemo .accard2.on { animation: none; }
+.accard2:active { filter: brightness(.95); transform: translateY(2px); }
+.accard2 .actitle { font-size: 17px; line-height: 1.25; font-weight: 800; color: #2a1b10; }
+.acstars { font-size: 20px; letter-spacing: 3px; color: #e89a10; text-shadow: -1px 0 #2a1b10, 1px 0 #2a1b10, 0 -1px #2a1b10, 0 1px #2a1b10; line-height: 1.1; }
+.acstars .off { color: #d9c7a0; text-shadow: none; }
+.acgo { font-size: 13px; font-weight: 700; color: #6a4a2a; }
+.accard2 .aclearn { position: absolute; right: 2px; bottom: 4px; min-height: 40px; min-width: 64px; font-size: 14px; align-self: auto; }
+.ac2 .actasks { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
+.ac2 .actask { min-height: 54px; box-sizing: border-box; padding: 0 20px 2px 4px; background: none; font: inherit; cursor: pointer; justify-content: center; color: #2a1b10; }
+.ac2 .actask:active { filter: brightness(.95); transform: translateY(2px); }
+.ac2 .actask b { font-size: 15px; }
+.ac2 .actask span { font-size: 12px; color: #6a4a2a; }
+.ac2 .actask i { right: 2px; top: 0; color: #b0660a; font-size: 15px; }
+@media (max-width: 620px) { .ac2 .acbuild { display: none; } .ac2 .acpanel { width: auto; left: max(12px, env(safe-area-inset-left)); } }
+
+/* 任務練習 */
+.screen.taskroom.tr2 { position: relative; height: 100%; overflow: hidden; padding: 0; background: #17122a; }
+.tr2 .mtop { z-index: 8; }
+.tr2 .ui-back { z-index: 9; }
+.tr2 .trlv { position: absolute; right: max(10px, env(safe-area-inset-right)); top: 12px; z-index: 9; gap: 3px; }
+.tr2 .trlv .ui-tab { min-height: 40px; font-size: 14px; }
+.tr2 .trhost, .tr2 .trnote { top: 54px; }
+.tr2 .trbtns .btn { min-height: 48px; min-width: 120px; font-size: 17px; }
+@media (max-width: 700px) { .tr2 .acplace { display: none; } }
+
+/* 魔法教室：清單 */
+.screen.les2 { position: relative; display: block; padding: 0; height: 100%; min-height: 0; overflow: hidden; }
+.les2 .lgrid { position: absolute; left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); top: 62px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(72px, 1fr); gap: 10px; overflow-y: auto; align-content: start; }
+.les2 .lbtn { position: relative; background: none; font: inherit; cursor: pointer; justify-content: center; padding: 0 2px 2px; color: #2a1b10; }
+.les2 .lbtn:active { filter: brightness(.95); transform: translateY(2px); }
+.les2 .lbtn .ln { font-size: 17px; font-weight: 800; }
+.les2 .lbtn .la { font-size: 12px; color: #6a4a2a; }
+.les2 .lbtn .lweak { position: absolute; right: -4px; top: -6px; padding: 1px 8px; background: #d8484e; color: #fff; border: 2px solid #2a1b10; font-size: 12px; font-weight: 800; }
+@media (max-width: 700px) { .les2 .lgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 魔法教室：一課 */
+.les2 .lnew { position: absolute; right: max(10px, env(safe-area-inset-right)); top: 8px; z-index: 5; min-height: 44px; font-size: 15px; }
+.lbook { position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); top: 58px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 1; display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 10px; }
+.lleft, .lright { min-height: 0; overflow-y: auto; padding: 0 4px; scrollbar-width: thin; }
+.les2 .lsub { font-size: 16px; color: #8a3a12; }
+.les2 .lpoints { font-size: 16px; line-height: 1.75; color: #2a1b10; padding-left: 1.3em; margin-top: 4px; }
+.les2 .lbody { display: flex; flex-direction: column; gap: 10px; }
+.les2 .lsec { background: none; padding: 0; border-radius: 0; }
+.les2 .lq { font-size: 17px; font-weight: 700; color: #2a1b10; }
+.lex { cursor: pointer; padding: 0 4px 2px; }
+.lex.on { cursor: default; }
+.ltip { font-size: 13px; font-weight: 700; color: #6a4a2a; }
+.les2 .lhow { color: #1f6a2a; font-weight: 700; font-size: 15px; }
+.les2 .ltry { border-top: 2px dashed #d8c8a8; padding: 8px 0; gap: 6px; }
+.les2 .lopts .btn { min-height: 44px; min-width: 72px; font-size: 16px; }
+.les2 .lfb, .les2 .lend { font-size: 15px; font-weight: 700; color: #8a3a12; }
+@media (max-width: 700px) { .lbook { grid-template-columns: 1fr; overflow-y: auto; } .lleft, .lright { overflow: visible; } }
