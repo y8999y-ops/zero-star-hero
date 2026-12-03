@@ -62,6 +62,7 @@ function meBody(s) {
   const starsAll = Object.values(s.stars ?? {}).reduce((x, n) => x + n, 0);
   const cleared = Object.keys(GRADES).filter((g) => (s.stars[`${g}-boss`] ?? 0) > 0).length;
   const tile = (k, v, color) => el("div.ptile", {}, el("span.pk", {}, k), el("b.pv", color ? { style: { color } } : {}, v));
+  const mini = (k, v) => el("span.pmini", {}, k, el("b", {}, v));
   return [
     el("div.phead", {},
       el("div.pbadge", { style: { "--c": a?.color ?? "#ccc" } }, a?.name ?? "？"),
@@ -69,17 +70,19 @@ function meBody(s) {
         el("div.pname", {}, rank.name, el("span.plv", {}, `Lv ${s.lv}`)),
         el("div.pschool", { style: { color: a?.color } }, a ? `${a.school}・${a.type}` : "還沒共鳴"),
         el("div.expbar", {}, el("div.fill", { style: { width: max ? "100%" : `${(100 * s.exp) / need}%` } }), el("span", {}, max ? "MAX" : `經驗 ${s.exp} / ${need}`)))),
-    el("div.ptiles", {},
+    // 2026-12-03 資訊減量（規範 2d）：十個一樣大的格子 → 四個大的（學生最在意的），其他六個縮成下面一排小字
+    el("div.ptiles.pbig", {},
       tile("晶幣", `${s.coins}`, "#ffd76a"),
       tile("魔力", `${maxHp(s.lv)} 顆心`, "#ff8aa0"),
-      tile("魔法書", `${totalStars(s)} / 30 ★`, "#ffd76a"),
-      tile("副屬性", s.subAttr ? ATTRS[s.subAttr].name : s.lv >= 20 ? "還沒選" : "Lv20 開放", s.subAttr ? ATTRS[s.subAttr].color : null),
-      tile("頁頁", pagePageForm(s)),
-      tile("萬題之書", `${bookChapters(s)} 章`),
-      tile("淨化區域", `${cleared} / ${Object.keys(GRADES).length}`),
       tile("關卡星星", `${starsAll} ★`, "#ffd76a"),
-      tile("挑戰最佳", `連對 ${s.challengeBest ?? 0}`),
       tile("墨水圖鑑", `${Object.keys(s.dex ?? {}).length} 種`)),
+    el("div.pminis", {},
+      mini("魔法書", `${totalStars(s)} / 30 ★`),
+      mini("淨化區域", `${cleared} / ${Object.keys(GRADES).length}`),
+      mini("萬題之書", `${bookChapters(s)} 章`),
+      mini("挑戰最佳", `連對 ${s.challengeBest ?? 0}`),
+      mini("頁頁", pagePageForm(s)),
+      mini("副屬性", s.subAttr ? ATTRS[s.subAttr].name : s.lv >= 20 ? "還沒選" : "Lv20 開放")),
     next ? el("div.pnote", {}, `下一個等級獎勵：Lv${next[0]} ${next[1]}`) : null,
   ];
 }

@@ -16,8 +16,9 @@ export function academyScene(game, { academy = "fire" } = {}) {
 
   // 題數：3、5、10 題（2026-11-25 使用者），記住上次選的
   let len = LENGTHS.includes(s.pracLen) ? s.pracLen : 3;
-  const lenRow = el("div.aclen", {}, el("span", {}, "一次練"), ...LENGTHS.map((n) => el("button.btn.small" + (n === len ? ".on" : ""), {
-    onclick: (e) => { sfx("click"); len = s.pracLen = n; writeSave(s); lenRow.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === e.currentTarget)); } }, LEN_NAME[n])));
+  // 2026-12-03 資訊減量（docs/介面設計規範.md 2d）：一頁原本有三顆題數鈕、兩門課、兩顆「學一學」、最多九個動手任務。
+  //   ・上面兩個索引標籤「訓練｜動手任務」，一次只看一種。
+  //   ・訓練：只有兩張大紙條。點了才問「一次練多少」（上次選的是金色）；「先學一學」也在那裡。
   // 2026-12-03 介面重新設計第 3 批（docs/介面設計規範.md）：
   //   ・背景是這座學院的地方（調暗）、上面是緞帶、左上角統一的返回鈕；左邊是學院的建築，右邊一張書頁。
   //   ・兩門課各一張大紙條：**點紙條＝開始訓練**（不再有「開始訓練」按鈕）；星星少的那一門是金色的（現在該練的）。「學一學」是紙條上的小標籤。
@@ -26,30 +27,44 @@ export function academyScene(game, { academy = "fire" } = {}) {
   const nowB = AC.branches[stars.indexOf(Math.min(...stars))];
   const card = (b) => {
     const st = unitStars(s, b);
-    const go = () => { sfx("click"); s.returnTo = { scene: "academy", academy }; writeSave(s); game.go("battle", { grade: "g1", mode: "practice", practice: { academy, branch: b, level: 0, count: len } }); };
-    return el(`div.ui-slip.accard2${b === nowB && st < 3 ? ".on" : ""}`, { role: "button", tabindex: "0", "aria-label": `開始訓練：${UNIT_NAME[b]}`, onclick: go, onkeydown: (e) => { if (e.key === "Enter") go(); } },
-      el("div.actitle", {}, UNIT_NAME[b]),
-      el("div.acstars", {}, ...[0, 1, 2].map((i) => el(`span${i < st ? "" : ".off"}`, {}, "★"))),
-      el("div.acgo", {}, "點我開始"),
-      el("button.btn.small.aclearn", { onclick: (e) => { e.stopPropagation(); sfx("click"); game.go("lesson", { branch: b, back: { scene: "academy", academy } }); } }, "學一學"));
+    const start = (n) => { sfx("click"); len = s.pracLen = n; s.returnTo = { scene: "academy", academy }; writeSave(s); game.go("battle", { grade: "g1", mode: "practice", practice: { academy, branch: b, level: 0, count: n } }); };
+    const ask = () => {
+      sfx("click");
+      const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) back.remove(); } });
+      back.append(el("div.ui-page.acask", {},
+        el("div.acaskh", {}, UNIT_NAME[b], el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); back.remove(); } }, "✕")),
+        el("div.acasks", {}, "一次練多少？"),
+        el("div.acasklen", {}, ...LENGTHS.map((n) => el(`button.btn${n === len ? ".gold" : ""}`, { onclick: () => { back.remove(); start(n); } }, el("b", {}, LEN_NAME[n]), el("small", {}, `${n} 題`)))),
+        el("button.ui-slip.acasklearn", { onclick: () => { sfx("click"); back.remove(); game.go("lesson", { branch: b, back: { scene: "academy", academy } }); } }, "還不太會？先學一學")));
+      document.querySelector("#app").append(back);
+    };
+    return el(`button.ui-slip.accard2.accard3${b === nowB && st < 3 ? ".on" : ""}`, { "aria-label": `訓練：${UNIT_NAME[b]}`, onclick: ask },
+      el("span.actitle", {}, UNIT_NAME[b]),
+      el("span.acstars", {}, ...[0, 1, 2].map((i) => el(`span${i < st ? "" : ".off"}`, {}, "★"))),
+      el("span.acgo", {}, "點我開始"));
   };
   // 任務練習（四年級素養任務，第 8 批）：這座學院管的操作板，自由練、不限次數。做過的右上角有記號
   const MARK = ["", "△", "○", "◎"];
-  const taskCard = () => {
-    const mine = Object.entries(BOARD_META).filter(([, m]) => m.academy === academy);
-    if (!mine.length) return null;
-    return el("div.acsec", {},
-      el("div.ach", {}, "動手任務", el("span", {}, "自由練習，不限次數")),
-      el("div.actasks", {}, ...mine.map(([id, m]) => el("button.ui-slip.actask", { onclick: () => { sfx("click"); game.go("taskroom", { board: id, academy }); } },
-        el("b", {}, m.name), el("span", {}, m.topic), el("i", {}, MARK[taskStatus(s.taskStat?.[id])])))));
+  const mine = Object.entries(BOARD_META).filter(([, m]) => m.academy === academy);
+  const page = el("div.ui-page.acpage");
+  const tabs = el("div.ui-tabs.actabs");
+  let tab = "train";
+  const draw = () => {
+    tabs.replaceChildren(...[["train", "訓練"], ["task", "動手任務"]].filter(([k]) => k === "train" || mine.length).map(([k, t]) =>
+      el(`button.ui-tab${k === tab ? ".on" : ""}`, { onclick: () => { if (k !== tab) { sfx("click"); tab = k; draw(); } } }, t)));
+    page.classList.toggle("tasks", tab === "task");
+    page.replaceChildren(...(tab === "train" ? [el("div.actrain", {}, ...AC.branches.map(card))]
+      : [el("div.acnote", {}, "自由練習，不限次數"),
+         el("div.actasks", {}, ...mine.map(([id, m]) => el("button.ui-slip.actask", { onclick: () => { sfx("click"); game.go("taskroom", { board: id, academy }); } },
+           el("b", {}, m.name), el("span", {}, m.topic), el("i", {}, MARK[taskStatus(s.taskStat?.[id])]))))]));
+    page.scrollTop = 0;
   };
+  draw();
   const root = el("div.screen.acscr.ac2", {},
     el("div.mbg", { style: { backgroundImage: `url(${A(`battle-hd/${AC.area}/back.jpg`)})` } }),
     el("button.btn.ui-back", { onclick: () => { sfx("click"); game.go("map", { from: academy }); } }, "回大廳"),
     el("div.mtop", {}, el("span.ui-ribbon", {}, AC.name), el("span.acplace", {}, AC.place)),
     el("img.acbuild", { src: A(`hub/${AC.art}`), alt: AC.name }),
-    el("div.ui-page.acpanel", {},
-      el("div.acsec", {}, el("div.ach", {}, "訓練", lenRow), el("div.actrain", {}, ...AC.branches.map(card))),
-      taskCard()));
+    el("div.acpanel.acpanel3", {}, tabs, page));
   show(root);
 }

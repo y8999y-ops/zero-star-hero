@@ -64,6 +64,7 @@ export function petPanel(s, onClose) {
   const pop = (text, cls = "") => { const n = el(`div.petpop${cls}`, {}, text); main.querySelector(".petstage")?.append(n); setTimeout(() => n.remove(), 1400); };
   const floatHearts = () => { const st = main.querySelector(".petstage"); if (!st || reduced()) return; for (let i = 0; i < 5; i++) { const h = el("i.petheart", { style: { left: `${30 + Math.random() * 40}%`, animationDelay: `${i * 0.12}s` } }, "♥"); st.append(h); setTimeout(() => h.remove(), 1600); } };
 
+  let showSkill = false;
   function drawMain() {
     const p = P.have[sel], egg = P.eggs[sel] != null;
     if (p) {
@@ -86,13 +87,15 @@ export function petPanel(s, onClose) {
       main.replaceChildren(
         el("div.petstage" + (m >= HAPPY ? ".happy" : ""), {}, cv),
         el("div.petinfo", {},
-          el("div.pname", {}, petName(sel, p.lv), el("span.plv", {}, `Lv ${p.lv}`), active ? el("span.pouttag", {}, "出門中") : null),
+          el("div.pname", {}, petName(sel, p.lv), el("span.plv", {}, `Lv ${p.lv}`), active ? el("span.pouttag", {}, "出門中") : null,
+            // 2026-12-03 資訊減量（規範 2d）：招式和介紹平常收起來，點這個小牌子才看
+            el(`button.pmore${showSkill ? ".on" : ""}`, { onclick: () => { sfx("click"); showSkill = !showSkill; drawMain(); } }, showSkill ? "收起來" : "看招式")),
           el("div.expbar", {}, el("div.fill", { style: { width: p.lv >= MAX_PET_LV ? "100%" : `${(100 * p.exp) / petExpNext(p.lv)}%` } }), el("span", {}, p.lv >= MAX_PET_LV ? "MAX" : `經驗 ${p.exp} / ${petExpNext(p.lv)}`)),
           el("div.petrow", {}, el("span.plab", {}, "心情"), hearts(m), el("span.pmood", {}, m >= HAPPY ? "開心！第一招多放一次" : "普通")),
-          el("div.petrow", {}, el("span.plab", {}, "招式"), el("span.pskills", {},
+          el("div.petrow", { hidden: !showSkill }, el("span.plab", {}, "招式"), el("span.pskills", {},
             ...petSkills(sel, p.lv).map((b) => el("span.pskill", { title: skillDesc(b) }, skillName(b), el("small", {}, skillDesc(b)))),
             formOf(p.lv) < 1 ? el("span.pskill.lock", {}, `Lv4 學會${skillName(ACADEMIES[sel].branches[1])}`) : formOf(p.lv) < 2 ? el("span.pskill.lock", {}, "Lv8 進化：每招多放一次") : el("span.pmood", {}, "進化：每招多放一次"))),
-          el("div.petline", {}, PET[sel].line),
+          el("div.petline", { hidden: !showSkill }, PET[sel].line),
           foods));
       // 「帶牠出門」跟食物排在同一列（已經出門的就不放按鈕，名字旁邊有「出門中」的小牌子）
       if (!active) foods.append(el("button.btn.small.petout", { onclick: () => { P.active = sel; writeSave(s); sfx("click"); modeUntil = performance.now() + 800; drawMain(); drawSlots(); } }, "帶牠出門"));

@@ -48,31 +48,20 @@ export function mapScene(game) {
       el("div.mstars", {}, lock ? "還沒開" : done ? "已恢復色彩" : `★ ${n} / 12`));
     return card;
   };
-  const left = el("div.mleft", {}, el("div.mh", {}, "去哪裡"), el("div.mplaces", {}, ...GRADE_IDS.map(place)));
-
-  // ── 右頁：我的進度 ──
+  // 2026-12-03 資訊減量（docs/介面設計規範.md 2d）：右頁「我的進度」整個拿掉——等級、魔力、下一個獎勵在個人資料（大廳左上角的個人卡），
+  //   錯題本、成長日記在圖書館和個人資料，共鳴之井在大廳，這裡不再重複放。這一頁只做一件事：選要去哪一區。
+  //   可以升階考核的時候，上面多一條金色的鈕。
   const examLock = teacher ? null : lockAt(s, "b_clock");
   const exam = rankExamReady(s) && !examLock
     ? el("button.btn.gold.mexam", { onclick: () => game.go("battle", { grade: s.lastGrade ?? "g1", mode: "exam" }) }, "鐘塔亮了！參加升階考核")
     : null;
-  const reviewN = Object.keys(s.review ?? {}).length;
-  const tool = (name, sub, fn) => el("button.ui-slip.mtool", { onclick: fn }, el("b", {}, name), el("span", {}, sub));
-  const right = el("div.ui-page.mright", {},
-    el("div.mwho", {}, el("b", {}, rank.name), el("span.mlv", {}, `Lv ${s.lv}`), el("span.mattr", { style: { color: a.color } }, a.name ? `${a.name}・${a.school}` : "")),
-    el("div.mexp", {}, el("i", { style: { width: s.lv >= MAX_LV ? "100%" : `${(100 * s.exp) / need}%` } }), el("span", {}, s.lv >= MAX_LV ? "等級已滿" : `經驗 ${s.exp} / ${need}`)),
-    el("div.mstat", {}, el("span", {}, `魔力 ${maxHp(s.lv)}`), el("span", {}, `魔法書 ${totalStars(s)} ★`), el("span", {}, `頁頁：${pagePageForm(s)}`)),
-    nextReward ? el("div.mnext", {}, `下一個獎勵　Lv ${nextReward[0]}：${nextReward[1]}`) : null,
-    exam,
-    el("div.mtools", {},
-      tool("錯題本", reviewN ? `${reviewN} 題等你再挑戰` : "現在沒有錯題", () => { sfx("click"); profilePanel(game, "review"); }),
-      tool("成長日記", "每天練了多少", () => { sfx("click"); growthPanel(game); }),
-      tool("共鳴之井", "重新測屬性", async () => { sfx("click"); if (await confirmBox("回共鳴之井重新測驗嗎？\n等級、星星、錯題本都會留著。", { ok: "去共鳴之井", cancel: "先不要" })) game.go("resonance", { retest: true }); })));
+  const left = el("div.mleft", {}, el("div.mh", {}, el("span", {}, "去哪裡"), exam), el("div.mplaces", {}, ...GRADE_IDS.map(place)));
 
   show(el("div.screen.map.mapbook", {},
     el("div.mbg", { style: { backgroundImage: `url(${A(`battle-hd/${AREA_ART[nowId] ?? "garden"}/back.jpg`)})` } }),
     el("button.btn.ui-back", { onclick: () => { sfx("click"); game.go("map", { from: "menu" }); } }, "回大廳"),
     el("div.mtop", {}, el("span.ui-ribbon", {}, "學院島地圖"), el("span.mcoins", {}, `${s.coins} 晶幣`)),
-    el("div.mbody", {}, left, right)));
+    el("div.mbody.mwide", {}, left)));
 }
 
 // 錯題本、成長日記都在個人資料面板裡（scenes/profile.js）

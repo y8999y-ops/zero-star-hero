@@ -1830,3 +1830,74 @@ html:not(.reducemo) .qcard.ready .qstate { animation: acnow 1.2s ease-in-out inf
 }
 .mexam { white-space: nowrap; }
 @media (max-width: 700px) { .mexam { font-size: 13px; padding-left: 0; padding-right: 0; } }
+
+/* ── 資訊減量（2026-12-03，規範 2d）：一個畫面只做一件事 ── */
+/* 學院島地圖：右頁拿掉，五個地方用整個畫面 */
+.mbody.mwide { grid-template-columns: minmax(0, 1fr); }
+.mwide .mh { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
+.mwide .mexam { min-height: 44px; font-size: 16px; padding: 0 14px; }
+.mwide .mplaces { gap: 12px; }
+.mwide .mname { font-size: 18px; }
+/* 學院：索引標籤＋一張書頁；訓練只有兩張大紙條 */
+.ac2 .acpanel.acpanel3 { display: flex; flex-direction: column; gap: 0; overflow: visible; padding: 0; }
+.acpanel3 .actabs .ui-tab { min-height: 42px; min-width: 96px; font-size: 16px; }
+.acpanel3 .acpage { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 0 4px 2px; scrollbar-width: thin; color: #2a1b10; }
+.acpanel3 .actrain { flex: 1 1 auto; max-height: 260px; margin: auto 0; }
+button.accard3 { font: inherit; text-align: center; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 120px; }
+.accard3 .actitle { font-size: 21px; white-space: normal; text-wrap: balance; overflow: visible; padding: 0; }
+.accard3 .acstars { font-size: 26px; letter-spacing: 3px; }
+.accard3 .acgo { font-size: 14px; font-weight: 700; color: #8a3a12; }
+.acnote { font-size: 13px; font-weight: 700; color: #6a4a2a; }
+.acpanel3 .actasks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.acpanel3 .actask { min-height: 60px !important; }
+.acpanel3 .actask span { display: block !important; }
+/* 點了課之後才問：一次練多少 */
+.acask { width: min(92%, 440px); display: flex; flex-direction: column; gap: 10px; padding: 0 6px 4px; color: #2a1b10; }
+.acaskh { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 20px; font-weight: 800; }
+.acasks { font-size: 15px; font-weight: 700; color: #6a4a2a; }
+.acasklen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.acasklen .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 64px; padding: 0 2px; white-space: nowrap; }
+.acasklen .btn b { font-size: 18px; }
+.acasklen .btn small { font-size: 13px; font-weight: 600; }
+button.acasklearn { font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; cursor: pointer; color: #2a1b10; white-space: nowrap; }
+/* 魔法教室的一課：一頁一件事 */
+.lpage { position: absolute; left: 50%; transform: translateX(-50%); width: min(calc(100% - 24px), 760px); top: 58px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 1; display: flex; flex-direction: column; gap: 6px; padding: 0 8px 2px; color: #2a1b10; }
+.ldots { display: flex; justify-content: center; gap: 8px; flex: none; }
+.ldots i { width: 10px; height: 10px; background: #d8c8a8; }
+.ldots i.past { background: #b0660a; }
+.ldots i.on { background: #8a3a12; transform: scale(1.3); }
+.les3 .lbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; justify-content: center; }
+.les3 .lsub { font-size: 18px; }
+.les3 .lpoints { font-size: 18px; line-height: 1.7; }
+.les3 .lq { font-size: 20px; }
+.les3 .lhow { font-size: 17px; }
+.les3 .ltip { font-size: 14px; }
+.les3 .ltry { border-top: 0; padding: 0; gap: 10px; }
+.les3 .lopts { gap: 10px; }
+.les3 .lopts .btn { min-height: 52px; min-width: 96px; font-size: 19px; }
+.les3 .lfb { font-size: 16px; min-height: 1.6em; }
+.lnav { flex: none; display: flex; justify-content: space-between; align-items: center; min-height: 46px; }
+.lnav .btn { min-height: 46px; min-width: 104px; font-size: 16px; white-space: nowrap; }
+.lnav .lnext { margin-left: auto; }
+.lendp { align-items: center; text-align: center; gap: 14px !important; }
+.les3 .lend { font-size: 20px; }
+.lendbtns { display: flex; gap: 10px; justify-content: center; }
+.lendbtns .btn { min-height: 48px; min-width: 120px; font-size: 16px; white-space: nowrap; }
+/* 魔法教室：答過的選項——對的、選錯的照樣清楚，其他的變淡 */
+.les3 .lopt:disabled { opacity: 1; }
+.les3 .lopt:disabled:not(.ok):not(.bad) { opacity: .45; }
+/* 個人資料：四個大格子＋一排小字 */
+.panel.prof .pbody > .ptiles.pbig { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.panel.prof .pbig .ptile .pk { font-size: 14px; }
+.panel.prof .pbig .ptile .pv { font-size: 22px; white-space: nowrap; }
+.pminis { flex: none; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: #cfc6ea; }
+.pmini { white-space: nowrap; }
+.pmini b { margin-left: 6px; color: #fff; }
+/* 寵物：招式平常收起來 */
+.pmore { margin-left: 10px; min-height: 30px; padding: 0 10px; background: #120d22; border: 2px solid #f2c24a; color: #fff3b0; font: inherit; font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; position: relative; }
+.pmore::before { content: ""; position: absolute; inset: -8px -4px; }
+.pmore.on { background: #f2c24a; color: #2a1b10; }
+.petpanel .petinfo { gap: 8px; }
+.petpanel .petfoods .btn, .petpanel .petfoods .petout { min-height: 44px; font-size: 15px; }
+.petpanel .petinfo [hidden] { display: none !important; }
+@media (max-width: 700px) { .accard3 .actitle { font-size: 17px; white-space: nowrap; } }

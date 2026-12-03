@@ -32,36 +32,48 @@ export async function lessonScene(game, { branch = "big", back = null } = {}) {
   const s = game.save, L = LESSONS[branch];
   const qs = await lessonExamples(branch);
   const [ex, ...tries] = qs;
-  const body = el("div.lbody");
-  // 2026-12-03 介面重新設計第 3 批：一本攤開的書——左頁「重點」，右頁「例題」和「試試看」（右頁可以往下捲）；
-  //   離開在左上角；「換一組題目」在右上角；例題點一下就看算法（不再有「看算法」按鈕）
-  const root = el("div.screen.lesson.les2", {},
+ // 2026-12-03 資訊減量（docs/介面設計規範.md 2d）：原本重點、例題、試試看三塊同時出現，右頁還要捲。
+  //   改成一頁一件事，像翻書：重點 → 例題（點一下看算法）→ 試試看一題一頁 → 結果。右下角「下一頁」，左下角「上一頁」；
+  //   上面一排小圓點看得到現在在哪一頁。「換一組題目」只在最後一頁出現。
+  const page = el("div.ui-page.lpage"), dots = el("div.ldots"), body = el("div.lbody");
+  const prev = el("button.btn.dark.lprev", { onclick: () => { sfx("flip"); go(step - 1); } }, "上一頁");
+  const next = el("button.btn.gold.lnext", { onclick: () => { sfx("flip"); go(step + 1); } }, "下一頁");
+  page.append(dots, body, el("div.lnav", {}, prev, next));
+  const root = el("div.screen.lesson.les2.les3", {},
     BG(),
     el("button.btn.ui-back", { onclick: () => { sfx("click"); backTo(game, back); } }, back?.scene === "academy" ? "回學院" : "回圖書館"),
     el("div.mtop", {}, el("span.ui-ribbon", {}, UNIT_NAME[branch])),
-    el("button.btn.lnew", { onclick: () => { sfx("click"); game.go("lesson", { branch, back }); } }, "換一組題目"),
-    el("div.lbook", {},
-      el("div.ui-page.lleft", {}, el("div.lsub", {}, "重點"), el("ol.lpoints", {}, ...L.points.map((t) => el("li", {}, mathText(t))))),
-      el("div.ui-page.lright", {}, body)));
+    page);
   show(root);
 
-  // 例題：先自己想，再看算法
+  // 每一頁先做好，翻頁只是換上去（答過的題目翻回來還在）
+  const pages = [{ name: "重點", node: el("div.lsec", {}, el("div.lsub", {}, "重點"), el("ol.lpoints", {}, ...L.points.map((t) => el("li", {}, mathText(t))))) }];
   if (ex) {
     const how = el("div.lhow", { hidden: true }, mathText(`答案：${ex.answer}${ex.unit ? " " + ex.unit : ""}`), el("br"), mathText(ex.explain ?? ""));
     const tip = el("div.ltip", {}, "先自己想一想，再點這一題看算法");
     const exBox = el("div.ui-slip.lex", { role: "button", tabindex: "0", "aria-label": "看算法", onclick: () => { if (!how.hidden) return; how.hidden = false; tip.remove(); exBox.classList.add("on"); sfx("good"); } },
       el("div.lq", {}, mathText(ex.text)), tip, how);
-    body.append(el("div.lsec", {}, el("div.lsub", {}, "例題"), exBox));
+    pages.push({ name: "例題", node: el("div.lsec", {}, el("div.lsub", {}, "例題"), exBox) });
   }
-  // 試三題
   let done = 0, ok = 0;
-  const tryBox = el("div.lsec", {}, el("div.lsub", {}, "試試看"));
-  body.append(tryBox);
+  const answered = tries.map(() => false);
+  const end = el("div.lsec.lendp");
   tries.forEach((q, i) => {
     const fb = el("div.lfb");
     const opts = q.options.map((o) => el("button.btn.lopt", { "data-v": o, onclick: () => pick(o, i, q, fb, opts) }, mathText(q.unit && q.kind === "word" ? `${o} ${q.unit}` : o)));
-    tryBox.append(el("div.ltry", {}, el("div.lq", {}, mathText(`${i + 1}．${q.text}`)), el("div.lopts", {}, ...opts), fb));
+    pages.push({ name: "試試看", tryIx: i, node: el("div.lsec", {}, el("div.lsub", {}, `試試看 ${i + 1}／${tries.length}`), el("div.ltry", {}, el("div.lq", {}, mathText(q.text)), el("div.lopts", {}, ...opts), fb)) });
   });
+  if (tries.length) pages.push({ name: "結果", node: end, last: true });
+  let step = 0;
+  function go(n) {
+    step = Math.max(0, Math.min(pages.length - 1, n));
+    const p = pages[step];
+    body.replaceChildren(p.node); body.scrollTop = 0;
+    dots.replaceChildren(...pages.map((x, i) => el(`i${i === step ? ".on" : i < step ? ".past" : ""}`)));
+    prev.hidden = step === 0;
+    next.hidden = step === pages.length - 1 || (p.tryIx != null && !answered[p.tryIx]);       // 還沒答的題目要先答
+    next.textContent = pages[step + 1]?.last ? "看結果" : "下一頁";
+  }
   function pick(o, i, q, fb, opts) {
     opts.forEach((b) => (b.disabled = true));
     const right = o === q.answer;
@@ -69,10 +81,17 @@ export async function lessonScene(game, { branch = "big", back = null } = {}) {
     fb.replaceChildren(right ? "答對了！" : mathText(`再看一次算法：${q.explain ?? `答案是 ${q.answer}`}`));
     sfx(right ? "good" : "hurt");
     done++; if (right) ok++;
+    answered[i] = true;
     if (done === tries.length) {
       const d = daily(s); d.lesson = (d.lesson ?? 0) + 1;
       writeSave(s);
-      tryBox.append(el("div.lend", {}, ok === tries.length ? "全對！這招你已經掌握了！" : `答對 ${ok} 題，再練一次會更順手！`));
+      end.replaceChildren(
+        el("div.lend", {}, ok === tries.length ? "全對！這招你已經掌握了！" : `答對 ${ok} 題，再練一次會更順手！`),
+        el("div.lendbtns", {},
+          el("button.btn.gold", { onclick: () => { sfx("click"); game.go("lesson", { branch, back }); } }, "換一組題目"),
+          el("button.btn", { onclick: () => { sfx("click"); backTo(game, back); } }, back?.scene === "academy" ? "回學院" : "回圖書館")));
     }
+    go(step);
   }
+  go(0);
 }
