@@ -116,9 +116,11 @@ namespace PixelFX.Fx
             double r = size * (0.65 + Math.Min(1, age * 2.5) * 0.45 + age * (big ? 0.5 : 0.4));
             double a = Math.Min(1, age * 12) * Math.Min(1, k * 2.4) * (big ? 0.7 : 0.58) * aMul;
             uint c = col != 0 ? Col.Mix(col, Sim.RampAt(Sim.SMOKE_RAMP, age), age) : Sim.RampAt(Sim.SMOKE_RAMP, age * 1.05);
-            SoftDisc(p, x, y, r, c, a * 0.45);
-            SoftDisc(p, x + r * 0.05, y + r * 0.06, r * 0.74, c, a * 0.62);
-            if (age < 0.5) SoftDisc(p, x - r * 0.22, y - r * 0.3, r * 0.5, Col.Mix(c, Col.WHITE, 0.12), a * 0.4 * (1 - age * 2));
+            // 2026-12-03：同 Sim 的 SMOKE：兩色、透明度分 4 段，不再三層疊成暈開的霧團
+            double aq = Math.Round(a * 0.8 * 4) / 4;
+            if (aq <= 0) return;
+            SoftDisc(p, x, y, r, Col.Scale(c, 0.86), aq);
+            SoftDisc(p, x - r * 0.2, y - r * 0.26, r * 0.6, Col.Mix(c, Col.WHITE, age < 0.5 ? 0.14 : 0.06), aq);
         }
         /// 餘燼：冷下來的熱像素，快沒時閃爍（ph 閃爍相位），大的（size 2）是小十字。
         public static void Ember(Painter p, double x, double y, double k, double size, uint[] cols, double ph)

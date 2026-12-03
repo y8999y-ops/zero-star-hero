@@ -192,7 +192,8 @@ namespace ZeroStar
                 double l = lv[i];
                 double k = LAYER_DIM[4] * (1 - V[i] * 0.35) * (AMB + (1 - AMB) * Math.Min(LIT_MAX, l / 1.1));
                 int dp = depth[pfRow + gx];
-                if (dp > 5) { double dk = Math.Min(1, (dp - 5) / 28.0); v = DesatF(v, 0.45 * dk); k *= 1 - 0.5 * dk; }
+                if (dp > 5) { double dk = Math.Round(Math.Min(1, (dp - 5) / 28.0) * 3) / 3;   // 分 3 段明暗（2026-12-03：原本連續漸層，看起來像噴槍噴的）
+                    if (dk > 0) { v = DesatF(v, 0.45 * dk); k *= 1 - 0.5 * dk; } }
                 bool up = wy > 0 && PF[pfRow - LW + gx] == 0, up2 = wy > 1 && PF[pfRow - 2 * LW + gx] == 0, dn = wy < MH - 1 && PF[pfRow + LW + gx] == 0;
                 if (up) k *= RIM; else if (up2) k *= 1 + (RIM - 1) * 0.4; else if (dn) k *= UNDER;
                 outc[i] = Math.Abs(k - 1) > 0.01 ? ShadeF(v, k) : v;
@@ -284,7 +285,13 @@ namespace ZeroStar
         public List<LightSrc> SceneLights(double camX, int W, double time)
         {
             var list = new List<LightSrc>();
-            foreach (var t in D.Torches) list.Add(new LightSrc(t.x, t.y - 26, 74 + (Math.Floor(time * 8) % 3), 3, "#ff8a3a"));
+            foreach (var t in D.Torches)
+            {
+                double fl = Math.Floor(time * 8) % 3;
+                list.Add(new LightSrc(t.x, t.y - 26, 84 + fl, 3, "#ff8a3a"));
+                // 2026-12-03：火堆腳下再一圈集中的橘光（原本光太淡、偏白，草地和地面看不出被火照到）
+                list.Add(new LightSrc(t.x, t.y - 6, 46 + fl, 5 + fl * 0.3, "#ff5a18"));
+            }
             double o = camX * PAR[3]; int W3 = D.Near.W != 0 ? D.Near.W : 896;
             foreach (var c in D.CrystalLights)
             {

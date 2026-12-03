@@ -436,7 +436,7 @@ namespace ZeroStar
             Player.Hp = Player.MaxHp;
             CamY = Town ? TownArt.StreetTop : Math.Max(0, Data.H - H);
             InitStageObjects();   // 場景物件、機關（載入時取亂數的在這裡）
-            var brazier = Baked.Anim("brazier");
+            var brazier = CrispSmoke.Apply(Baked.Anim("brazier"));   // 煙的透明度分段，不糊
             foreach (var t in Data.Torches) Fx.Spawn(brazier, t.x, t.y, back: true, keep: true).Update(Rnd.Next() * 3);
             if (PortalX != null) Fx.Spawn(Baked.Anim("portal"), PortalX.Value, PortalY, back: true, keep: true);
             if (Town) { Folk = new Folk(TownArt.FLOOR); UpdateTownResidents(); var fo = new FxOptions { Seed = 3, Light = 0.2 }; Fx.SpawnLive("frog", 742, TownArt.FLOOR, fo, 1, back: true, keep: true); }   // 路人、青蛙

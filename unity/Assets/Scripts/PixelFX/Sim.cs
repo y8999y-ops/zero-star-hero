@@ -324,9 +324,12 @@ namespace PixelFX
                             double r = q.size * (0.65 + Math.Min(1, age * 2.5) * 0.45 + age * (big ? 0.5 : 0.4));
                             double a = Math.Min(1, age * 12) * Math.Min(1, k * 2.4) * (big ? 0.7 : 0.58);
                             uint c = q.col != 0 ? Col.Mix(q.col, Sim.RampAt(Sim.SMOKE_RAMP, age), age) : Sim.RampAt(Sim.SMOKE_RAMP, age * 1.05);
-                            p.Disc(x, y, r, c, a * 0.45);
-                            p.Disc(x + r * 0.05, y + r * 0.06, r * 0.74, c, a * 0.62);
-                            if (age < 0.5) p.Disc(x - r * 0.22, y - r * 0.3, r * 0.5, Col.Mix(c, WHITE, 0.12), a * 0.4 * (1 - age * 2));
+                            // 2026-12-03：原本三層半透明圓疊起來，邊緣一圈圈淡掉像暈開的霧團。改成兩色（暗身體＋左上亮面）、
+                            //   透明度只分 4 段，煙團邊緣清楚、看得出是一團一團。
+                            double aq = Math.Round(a * 0.8 * 4) / 4;
+                            if (aq <= 0) break;
+                            p.Disc(x, y, r, Col.Scale(c, 0.86), aq);
+                            p.Disc(x - r * 0.2, y - r * 0.26, r * 0.6, Col.Mix(c, WHITE, age < 0.5 ? 0.14 : 0.06), aq);
                             break;
                         }
                     case P.FIRE:

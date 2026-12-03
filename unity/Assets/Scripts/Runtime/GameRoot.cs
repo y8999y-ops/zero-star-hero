@@ -516,16 +516,19 @@ namespace ZeroStar
         }
 
         // ---- 介面：HUD、對話、手機按鈕都在 UI Toolkit（UI/*.cs）；這裡只剩選關地圖（階段 4c 跟視窗一起換）和效能
-        GUIStyle perfStyle;
+        GUIStyle perfStyle; static bool showPerf = System.Environment.GetEnvironmentVariable("ZS_PERF") == "1";
         void Rect(float x, float y, float w, float h, Color c) { var o = GUI.color; GUI.color = c; GUI.DrawTexture(new UnityEngine.Rect(x, y, w, h), Texture2D.whiteTexture); GUI.color = o; }
         void OnGUI()
         {
             if (game == null || !started || intro.Playing) return;   // 主畫面、開場不顯示效能
+            if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.F3) showPerf = !showPerf;   // F3：開關效能數字（2026-12-03：預設不顯示，原本一直蓋在畫面下方）
+            if (Event.current.type == EventType.Repaint && Input.touchCount >= 3 && Input.GetTouch(Input.touchCount - 1).phase == TouchPhase.Began) showPerf = !showPerf;   // 手機：三指點一下開關
+            if (!showPerf) return;
             float u = Mathf.Max(1, Screen.height / 360f);
             // 效能（下方中間，跟網頁版的 #fps 一樣）：每秒幾格、每格算畫面花幾毫秒
             if (perfStyle == null) perfStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontSize = Mathf.RoundToInt(9 * u) };
             perfStyle.normal.textColor = new Color(0.65f, 0.62f, 0.74f, 0.6f);
-            GUI.Label(new UnityEngine.Rect(Screen.width / 2f - 150 * u, Screen.height - 18 * u, 300 * u, 16 * u), screen.PerfText, perfStyle);
+            GUI.Label(new UnityEngine.Rect(Screen.width / 2f - 300 * u, Screen.height - 18 * u, 600 * u, 16 * u), screen.PerfText, perfStyle);   // 寬一點：原本 300 太窄會折成兩行
         }
     }
 
