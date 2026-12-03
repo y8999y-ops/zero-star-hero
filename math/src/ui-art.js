@@ -47,9 +47,6 @@ const cover = (fill, leather) => pixels(18, 18, (x, y, w, h) => {
   }
   if (k === 1) return "#f2c24a";                                    // 金邊
   if (k === 2) return "#a8761c";
-  if (k === 3) return leather;                                      // 皮革
-  if (k === 4) return (x + y) % 2 ? leather : "#7a68b8";            // 一圈縫線
-  if (k === 5) return leather;
   return fill;
 });
 // ── 書頁：18×18，邊 6 格 ──
@@ -63,9 +60,6 @@ const page = () => pixels(18, 18, (x, y, w, h) => {
     return dx === 1 || dy === 1 ? "#fff0b0" : "#f2c24a";
   }
   if (k === 1) return "#c9a46a";
-  if (k === 2) return "#fffaf0";
-  if (k === 3) return "#f6ecd6";
-  if (k === 4) return y === 4 ? "#f6ecd6" : "#e6d5ae";             // 裡面一圈淡淡的框線
   return "#f3e7cb";
 });
 // ── 紙條：10×10，邊 3 格 ──
@@ -74,7 +68,6 @@ const slip = (fill, edge) => pixels(10, 10, (x, y, w, h) => {
   if (corner(x, y, w, h, 1)) return null;
   if (k === 0) return "#5a4020";                                    // 放在書頁裡面：外框用深咖啡，不用黑
   if (y === h - 2) return edge;
-  if (y === 1) return "#fffaf0";
   return fill;
 });
 // ── 按鈕：10×10，邊 3 格；上緣亮一條、下緣暗兩條＝厚度；左右各一條邊色 ──
@@ -84,8 +77,7 @@ const button = (fill, hi, lo, lo2, side, pressed) => pixels(10, 10, (x, y, w, h)
   if (k === 0) return OUT;
   if (!pressed && y === h - 2) return lo2;
   if (!pressed && y === h - 3) return lo;
-  if (y === 1 || (pressed && y === 2)) return pressed ? lo : hi;
-  if (x === 1 || x === w - 2) return side;
+  if (pressed && (y === 1 || y === 2)) return lo;                 // 按下去：上面暗一點（平常不畫亮線，面是乾淨的一塊）
   return fill;
 });
 // ── 索引標籤：10×10，邊 3 格；上面兩個角圓、下面沒有邊（接著書頁） ──
@@ -94,8 +86,6 @@ const tab = (fill, hi, side) => pixels(10, 10, (x, y, w, h) => {
   if (y === 1 && (x === 0 || x === w - 1)) return OUT;
   if (y === 0 || x === 0 || x === w - 1) return y === 0 && (x === 1 || x === w - 2) ? null : OUT;
   if (y === 1 && (x === 1 || x === w - 2)) return OUT;
-  if (y === 1) return hi;
-  if (x === 1 || x === w - 2) return side;
   return fill;
 });
 // ── 緞帶：28×12，左右各 8 格（兩端分岔、往後折的地方暗一點） ──

@@ -1454,3 +1454,28 @@ html:not(.reducemo) .areaunit.next .areatag { animation: atagbob .8s ease-in-out
 .btn.libspot { color: var(--text); }
 .aclv .acs { color: #8a4a1a; }
 .seg .btn:not(.on), .settabs .btn:not(.on) { color: #3a2410; }
+
+/* ── 九宮格的接縫（2026-12-03 使用者：按鈕和介面上有灰色小線條）──
+   按鈕、外框是九塊小圖拼的。畫面縮放後邊框寬度變成小數（9 點 → 8.53 點），九塊之間會露出一條頭髮粗的縫，縫裡透出後面的深色＝灰色的線。
+   做法：每個框底下墊一塊跟它的面一樣顏色的底（比外框往內縮一點，不會從圓角露出來），縫就看不到了。 */
+.btn, .ui-cover, .ui-page, .ui-slip, .ui-tab, .mplace, .areatag,
+.panel, .set-group, .profile, .area, .shopleft, .shopitem, .wprof, .explain, .btn.libspot, .talk, .dialog {
+  background: linear-gradient(var(--seam, transparent), var(--seam, transparent)) center / calc(100% - 9px) calc(100% - 9px) no-repeat border-box border-box !important;
+}
+.btn, .areatag { --seam: #ead6a8; }
+.btn:active:not(:disabled) { --seam: #dcc694; }
+.btn.gold, .seg .btn.on, .settabs .btn.on, .btn.mgcard.on, .areaunit.next .areatag { --seam: #f2c24a; }
+.btn.gold:active:not(:disabled) { --seam: #e8b43a; }
+.btn.red { --seam: #d8484e; }
+.btn.red:active:not(:disabled) { --seam: #c83c44; }
+.btn.dark { --seam: #4a4266; }
+.btn.dark:active:not(:disabled) { --seam: #3e3658; }
+.btn.answer.right, .btn.mgcard.right, .lopt.ok { --seam: #6fd46a; }
+.btn.answer.wrong, .btn.mgcard.wrong, .lopt.bad { --seam: #e0565b; }
+.ui-cover, .panel, .set-group, .profile, .area, .shopleft, .wprof, .explain, .btn.libspot { --seam: #241c3d; }
+.ui-page, .talk, .dialog { --seam: #f3e7cb; }
+.ui-slip, .mplace, .shop2 .shopitem, .mtool { --seam: #f6ecd6; }
+.ui-slip.on, .mplace.now, .shop2 .shopitem.got { --seam: #fff3b0; }
+.shopitem { --seam: #241c3d; }
+.ui-tab { --seam: #b89a68; background-position: center bottom !important; background-size: calc(100% - 9px) calc(100% - 5px) !important; }
+.ui-tab.on { --seam: #f3e7cb; }
