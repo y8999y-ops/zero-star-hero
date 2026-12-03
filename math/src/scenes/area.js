@@ -60,9 +60,11 @@ export function areaScene(game, { grade = "g1" } = {}) {
   const tint = el("div.tint"); bg.append(tint);
   const stage = el("div.areastage");
   const back = BACK[grade] ?? { name: "回學院", go: ["map", { from: { clock: "clock", garden: "garden", greenhouse: "greenhouse" }[area] ?? null }] };
-  const title = el("div.areatitle", {}, el("span", {}, G.area), el("span.agrade", {}, G.name), bossDone ? el("span.clear", {}, "已恢復色彩") : null);
-  const root = el("div.screen.areascr", {}, bg, stage, title,
-    el("button.btn.small.areaback", { onclick: () => { stop(); s.returnTo = null; writeSave(s); game.go(...back.go); } }, back.name));
+  // 2026-12-03 介面重新設計：地名是一條緞帶；返回鈕每個畫面同一個樣子（左上角）；下面一張紙條寫現在該做什麼
+  const title = el("div.areatitle.v2", {}, el("span.ui-ribbon", {}, G.area), el("span.agrade", {}, G.name), bossDone ? el("span.clear", {}, "已恢復色彩") : null);
+  const hint = el("div.ui-slip.areahint");
+  const root = el("div.screen.areascr", {}, bg, stage, title, hint,
+    el("button.btn.ui-back.areaback", { onclick: () => { stop(); s.returnTo = null; writeSave(s); game.go(...back.go); } }, back.name));
   show(root);
   const ink = !bossDone && !restoring;
   setGray(ink ? 1 : 0);
@@ -74,6 +76,7 @@ export function areaScene(game, { grade = "g1" } = {}) {
     const n = el(opts.onTap ? "button.areaunit" : "div.areaunit", {}, cv, opts.tag ? el("span.areatag", {}, opts.tag) : null);
     if (opts.onTap) n.addEventListener("click", opts.onTap);
     if (opts.locked) n.classList.add("locked");
+    if (opts.cls) n.classList.add(opts.cls);
     stage.append(n);
     sprites.push({ fn, cv, f0, x, n });
   };
@@ -83,7 +86,7 @@ export function areaScene(game, { grade = "g1" } = {}) {
     // 2026-12-01 使用者：打過的關可以再打 → 淨化過的怪淡淡地留在原地，點牠就再打一次（星星取最高的）
     if (cleared[i]) { sprite((t) => FRAMES[kinds[i]]("idle", t + i * 0.37), MX[i], { tag: `再打一次 ${"★".repeat(cleared[i])}${"☆".repeat(3 - cleared[i])}`, onTap: () => fight("stage", i) }); sprites.at(-1).n.classList.add("again"); return; }
     const open = i === 0 || cleared[i - 1] > 0;
-    sprite((t) => FRAMES[kinds[i]]("idle", t + i * 0.37), MX[i], { tag: open ? `第 ${i + 1} 關・${LEN_NAME[STAGE_LEN[i]]}` : "🔒", locked: !open, onTap: open ? () => fight("stage", i) : () => say([{ who: "page", name: "頁頁", text: "先淨化前面那一群墨水怪吧！" }]) });
+    sprite((t) => FRAMES[kinds[i]]("idle", t + i * 0.37), MX[i], { tag: open ? `第 ${i + 1} 關・${LEN_NAME[STAGE_LEN[i]]}` : null, locked: !open, cls: open ? "next" : "inked", onTap: open ? () => fight("stage", i) : () => say([{ who: "page", name: "頁頁", text: "先淨化前面那一群墨水怪吧！" }]) });
   });
   if (!gateOpen) {
     const gate = el("button.areaunit.gate", {}, el("img", { src: A("hub/p/ink-18.png"), alt: "墨水封印門" }));
@@ -92,10 +95,18 @@ export function areaScene(game, { grade = "g1" } = {}) {
       : `封印還連著其他區域的墨水——先去淨化${othersLeft.map((g) => GRADES[g].area).join("、")}的墨水大王！` }]));
     gate.dataset.x = BX; stage.append(gate);
   } else if (!bossDone) {
-    sprite((t) => (FRAMES[BOSS[grade]] ?? inkKingBabyFrame)("idle", t), BX, { tag: "墨水大王", onTap: () => fight("boss") });
+    sprite((t) => (FRAMES[BOSS[grade]] ?? inkKingBabyFrame)("idle", t), BX, { tag: "墨水大王", cls: "next", onTap: () => fight("boss") });
   } else {
     sprite((t) => (FRAMES[BOSS[grade]] ?? inkKingBabyFrame)("idle", t), BX, { tag: `再挑戰王 ${"★".repeat(star("boss"))}${"☆".repeat(3 - star("boss"))}`, onTap: () => fight("boss") });
     sprites.at(-1).n.classList.add("again");
+  }
+
+  {
+    const nextStage = cleared.findIndex((v) => !v);
+    hint.textContent = bossDone ? "這一區已經恢復色彩了。想再練習，點任何一隻再打一次。"
+      : nextStage >= 0 ? `點發亮的墨水怪，開始第 ${nextStage + 1} 關（${STAGE_LEN[nextStage]} 題）。`
+      : gateOpen ? "封印解開了！點墨水大王，把這一區的顏色搶回來。"
+      : "封印還連著其他區域的墨水，先去淨化別區的墨水大王。";
   }
 
   // 版面：跟戰鬥畫面同一套格子（高 216），寬度置中

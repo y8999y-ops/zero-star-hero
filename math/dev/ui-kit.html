@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UI kit</title>
+<link rel="stylesheet" href="../style.css">
+<style>html,body{overflow:auto!important;position:static!important;height:auto} body{margin:0;padding:14px;background:#5a6a9a url(../assets/battle-hd/garden/back.jpg) center/cover} .row{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}</style></head>
+<body><!-- dev: UI kit overview (2026-12-03) -->
+<div class="row">
+  <div class="ui-cover" style="width:330px">
+    <div class="ui-ribbon">書封面板</div>
+    <p style="margin:8px 0">大的容器用這個。裡面放書頁或紙條。</p>
+    <div class="ui-slip" style="margin-bottom:6px">紙條：清單的一列 <b style="float:right">30 晶幣</b></div>
+    <div class="ui-slip on">紙條（選到的）</div>
+  </div>
+  <div style="width:330px">
+    <div class="ui-tabs"><button class="ui-tab on">帽子</button><button class="ui-tab">衣服</button><button class="ui-tab">斗篷</button></div>
+    <div class="ui-page"><b style="font-size:18px">書頁面板</b><p style="margin:6px 0">卡片、對話框、清單。深咖啡色的字。</p>
+      <button class="btn gold" style="min-height:48px;font-size:18px">主要：開始戰鬥</button>
+      <button class="btn" style="min-height:48px">一般</button>
+      <button class="btn red" style="min-height:48px">危險</button></div>
+  </div>
+  <div>
+    <div class="row"><button class="ui-gem">☰</button><button class="ui-gem">?</button><div class="ui-slip ui-inked" style="width:110px;height:84px"></div></div>
+    <div class="row"><button class="btn dark">深色小鈕</button><button class="btn" disabled>不能按</button><button class="btn small">小</button><button class="btn big gold">大</button></div>
+  </div>
+</div>
+<script type="module">import { installUiArt } from "../src/ui-art.js"; installUiArt();</script></body></html>

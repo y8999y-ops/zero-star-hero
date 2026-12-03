@@ -76,7 +76,7 @@ export function shopScene(game, { tab = "hat", from = null, did = null, was = nu
   if (!SHOP_TABS.includes(tab)) tab = "hat";
   applyOutfit(s);
   const wear = WEAR_SLOTS.includes(tab);
-  const tabs = el("div.shoptabs", {}, ...SHOP_TABS.map((k) => el(`button.btn.small${k === tab ? ".gold" : ""}`, { onclick: () => { if (k !== tab) shopScene(game, { tab: k, from: tab, back }); } }, TAB_NAME[k])));
+  const tabs = el("div.ui-tabs.shoptabs", {}, ...SHOP_TABS.map((k) => el(`button.ui-tab${k === tab ? ".on" : ""}`, { onclick: () => { if (k !== tab) shopScene(game, { tab: k, from: tab, back }); } }, TAB_NAME[k])));
   const item = (it) => {
     if (it.food) {
       const P = petsOf(s), n = P.food[it.id] ?? 0;
@@ -93,12 +93,16 @@ export function shopScene(game, { tab = "hat", from = null, did = null, was = nu
     const st = wear ? SETS.find((x) => Object.values(x.pieces).includes(it.id)) : null;
     return el(`div.shopitem${it.id === did ? ".got" : ""}`, {}, swatch, el("span.iname", {}, it.name, st ? el("small", {}, st.name) : null), btn);
   };
-  show(el("div.screen.shop", {},
-    el("div.shophead", {}, el("span.stitle", {}, "學院商店"), el("button.btn.small.shopwr", { onclick: () => openWardrobe(game, () => shopScene(game, { tab, back })) }, "換裝室"), el("span.scoins", {}, `${s.coins} 晶幣`)),
+  // 2026-12-03 介面重新設計（docs/介面設計規範.md）：背景是商店的圖；左上角統一的返回鈕；店名是緞帶；
+  //   左邊一張書頁放試穿的主角（放大），右邊的清單是一張書頁、上面接著索引標籤；每一樣東西是一張紙條（圖 56 點、價錢是金色的鈕）
+  const A = (q) => new URL(`../../assets/${q}`, import.meta.url).href;
+  show(el("div.screen.shop.shop2", {},
+    el("div.shopbg", { style: { backgroundImage: `url(${A("hub/shop.png")})` } }),
+    el("button.btn.ui-back", { onclick: () => { sfx("click"); game.go(back === "dorm" ? "dorm" : "map"); } }, back === "dorm" ? "回宿舍" : "回大廳"),
+    el("div.shophead", {}, el("span.ui-ribbon.stitle", {}, "學院商店"), el("span.shopr", {}, el("button.btn.shopwr", { onclick: () => openWardrobe(game, () => shopScene(game, { tab, back })) }, "換裝室"), el("span.scoins", {}, `${s.coins} 晶幣`))),
     el("div.shopbody", {},
-      el("div.shopleft", {}, preview(s)),
-      el("div.shopright", {}, tabs, el("div.shoplist", {}, ...SHOP[tab].map(item)))),
-    el("button.btn.gold", { onclick: () => game.go(back === "dorm" ? "dorm" : "map") }, back === "dorm" ? "回宿舍" : "離開商店")));
+      el("div.ui-page.shopleft2", {}, preview(s), el("div.shopme", {}, "試穿")),
+      el("div.shopright", {}, tabs, el("div.ui-page.shoppage", {}, el("div.shoplist", {}, ...SHOP[tab].map(item)))))));
   // 買了、穿上的那一下（2026-12-01 第 5 批）：那一格亮一下、色塊上爆一圈光點（商品的顏色），試穿的角色彈一下；買的話晶幣數字往下跑
   if (did) {
     const row = document.querySelector("#app .shopitem.got"), it = SHOP[tab].find((x) => x.id === did);

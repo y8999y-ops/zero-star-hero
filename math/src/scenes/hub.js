@@ -571,7 +571,7 @@ export function hubScene(game, { from } = {}) {
     const st = getStudent();
     const p = el("div.panel.wmenu", {},
       el("div.ptitle", {}, "選單"),
-      el("button.btn", { onclick: () => { leave(); game.go("menu"); } }, "學院選單"),
+      el("button.btn", { onclick: () => { leave(); game.go("menu"); } }, "學院島地圖"),
       st || isTeacher() || isCloudAvailable() ? el("button.btn", { onclick: () => { p.remove(); openLoginModal(game, (changed) => { busy = false; if (changed) { leave(); game.go("title"); } }); } }, isTeacher() ? "老師（後台）" : st ? "切換帳號" : "登入") : null,
       el("button.btn", { onclick: () => { leave(); game.go("settings", { from: "map" }); } }, "設定"),
       el("button.btn", { onclick: () => { leave(); game.go("title"); } }, "回標題"),

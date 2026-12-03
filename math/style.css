@@ -1334,3 +1334,123 @@ html:not(.reducemo) .petheart { animation: petheart 1.4s ease-out both; }
 html:not(.reducemo) .petstage.flash::before { animation: petflash .7s ease-out; }
 @keyframes petflash { 0% { opacity: .9; } 100% { opacity: 0; } }
 @media (max-height: 420px) { .petstage { width: 160px; height: 136px; } .petstage .pxcv.big { zoom: .8; } .petslot { height: 72px; } .petslot .pxcv.small { zoom: .85; } }
+
+/* ══ 介面重新設計（2026-12-03 第 1 批；規範在 docs/介面設計規範.md；圖在 src/ui-art.js） ══ */
+/* 一般按鈕改成羊皮紙標籤：字是深咖啡色。深色底上的小鈕（戰鬥裡的選項、喇叭）用 .dark */
+.btn { color: #3a2410; text-shadow: none; }
+.btn.red, .btn.answer.wrong, .btn.mgcard.wrong { color: #fff; }
+.btn.dark { border-image: var(--b-dark) 9 fill stretch; color: var(--text); }
+.btn.dark:active:not(:disabled) { border-image: var(--b-dark-on) 9 fill stretch; }
+.btn:disabled { filter: grayscale(.5); }
+/* 書封、書頁的九宮格變大了（邊 6 格＝18 點） */
+.panel, .set-group, .profile, .area, .shopleft, .shopitem, .wprof, .explain, .btn.libspot { border-width: 18px !important; border-image-slice: 18 fill !important; }
+.shopitem, .wprof { border-width: 12px !important; }
+.talk, .dialog { border-width: 18px !important; border-image-slice: 18 fill !important; }
+/* 新的元件（重新設計的畫面用） */
+.ui-cover { border: 18px solid transparent; border-image: var(--f-panel) 18 fill stretch; image-rendering: pixelated; color: var(--text); }
+.ui-page { border: 18px solid transparent; border-image: var(--f-paper) 18 fill stretch; image-rendering: pixelated; color: #2a1b10; }
+.ui-slip { border: 9px solid transparent; border-image: var(--f-slip) 9 fill stretch; image-rendering: pixelated; color: #2a1b10; }
+.ui-slip.on { border-image-source: var(--f-slip-on); }
+.ui-ribbon { display: inline-block; border-style: solid; border-color: transparent; border-width: 0 24px; border-image: var(--r-ribbon) 0 24 fill stretch; image-rendering: pixelated; height: 36px; line-height: 27px; padding: 0 14px; color: #fff; font-weight: 800; font-size: 17px; white-space: nowrap; text-shadow: 0 1px 0 #2e2270; }
+.ui-tabs { display: flex; gap: 4px; align-items: flex-end; padding-left: 14px; margin-bottom: -3px; position: relative; z-index: 1; }
+.ui-tab { border: 9px solid transparent; border-bottom-width: 0; border-image: var(--t-tab) 9 9 0 9 fill stretch; image-rendering: pixelated; background: none; color: #4a3418; font: inherit; font-weight: 700; font-size: 15px; padding: 2px 10px 6px; min-height: 40px; cursor: pointer; }
+.ui-tab.on { border-image-source: var(--t-tab-on); color: #2a1b10; padding-bottom: 10px; }
+.ui-gem { width: 60px; height: 60px; border: 0; padding: 0; background: var(--g-gem) center / contain no-repeat; image-rendering: pixelated; cursor: pointer; display: grid; place-items: center; font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #1e2a6a, 0 0 4px #1e2a6a; }
+.ui-gem:active { background-image: var(--g-gem-on); }
+.ui-inked { position: relative; }
+.ui-inked::after { content: ""; position: absolute; inset: 0; background: var(--i-ink) center / 72px 72px no-repeat; image-rendering: pixelated; pointer-events: none; }
+/* 離開：每個畫面都在左上角、同一個樣子 */
+.ui-back { position: absolute; left: max(10px, env(safe-area-inset-left)); top: 8px; z-index: 5; min-height: 44px; padding: 2px 12px 4px 8px !important; font-size: 15px; }
+.ui-back::before { content: "‹ "; font-weight: 900; }
+
+/* ── 學院島地圖（原「學院選單」）：一本攤開的書。左頁五張地點卡、右頁我的進度 ── */
+.screen.map.mapbook { position: relative; display: block; padding: 0; gap: 0; height: 100%; overflow: hidden; }
+.mbg { position: absolute; inset: 0; background: #17122a center / cover no-repeat; filter: brightness(.42) saturate(.75); }
+.mtop { position: absolute; left: 0; right: 0; top: 8px; text-align: center; z-index: 2; pointer-events: none; }
+.mtop .mcoins { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 4px; padding: 3px 12px; background: #120d22cc; border: 2px solid #f2c24a; border-radius: 999px; color: #fff3b0; font-weight: 800; font-size: 15px; }
+.mbody { position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); top: 58px; bottom: max(10px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr) clamp(230px, 31%, 340px); gap: 12px; z-index: 1; }
+.mleft { display: flex; flex-direction: column; min-height: 0; }
+.mh { margin: 0 0 6px 4px; font-weight: 800; font-size: 16px; color: #fff3b0; text-shadow: 0 2px 0 #000; }
+.mplaces { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.mplace { border: 9px solid transparent; border-image: var(--f-slip) 9 fill stretch; image-rendering: pixelated; background: none; padding: 0; display: flex; flex-direction: column; min-height: 0; min-width: 0; font: inherit; color: #2a1b10; text-align: center; cursor: pointer; }
+.mplace.now { border-image-source: var(--f-slip-on); }
+.mplace:active { transform: translateY(2px); }
+.mart { position: relative; flex: 1; min-height: 56px; background: #241c3d center / cover no-repeat; image-rendering: auto; border-bottom: 3px solid #5a4020; overflow: hidden; }
+.mplace.locked .mart { background-blend-mode: luminosity; background-color: #3a3058; }
+.mplace.locked .mart::before { content: ""; position: absolute; inset: 0; background: #1a103066; }
+.mink { position: absolute; inset: 0; background: var(--i-ink) center / 72px 72px no-repeat; image-rendering: pixelated; }
+.mgo { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 3px 14px; background: #f2c24a; border: 3px solid #0b0818; color: #2a1b05; font-weight: 800; font-size: 15px; white-space: nowrap; }
+html:not(.reducemo) .mgo { animation: mgobob .9s ease-in-out infinite alternate; }
+@keyframes mgobob { to { transform: translate(-50%, -4px); } }
+.mname { padding-top: 5px; font-weight: 800; font-size: clamp(14px, 1.9vw, 19px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mgrade { font-size: 12px; color: #6a4a2a; }
+.mstars { padding-bottom: 3px; font-size: 13px; font-weight: 700; color: #8a4a1a; }
+.mplace.done .mstars { color: #2e7a34; }
+.mplace.locked .mname, .mplace.locked .mgrade, .mplace.locked .mstars { color: #8a7a62; }
+.mright { display: flex; flex-direction: column; gap: 7px; min-height: 0; overflow-y: auto; }
+.mwho b { font-size: 18px; }
+.mwho .mlv { margin-left: 8px; font-weight: 800; font-size: 16px; }
+.mwho .mattr { display: inline-block; margin-left: 8px; padding: 0 8px; font-weight: 800; font-size: 13px; background: #2a1b10; border-radius: 999px; }
+.mexp { position: relative; height: 22px; background: #d9c59a; border: 2px solid #5a4020; }
+.mexp i { position: absolute; left: 0; top: 0; bottom: 0; background: #f2c24a; }
+.mexp span { position: relative; display: block; text-align: center; font-size: 13px; font-weight: 700; line-height: 18px; }
+.mstat { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; font-weight: 600; }
+.mnext { font-size: 13px; color: #6a4a2a; }
+.mexam { min-height: 48px; font-size: 16px; }
+.mtools { display: grid; gap: 6px; margin-top: auto; }
+.mtool { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 0 6px; background: none; font: inherit; text-align: left; cursor: pointer; }
+.mtool b { font-size: 16px; }
+.mtool span { font-size: 12px; color: #6a4a2a; text-align: right; }
+.mtool:active { transform: translateY(2px); }
+@media (max-width: 700px) { .mbody { grid-template-columns: minmax(0, 1fr) 210px; } .mgrade { display: none; } }
+
+/* ── 大廳上方那一排：按鈕加大（至少 44 點高）、「下一步」放大成主角 ── */
+.hubscr .whudr .btn { min-height: 44px; min-width: 60px; font-size: 15px; padding: 2px 10px 4px; }
+.hubscr .questbar { min-height: 44px; font-size: 15px; }
+.hubscr .questbar .qgo { min-height: 40px; min-width: 64px; font-size: 16px; }
+
+/* ── 選關（區域畫面）：地名緞帶、關卡牌子變大、鎖住的用墨水蓋、下面一張「下一步」的紙條 ── */
+.areatitle.v2 { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; white-space: nowrap; }
+.areatitle.v2 .agrade { padding: 2px 10px; background: #120d22cc; border-radius: 999px; color: #fff3b0; font-size: 13px; font-weight: 700; }
+.areatitle.v2 .clear { padding: 2px 10px; background: #2e7a34; border-radius: 999px; color: #fff; font-size: 13px; font-weight: 700; }
+.areascr .areaback { position: absolute; }
+/* 關卡的牌子：羊皮紙標籤；現在該打的那一關是金色的、會上下跳 */
+.areatag { top: -34px; padding: 0 6px 2px; font-size: 14px; font-weight: 800; color: #3a2410; background: none; border-radius: 0; border: 9px solid transparent; border-image: var(--b-norm) 9 fill stretch; image-rendering: pixelated; }
+.areaunit.next .areatag { top: -40px; font-size: 16px; color: #2a1b05; border-image-source: var(--b-gold); }
+html:not(.reducemo) .areaunit.next .areatag { animation: atagbob .8s ease-in-out infinite alternate; }
+@keyframes atagbob { to { transform: translate(-50%, -5px); } }
+.areaunit.again .areatag { font-size: 13px; opacity: .95; }
+/* 還沒開的關：一灘墨水蓋在怪身上 */
+.areaunit.inked::after { content: ""; position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; transform: translate(-50%, -50%); background: var(--i-ink) center / contain no-repeat; image-rendering: pixelated; pointer-events: none; }
+.areaunit.inked canvas { opacity: .35; filter: grayscale(1); }
+.areahint { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; max-width: min(92%, 40em); padding: 2px 14px 4px; font-size: 16px; font-weight: 700; text-align: center; }
+
+/* ── 商店：背景是商店的圖、店名緞帶、左邊書頁放試穿的主角、右邊書頁＋索引標籤、每一樣東西是一張紙條 ── */
+.screen.shop.shop2 { position: relative; display: block; padding: 0; height: 100%; overflow: hidden; }
+.shopbg { position: absolute; inset: 0; background: #2a2244 center 30% / cover no-repeat; image-rendering: pixelated; filter: brightness(.38) saturate(.8); }
+.shop2 .shophead { position: absolute; left: 0; right: 0; top: 8px; z-index: 2; display: block; text-align: center; pointer-events: none; }
+.shop2 .shophead .stitle { color: #fff; }
+.shop2 .shopr { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 0; display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+.shop2 .shopwr { min-height: 44px; font-size: 15px; margin: 0; }
+.shop2 .scoins { padding: 3px 12px; background: #120d22cc; border: 2px solid #f2c24a; border-radius: 999px; color: #fff3b0; font-weight: 800; font-size: 15px; }
+.shop2 .shopbody { position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); top: 58px; bottom: max(10px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: clamp(150px, 22%, 230px) minmax(0, 1fr); gap: 12px; z-index: 1; }
+.shopleft2 { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 0; }
+.shopleft2 .shoppv { width: 128px !important; height: 200px !important; max-height: 78%; object-fit: contain; image-rendering: pixelated; }
+.shopme { font-size: 13px; font-weight: 700; color: #6a4a2a; }
+.shop2 .shopright { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.shop2 .shoptabs { flex-wrap: nowrap; overflow-x: auto; gap: 3px; padding-left: 10px; scrollbar-width: none; }
+.shop2 .shoptabs .ui-tab { flex: none; white-space: nowrap; }
+.shoppage { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; }
+.shop2 .shoplist { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 8px; padding: 2px; }
+.shop2 .shopitem { border: 9px solid transparent !important; border-image: var(--f-slip) 9 fill stretch !important; background: none !important; display: flex; align-items: center; gap: 10px; min-height: 66px; padding: 0 4px; color: #2a1b10; }
+.shop2 .shopitem.got { border-image-source: var(--f-slip-on) !important; }
+.shop2 .shopitem .wicon, .shop2 .shopitem .swatch { width: 56px !important; height: 56px !important; flex: none; border-radius: 0; background-color: #e2cfa6; image-rendering: pixelated; }
+.shop2 .shopitem .iname { flex: 1; min-width: 0; font-size: 16px; font-weight: 800; color: #2a1b10; }
+.shop2 .shopitem .iname small { font-size: 12px; font-weight: 600; color: #6a4a2a; opacity: 1; }
+.shop2 .shopitem .btn { min-height: 44px; min-width: 76px; font-size: 15px; }
+@media (max-width: 700px) { .shop2 .shoplist { grid-template-columns: 1fr; } }
+
+/* 還沒改版的畫面：換了底色之後先把看不清楚的字補回來 */
+.btn.libspot { color: var(--text); }
+.aclv .acs { color: #8a4a1a; }
+.seg .btn:not(.on), .settabs .btn:not(.on) { color: #3a2410; }
