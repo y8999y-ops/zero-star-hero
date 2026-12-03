@@ -128,7 +128,9 @@ namespace ZeroStar.UI
             if (stage)
             {
                 Thumb(ThumbTex(id), 232f / 157);
-                Name(id, "#ffd84a"); Name(StageData.Get(id).Name);
+                // 2026-12-03：關卡名字本身已經有編號（「1-2 垃圾山」）時不要再放一次編號
+                string sn = StageData.Get(id).Name;
+                if (sn.StartsWith(id)) { Name(id, "#ffd84a"); Name(sn.Substring(id.Length).Trim()); } else { Name(id, "#ffd84a"); Name(sn); }
                 if (n.Cleared) Em("已通關", true); else if (n.Fresh) Em("NEW", false);
                 note = NOTE[id];
             }

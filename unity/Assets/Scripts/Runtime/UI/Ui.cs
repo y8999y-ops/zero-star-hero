@@ -52,8 +52,11 @@ namespace ZeroStar.UI
         /// 視窗大小變了：所有介面換新的倍數（GameRoot 每格呼叫）
         public static void Refit()
         {
-            float s = Scale(); if (Mathf.Abs(s - lastScale) < 0.001f) return; lastScale = s;
+            float s = Scale();
+            if (Mathf.Abs(s - lastScale) < 0.001f) { if (Time.unscaledTime >= nextFit) { nextFit = Time.unscaledTime + 0.25f; RefitNines(); } return; }
+            lastScale = s;
             foreach (var p in panels) if (p != null) p.scale = s;
+            RefitNines();
         }
 
         // ---- 小工具
@@ -91,8 +94,35 @@ namespace ZeroStar.UI
         {
             e.style.backgroundImage = Tex(texName);
             e.style.unitySliceLeft = e.style.unitySliceRight = e.style.unitySliceTop = e.style.unitySliceBottom = slice;
-            e.style.unitySliceScale = border / slice;
             e.style.paddingLeft = e.style.paddingRight = e.style.paddingTop = e.style.paddingBottom = border;
+            SliceFit(e, slice, border);
+            if (!nineInfo.TryGetValue(e, out var ni)) { nineInfo.Add(e, ni = new NineInfo()); nines.Add(new System.WeakReference<VisualElement>(e)); }
+            ni.slice = slice; ni.border = border;
+        }
+        // 2026-12-03：框的像素要整數倍。介面縮放常常不是整數（1152 寬＝1.2 倍），框的一格像素會變成有的 1 格、有的 2 格，
+        //   邊線斷斷續續、角歪掉。改成：框畫出來每格剛好 k 個螢幕像素（k 取最接近的整數），排版用的留白不變。
+        class NineInfo { public int slice; public float border; }
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<VisualElement, NineInfo> nineInfo = new System.Runtime.CompilerServices.ConditionalWeakTable<VisualElement, NineInfo>();
+        static readonly List<System.WeakReference<VisualElement>> nines = new List<System.WeakReference<VisualElement>>();
+        //   外層自己又放大（HUD 1.2 倍、背包照視窗縮放）也要一起算，所以每 0.25 秒重新對一次（開啟動畫結束後就對齊了）
+        static void SliceFit(VisualElement e, int slice, float border)
+        {
+            float s = lastScale > 0 ? lastScale : Scale();
+            for (var p = e.hierarchy.parent; p != null; p = p.hierarchy.parent) { float k0 = p.resolvedStyle.scale.value.x; if (k0 > 0.01f) s *= k0; }
+            float v = s * border / slice;   // 現在框的一格＝幾個螢幕像素
+            // 每格 k 個螢幕像素（k 取整數）；視窗很小（不到 0.75）照原本的
+            float want = v < 0.75f ? border / slice : Mathf.Max(1, Mathf.FloorToInt(v + 0.3f)) / s;
+            var cur = e.style.unitySliceScale;
+            if (cur.keyword != StyleKeyword.Undefined || Mathf.Abs(cur.value - want) > 0.0005f) e.style.unitySliceScale = want;
+        }
+        static float nextFit;
+        static void RefitNines()
+        {
+            for (int i = nines.Count - 1; i >= 0; i--)
+            {
+                if (!nines[i].TryGetTarget(out var e) || !nineInfo.TryGetValue(e, out var n)) { nines.RemoveAt(i); continue; }
+                SliceFit(e, n.slice, n.border);
+            }
         }
         /// 整張圖鋪滿（CSS 的 background: url() center / 100%）
         public static void Img(VisualElement e, string texName)

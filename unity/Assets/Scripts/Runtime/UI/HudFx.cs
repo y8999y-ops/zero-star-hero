@@ -25,7 +25,7 @@ namespace ZeroStar.UI
         // 大招名
         Label ultName; float ultNameAge = 99; bool ultNameShown;
         // 重要資源、新形態的橫幅
-        VisualElement resBanner, rbIcon; Label rbTitle, rbEff, rbFlavor; float rbAge = 99;
+        VisualElement resBanner, rbIcon; Label rbTitle, rbEff, rbFlavor; float rbAge = 99, lvUpT; int lastLv = -1; const float LVUP_SEC = 2.3f;
         VisualElement formBanner, fbRays, fbStar; Label fbName; float fbAge = 99;
         // 王
         VisualElement bossBar, bossFrame, bossFill, bossLag, bossDim; Label bossUlt; float bossShowK; int bossPhase;
@@ -147,7 +147,7 @@ namespace ZeroStar.UI
         public void ResBanner(string icon, string title, string eff, string flavor)
         {
             var t = Tex("icons/" + icon); rbIcon.style.backgroundImage = t; rbIcon.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
-            rbTitle.text = title; rbEff.text = eff; rbFlavor.text = flavor; rbAge = 0;
+            rbTitle.text = title; rbEff.text = eff; rbFlavor.text = flavor; rbAge = lvUpT > 0 ? -lvUpT : 0;   // 正在升級：等「LEVEL UP!」播完再出來
         }
         public void FormBanner(string form)
         {
@@ -220,9 +220,15 @@ namespace ZeroStar.UI
             else ultName.style.opacity = 0;
 
             // 重要資源：從中間往上下展開（2.6 秒、每段 40 格）
+            // 2026-12-03：升級（頭上的 LEVEL UP! 和「升級！生命全滿」）跟資源橫幅同時出現會疊成一團：
+            //   升級時橫幅如果正在播，先收起來，升級字播完再從頭播一次
+            if (lastLv < 0) lastLv = g.Lv;
+            if (g.Lv != lastLv) { lastLv = g.Lv; lvUpT = LVUP_SEC; if (rbAge >= 0 && rbAge < 2.2f) rbAge = -LVUP_SEC; }
+            lvUpT -= dt;
             rbAge += dt;
             resBanner.style.top = Length.Percent(touch ? 18 : 24);
-            if (rbAge < 2.6f)
+            if (rbAge < 0) resBanner.style.opacity = 0;
+            else if (rbAge < 2.6f)
             {
                 float p = rbAge / 2.6f;
                 resBanner.style.opacity = Keys(p, new[] { 0, 0.85f, 1 }, new[] { 1f, 1, 0 }, Steps(40));

@@ -160,8 +160,10 @@ namespace ZeroStar.UI
                 float pw = root.layout.width, sw = sys.layout.width, hr = menuBox.worldBound.xMax;
                 if (!float.IsNaN(pw) && pw > 0 && !float.IsNaN(sw) && !float.IsNaN(hr))
                 {
-                    sys.style.maxWidth = Mathf.Clamp(pw - hr - 8 - 190, 220, 400);
-                    sys.style.left = Mathf.Max(hr + 8, (pw - sw) / 2);
+                    // 2026-12-03：右邊照形態格實際的左緣算（原本固定留 190，帶 3 個形態時第 1 格會被蓋到一半）
+                    float fl = forms.worldBound.xMin, right = !Touch && forms.childCount > 0 && !float.IsNaN(fl) && fl > hr ? fl - 8 : pw - 8;
+                    sys.style.maxWidth = Mathf.Clamp(right - hr - 8, 200, 400);
+                    sys.style.left = Mathf.Max(hr + 8, Mathf.Min((pw - sw) / 2, right - sw));
                 }
             }
             hud.style.opacity = talking ? 0.2f : Touch ? 0.85f : 1; set.style.opacity = talking ? 0.2f : Touch ? 0.85f : 1; forms.style.opacity = talking ? 0.2f : 1;
@@ -211,6 +213,8 @@ namespace ZeroStar.UI
                 Border(toast, townName ? 1 : 0, C("#998a76"));
                 Round(toast, townName ? 4 : 0);
             }
+            // 2026-12-03：升級時頭上的「LEVEL UP!」剛好在 30% 的高度，跟「升級！生命全滿」疊在一起；升級那幾秒字往上移
+            if (!toastIsTownName) toast.style.top = Length.Percent(lvUpT > 0 ? 19 : 30);
             toast.style.opacity = t != null && !t.StartsWith("系統：") ? 1 : 0;
             if (t != null && !t.StartsWith("系統：")) toast.text = t;
             // 右下：技能冷卻、大招的能量星

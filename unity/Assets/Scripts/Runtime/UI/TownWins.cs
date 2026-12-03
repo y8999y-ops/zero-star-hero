@@ -230,9 +230,10 @@ namespace ZeroStar.UI
         }
         static void Gauge(VisualElement p, int rate)
         {
-            var g = Box(p); g.style.height = 12; g.style.backgroundColor = C("#120c10"); Border(g, 1, C("#000000")); Round(g, 6); g.style.overflow = Overflow.Hidden;
-            var f = Box(g); Abs(f, 0, 0, null, 0); f.style.width = Length.Percent(rate); f.style.backgroundColor = C(rate >= 80 ? "#6ad06a" : rate >= 50 ? "#e8c040" : "#e0603a");
-            var t = Text(g, rate + "%", 12, "#ffffff", true, 1); Abs(t, 0, -4, 0, 0); t.style.unityTextAlign = TextAnchor.MiddleCenter;
+            // 2026-12-03：原本白字壓在綠條上、還往上超出被切掉，看不清楚。改成條高一點、字加深色描邊置中，前面寫「成功」
+            var g = Box(p); g.style.height = 16; g.style.backgroundColor = C("#120c10"); Border(g, 1, C("#000000")); Round(g, 3); g.style.overflow = Overflow.Hidden;
+            var f = Box(g); Abs(f, 0, 0, null, 0); f.style.width = Length.Percent(rate); f.style.backgroundColor = C(rate >= 80 ? "#3f9a48" : rate >= 50 ? "#b08a1c" : "#b0402a");
+            var t = Text(g, "成功 " + rate + "%", 11, "#ffffff", true, 1, "#0a0610"); Abs(t, 0, 0, 0, 0); t.style.unityTextAlign = TextAnchor.MiddleCenter;
         }
         public static Task OpenForge(Game g)
         {
@@ -249,8 +250,8 @@ namespace ZeroStar.UI
                     if (it == failed && Time.realtimeSinceStartup - failAt < 0.4f) { img.style.unityBackgroundImageTintColor = new Color(0.6f, 0.6f, 0.6f); }
                     var mid = Box(row); mid.style.width = 120; mid.style.marginLeft = 8; mid.style.marginRight = 8;
                     Pips(mid, p, max, Items.SubStep(it));
-                    if (Items.IsCore(it)) Text(mid, $"第 {Items.CoreTier(it)} 階", 12, "#ffe066", true);
-                    if (top) Text(mid, "MAX", 12, W.Acc, true); else { var gg = Box(mid); gg.style.marginTop = 3; Gauge(gg, rate); }
+                    if (Items.IsCore(it)) Text(mid, $"第 {Items.CoreTier(it)} 階", 12, "#ffe066", true).style.marginTop = 3;
+                    if (top) Text(mid, "MAX", 12, W.Acc, true); else { var gg = Box(mid); gg.style.marginTop = 5; Gauge(gg, rate); }
                     var fc = Row(row); fc.style.marginRight = 8; if (!top) W.CostChips(fc, cost.scrap, cost.coins, g.Scrap, g.Money);
                     if (!top) W.IBtn(row, "hammer", "強化", () =>
                     {

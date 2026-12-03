@@ -55,12 +55,13 @@ namespace ZeroStar.UI
         static readonly (string k, string n, Func<Stats, double> v, Func<double, string> f)[] STAT_ROWS =
         {
             ("atk", "攻擊力", s => s.Atk, v => N(v)), ("maxHp", "生命", s => s.MaxHp, v => N(v)),
-            ("def", "防禦", s => s.Def, v => $"{N(v)}<size=11><color=#a59fbd> -{Math.Round(Reduction(v) * 100, MidpointRounding.AwayFromZero)}%</color></size>"),
-            ("crit", "暴擊率", s => s.Crit, v => N(v) + "%"), ("critDmg", "暴擊傷害", s => s.CritDmg, v => "+" + N(v) + "%"),
-            ("skill", "技能傷害", s => s.Skill, v => "+" + N(v) + "%"), ("ult", "大招傷害", s => s.Ult, v => "+" + N(v) + "%"),
-            ("charge", "魔力回復", s => s.Charge, v => "+" + N(v) + "%"), ("cdr", "技能冷卻", s => s.Cdr, v => "-" + N(v) + "%"),
-            ("leech", "吸血", s => s.Leech, v => N(v) + "%"), ("move", "移速", s => s.Move, v => "+" + N(v) + "%"), ("mf", "掉寶率", s => s.Mf, v => "+" + N(v) + "%"),
+            ("def", "防禦", s => s.Def, v => v == 0 ? "0" : $"{N(v)}<size=11><color=#a59fbd> -{Math.Round(Reduction(v) * 100, MidpointRounding.AwayFromZero)}%</color></size>"),   // 2026-12-03：0 的時候不寫「-0%」
+            ("crit", "暴擊率", s => s.Crit, v => N(v) + "%"), ("critDmg", "暴擊傷害", s => s.CritDmg, v => Pct(v, "+")),
+            ("skill", "技能傷害", s => s.Skill, v => Pct(v, "+")), ("ult", "大招傷害", s => s.Ult, v => Pct(v, "+")),
+            ("charge", "魔力回復", s => s.Charge, v => Pct(v, "+")), ("cdr", "技能冷卻", s => s.Cdr, v => Pct(v, "-")),
+            ("leech", "吸血", s => s.Leech, v => N(v) + "%"), ("move", "移速", s => s.Move, v => Pct(v, "+")), ("mf", "掉寶率", s => s.Mf, v => Pct(v, "+")),
         };
+        static string Pct(double v, string sign) => v == 0 ? "0%" : sign + N(v) + "%";   // 0 不加正負號
 
         readonly VisualElement overlay, box, dollEl, orbitEl, statsEl, gridView, gridEl, filterPart, filterRar, bagBtns, batchBtns, detail, cmpEl, ghost;
         readonly Label lvEl, xpText, bagN, coinsEl, scrapEl, sayEl, autoBtnLabel, batchGoLabel; readonly VisualElement xpFill;
@@ -435,8 +436,8 @@ namespace ZeroStar.UI
             if (Items.IsCore(it) && Items.CoreOf(it) is var co && co != null)
             {
                 var c = co.Value; var r = Row(p); r.style.marginBottom = 2;
-                var t = Text(r, $"【{Items.CORES[c.id].Name}】{Items.CORE_TEXT[c.id](c.x)}", 12, "#f2eefc"); t.style.whiteSpace = WhiteSpace.Normal; t.style.flexShrink = 1;
-                Text(r, $"第 {c.tier} 階", 12, "#ffd24a").style.marginLeft = 4; lines++;
+                // 2026-12-03：「第 N 階」原本另外放在右邊，欄位窄時被擠成一字一行直排；改成接在名字後面，同一段文字
+                var t = Text(r, $"【{Items.CORES[c.id].Name}・<color=#ffd24a>第 {c.tier} 階</color>】{Items.CORE_TEXT[c.id](c.x)}", 12, "#f2eefc"); t.enableRichText = true; t.style.whiteSpace = WhiteSpace.Normal; t.style.flexShrink = 1; lines++;
             }
             if (it.Unique != null && UNIQUE_TEXT.TryGetValue(it.Unique, out var u) && u.text != "") { var t = Text(p, u.text, 12, "#ff8a2a"); t.style.whiteSpace = WhiteSpace.Normal; lines++; }
             if (it.Myth != null) { var t = Text(p, MythText(it.Myth, Items.AwakenStage(it)), 12, "#ff8a2a"); t.style.whiteSpace = WhiteSpace.Normal; lines++; }
@@ -543,7 +544,7 @@ namespace ZeroStar.UI
         {
             if (!Open) return;
             float pw = overlay.layout.width > 0 ? overlay.layout.width : 1280, ph = overlay.layout.height > 0 ? overlay.layout.height : 720;
-            float k = Mathf.Min(pw * 0.98f / 760, ph * 0.98f / 360, 2.2f);
+            float k = Mathf.Min(pw * 0.96f / 760, ph * 0.92f / 360, 2.2f);   // 2026-12-03：上下多留一點，寬螢幕時右上的關閉鈕不會被切到
             openT += dt; float p = Mathf.Clamp01(openT / 0.34f), e = Bezier(p, 0.3f, 1.5f, 0.5f, 1);
             box.style.scale = new Scale(Vector2.one * k); box.style.translate = new Translate(0, 60 * (1 - e)); box.style.opacity = Mathf.Clamp01(e);
             sayT -= dt; sayEl.style.opacity = Mathf.Clamp01(sayT / 0.3f);
