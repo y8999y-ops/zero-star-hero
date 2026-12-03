@@ -26,20 +26,24 @@ export function libraryScene(game) {
   const review = Object.keys(s.review).length;
   // 圖示用學院島的小物件圖（像素），不用表情符號
   const icon = (art) => el("img.libicon", { src: new URL(`../../assets/hub/p/${art}.png`, import.meta.url).href, alt: "" });
-  const spot = (art, name, desc, onclick) => el("button.btn.libspot", { onclick: () => { sfx("click"); onclick(); } }, icon(art), el("span.lname", {}, name), desc ? el("span.ldesc", {}, desc) : null);
-  const root = el("div.screen.library", {},
-    el("div.libtitle", {}, "千頁圖書館・大廳"),
-    el("div.shelves"),
-    el("div.librow", {},
-      spot("scroll", "魔法教室", "", () => { alive = false; game.go("lessons"); }),
-      spot("books", "錯題本", review ? `${review}` : "", () => reviewPanel(game)),
-      spot("board", "成長日記", "", () => growthPanel(game)),
-      spot("flag", "墨水圖鑑", `${Object.keys(s.dex ?? {}).length} / 12`, () => { alive = false; game.go("dex"); }),
-      spot("crystal", "萬題之書", `${bookChapters(s)} 章`, () => bookTalk()),
+  // 2026-12-03 介面重新設計第 4 批（docs/介面設計規範.md）：
+  //   ・背景是圖書館（調暗）、緞帶、左上角「回大廳」（下面的「離開圖書館」拿掉）。
+  //   ・六個去處各一張大紙條（3×2，一頁看完），整張可以點。錯題本有錯題時是金色的（現在該做的）。
+  //   ・「萬題之書」不再是一顆鈕：點左下角的頁頁，他自己說（能直接點圖的就不放按鈕）。
+  const spot = (art, name, desc, onclick, on = false) => el(`button.ui-slip.libspot2${on ? ".on" : ""}`, { onclick: () => { sfx("click"); onclick(); } },
+    icon(art), el("span.lname", {}, name), desc ? el("span.ldesc", {}, desc) : null);
+  const root = el("div.screen.library.lib2", {},
+    el("div.mbg", { style: { backgroundImage: `url(${new URL("../../assets/battle-hd/library/back.jpg", import.meta.url).href})` } }),
+    el("button.btn.ui-back", { onclick: () => { sfx("click"); alive = false; game.go("map", { map: "island", from: "library" }); } }, "回大廳"),
+    el("div.mtop", {}, el("span.ui-ribbon", {}, "千頁圖書館")),
+    el("div.libgrid", {},
+      spot("scroll", "魔法教室", "不會的來這裡學", () => { alive = false; game.go("lessons"); }),
+      spot("books", "錯題本", review ? `${review} 題等你再挑戰` : "現在沒有錯題", () => reviewPanel(game), review > 0),
+      spot("board", "成長日記", "每天練了多少", () => growthPanel(game)),
+      spot("flag", "墨水圖鑑", `遇過 ${Object.keys(s.dex ?? {}).length} / 12 種`, () => { alive = false; game.go("dex"); }),
       spot("sign", "上層書庫", GRADES.g2.name, () => { alive = false; game.go("area", { grade: "g2" }); }),
       spot("chest", "地下禁書庫", GRADES.jh.name, () => { alive = false; game.go("area", { grade: "jh" }); })),
-    el("div.libfoot", {}, page, el("button.btn.gold", { onclick: () => { alive = false; game.go("map", { map: "island", from: "library" }); } }, "離開圖書館")),
-  );
+    el("button.libpp", { "aria-label": "頁頁（萬題之書）", onclick: () => { sfx("click"); bookTalk(); } }, page, el("span.libpptag", {}, `萬題之書 ${bookChapters(s)} 章`)));
   show(root);
 
   async function bookTalk() {

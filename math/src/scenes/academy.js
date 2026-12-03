@@ -30,7 +30,7 @@ export function academyScene(game, { academy = "fire" } = {}) {
     return el(`div.ui-slip.accard2${b === nowB && st < 3 ? ".on" : ""}`, { role: "button", tabindex: "0", "aria-label": `開始訓練：${UNIT_NAME[b]}`, onclick: go, onkeydown: (e) => { if (e.key === "Enter") go(); } },
       el("div.actitle", {}, UNIT_NAME[b]),
       el("div.acstars", {}, ...[0, 1, 2].map((i) => el(`span${i < st ? "" : ".off"}`, {}, "★"))),
-      el("div.acgo", {}, "點我開始訓練"),
+      el("div.acgo", {}, "點我開始"),
       el("button.btn.small.aclearn", { onclick: (e) => { e.stopPropagation(); sfx("click"); game.go("lesson", { branch: b, back: { scene: "academy", academy } }); } }, "學一學"));
   };
   // 任務練習（四年級素養任務，第 8 批）：這座學院管的操作板，自由練、不限次數。做過的右上角有記號

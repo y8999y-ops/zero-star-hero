@@ -2,6 +2,7 @@
 // 還沒遇過的顯示黑影和「？？？」；遇過的顯示像素圖、名字、在哪一區、一句介紹、淨化次數。從圖書館大廳打開。
 
 import { el, show } from "../ui.js";
+import { sfx } from "../audio.js";
 import { inkDropFrame } from "../../fx/ink-drop.js";
 import { crookedFlowerFrame } from "../../fx/crooked-flower.js";
 import { scatterPageFrame } from "../../fx/scatter-page.js";
@@ -34,19 +35,32 @@ function canvasOf(fn, dark) {
   return c;
 }
 
-export function dexScene(game) {
+// 2026-12-03 介面重新設計第 4 批：一本攤開的書。左頁十二格（圖＋名字，還沒遇過的是黑影和「？？？」），點一格，右頁看牠的大圖、在哪裡、介紹、淨化幾次。
+//   離開在左上角（下面的「回圖書館大廳」拿掉）。
+export function dexScene(game, { pick = null } = {}) {
   const s = game.save, dex = s.dex ?? {};
   const seen = DEX.filter((d) => dex[d.id]).length;
-  show(el("div.screen.dex", {},
-    el("h2", {}, "墨水圖鑑", el("span.dexn", {}, `${seen} / ${DEX.length}`)),
-    el("div.dexgrid", {}, ...DEX.map((d) => {
-      const n = dex[d.id] ?? 0;
-      return el("div.dexcard" + (d.boss ? ".boss" : "") + (n ? "" : ".unknown"), {},
-        canvasOf(d.fn, !n),
-        el("div.dexname", {}, n ? d.name : "？？？"),
-        el("div.dexwhere", {}, d.where),
-        el("div.dextext", {}, n ? d.text : "還沒有遇過。"),
-        n ? el("div.dexcount", {}, `淨化 ${n} 次`) : null);
-    })),
-    el("button.btn.gold", { onclick: () => game.go("library") }, "回圖書館大廳")));
+  let cur = pick ?? (DEX.find((d) => dex[d.id]) ?? DEX[0]).id;
+  const right = el("div.ui-page.dexright");
+  const cards = DEX.map((d) => {
+    const n = dex[d.id] ?? 0;
+    return el(`button.ui-slip.dexcard2${d.boss ? ".boss" : ""}${n ? "" : ".unknown"}`, { "data-id": d.id, "aria-label": n ? d.name : "還沒遇過", onclick: () => { if (cur !== d.id) { sfx("click"); cur = d.id; draw(); } } },
+      canvasOf(d.fn, !n), el("span.dexname", {}, n ? d.name.replace("墨水大王・", "") : "？？？"));
+  });
+  function draw() {
+    const d = DEX.find((x) => x.id === cur) ?? DEX[0], n = dex[d.id] ?? 0;
+    cards.forEach((c) => c.classList.toggle("on", c.dataset.id === cur));
+    right.replaceChildren(
+      el("div.dexbig", {}, canvasOf(d.fn, !n)),
+      el("div.dexname", {}, n ? d.name : "？？？"),
+      el("div.dexwhere", {}, d.where),
+      el("div.dextext", {}, n ? d.text : "還沒有遇過。去這個地方找找看！"),
+      n ? el("div.dexcount", {}, `淨化 ${n} 次`) : null);
+  }
+  draw();
+  show(el("div.screen.dex.dex2", {},
+    el("div.mbg", { style: { backgroundImage: `url(${new URL("../../assets/battle-hd/library/back.jpg", import.meta.url).href})` } }),
+    el("button.btn.ui-back", { onclick: () => { sfx("click"); game.go("library"); } }, "回圖書館"),
+    el("div.mtop", {}, el("span.ui-ribbon", {}, "墨水圖鑑"), el("span.acplace", {}, `遇過 ${seen} / ${DEX.length} 種`)),
+    el("div.dexbook", {}, el("div.ui-page.dexleft", {}, el("div.dexgrid2", {}, ...cards)), right)));
 }
