@@ -10,6 +10,9 @@ import { sfx } from "../audio.js";
 import { reduced, countUp, celebrate } from "../motion.js";
 import { ACADEMIES } from "../practice.js";
 import { chestAt } from "../ui-fx.js";
+import { AREA_ART } from "./map.js";
+
+const A = (p) => new URL(`../../assets/${p}`, import.meta.url).href;
 
 export function resultScene(game, r) {
   questFromResult(game.save, r); writeSave(game.save);          // 每日委託：連擊、2 星以上、帶寵物、挑戰連對
@@ -38,17 +41,18 @@ export function resultScene(game, r) {
   if (lvUp && !seen.has("e" + lvUp.pet)) tags.push(`寵物升到 Lv${lvUp.lv}`);
   if (r.mode === "exam" && r.passed) tags.push("升階！");
   const again = r.mode === "challenge" ? { grade: "g34", mode: "challenge" } : r.mode === "practice" ? { grade: r.gradeId, mode: "practice", practice: r.practice } : r.mode === "boss" ? { grade: r.gradeId, mode: "boss" } : r.mode === "exam" ? { grade: r.gradeId, mode: "exam" } : { grade: r.gradeId, mode: "stage", stage: r.stageIdx };
-  const head = el("h2.restitle", {}, title);
+  // 2026-12-03 介面重新設計第 2 批：背景是剛剛打的那個地方（調暗）；標題是緞帶；一張書頁放星星、數字（紙條）、小標籤；按鈕在書頁下緣
+  const head = el("h2.restitle", {}, el("span.ui-ribbon", {}, title));
   const stars = r.mode !== "exam" && r.mode !== "challenge" && r.hp > 0
     ? el("div.bigstars", {}, ...[0, 1, 2].map((i) => el(`span.rstar${i < r.stars ? "" : ".off"}`, {}, i < r.stars ? "★" : "☆"))) : null;
-  const statEls = stats.map(([v, k]) => el("div.resstat", {}, el("b", {}, String(v)), el("span", {}, k)));
+  const statEls = stats.map(([v, k]) => el("div.resstat.ui-slip", {}, el("b", {}, String(v)), el("span", {}, k)));
   const statRow = el("div.resstats", {}, ...statEls);
   const tagRow = tags.length ? el("div.restags", {}, ...tags.slice(0, 3).map((t) => el("span", {}, t))) : null;
   const btnRow = el("div.resbtns", {},
     r.wrongs?.length ? el("button.btn", { onclick: () => { sfx("click"); wrongPanel(game, r); } }, "錯題講解", el("span.cnt", {}, String(r.wrongs.length))) : null,
     ...endButtons(game, r, again));
-  const card = el("div.rescard", {}, head, stars, statRow, tagRow, btnRow);
-  show(el("div.screen.result", {}, card));
+  const card = el("div.rescard.ui-page", {}, head, stars, statRow, tagRow, btnRow);
+  show(el("div.screen.result.result2", {}, el("div.mbg", { style: { backgroundImage: `url(${A(`battle-hd/${AREA_ART[r.gradeId] ?? "garden"}/back.jpg`)})` } }), card));
   resultShow(r, { card, head, stars, statEls, tagRow, btnRow });
 }
 

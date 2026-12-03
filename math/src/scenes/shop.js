@@ -70,12 +70,20 @@ css("shop-wear", `
 `);
 
 // back：從哪裡來就回哪裡（宿舍的「買家具」「去商店買食物」帶 back: "dorm"，離開鈕變成「回宿舍」；整合檢查補的）。
-export function shopScene(game, { tab = "hat", from = null, did = null, was = null, back = "map" } = {}) {
+// 2026-12-03 簡化（「能直接點圖的就不放按鈕」）：
+//   ・點一樣還沒買的衣物＝先試穿（左邊的主角換上，還沒花錢）；價錢鈕才是買。
+//   ・已經有的衣物：點那一張紙條＝穿上／脫下（不再有「穿上」「脫下」按鈕）。
+//   ・點左邊的主角＝進換裝室（不再有「換裝室」按鈕）。
+//   tryId：現在試穿的那一件（只在這一頁，離開、換分頁就換回原本的）。
+export function shopScene(game, { tab = "hat", from = null, did = null, was = null, back = "map", tryId = null } = {}) {
   const s = game.save;
   s.owned ??= []; s.outfit ??= {};
   if (!SHOP_TABS.includes(tab)) tab = "hat";
   applyOutfit(s);
   const wear = WEAR_SLOTS.includes(tab);
+  if (!wear || s.owned.includes(tryId)) tryId = null;
+  if (tryId) wearOutfit({ ...s.outfit, [tab]: tryId });
+  game.leaveHook = () => applyOutfit(s);          // 不管怎麼離開商店（返回鍵也算），試穿的那一件都會換回原本的
   const tabs = el("div.ui-tabs.shoptabs", {}, ...SHOP_TABS.map((k) => el(`button.ui-tab${k === tab ? ".on" : ""}`, { onclick: () => { if (k !== tab) shopScene(game, { tab: k, from: tab, back }); } }, TAB_NAME[k])));
   const item = (it) => {
     if (it.food) {
@@ -86,22 +94,27 @@ export function shopScene(game, { tab = "hat", from = null, did = null, was = nu
     const own = s.owned.includes(it.id);
     const worn = wear && s.outfit[tab] === it.id;
     const swatch = wear ? itemIcon(s, tab, it.id) : it.color ? el("span.swatch", { style: { background: it.color } }) : el("span.swatch.furn", {}, "🪑");
-    const btn = own
-      ? !wear ? el("button.btn.small", { disabled: true }, "已經有了")
-        : el(`button.btn.small${worn ? "" : ".gold"}`, { onclick: () => { s.outfit[tab] = worn ? null : it.id; writeSave(s); sfx("click"); shopScene(game, { tab, did: worn ? null : it.id, back }); } }, worn ? "脫下" : "穿上")
-      : el("button.btn.small.gold", { disabled: s.coins < it.price, onclick: () => { const was = s.coins; s.coins -= it.price; s.owned.push(it.id); if (wear) s.outfit[tab] = it.id; writeSave(s); sfx("level"); shopScene(game, { tab, did: it.id, was, back }); } }, `${it.price} 晶幣`);
     const st = wear ? SETS.find((x) => Object.values(x.pieces).includes(it.id)) : null;
-    return el(`div.shopitem${it.id === did ? ".got" : ""}`, {}, swatch, el("span.iname", {}, it.name, st ? el("small", {}, st.name) : null), btn);
+    const trying = it.id === tryId;
+    const buy = el("button.btn.small.gold", { disabled: s.coins < it.price, onclick: (e) => { e.stopPropagation(); const was = s.coins; s.coins -= it.price; s.owned.push(it.id); if (wear) s.outfit[tab] = it.id; writeSave(s); sfx("level"); shopScene(game, { tab, did: it.id, was, back }); } }, `${it.price} 晶幣`);
+    const side = !own ? buy : el(`span.sstate${worn ? ".on" : ""}`, {}, !wear ? "已經有了" : worn ? "穿著中" : "點一下穿上");
+    const tap = !wear ? null : own
+      ? () => { s.outfit[tab] = worn ? null : it.id; writeSave(s); sfx("click"); shopScene(game, { tab, did: worn ? null : it.id, back }); }
+      : () => { sfx("click"); shopScene(game, { tab, back, tryId: trying ? null : it.id }); };
+    const sub = trying ? "試穿中" : st ? st.name : null;
+    return el(`div.shopitem${it.id === did ? ".got" : ""}${trying ? ".try" : ""}${worn ? ".worn" : ""}${tap ? ".tap" : ""}`, tap ? { role: "button", tabindex: "0", "aria-label": own ? (worn ? `脫下${it.name}` : `穿上${it.name}`) : `試穿${it.name}`, onclick: tap } : {},
+      swatch, el("span.iname", {}, it.name, sub ? el("small", {}, sub) : null), side);
   };
   // 2026-12-03 介面重新設計（docs/介面設計規範.md）：背景是商店的圖；左上角統一的返回鈕；店名是緞帶；
   //   左邊一張書頁放試穿的主角（放大），右邊的清單是一張書頁、上面接著索引標籤；每一樣東西是一張紙條（圖 56 點、價錢是金色的鈕）
   const A = (q) => new URL(`../../assets/${q}`, import.meta.url).href;
   show(el("div.screen.shop.shop2", {},
     el("div.shopbg", { style: { backgroundImage: `url(${A("hub/shop.png")})` } }),
-    el("button.btn.ui-back", { onclick: () => { sfx("click"); game.go(back === "dorm" ? "dorm" : "map"); } }, back === "dorm" ? "回宿舍" : "回大廳"),
-    el("div.shophead", {}, el("span.ui-ribbon.stitle", {}, "學院商店"), el("span.shopr", {}, el("button.btn.shopwr", { onclick: () => openWardrobe(game, () => shopScene(game, { tab, back })) }, "換裝室"), el("span.scoins", {}, `${s.coins} 晶幣`))),
+    el("button.btn.ui-back", { onclick: () => { sfx("click"); applyOutfit(s); game.go(back === "dorm" ? "dorm" : "map"); } }, back === "dorm" ? "回宿舍" : "回大廳"),
+    el("div.shophead", {}, el("span.ui-ribbon.stitle", {}, "學院商店"), el("span.shopr", {}, el("span.scoins", {}, `${s.coins} 晶幣`))),
     el("div.shopbody", {},
-      el("div.ui-page.shopleft2", {}, preview(s), el("div.shopme", {}, "試穿")),
+      el("button.ui-page.shopleft2", { "aria-label": "換裝室", onclick: () => { sfx("click"); applyOutfit(s); openWardrobe(game, () => shopScene(game, { tab, back })); } },
+        preview(s), el("div.shopme", {}, tryId ? `試穿中：${SHOP[tab].find((x) => x.id === tryId)?.name ?? ""}` : "點我換裝")),
       el("div.shopright", {}, tabs, el("div.ui-page.shoppage", {}, el("div.shoplist", {}, ...SHOP[tab].map(item)))))));
   // 買了、穿上的那一下（2026-12-01 第 5 批）：那一格亮一下、色塊上爆一圈光點（商品的顏色），試穿的角色彈一下；買的話晶幣數字往下跑
   if (did) {

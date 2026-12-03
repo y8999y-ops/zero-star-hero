@@ -22,7 +22,7 @@ export const AREA_PLACE = { g1: null, g2: "library", g34: "b_clock", g56: "b_gre
 /** 這一區被哪個還沒開的功能鎖住（null＝開著） */
 export const areaLock = (s, gid, teacher = false) => (teacher || !AREA_PLACE[gid] ? null : lockAt(s, AREA_PLACE[gid]));
 // 每一區的圖（戰鬥背景的原圖）
-const AREA_ART = Object.fromEntries([["g1", "garden"], ["g2", "library"], ["g34", "clock"], ["g56", "greenhouse"], ["jh", "vault"]]);
+export const AREA_ART = Object.fromEntries([["g1", "garden"], ["g2", "library"], ["g34", "clock"], ["g56", "greenhouse"], ["jh", "vault"]]);
 
 export function mapScene(game) {
   const s = game.save;

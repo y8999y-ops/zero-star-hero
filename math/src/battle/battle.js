@@ -71,10 +71,18 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   let speakText = "";
   // 解封印（操作板）的時候念操作板上面那一行（題目說明，頁頁的提示換上去也念新的）
   const boardText = () => document.querySelector("#app .sealboard .sbtitle")?.textContent?.replace(/^頁頁：/, "") ?? "";
-  const speakBtn = el("button.btn.small.speak", { hidden: !canSpeak(), "aria-label": "念題目", onclick: () => speak((wrap.classList.contains("sealing") && boardText()) || speakText, s.settings.mute) }, "🔊");
+  // 2026-12-03 簡化（docs/介面設計規範.md「能直接點圖的就不放按鈕」）：喇叭按鈕拿掉，點題目本身就念（題目右上角有一個小喇叭記號）；
+  //   操作板打開時，點操作板上面那一行說明也是念。
+  const readAloud = () => speak((wrap.classList.contains("sealing") && boardText()) || speakText, s.settings.mute);
+  if (canSpeak()) {
+    qstack.classList.add("tapread");
+    for (const n of [bubble, wordPanel]) { n.setAttribute("role", "button"); n.setAttribute("aria-label", "念題目"); n.addEventListener("click", readAloud); }
+    const onDoc = (e) => { if (!wrap.isConnected) { document.removeEventListener("click", onDoc); return; } if (e.target?.closest?.(".sealboard .sbtitle")) readAloud(); };
+    document.addEventListener("click", onDoc);
+  }
   let aborted = false;
   // 2026-12-01 使用者：「離開」改成「選項」→ 打開可以調戰鬥設定、也可以退出戰鬥（退出要按兩次確認）
-  const leave = tut ? null : el("button.btn.small.leave", { onclick: () => battleOptions() }, "選項");
+  const leave = tut ? null : el("button.btn.dark.leave", { onclick: () => battleOptions() }, "選項");
   function battleOptions() {
     if (document.querySelector("#app .cloudback")) return;
     sfx("click");
@@ -109,7 +117,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   };
   // 換到別的畫面（出錯後按「回大廳」等，main.js game.show 會呼叫）：停掉繪圖迴圈和朗讀，不在背景空轉
   game.leaveHook = () => { if (!running) return; aborted = true; running = false; stopSpeak(); };
-  const wrap = el("div.battle", {}, el("div.view", {}, canvas, hud, qstack, speakBtn, leave), line, answers);
+  const wrap = el("div.battle", {}, el("div.view", {}, canvas, hud, qstack, leave), line, answers);
   show(wrap);
   const app = document.querySelector("#app");
   const viewW = fitWidth(app.clientWidth / app.clientHeight);          // 戰鬥畫面的寬度跟著螢幕比例

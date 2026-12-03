@@ -1479,3 +1479,48 @@ html:not(.reducemo) .areaunit.next .areatag { animation: atagbob .8s ease-in-out
 .shopitem { --seam: #241c3d; }
 .ui-tab { --seam: #b89a68; background-position: center bottom !important; background-size: calc(100% - 9px) calc(100% - 5px) !important; }
 .ui-tab.on { --seam: #f3e7cb; }
+
+/* ── 介面重新設計第 2 批（2026-12-03）：戰鬥、結算；商店簡化 ── */
+/* 戰鬥：題目是一張紙條（點它就念題目，右上角一個小喇叭記號；喇叭按鈕拿掉了）；「選項」是疊在場景上的深色小牌子 */
+.bubble { background: none; border: 9px solid transparent; border-image: var(--f-slip) 9 fill stretch; image-rendering: pixelated; border-radius: 0; box-shadow: none; padding: 0 12px 2px; color: #2a1b10; --seam: #f6ecd6;
+  background: linear-gradient(var(--seam), var(--seam)) center / calc(100% - 9px) calc(100% - 9px) no-repeat border-box border-box; }
+.word { background: none; border: 9px solid transparent; border-image: var(--f-slip) 9 fill stretch; image-rendering: pixelated; border-radius: 0; padding: 2px 8px 4px; color: #2a1b10; --seam: #f6ecd6;
+  background: linear-gradient(var(--seam), var(--seam)) center / calc(100% - 9px) calc(100% - 9px) no-repeat border-box border-box; }
+.qstack.tapread .bubble, .qstack.tapread .word { pointer-events: auto; cursor: pointer; position: relative; }
+.qstack.tapread .bubble { padding-right: 34px; }
+.qstack.tapread .word { padding-right: 30px; }
+/* 小喇叭記號：用線條畫的（不是按鈕、不是表情符號） */
+.qstack.tapread .bubble::after, .qstack.tapread .word::after { content: ""; position: absolute; right: 2px; top: 50%; width: 22px; height: 22px; margin-top: -11px; opacity: .6;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M3 8h4l5-4v14l-5-4H3z' fill='%236a4a2a'/%3E%3Cpath d='M15 7.5c1.6 1.8 1.6 5.2 0 7M17.5 5c3 3.200 3 8.800 0 12' fill='none' stroke='%236a4a2a' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.qstack.tapread .word::after { top: 4px; margin-top: 0; }
+.qstack.tapread .bubble:active, .qstack.tapread .word:active { filter: brightness(.94); }
+.sealboard .sbtitle { cursor: pointer; }
+.btn.leave { min-height: 44px; min-width: 60px; font-size: 15px; opacity: 1; top: max(4px, env(safe-area-inset-top)); }
+.prog { margin-right: 76px; font-size: 16px; font-weight: 800; text-shadow: 0 1px 0 #000, 0 0 4px #000; }
+
+/* 結算：背景是剛剛打的地方；標題是緞帶；一張書頁 */
+.screen.result.result2 { position: relative; display: flex; align-items: center; justify-content: center; padding: 10px; height: 100%; min-height: 0; overflow: hidden; }
+.result2 .rescard { position: relative; z-index: 1; width: min(100%, 560px); background: none !important; border-radius: 0; box-shadow: none; padding: 0 10px 2px; gap: 8px; color: #2a1b10;
+  background: linear-gradient(var(--seam), var(--seam)) center / calc(100% - 18px) calc(100% - 18px) no-repeat border-box border-box !important; }
+.result2 .restitle { margin: -30px 0 0; font-size: 0; }
+.result2 .restitle .ui-ribbon { font-size: 20px; height: 42px; line-height: 33px; padding: 0 18px; max-width: 86vw; overflow: hidden; text-overflow: ellipsis; }
+.result2 .bigstars { font-size: 48px; color: #f5b92c; letter-spacing: 8px; text-shadow: -2px 0 #2a1b10, 2px 0 #2a1b10, 0 -2px #2a1b10, 0 2px #2a1b10, 0 4px 0 #2a1b1055; }
+.result2 .bigstars .rstar.off { color: #c9b48a; opacity: 1 !important; text-shadow: none; }
+.result2 .resstats { gap: 8px; }
+.result2 .resstat { max-width: 124px; background: none; border-radius: 0; padding: 0 2px 2px; }
+.result2 .resstat b { font-size: 22px; color: #2a1b10; }
+.result2 .resstat span { font-size: 13px; opacity: 1; color: #6a4a2a; font-weight: 700; }
+.result2 .restags span { font-size: 14px; font-weight: 700; padding: 3px 12px; background: #2a2244; color: #fff3b0; border: 2px solid #f2c24a; }
+.result2 .resbtns { gap: 10px; margin-top: 2px; }
+.result2 .resbtns .btn { min-height: 48px; min-width: 120px; font-size: 17px; }
+.result2 .resbtns .btn.gold { min-width: 150px; }
+
+/* 商店簡化：點紙條＝試穿／穿上／脫下；點左邊的主角＝換裝室 */
+.shop2 .shopitem.tap { cursor: pointer; }
+.shop2 .shopitem.tap:active { filter: brightness(.95); }
+.shop2 .shopitem.try, .shop2 .shopitem.worn { border-image-source: var(--f-slip-on) !important; --seam: #fff3b0; }
+.shop2 .sstate { flex: none; min-width: 76px; text-align: center; font-size: 13px; font-weight: 700; color: #6a4a2a; }
+.shop2 .sstate.on { color: #2a1b10; padding: 4px 8px; background: #f2c24a; border: 2px solid #2a1b10; font-size: 14px; font-weight: 800; }
+button.shopleft2 { font: inherit; cursor: pointer; }
+button.shopleft2:active { filter: brightness(.95); }
+.shop2 .shopme { padding: 3px 10px; background: #2a2244; color: #fff3b0; border: 2px solid #f2c24a; font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
