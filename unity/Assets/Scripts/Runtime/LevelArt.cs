@@ -24,17 +24,38 @@ namespace ZeroStar
         public LevelArt(LevelData d) { D = d; LW = d.W; MH = d.H; BuildDepth(); BuildHaze(); }
 
         // ---- 2026-11-12 美術優化（照 Ori 的層次）：越遠越亮越淡（逆光的霧）、近景壓暗、地面深處壓暗，遊玩層對比最高。Unity 版自己的，不跟網頁版比對。
-        byte[] depth;                       // 遊玩層每一格離表面多深（上下取近的那邊）
+        byte[] depth;                       // 遊玩層每一格離表面多深（上下左右斜的都算，取最近的空格）
         void BuildDepth()
         {
-            var PF = D.PF; depth = new byte[LW * MH];
-            for (int x = 0; x < LW; x++)
+            var PF = D.PF; depth = Depth(PF, LW, MH);
+        }
+        /// 每一格實心離最近的空格幾格（2026-12-03：原本只算上下，土塊底下一邊有洞一邊沒有時，壓暗會直直切開成明暗兩條）。
+        /// 兩趟掃描的距離（直 10、斜 14），地圖外面當實心（地圖邊緣不會亮一條），最多 255。
+        internal static byte[] Depth(uint[] PF, int w, int h)
+        {
+            const int BIG = 255 * 10;
+            var d = new int[w * h];
+            for (int i = 0; i < d.Length; i++) d[i] = PF[i] != 0 ? BIG : 0;
+            int At(int x, int y) => x < 0 || y < 0 || x >= w || y >= h ? BIG : d[y * w + x];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
             {
-                int d = 0;
-                for (int y = 0; y < MH; y++) { int i = y * LW + x; if (PF[i] != 0) { if (d < 255) d++; } else d = 0; depth[i] = (byte)d; }
-                d = 0;
-                for (int y = MH - 1; y >= 0; y--) { int i = y * LW + x; if (PF[i] != 0) { if (d < 255) d++; } else d = 0; if (d < depth[i]) depth[i] = (byte)d; }
+                int i = y * w + x; if (d[i] == 0) continue;
+                int v = d[i];
+                v = Math.Min(v, At(x - 1, y) + 10); v = Math.Min(v, At(x, y - 1) + 10);
+                v = Math.Min(v, At(x - 1, y - 1) + 14); v = Math.Min(v, At(x + 1, y - 1) + 14);
+                d[i] = v;
             }
+            for (int y = h - 1; y >= 0; y--) for (int x = w - 1; x >= 0; x--)
+            {
+                int i = y * w + x; if (d[i] == 0) continue;
+                int v = d[i];
+                v = Math.Min(v, At(x + 1, y) + 10); v = Math.Min(v, At(x, y + 1) + 10);
+                v = Math.Min(v, At(x + 1, y + 1) + 14); v = Math.Min(v, At(x - 1, y + 1) + 14);
+                d[i] = v;
+            }
+            var o = new byte[w * h];
+            for (int i = 0; i < o.Length; i++) o[i] = (byte)Math.Min(255, (d[i] + 9) / 10);   // 表面那格＝1（跟原本一樣）
+            return o;
         }
         double hzR, hzG, hzB;               // 這一關霧的顏色
         readonly double[] hazeBack = new double[H], hazeFar = new double[H], hazeMid = new double[H];
