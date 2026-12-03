@@ -55,7 +55,7 @@ export function dexScene(game, { pick = null } = {}) {
       el("div.dexname", {}, n ? d.name : "？？？"),
       el("div.dexwhere", {}, d.where),
       el("div.dextext", {}, n ? d.text : "還沒有遇過。去這個地方找找看！"),
-      n ? el("div.dexcount", {}, `淨化 ${n} 次`) : null);
+      ...(n ? [el("div.dexcount", {}, `淨化 ${n} 次`)] : []));
   }
   draw();
   show(el("div.screen.dex.dex2", {},

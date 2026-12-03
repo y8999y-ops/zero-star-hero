@@ -1793,3 +1793,40 @@ html:not(.reducemo) .qcard.ready .qstate { animation: acnow 1.2s ease-in-out inf
   .qcard.ui-slip { min-height: 46px; }
 }
 .btn.setclose { min-width: 44px !important; max-width: 44px; flex: none; }
+
+/* ── 排版調整（2026-12-03）：按鈕拿掉之後空出來的地方重新分配 ── */
+/* 宿舍：平常沒有右欄，房間放中間、放到最大；「佈置房間」在右上角晶幣旁邊 */
+.home2:not(.editing) .homebody { grid-template-columns: minmax(0, 1fr); }
+.home2:not(.editing) .homeside { display: none; }
+.hometr { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 6px; z-index: 3; display: flex; align-items: center; gap: 10px; }
+.hometr .mcoins { padding: 3px 12px; background: #120d22cc; border: 2px solid #f2c24a; border-radius: 999px; color: #fff3b0; font-weight: 800; font-size: 15px; white-space: nowrap; }
+.hometr .homeedit { min-height: 44px; font-size: 15px; padding: 0 10px; white-space: nowrap; }
+.hometr .homebtnwrap:empty { display: none; }
+/* 學院：書頁撐滿，兩門課的紙條長高，下面不留一大塊空白 */
+.ac2 .acpanel > .acsec { flex: none; }
+.ac2 .acpanel > .acsec:first-child { flex: 1 1 auto; max-height: 230px; }
+.ac2 .actrain { flex: 1 1 auto; }
+.ac2 .accard2 { align-content: center; }
+/* 學院島地圖右頁：矮的螢幕三個去處排成一列，不用捲 */
+@media (max-height: 520px) {
+  .mtools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .mtool { justify-content: center; padding: 0; min-height: 44px; }
+  .mtool b { font-size: 14px; }
+  .mtool span { display: none; }
+  .mright { gap: 5px; }
+}
+/* 個人資料：格子撐滿面板，字大一點 */
+.panel.prof .pbody > .ptiles { flex: 1 1 auto; grid-auto-rows: minmax(52px, 1fr); max-height: 300px; }
+.panel.prof .ptile { justify-content: center; }
+.panel.prof .ptile .pk { font-size: 12px; }
+.panel.prof .ptile .pv { font-size: 16px; }
+/* 學院：任務有四個以上、螢幕又矮的時候，任務紙條只留名字、排密一點，整頁不用捲 */
+@media (max-height: 420px) {
+  .ac2 .acpanel { width: min(60%, 640px); }
+  .ac2 .acpanel:has(.actasks > :nth-child(4)) .accard2 { min-height: 80px; }
+  .ac2 .actasks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ac2 .actasks:has(> :nth-child(4)) .actask { min-height: 44px; }
+  .ac2 .actasks:has(> :nth-child(4)) .actask span { display: none; }
+}
+.mexam { white-space: nowrap; }
+@media (max-width: 700px) { .mexam { font-size: 13px; padding-left: 0; padding-right: 0; } }

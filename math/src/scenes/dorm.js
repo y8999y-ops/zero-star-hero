@@ -123,10 +123,14 @@ export async function dormScene(game) {
   const hint = el("div.ui-slip.homehint");
   const coins = el("span.homecoins.mcoins");
   const title = el("span.ui-ribbon", {}, "宿舍");
+  // 2026-12-03 排版調整：按鈕拿掉之後右欄只剩一張提示和一顆鈕、空一大塊 → 平常不要右欄，房間畫面放中間、放到最大；
+  //   「佈置房間」移到右上角晶幣旁邊；提示拿掉（名牌已經寫了）。佈置的時候右欄才出來。
+  const editWrap = el("div.homebtnwrap");
   const leave = () => { sfx("click"); if (editing) { endEdit(); return; } writeSave(s); game.go("map", { from: "dorm" }); };
   const root = el("div.screen.home.home2", {},
     el("button.btn.ui-back", { onclick: leave }, "回大廳"),
-    el("div.mtop", {}, title, coins),
+    el("div.mtop", {}, title),
+    el("div.hometr", {}, editWrap, coins),
     el("div.homebody", {}, stage, side));
   new ResizeObserver(() => { if (cv.isConnected) drawTags(); }).observe(cv);   // 畫面大小變了：名牌跟著畫布重新排
   show(root);
@@ -434,11 +438,12 @@ export async function dormScene(game) {
     title.textContent = editing ? "佈置房間" : tab === "balcony" ? "宿舍・陽台" : "宿舍・房間";
     root.classList.toggle("editing", editing);
     drawTags();
-    if (tab === "balcony") return side.replaceChildren(hint);
+    editWrap.replaceChildren();
+    if (tab === "balcony") return side.replaceChildren();
     if (!editing) {
       const n = unplaced();
-      side.replaceChildren(hint, el("div", { style: { flex: "1" } }),
-        el("div.homebtnwrap", {}, el("button.btn.homeedit", { onclick: () => startEdit() }, "佈置房間"), n ? el("span.homedot", {}, n) : null));
+      editWrap.replaceChildren(...[el("button.btn.homeedit", { onclick: () => startEdit() }, "佈置房間"), n ? el("span.homedot", {}, n) : null].filter(Boolean));
+      side.replaceChildren();
       return;
     }
     const seg = el("div.homeseg", {}, ...[["furn", "家具"], ["wall", "壁紙"], ["floor", "地板"]].map(([k, t]) => el(`button.btn.small${editTab === k ? ".gold" : ""}`, { onclick: () => { editTab = k; sel = null; drawSide(); setHint(); } }, t)));
