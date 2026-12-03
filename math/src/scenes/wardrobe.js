@@ -170,7 +170,7 @@ export function openWardrobe(game, onClose) {
   });
 
   const note = el("div.wnote");
-  const tabs = el("div.wtabs");
+  const tabs = el("div.wtabs.ui-tabs");
   const list = el("div.wlist");
   const coins = el("span.wcoins", {}, `${s.coins ?? 0} 晶幣`);
 
@@ -197,7 +197,7 @@ export function openWardrobe(game, onClose) {
   };
 
   const renderTabs = () => tabs.replaceChildren(...[...WEAR_SLOTS, "set"].map((k) =>
-    el(`button.btn.small${k === tab ? ".gold" : ""}`, { onclick: () => { if (k !== tab) { tab = k; renderTabs(); renderList(); list.scrollTop = 0; } } }, k === "set" ? "套裝" : SLOT_NAME[k])));
+    el(`button.ui-tab${k === tab ? ".on" : ""}`, { onclick: () => { if (k !== tab) { sfx("click"); tab = k; renderTabs(); renderList(); list.scrollTop = 0; } } }, k === "set" ? "套裝" : SLOT_NAME[k])));
 
   const renderList = () => {
     if (tab === "set") { list.replaceChildren(...SETS.map(setCard)); return; }
@@ -215,14 +215,14 @@ export function openWardrobe(game, onClose) {
     const ids = Object.entries(st.pieces), have = ids.filter(([, id]) => owns(id)).length;
     const worn = setOf(s.outfit)?.id === st.id;
     const all = have === ids.length;
-    const btn = worn ? el("button.btn.small", { disabled: true }, "穿著")
-      : all ? el("button.btn.small.gold", { onclick: () => { for (const [k, id] of ids) s.outfit[k] = id; trial = { ...s.outfit }; writeSave(s); sfx("level"); refresh(); renderList(); } }, "整套穿上")
-        : el("button.btn.small", { onclick: () => { trial = { ...trial, ...st.pieces }; sfx("click"); refresh(); renderList(); } }, "試穿");
-    return el(`div.wset${worn ? ".on" : ""}`, {},
+    // 2026-12-03 簡化：整張套裝卡可以點（四件都有＝整套穿上；還沒齊＝試穿），不再有按鈕
+    const go = worn ? null
+      : all ? () => { for (const [k, id] of ids) s.outfit[k] = id; trial = { ...s.outfit }; writeSave(s); sfx("level"); refresh(); renderList(); }
+        : () => { trial = { ...trial, ...st.pieces }; sfx("click"); refresh(); renderList(); };
+    return el(`button.wset${worn ? ".on" : ""}`, { disabled: worn, onclick: go },
       el("span.wsname", {}, st.name),
       el("span.wspieces", {}, ...ids.map(([k, id]) => itemIcon(s, k, id, owns(id) ? "wicon" : "wicon.miss", 32))),
-      el("span.wsstate", {}, worn ? "穿齊了・身邊有小光點" : all ? "四件都有了" : `有 ${have}／${ids.length} 件`),
-      btn);
+      el("span.wsstate", {}, worn ? "穿著中・身邊有小光點" : all ? "點一下整套穿上" : `有 ${have}／${ids.length} 件・點一下試穿`));
   };
 
   const close = () => {
@@ -233,7 +233,7 @@ export function openWardrobe(game, onClose) {
     onClose?.();
   };
   const box = el("div.panel.cloudmodal.wardrobe", { role: "dialog", "aria-label": "換裝室" },
-    el("div.privhead", {}, el("span.ptitle", {}, "換裝室"), coins, el("button.btn.small", { onclick: close }, "好了")),
+    el("div.privhead", {}, el("span.ptitle", {}, "換裝室"), coins, el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); close(); } }, "✕")),
     el("div.wbody", {}, el("div.wleft", {}, stage, note), el("div.wright", {}, tabs, list)));
   const back = el("div.cloudback.wardback", { onclick: (e) => { if (e.target === back) close(); } }, box);
   (document.querySelector("#app") ?? document.body).append(back);

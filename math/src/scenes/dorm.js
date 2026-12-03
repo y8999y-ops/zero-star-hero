@@ -115,11 +115,20 @@ export async function dormScene(game) {
   const cv = el("canvas"), c = cv.getContext("2d");
   const stage = el("div.homestage", {}, cv);
   const side = el("div.homeside");
-  const hint = el("div.homehint");
-  const coins = el("span.homecoins");
-  const tabRoom = el("button.btn.small", { onclick: () => setTab("room") }, "房間");
-  const tabBal = el("button.btn.small", { onclick: () => setTab("balcony") }, "陽台");
-  const root = el("div.screen.home", {}, el("div.hometop", {}, tabRoom, tabBal, hint, coins), el("div.homebody", {}, stage, side));
+  // 2026-12-03 介面重新設計第 5 批（docs/介面設計規範.md 2b「能直接點圖的就不放按鈕」）：
+  //   ・上面：左上角「回大廳」、緞帶（宿舍・房間／陽台）、右上角晶幣。「房間／陽台」兩顆分頁鈕拿掉 → 點畫面上的門。
+  //   ・房間：「休息一下、換裝、去陽台、買家具、離開」五顆鈕拿掉 → 點床＝休息、點自己＝換裝、點門＝去陽台；右欄只剩一張提示紙條和「佈置房間」。買家具收進佈置裡。
+  //   ・陽台：「種下種子／收成、三顆食物、回房間、離開」拿掉 → 點盆栽、點食盆（跳出食物讓你選）、點門。
+  //   ・可以點的東西上面有小名牌（也可以點名牌）。
+  const hint = el("div.ui-slip.homehint");
+  const coins = el("span.homecoins.mcoins");
+  const title = el("span.ui-ribbon", {}, "宿舍");
+  const leave = () => { sfx("click"); if (editing) { endEdit(); return; } writeSave(s); game.go("map", { from: "dorm" }); };
+  const root = el("div.screen.home.home2", {},
+    el("button.btn.ui-back", { onclick: leave }, "回大廳"),
+    el("div.mtop", {}, title, coins),
+    el("div.homebody", {}, stage, side));
+  new ResizeObserver(() => { if (cv.isConnected) drawTags(); }).observe(cv);   // 畫面大小變了：名牌跟著畫布重新排
   show(root);
 
   // ── 畫布大小：照可用空間取 16:9，內部解析度是房間座標的整數倍（像素整格） ──
@@ -133,6 +142,7 @@ export async function dormScene(game) {
     if (cv.width !== W * K) { cv.width = W * K; cv.height = H * K; }
     cv.style.width = `${w}px`; cv.style.height = `${h}px`;
     frame(performance.now(), true);
+    drawTags();
   }
   const ro = new ResizeObserver(() => fit());
   ro.observe(stage);
@@ -378,13 +388,14 @@ export async function dormScene(game) {
 
   // ── 點畫布 ──
   cv.addEventListener("click", (e) => {
+    if (stage.querySelector(".homefoodpop")) { stage.querySelector(".homefoodpop").remove(); return; }   // 食物的小視窗開著：點旁邊＝關掉
     const r = cv.getBoundingClientRect(), lx = ((e.clientX - r.left) / r.width) * W, ly = ((e.clientY - r.top) / r.height) * H, now = performance.now();
     const inBox = (b) => lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h;
     if (tab === "balcony") {
       const p = petHit(pets.balcony, lx, ly, now);
       if (p) { petHappy(p, now); return; }
       if (inBox(potBox())) { plantAction(); return; }
-      if (inBox(bowlBox())) { side.querySelector(".homefoodsec")?.classList.remove("homeflash"); void side.offsetWidth; side.querySelector(".homefoodsec")?.classList.add("homeflash"); sfx("click"); return; }
+      if (inBox(bowlBox())) { foodPop(); return; }
       if (inBox(BDOOR)) { setTab("room"); return; }
       return;
     }
@@ -392,7 +403,8 @@ export async function dormScene(game) {
       const p = petHit(pets.room, lx, ly, now);
       if (p) { petHappy(p, now); return; }
       if (inBox(DOOR)) { setTab("balcony"); return; }
-      if (inBox({ x: 96, y: 112, w: 64, h: 66 })) { rest(); return; }       // 點主角或頁頁＝休息一下
+      { const hx = cellX(HERO_CELL.x), hy = cellFoot(HERO_CELL.y) + 1; if (inBox({ x: hx - 13, y: hy - 42, w: 26, h: 44 })) { wardrobe(); return; } }   // 點自己＝換裝
+      if (inBox({ x: 23, y: 120, w: 98, h: 52 }) || inBox({ x: 96, y: 112, w: 64, h: 66 })) { rest(); return; }       // 點床（或頁頁）＝休息一下
       return;
     }
     // 編輯模式：先看有沒有點到擺好的東西（前面的先），再看點到哪一格
@@ -419,22 +431,14 @@ export async function dormScene(game) {
   const unplaced = () => ownedItems(s).filter((f) => !f.wall && !Hm.layout.some((i) => i.id === f.id)).length;
   function drawSide() {
     coins.textContent = `${s.coins ?? 0} 晶幣`;
-    tabRoom.className = `btn small${tab === "room" ? " gold" : ""}`;
-    tabBal.className = `btn small${tab === "balcony" ? " gold" : ""}`;
-    tabRoom.disabled = tabBal.disabled = editing;
-    if (tab === "balcony") return side.replaceChildren(...balSide());
+    title.textContent = editing ? "佈置房間" : tab === "balcony" ? "宿舍・陽台" : "宿舍・房間";
+    root.classList.toggle("editing", editing);
+    drawTags();
+    if (tab === "balcony") return side.replaceChildren(hint);
     if (!editing) {
       const n = unplaced();
-      side.replaceChildren(
-        el("h3", {}, "你的房間"),
-        el("div.homegrid", {},
-          el("button.btn", { onclick: () => rest() }, "休息一下"),
-          el("div.homebtnwrap", {}, el("button.btn", { onclick: () => startEdit() }, "佈置房間"), n ? el("span.homedot", {}, n) : null),
-          el("button.btn", { onclick: () => wardrobe() }, "換裝"),
-          el("button.btn", { onclick: () => { writeSave(s); game.go("shop", { tab: "furniture", back: "dorm" }); } }, "買家具"),
-          el("button.btn.wide", { onclick: () => setTab("balcony") }, "去陽台")),
-        el("div", { style: { flex: "1" } }),
-        el("button.btn.gold", { onclick: () => { writeSave(s); game.go("map", { from: "dorm" }); } }, "離開"));
+      side.replaceChildren(hint, el("div", { style: { flex: "1" } }),
+        el("div.homebtnwrap", {}, el("button.btn.homeedit", { onclick: () => startEdit() }, "佈置房間"), n ? el("span.homedot", {}, n) : null));
       return;
     }
     const seg = el("div.homeseg", {}, ...[["furn", "家具"], ["wall", "壁紙"], ["floor", "地板"]].map(([k, t]) => el(`button.btn.small${editTab === k ? ".gold" : ""}`, { onclick: () => { editTab = k; sel = null; drawSide(); setHint(); } }, t)));
@@ -460,7 +464,9 @@ export async function dormScene(game) {
         return el(`button.homecard${cur === o.id ? ".sel" : ""}`, { onclick: () => { if (editTab === "wall") Hm.wall = o.id; else Hm.floor = o.id; writeSave(s); sfx("click"); drawSide(); } }, sw, el("span", {}, o.name));
       })));
     }
-    side.replaceChildren(seg, body, el("div.homefoot", {}, el("button.btn.gold", { onclick: () => endEdit() }, "佈置好了")));
+    side.replaceChildren(hint, seg, body, el("div.homefoot", {},
+      el("button.btn", { onclick: () => { writeSave(s); game.go("shop", { tab: "furniture", back: "dorm" }); } }, "買家具"),
+      el("button.btn.gold", { onclick: () => endEdit() }, "佈置好了")));
   }
   function pickCard(id) {
     sfx("click");
@@ -478,8 +484,8 @@ export async function dormScene(game) {
   function endEdit() { editing = false; sel = null; writeSave(s); sfx("good"); drawSide(); setHint(); }
   function setHint(text) {
     if (text) { hint.textContent = text; return; }
-    if (tab === "balcony") { hint.replaceChildren("點寵物摸摸牠，點盆栽看看長多大了。"); return; }
-    if (!editing) { hint.replaceChildren(pets.room.length ? "點寵物摸摸牠，點右邊的門去陽台。" : "點右邊的門去陽台。"); return; }
+    if (tab === "balcony") { hint.replaceChildren("點盆栽、點食盆、點寵物摸摸牠。"); return; }
+    if (!editing) { hint.replaceChildren(pets.room.length ? "點床休息、點自己換裝、點寵物摸摸牠。" : "點床休息、點自己換裝、點門去陽台。"); return; }
     if (editTab !== "furn") { hint.replaceChildren(`點一種${editTab === "wall" ? "壁紙" : "地板"}，馬上換上去。`); return; }
     if (!sel) { hint.replaceChildren("點一件家具，或點房間裡擺好的家具。"); return; }
     const on = Hm.layout.some((i) => i.id === sel);
@@ -494,23 +500,42 @@ export async function dormScene(game) {
     drawSide(); setHint(); frame(performance.now(), true);
   }
 
-  // ── 陽台的右欄：盆栽、食盆 ──
-  function balSide() {
-    const st = plantStage(s), A = P.active && P.have[P.active] ? P.active : null;
-    const plant = el("div.homesec", {}, el("h3", {}, "數晶盆栽"),
-      el("div.homeinfo", {}, st < 0 ? "種下種子，答對題目它就會長大。" : PLANT_LOOK[st]),
-      st >= 0 && st < 4 ? el("div.homeinfo", {}, el("small", {}, `再答對 ${plantLeft(s)} 題會長大`)) : null,
-      st >= 0 && st < 4 ? el("div.homebar", {}, el("i", { style: { width: `${Math.round(((15 - plantLeft(s)) / 15) * 100)}%` } })) : null,
-      st < 0 ? el("button.btn.gold", { onclick: () => plantAction() }, "種下種子") : st === 4 ? el("button.btn.gold", { onclick: () => plantAction() }, "收成") : null);
-    const foods = el("div.homesec.homefoodsec", {}, el("h3", {}, "寵物食盆"),
-      A ? el("div.homeinfo", {}, el("small", {}, `餵${petName(A, P.have[A].lv)}吃東西`)) : el("div.homeinfo", {}, el("small", {}, Object.keys(P.have ?? {}).length ? "先在寵物面板帶一隻出門。" : "孵出寵物以後就可以餵牠。")),
-      A ? el("div.homefoods", {}, ...FOODS.map((f) => {
-        const n = P.food?.[f.id] ?? 0;
-        return el(`button.btn${n ? ".gold" : ""}`, { disabled: !n, title: f.name, onclick: () => doFeed(f.id) }, f.name.slice(-2), el("small", {}, `${n} 個`));   // 欄位窄，只寫「餅乾、果凍、蛋糕」
-      })) : null,
-      A && FOODS.every((f) => !(P.food?.[f.id] > 0)) ? el("button.btn.small", { onclick: () => { writeSave(s); game.go("shop", { tab: "pet", back: "dorm" }); } }, "去商店買食物") : null);
-    return [plant, foods, el("div", { style: { flex: "1" } }),
-      el("div.homefoot", {}, el("button.btn", { onclick: () => setTab("room") }, "回房間"), el("button.btn.gold", { onclick: () => { writeSave(s); game.go("map", { from: "dorm" }); } }, "離開"))];
+  // ── 畫面上的小名牌（可以點的東西上面各一個；點名牌跟點那個東西一樣）──
+  function drawTags() {
+    stage.querySelectorAll(".hometag").forEach((n) => n.remove());
+    if (editing || !cv.offsetWidth) return;
+    const tag = (text, lx, ly, fn, cls = "") => {
+      const n = el(`button.hometag${cls}`, { onclick: fn }, text);
+      n.style.left = `${cv.offsetLeft + (lx / W) * cv.offsetWidth}px`; n.style.top = `${cv.offsetTop + (ly / H) * cv.offsetHeight}px`;
+      stage.append(n);
+    };
+    if (tab === "room") {
+      const hx = cellX(HERO_CELL.x), hy = cellFoot(HERO_CELL.y) + 1;
+      tag("休息", 62, 122, () => rest());
+      tag("換裝", hx, hy - 44, () => wardrobe());
+      tag("陽台", DOOR.x + DOOR.w / 2, DOOR.y + 2, () => setTab("balcony"));
+    } else {
+      const st = plantStage(s), pb = potBox(), bb = bowlBox();
+      tag(st < 0 ? "種下種子" : st === 4 ? "可以收成！" : `再答對 ${plantLeft(s)} 題長大`, pb.x + pb.w / 2, pb.y - 2, () => plantAction(), st < 0 || st === 4 ? ".go" : "");
+      tag("餵食", bb.x + bb.w / 2, bb.y - 2, () => foodPop());
+      tag("房間", BDOOR.x + BDOOR.w / 2 + 6, BDOOR.y + 2, () => setTab("room"));
+    }
+  }
+  // ── 點食盆：跳出食物讓你選（沒有帶寵物、沒有食物就說怎麼辦）──
+  function foodPop() {
+    stage.querySelector(".homefoodpop")?.remove();
+    const A = P.active && P.have[P.active] ? P.active : null, bb = bowlBox();
+    if (!A) { sfx("tick"); pop(Object.keys(P.have ?? {}).length ? "先帶一隻寵物出門" : "孵出寵物就能餵牠", bb.x - 10, bb.y - 26); return; }
+    sfx("click");
+    const none = FOODS.every((f) => !(P.food?.[f.id] > 0));
+    const n = el("div.ui-page.homefoodpop", {},
+      el("div.hfh", {}, `餵${petName(A, P.have[A].lv)}吃什麼？`),
+      none ? el("button.btn.gold", { onclick: () => { writeSave(s); game.go("shop", { tab: "pet", back: "dorm" }); } }, "去商店買食物")
+        : el("div.homefoods", {}, ...FOODS.map((f) => {
+          const k = P.food?.[f.id] ?? 0;
+          return el(`button.btn${k ? ".gold" : ""}`, { disabled: !k, onclick: () => { n.remove(); doFeed(f.id); } }, f.name, el("small", {}, `${k} 個`));
+        })));
+    stage.append(n);
   }
   function pop(text, lx, ly) {
     const n = el("div.homepop", { style: { left: `${(lx / W) * 100}%`, top: `${(ly / H) * 100}%` } }, text);

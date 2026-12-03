@@ -69,7 +69,10 @@ export function petPanel(s, onClose) {
     if (p) {
       const form = formOf(p.lv), m = moodOf(p), active = P.active === sel;
       const cv = pixelCanvas((t) => petFrame(sel, form, performance.now() < modeUntil ? "happy" : "idle", t), ".big");
-      const foods = el("div.petfoods", { hidden: true }, ...FOODS.map((f) => {
+      // 2026-12-03 簡化：「餵食」鈕拿掉，三種食物直接排出來，點了就餵；點寵物＝摸摸牠
+      cv.classList.add("tapme");
+      cv.addEventListener("click", () => { sfx("click"); modeUntil = performance.now() + 1400; floatHearts(); });
+      const foods = el("div.petfoods", {}, el("span.plab", {}, "餵牠"), ...FOODS.map((f) => {
         const n = P.food[f.id] ?? 0;
         return el("button.btn.small" + (n ? ".gold" : ""), { disabled: !n, onclick: () => {
           const r = feed(s, sel, f.id);
@@ -78,22 +81,22 @@ export function petPanel(s, onClose) {
           modeUntil = performance.now() + 1400;
           const msg = r.evolved != null ? `進化成${PET[sel].names[r.evolved]}！` : r.ups.length ? `升到 Lv${r.ups.at(-1)}！` : `好吃！經驗＋${f.exp}`;
           drawMain(); drawSlots(); floatHearts(); pop(msg, r.evolved != null ? ".evo" : "");
-        } }, `${f.name}・${n}`);
+        } }, `${f.name.slice(-2)} ${n}`);
       }), FOODS.every((f) => !(P.food[f.id] > 0)) ? el("div.petnote", {}, "沒有食物了，可以到學院商店買。") : null);
       main.replaceChildren(
         el("div.petstage" + (m >= HAPPY ? ".happy" : ""), {}, cv),
         el("div.petinfo", {},
-          el("div.pname", {}, petName(sel, p.lv), el("span.plv", {}, `Lv ${p.lv}`)),
+          el("div.pname", {}, petName(sel, p.lv), el("span.plv", {}, `Lv ${p.lv}`), active ? el("span.pouttag", {}, "出門中") : null),
           el("div.expbar", {}, el("div.fill", { style: { width: p.lv >= MAX_PET_LV ? "100%" : `${(100 * p.exp) / petExpNext(p.lv)}%` } }), el("span", {}, p.lv >= MAX_PET_LV ? "MAX" : `經驗 ${p.exp} / ${petExpNext(p.lv)}`)),
           el("div.petrow", {}, el("span.plab", {}, "心情"), hearts(m), el("span.pmood", {}, m >= HAPPY ? "開心！第一招多放一次" : "普通")),
           el("div.petrow", {}, el("span.plab", {}, "招式"), el("span.pskills", {},
             ...petSkills(sel, p.lv).map((b) => el("span.pskill", { title: skillDesc(b) }, skillName(b), el("small", {}, skillDesc(b)))),
             formOf(p.lv) < 1 ? el("span.pskill.lock", {}, `Lv4 學會${skillName(ACADEMIES[sel].branches[1])}`) : formOf(p.lv) < 2 ? el("span.pskill.lock", {}, "Lv8 進化：每招多放一次") : el("span.pmood", {}, "進化：每招多放一次"))),
           el("div.petline", {}, PET[sel].line),
-          el("div.petbtns", {},
-            el("button.btn.small.gold", { onclick: () => { sfx("click"); foods.hidden = !foods.hidden; if (!foods.hidden) foods.scrollIntoView?.({ block: "nearest" }); } }, "餵食"),
-            active ? el("button.btn.small", { disabled: true }, "跟著你出門中") : el("button.btn.small", { onclick: () => { P.active = sel; writeSave(s); sfx("click"); modeUntil = performance.now() + 800; drawMain(); drawSlots(); } }, "帶牠出門")),
           foods));
+      // 「帶牠出門」跟食物排在同一列（已經出門的就不放按鈕，名字旁邊有「出門中」的小牌子）
+      if (!active) foods.append(el("button.btn.small.petout", { onclick: () => { P.active = sel; writeSave(s); sfx("click"); modeUntil = performance.now() + 800; drawMain(); drawSlots(); } }, "帶牠出門"));
+
     } else if (egg) {
       const need = eggNeed(s, sel), n = Math.min(need, P.eggs[sel]), ready = eggReady(s, sel);
       const cv = pixelCanvas((t) => eggFrame(sel, t, { shake: ready ? (Math.floor(t * 1.2) % 2 ? 1 : 0) : 0, crack: Math.min(3, Math.floor((n / need) * 4)) }), ".big.egg", 3.4);
@@ -103,7 +106,8 @@ export function petPanel(s, onClose) {
           el("div.pname", {}, `${place(sel)}的蛋`),
           el("div.expbar", {}, el("div.fill", { style: { width: `${(100 * n) / need}%` } }), el("span", {}, `${n} / ${need}`)),
           el("div.petline", {}, ready ? "蛋在搖了！好像快出來了……" : `${P.giftId === sel ? "答對任何題目" : `答對「${units(sel)}」的題目`}，蛋就會慢慢長大。還要答對 ${need - n} 題。`),
-          ready ? el("div.petbtns", {}, el("button.btn.gold", { onclick: () => doHatch(cv) }, "孵化！")) : null));
+          ready ? el("div.pethatch", {}, "點蛋，把牠孵出來！") : null));
+      if (ready) { cv.classList.add("tapme"); let once = false; cv.addEventListener("click", () => { if (once) return; once = true; doHatch(cv); }); }
     } else {
       main.replaceChildren(
         el("div.petstage.none", {}, el("div.petq", {}, "？")),
