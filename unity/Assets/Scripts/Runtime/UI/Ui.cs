@@ -74,10 +74,14 @@ namespace ZeroStar.UI
             l.style.unityFontStyleAndWeight = bold ? FontStyle.Bold : FontStyle.Normal;
             l.style.paddingLeft = l.style.paddingRight = l.style.paddingTop = l.style.paddingBottom = 0;
             l.style.marginLeft = l.style.marginRight = l.style.marginTop = l.style.marginBottom = 0;
-            if (shadowY != 0) l.style.textShadow = new TextShadow { offset = new Vector2(0, shadowY), color = C(shadowCol) };
+            // 2026-12-03：使用者要「字乾淨易讀、不要像素畫感」。原本字底下錯開一份硬陰影，看起來像雙層的像素字。
+            //   面板裡、按鈕上的字（陰影 1）直接不要陰影；陰影 2 以上（標題、疊在遊戲畫面上的字）改成淡淡的柔和陰影。
+            //   （試過描邊：小字的筆畫比描邊細，會被吃成空心）
+            if (shadowY >= 2) l.style.textShadow = SoftShadow(shadowCol);
             parent?.Add(l);
             return l;
         }
+        public static TextShadow SoftShadow(string col = "#000000") { var c = C(col); c.a *= 0.85f; return new TextShadow { offset = new Vector2(0, 1), blurRadius = 2, color = c }; }
         /// 疊在遊戲畫面上的字（沒有底框的）：加一圈深色描邊，亮的背景上也看得清楚
         public static Label Outline(Label l, float w = 1.2f, string col = "#140c22") { l.style.unityTextOutlineWidth = w; l.style.unityTextOutlineColor = C(col); return l; }
         public static void Abs(VisualElement e, float? left = null, float? top = null, float? right = null, float? bottom = null)
@@ -90,8 +94,36 @@ namespace ZeroStar.UI
         }
         public static void Size(VisualElement e, float w, float h) { e.style.width = w; e.style.height = h; }
         /// CSS 的 border-image：texName 的圖切 slice 格（圖上的像素），畫成 border 寬（CSS px），中間也填（fill）
+        // 2026-12-03：按鈕改成乾淨的扁平造型（使用者選的 B：實心色塊、圓角、底下一條深色厚邊像按鍵，按下去壓平）。
+        //   原本的像素按鈕圖（b-go／b-plain／b-bad 的 n／h／d／x、sbtn）都走這裡，呼叫的地方不用改
+        static readonly Dictionary<string, (string bg, string hover, string down, string edge)> FLAT = new Dictionary<string, (string, string, string, string)>
+        {
+            ["b-go"] = ("#f5c23a", "#ffd25a", "#e8b02a", "#b87a10"),
+            ["b-plain"] = ("#6e5f96", "#7e6fa8", "#625488", "#463a6a"),
+            ["b-bad"] = ("#e0483e", "#ee5a50", "#cc3c32", "#98241c"),
+            ["sbtn"] = ("#6e5f96", "#7e6fa8", "#625488", "#463a6a"),
+        };
+        static bool FlatButton(VisualElement e, string texName, float border)
+        {
+            string kind = texName, st = "n";
+            int dash = texName.LastIndexOf('-');
+            if (texName.StartsWith("b-") && dash > 1) { kind = texName.Substring(0, dash); st = texName.Substring(dash + 1); }
+            if (!FLAT.TryGetValue(kind, out var f)) return false;
+            bool off = st == "x", down = st == "d";
+            string bg = off ? "#3a3450" : st == "h" ? f.hover : down ? f.down : f.bg, edge = off ? "#29233c" : f.edge;
+            e.style.backgroundImage = StyleKeyword.None;
+            e.style.backgroundColor = C(bg);
+            Round(e, 5);
+            e.style.borderTopWidth = e.style.borderLeftWidth = e.style.borderRightWidth = 0;
+            float bw = down ? 1 : 3;
+            e.style.borderBottomWidth = bw; e.style.borderBottomColor = C(edge);
+            e.style.paddingLeft = e.style.paddingRight = border;
+            e.style.paddingTop = down ? border + 1 : border - 1; e.style.paddingBottom = down ? border - 1 : border - 2;   // 按下去：字往下 2 格、底邊變薄
+            return true;
+        }
         public static void Nine(VisualElement e, string texName, int slice, float border)
         {
+            if (FlatButton(e, texName, border)) return;
             e.style.backgroundImage = Tex(texName);
             e.style.unitySliceLeft = e.style.unitySliceRight = e.style.unitySliceTop = e.style.unitySliceBottom = slice;
             e.style.paddingLeft = e.style.paddingRight = e.style.paddingTop = e.style.paddingBottom = border;

@@ -328,7 +328,7 @@ namespace ZeroStar.UI
             // 2026-12-03：按不了的按鈕原本灰字配灰底，幾乎看不見。改成深色字＋淡亮邊、圖示只稍微變暗（看得出是按不了，但讀得到）
             var ic = Ico(b, icon); if (off) ic.style.unityBackgroundImageTintColor = new Color(0.45f, 0.43f, 0.48f, 0.9f);
             Label l = null;
-            if (!string.IsNullOrEmpty(label)) { l = Text(b, label, 14, off ? "#2e2a36" : INK[kind].ink, true, 1, off ? "#ffffff38" : INK[kind].inkS); l.style.marginLeft = 2; l.style.whiteSpace = WhiteSpace.NoWrap; }
+            if (!string.IsNullOrEmpty(label)) { l = Text(b, label, 14, off ? "#9690ac" : INK[kind].ink, true); l.style.marginLeft = 2; l.style.whiteSpace = WhiteSpace.NoWrap; }
             if (!off)
             {
                 b.RegisterCallback<PointerEnterEvent>(e => Skin("h"));

@@ -69,7 +69,7 @@ namespace ZeroStar.UI
             Open = true; Show(true);
             Nine(bg, sys ? "panel-sys" : "panel", 12, 12); bg.style.paddingLeft = bg.style.paddingRight = bg.style.paddingTop = bg.style.paddingBottom = 0;
             var tab = nameEl.parent;
-            if (sys) { tab.style.backgroundImage = StyleKeyword.None; nameEl.style.color = C("#a8f0ff"); nameEl.style.textShadow = new TextShadow { offset = new Vector2(0, 2), color = Color.black }; nameEl.style.letterSpacing = 3; }
+            if (sys) { tab.style.backgroundImage = StyleKeyword.None; nameEl.style.color = C("#a8f0ff"); nameEl.style.textShadow = SoftShadow(); nameEl.style.letterSpacing = 3; }
             else { Nine(tab, "tab", 4, 4); tab.style.paddingLeft = tab.style.paddingRight = 14; nameEl.style.color = C("#1a0e04"); nameEl.style.textShadow = StyleKeyword.None; nameEl.style.letterSpacing = 0; }
             textEl.style.color = C(sys ? "#e0faff" : "#f2eefc");
             nameEl.text = name;
@@ -109,7 +109,7 @@ namespace ZeroStar.UI
             {
                 int k = i; values.Add(options[i].value);
                 var b = Box(opts); b.pickingMode = PickingMode.Position; Nine(b, "sbtn", 8, 8); b.style.height = 30; b.style.marginBottom = 6; b.style.paddingLeft = b.style.paddingRight = 6 + 8;
-                var l = Text(b, $"{i + 1}. {options[i].label}", 12, "#3a1c04", true); l.style.whiteSpace = WhiteSpace.NoWrap; l.style.unityTextAlign = TextAnchor.MiddleLeft; l.style.flexGrow = 1;
+                var l = Text(b, $"{i + 1}. {options[i].label}", 13, "#f4f0ff", true); l.style.whiteSpace = WhiteSpace.NoWrap; l.style.unityTextAlign = TextAnchor.MiddleLeft; l.style.flexGrow = 1;
                 b.RegisterCallback<PointerDownEvent>(e => { e.StopPropagation(); Choose(k); });
             }
             optWait = -1;   // 字打完再等 0.45 秒，選項才能點（防誤觸）

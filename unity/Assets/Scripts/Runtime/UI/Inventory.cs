@@ -202,7 +202,7 @@ namespace ZeroStar.UI
         }
         static void Badge(VisualElement cell, string text, string color, float? l, float? t, float? r, float? b, float size = 13)
         {
-            var e = Text(cell, text, size, color, true, 1); Abs(e, l, t, r, b); e.style.textShadow = new TextShadow { offset = new Vector2(1, 1), color = Color.black };
+            var e = Text(cell, text, size, color, true, 1); Abs(e, l, t, r, b); e.style.textShadow = SoftShadow();
         }
 
         // ---- 開關
