@@ -1901,3 +1901,8 @@ button.acasklearn { font: inherit; font-size: 15px; font-weight: 700; min-height
 .petpanel .petfoods .btn, .petpanel .petfoods .petout { min-height: 44px; font-size: 15px; }
 .petpanel .petinfo [hidden] { display: none !important; }
 @media (max-width: 700px) { .accard3 .actitle { font-size: 17px; white-space: nowrap; } }
+
+/* 接縫補漏（2026-12-03 全畫面掃過）：個人資料選中的分頁、商店的商品紙條原本沒墊到底色 */
+.ptab.on { background: linear-gradient(var(--seam), var(--seam)) center bottom / calc(100% - 9px) calc(100% - 5px) no-repeat border-box border-box; }
+.shop2 .shopitem { background: linear-gradient(var(--seam), var(--seam)) center / calc(100% - 9px) calc(100% - 9px) no-repeat border-box border-box !important; }
+.ui-ribbon { background: linear-gradient(#6a4ad8, #6a4ad8) center 6px / calc(100% - 42px) 15px no-repeat border-box border-box; }   /* 緞帶標題：三塊接起來的地方也墊同色 */
