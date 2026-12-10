@@ -52,12 +52,12 @@ namespace ZeroStar.UI
             Nine(lvTab, "tab", 4, 4); lvTab.style.paddingLeft = lvTab.style.paddingRight = 9;
             lv = Text(lvTab, "Lv 1", 12, "#1a0e04", true); lv.style.unityTextAlign = TextAnchor.MiddleCenter; lv.style.whiteSpace = WhiteSpace.NoWrap;
             var bars = Box(hud); bars.style.marginTop = 14; bars.style.marginLeft = -6; bars.style.flexDirection = FlexDirection.Column;
-            var hp = Box(bars); Size(hp, 168, 26); Nine(hp, "bar", 6, 6); hp.style.marginBottom = 3;
+            var hp = Box(bars); Size(hp, 168, 26); BarFrame(hp, "bar-hp", 10, 18, 6); hp.style.marginBottom = 3;
             var hpIn = Box(hp); hpIn.style.flexGrow = 1; hpIn.style.backgroundColor = C("#1a0a12"); hpIn.style.overflow = Overflow.Hidden;
             hpLag = Box(hpIn); Abs(hpLag, 0, 0, null, 0); hpLag.style.backgroundColor = C("#fff0e0"); hpLag.style.width = Length.Percent(100);
             hpFill = Bands(hpIn, ("#ff9aa6", 2), ("#ff4d6d", 7), ("#b3203f", 0)); Abs(hpFill, 0, 0, null, 0); hpFill.style.width = Length.Percent(100);
             hpText = Text(hpIn, "100", 12, null, true, 2); Abs(hpText, 0, -1, 0, 0); hpText.style.unityTextAlign = TextAnchor.MiddleCenter; hpText.style.letterSpacing = 1;
-            var mp = Box(bars); Size(mp, 152, 14); Nine(mp, "bar", 6, 4);
+            var mp = Box(bars); Size(mp, 152, 14); BarFrame(mp, "bar-mp", 8, 14, 4);
             var mpIn = Box(mp); mpIn.style.flexGrow = 1; mpIn.style.backgroundColor = C("#0a0e22");
             mpFill = Bands(mpIn, ("#c8f0ff", 1), ("#4aa8ff", 3), ("#2a5ac8", 0)); Abs(mpFill, 0, 0, null, 0); mpFill.style.width = Length.Percent(100);
             mpMark = Box(mpIn); Abs(mpMark, null, -2, null, -2); mpMark.style.width = 2; mpMark.style.marginLeft = -1; mpMark.style.backgroundColor = C("#ffe066");

@@ -158,9 +158,11 @@ namespace ZeroStar.UI
             return p;
         }
         static VisualElement Row(VisualElement p) { var r = Box(p); r.style.flexDirection = FlexDirection.Row; r.style.alignItems = Align.Center; r.style.flexShrink = 0; return r; }
+        /// 7f：道具格是通過的框切成 21×21 九宮格（角 10 格），1 倍像素，空格棕色、有東西換稀有度顏色
+        static void SlotBg(VisualElement el, string tex) { Nine(el, tex, 10, 10); el.style.paddingLeft = el.style.paddingRight = el.style.paddingTop = el.style.paddingBottom = 0; }
         static VisualElement SlotEl(VisualElement p, float size)
         {
-            var el = Box(p); Size(el, size, size); el.style.flexShrink = 0; Img(el, "slot-empty"); el.pickingMode = PickingMode.Position;
+            var el = Box(p); Size(el, size, size); el.style.flexShrink = 0; SlotBg(el, "slot-empty"); el.pickingMode = PickingMode.Position;
             el.style.alignItems = Align.Center; el.style.justifyContent = Justify.Center;
             var ic = Box(el, "ic"); Size(ic, size * 0.8f, size * 0.8f); ic.pickingMode = PickingMode.Ignore;
             return el;
@@ -329,7 +331,7 @@ namespace ZeroStar.UI
         Stats prevStats; double prevPw;
         void SetSlot(VisualElement el, Item it, bool selOn)
         {
-            Img(el, it == null ? "slot-empty" : selOn ? "slot-sel" : "slot-" + it.Rarity);
+            SlotBg(el, it == null ? "slot-empty" : selOn ? "slot-sel" : "slot-" + it.Rarity);
             var ic = el.Q("ic"); var t = it != null ? Tex("icons/" + it.Icon) : null;
             ic.style.backgroundImage = t; ic.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain); ic.style.unityBackgroundImageTintColor = Color.white; ic.style.opacity = 1;
         }

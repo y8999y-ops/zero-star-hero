@@ -44,6 +44,21 @@ namespace ZeroStar
                 y+h+24<frame.Oy+frame.ViewTop || y-84>frame.Oy+frame.ViewBottom)return;
 
             double drop = Math.Max(0, 1 - t / 0.3), oy = -Pf.Round(70 * drop * drop);
+            // 7f：通過的塞子圖（上寬下窄的一坨垃圾），拉成比洞寬一點、腰塞滿洞；砸下來後一陣子從底下掉小碎屑
+            if (ObjArt.Has("plug"))
+            {
+                var fill = PlugFill((int)w, (int)h);
+                for (int j = 0; j < (int)h; j++) for (int i = 0; i < (int)w; i++) Put(frame, x + i, y + j + oy, fill[j * (int)w + i]);
+                ObjArt.Draw(frame, "plug", x + w / 2, y - 6 + oy + ObjArt.Height("plug"));
+                if (t > 0.3 && t < 2.2) for (int q = 0; q < 6; q++)
+                {
+                    double ph = (t - 0.3) * (1.4 + Hash(q, 44)) - Hash(q, 45) * 0.8; if (ph < 0 || ph > 1) continue;
+                    double dx = Pf.Round((q + 0.5) * w / 6 + (Hash(q, 41) - 0.5) * 6), dy = h + 2 + Pf.Round(ph * ph * 40);
+                    var M = JUNK[q % JUNK.Length];
+                    Put(frame, x + dx, y + dy, M[1]); if (Hash(q, 46) < 0.5) Put(frame, x + dx + 1, y + dy, M[0]);
+                }
+                return;
+            }
             for (double i = -3; i < w + 3; i++)
             {
                 double gooH = 1 + Pf.Round(Hash(Math.Floor((i + 3) / 3), 71) * 2);
@@ -68,6 +83,25 @@ namespace ZeroStar
                 double dx = Pf.Round((q + 0.5) * w / 5 + (Hash(q, 41) - 0.5) * 6), len = 2 + Pf.Round(((t * (0.6 + Hash(q, 42)) + Hash(q, 43)) % 1.6) * 6);
                 for (int k = 0; k < len; k++) { Put(frame, x + dx, y + h + 2 + k, k == len - 1 ? GOO_D[3] : GOO_D[2]); if (k < len - 2) Put(frame, x + dx + 1, y + h + 2 + k, GOO_D[1]); }
             }
+        }
+
+        // 7f：洞裡塞子後面的暗色碎石（一顆顆石塊：抖動格點的 Voronoi，塊邊暗線、左上一階亮），同一個大小只算一次
+        static readonly uint[] PLUG_D = new[] { "#2a1f3c", "#412d53", "#4e345b", "#65466d" }.Select(P).ToArray();
+        static readonly Dictionary<long, uint[]> plugFill = new Dictionary<long, uint[]>();
+        static uint[] PlugFill(int w, int h)
+        {
+            long key = (long)w << 32 | (uint)h; if (plugFill.TryGetValue(key, out var a)) return a;
+            var pts = new List<(double x, double y, int m)>();
+            for (int gy = -1; gy < h / 8 + 2; gy++) for (int gx = -1; gx < w / 8 + 2; gx++) pts.Add((gx * 8 + Hash(gx, gy, 81) * 8, gy * 8 + Hash(gx, gy, 82) * 8, (int)(Hash(gx, gy, 83) * 3)));
+            a = new uint[w * h];
+            for (int j = 0; j < h; j++) for (int i = 0; i < w; i++)
+                {
+                    double d0 = 1e9, d1 = 1e9; int k = 0;
+                    for (int n = 0; n < pts.Count; n++) { double d = (pts[n].x - i) * (pts[n].x - i) + (pts[n].y - j) * (pts[n].y - j); if (d < d0) { d1 = d0; d0 = d; k = n; } else if (d < d1) d1 = d; }
+                    var q = pts[k]; double e = Math.Sqrt(d1) - Math.Sqrt(d0);
+                    a[j * w + i] = i == 0 || i == w - 1 ? OUT : e < 1 ? PLUG_D[0] : (i - q.x) + (j - q.y) < -3 ? PLUG_D[q.m + 1] : PLUG_D[q.m];
+                }
+            plugFill[key] = a; return a;
         }
 
         // ---------- 裂開的垃圾牆：32×48，壓扁的垃圾一塊塊疊起來，裂縫照受傷程度變多（hp 0～1）
@@ -156,6 +190,8 @@ namespace ZeroStar
         public static void DrawWind(Frame frame, double x, double y, double w, double h, double t)
         {
             double x0 = Pf.Round(x - w / 2);
+            // 7f：出風口＝通過的地面裂口圖（33×5），拉成氣流的寬度，貼在地面上（風從裂口冒出來）
+            ObjArt.DrawFit(frame, "vent", x, y - 3, (int)w + 4, 5, 0, 5);
             // 光柱：從出風口往上越來越淡（4 階，網點交錯）
             for (int j = 0; j < h; j++)
             {

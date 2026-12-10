@@ -82,7 +82,7 @@ namespace ZeroStar.UI
             bossUlt.style.unityTextAlign = TextAnchor.MiddleCenter; bossUlt.style.letterSpacing = 10; bossUlt.style.opacity = 0;
             bossBar = Box(root, "bossBar"); Abs(bossBar, null, null, null, 14); bossBar.style.left = Length.Percent(50); bossBar.style.opacity = 0;
             var bn = Text(bossBar, "大胃王史萊姆", 14, "#e8f0a0", true, 2); bn.style.unityTextAlign = TextAnchor.MiddleCenter; bn.style.letterSpacing = 4; bn.style.marginBottom = 2;
-            bossFrame = Box(bossBar); bossFrame.style.height = 18; Nine(bossFrame, "bar", 6, 6);
+            bossFrame = Box(bossBar); bossFrame.style.height = 18; BarFrame(bossFrame, "bar-boss", 10, 18, 6);
             var bIn = Box(bossFrame); bIn.style.flexGrow = 1; bIn.style.backgroundColor = C("#14120a");
             bossLag = Box(bIn); Abs(bossLag, 0, 0, null, 0); bossLag.style.backgroundColor = C("#fff0e0");
             bossFill = Box(bIn); Abs(bossFill, 0, 0, null, 0); bossFill.style.overflow = Overflow.Hidden;
@@ -99,10 +99,10 @@ namespace ZeroStar.UI
             absorbTc = TipText(absorbTip, "按住【吸收】");
 
             // 居民的自言自語泡泡
-            bubble = Box(root, "bubble"); Abs(bubble); Nine(bubble, "bubble", 8, 8); bubble.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
-            bubble.style.paddingLeft = bubble.style.paddingRight = 8 + 6; bubble.style.paddingTop = bubble.style.paddingBottom = 8 + 2; bubble.style.opacity = 0;
+            bubble = Box(root, "bubble"); Abs(bubble); Nine(bubble, "bubble", 6, 12); bubble.style.unitySliceRight = 7; bubble.style.unitySliceBottom = 4;   // 7f：通過的泡泡，2 倍像素；尾巴另一張 bubble.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
+            bubble.style.paddingLeft = bubble.style.paddingRight = 14; bubble.style.paddingTop = 10; bubble.style.paddingBottom = 8; bubble.style.opacity = 0;
             bubbleText = Text(bubble, "", 14, "#2a1626", true); bubbleText.style.whiteSpace = WhiteSpace.NoWrap;
-            var tail = Box(bubble); Abs(tail, null, null, null, -6); Size(tail, 14, 8); tail.style.left = Length.Percent(50); tail.style.marginLeft = -7; Img(tail, "bubble-tail");
+            var tail = Box(bubble); Abs(tail, null, null, null, -10); Size(tail, 24, 14); tail.style.left = Length.Percent(50); tail.style.marginLeft = -12; Img(tail, "bubble-tail");
         }
         static Label TipText(VisualElement p, string s) { var l = Text(p, s, 13, "#fff2c8", true, 1); l.style.whiteSpace = WhiteSpace.NoWrap; return l; }
 

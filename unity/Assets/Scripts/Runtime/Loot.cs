@@ -8,7 +8,8 @@ namespace ZeroStar
 {
     public static class Icons
     {
-        public static int S = 16;
+        public static int S = 22;
+        const int DROP_S = 22;
         static Dictionary<string, uint[]> px;
         public static uint[] Get(string name)
         {
@@ -16,8 +17,32 @@ namespace ZeroStar
             {
                 px = new Dictionary<string, uint[]>();
                 var raw = Resources_Load();
-                S = raw.size;
-                foreach (var (n, p) in raw.list) px[n] = p;
+                // 7f：地上的道具改用通過的圖示照關卡像素大小重新讀回的版本（art/3-已通過/drop-icons，22×22、底邊對齊）；
+                //   沒有新圖的照舊用程式畫的 16×16，放進 22×22 的底部中間
+                S = DROP_S; int o = (DROP_S - raw.size) / 2, top = DROP_S - raw.size;
+                foreach (var (n, p) in raw.list)
+                {
+                    var arr = new uint[DROP_S * DROP_S];
+                    for (int j = 0; j < raw.size; j++) for (int i = 0; i < raw.size; i++) arr[(j + top) * DROP_S + i + o] = p[j * raw.size + i];
+                    px[n] = arr;
+                }
+                var tex = ZeroStar.UI.RawPng.Load("drop-atlas"); var names = UnityEngine.Resources.Load<UnityEngine.TextAsset>("UIRaw/drop-names");
+                if (tex != null && names != null)
+                {
+                    var c = tex.GetPixels32(); int cols = tex.width / DROP_S, k = 0;
+                    foreach (var line in names.text.Split('\n'))
+                    {
+                        string n = line.Trim(); if (n.Length == 0) continue;
+                        int cx = (k % cols) * DROP_S, cy = (k / cols) * DROP_S; k++;
+                        var arr = new uint[DROP_S * DROP_S];
+                        for (int j = 0; j < DROP_S; j++) for (int i = 0; i < DROP_S; i++)
+                            {
+                                var q = c[(tex.height - 1 - (cy + j)) * tex.width + cx + i];
+                                if (q.a > 0) arr[j * DROP_S + i] = 0xff000000u | ((uint)q.b << 16) | ((uint)q.g << 8) | q.r;
+                            }
+                        px[n] = arr;
+                    }
+                }
             }
             return px.TryGetValue(name, out var a) ? a : null;
         }
@@ -44,6 +69,7 @@ namespace ZeroStar
         public readonly List<Drop> List = new List<Drop>();
         double clock;
         static readonly uint OUTLINE = Col.Hex("#1a1424");
+        static readonly uint OUTLINE2 = Col.Hex("#11102e");   // 通過的圖示外框
         class BeamDef { public uint[] Px; public uint Light; public int H, W; }
         static BeamDef Bm(string a, string b, string c, int h, int w) => new BeamDef { Px = new[] { Col.Hex(a), Col.Hex(b), Col.Hex(c) }, Light = Col.Hex(a), H = h, W = w };
         static readonly Dictionary<int, BeamDef> BEAM = new Dictionary<int, BeamDef>
@@ -106,7 +132,7 @@ namespace ZeroStar
                 {
                     int x = bx + i; uint c = src[j * S + i];
                     if (c == 0 || x < 0 || x >= f.W) continue;
-                    if (c == OUTLINE && ring != 0) c = ring;
+                    if ((c == OUTLINE || c == OUTLINE2) && ring != 0) c = ring;
                     f.Color[y * f.W + x] = c;
                 }
             }

@@ -47,6 +47,31 @@ namespace ZeroStar
         /// 拉高到 h 格：多出來的高度重複原圖的第 b0～b1-1 列（例如封印門頂上那塊石磚）
         public static bool DrawTall(Frame frame, string name, double x, double y, int h, int b0, int b1, bool glow = false, double clipTop = double.MinValue)
             => DrawRows(frame, name, x, y, h, b0, b1, glow, clipTop, false);
+        /// 7f：拉成 W×H（屋頂塞子、氣流口）：中間第 b0～b1-1 列重複拉高；每一列左右各留原圖的邊（含外框），中間重複原圖那一列的中段拉寬；
+        ///   每列至少 minW 寬（塞子的腰要塞滿洞）。(cx, top)＝上緣中間
+        public static bool DrawFit(Frame frame, string name, double cx, double top, int W, int H, int b0, int b1, int minW = 0)
+        {
+            var p = Load(name); if (p == null) return false;
+            int extraH = Math.Max(0, H - p.H), band = Math.Max(1, b1 - b0), E = W - p.W;
+            int y0 = (int)Pf.Round(top) - frame.Oy, X0 = (int)Pf.Round(cx) - frame.Ox;
+            for (int r = 0; r < p.H + extraH; r++)
+            {
+                int Y = y0 + r; if (Y < 0 || Y >= frame.H) continue;
+                int j = extraH == 0 || r < b0 ? r : r < b1 + extraH ? b0 + (r - b0) % band : r - extraH;
+                int L = -1, R = -1;
+                for (int i = 0; i < p.W; i++) if (p.Px[j * p.W + i] != 0) { if (L < 0) L = i; R = i; }
+                if (L < 0) continue;
+                int sw = R - L + 1, tw = Math.Max(sw + E, minW), ed = Math.Min(10, sw / 2 - 1), mid = Math.Max(1, sw - 2 * ed);
+                for (int i = 0; i < tw; i++)
+                {
+                    int sx = i < ed ? L + i : i >= tw - ed ? R - (tw - 1 - i) : L + ed + (i - ed) % mid;
+                    uint c = p.Px[j * p.W + sx]; if (c == 0) continue;
+                    int X = X0 - tw / 2 + i; if (X < 0 || X >= frame.W) continue;
+                    frame.Color[Y * frame.W + X] = c;
+                }
+            }
+            return true;
+        }
         static bool DrawRows(Frame frame, string name, double x, double y, int h, int b0, int b1, bool glow, double clipTop, bool flip)
         {
             var p = Load(name); if (p == null) return false;

@@ -133,6 +133,13 @@ namespace ZeroStar.UI
             e.style.paddingTop = down ? border + 1 : border - 1; e.style.paddingBottom = down ? border - 1 : border - 2;   // 按下去：字往下 2 格、底邊變薄
             return true;
         }
+        /// 7f 血條框：高度剛好是圖的 2 倍、只左右拉長（兩端寶石 cap 格不拉）；padX、padY＝裡面條的留白
+        public static void BarFrame(VisualElement e, string texName, int cap, float padX, float padY)
+        {
+            Nine(e, texName, cap, cap * 2);
+            e.style.unitySliceTop = e.style.unitySliceBottom = 0;
+            e.style.paddingLeft = e.style.paddingRight = padX; e.style.paddingTop = e.style.paddingBottom = padY;
+        }
         public static void Nine(VisualElement e, string texName, int slice, float border)
         {
             if (FlatButton(e, texName, border)) return;
