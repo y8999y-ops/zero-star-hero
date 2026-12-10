@@ -19,6 +19,18 @@ namespace ZeroStar.UI
             if (!tex.TryGetValue(name, out var t)) { t = Resources.Load<Texture2D>("UI/" + name); if (t != null) t.filterMode = FilterMode.Point; tex[name] = t; }
             return t;
         }
+        /// 2026-12-10：字最小 14 號。預設視窗（1152×648）12 號字只有約 14 個螢幕像素，筆畫多的中文字擠不下、邊緣鋸齒
+        public const float MIN_TEXT = 14;
+        /// 小圖示縮小顯示用的平滑版本：原圖 36×36，畫面上常常只有 17～29 像素，用最近點縮小會一格一格丟像素（缺線、鋸齒）
+        static readonly Dictionary<Texture2D, Texture2D> smooth = new Dictionary<Texture2D, Texture2D>();
+        public static Texture2D IconFor(Texture2D t, float cssSize)
+        {
+            if (t == null || cssSize * Scale() >= t.width - 0.5f) return t;   // 放大或等大：照原本的像素
+            if (smooth.TryGetValue(t, out var s) && s != null) return s;
+            s = new Texture2D(t.width, t.height, t.format, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = t.name + "-smooth" };
+            Graphics.CopyTexture(t, 0, 0, s, 0, 0);
+            return smooth[t] = s;
+        }
         public static Color C(string hex, float a = 1) { ColorUtility.TryParseHtmlString(hex, out var c); c.a = a; return c; }
 
         /// 建一個 UI Toolkit 的畫面（UIDocument），回傳根節點
@@ -69,7 +81,7 @@ namespace ZeroStar.UI
         public static Label Text(VisualElement parent, string text, float size, string color = null, bool bold = false, float shadowY = 0, string shadowCol = "#000000")
         {
             var l = new Label(text) { pickingMode = PickingMode.Ignore };
-            l.style.fontSize = size;
+            l.style.fontSize = Mathf.Max(size, MIN_TEXT);
             if (color != null) l.style.color = C(color);
             l.style.unityFontStyleAndWeight = bold ? FontStyle.Bold : FontStyle.Normal;
             l.style.paddingLeft = l.style.paddingRight = l.style.paddingTop = l.style.paddingBottom = 0;

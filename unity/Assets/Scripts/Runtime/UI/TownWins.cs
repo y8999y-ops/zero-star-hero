@@ -75,7 +75,7 @@ namespace ZeroStar.UI
                 if (ready) Tag(qt, "完成", true);
                 if (!offer) W.Bar(main, q.Have, q.Need);
                 if (offer && q.Need > 1) Text(main, "×" + q.Need, 16, W.Acc, true);
-                var rw = Row(c); rw.style.flexWrap = Wrap.Wrap; rw.style.justifyContent = Justify.FlexEnd; rw.style.maxWidth = 190; rw.style.marginRight = 6;
+                var rw = Row(c); rw.style.flexWrap = Wrap.NoWrap; rw.style.justifyContent = Justify.FlexEnd; rw.style.flexShrink = 0; rw.style.marginRight = 6;   // 2026-12-10：字變大後獎勵被擠成兩行；改成不縮、標題那邊讓
                 foreach (var (ic, n) in new[] { ("coin", q.Coins), ("scrap", q.Scrap), ("xp", q.Xp) }) if (n > 0) { var ch = W.Chip(rw, ic, n.ToString()); ch.style.marginLeft = 2; ch.style.marginBottom = 2; }
                 var act = Row(c); act.style.flexShrink = 0;
                 if (offer)
@@ -231,7 +231,7 @@ namespace ZeroStar.UI
         static void Gauge(VisualElement p, int rate)
         {
             // 2026-12-03：原本白字壓在綠條上、還往上超出被切掉，看不清楚。改成條高一點、字加深色描邊置中，前面寫「成功」
-            var g = Box(p); g.style.height = 16; g.style.backgroundColor = C("#120c10"); Border(g, 1, C("#000000")); Round(g, 3); g.style.overflow = Overflow.Hidden;
+            var g = Box(p); g.style.height = 19; g.style.backgroundColor = C("#120c10"); Border(g, 1, C("#000000")); Round(g, 3); g.style.overflow = Overflow.Hidden;
             var f = Box(g); Abs(f, 0, 0, null, 0); f.style.width = Length.Percent(rate); f.style.backgroundColor = C(rate >= 80 ? "#3f9a48" : rate >= 50 ? "#b08a1c" : "#b0402a");
             var t = Text(g, "成功 " + rate + "%", 11, "#ffffff", true, 1, "#0a0610"); Abs(t, 0, 0, 0, 0); t.style.unityTextAlign = TextAnchor.MiddleCenter;
         }

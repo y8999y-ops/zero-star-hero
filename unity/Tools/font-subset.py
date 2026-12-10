@@ -39,6 +39,13 @@ for base, dirs, files in os.walk(os.path.join(UNITY, 'Assets')):
             n_files += 1
 
 font = TTFont(SRC, recalcTimestamp=False)   # 不寫入時間：字沒變就產生一模一樣的檔
+# 2026-12-10：原檔是可調粗細的字型（100～900），Unity 只會用預設值 100（最細的 Thin），小字筆畫細到出現鋸齒。
+#   先固定成 Medium（500）：小尺寸筆畫比較實、乾淨
+WEIGHT = 500
+if 'fvar' in font:
+    from fontTools.varLib import instancer
+    font = instancer.instantiateVariableFont(font, {'wght': WEIGHT}, updateFontNames=False)
+    font['OS/2'].usWeightClass = WEIGHT
 cmap = font.getBestCmap()
 have = [c for c in chars if ord(c) in cmap]
 missing = sorted(c for c in chars if ord(c) not in cmap and ord(c) >= 0x80 and not c.isspace() and ord(c) not in (0xfe0f, 0x200b, 0x200d))

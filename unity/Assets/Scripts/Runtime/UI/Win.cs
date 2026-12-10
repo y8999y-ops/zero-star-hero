@@ -290,12 +290,13 @@ namespace ZeroStar.UI
         // ================= 小零件 =================
         public static VisualElement Ico(VisualElement p, string name, float size = 18)
         {
-            var e = Box(p); Size(e, size, size); e.style.flexShrink = 0; var t = Tex("icons/" + name); if (t != null) Img(e, t); return e;
+            size = Mathf.Max(size, 14);   // 2026-12-10：跟最小的字（14 號）一樣大，字和圖的比例不變
+            var e = Box(p); Size(e, size, size); e.style.flexShrink = 0; var t = IconFor(Tex("icons/" + name), size); if (t != null) Img(e, t); return e;
         }
         /// 籌碼：圖示＋數字（lack＝不夠，紅字；buff＝主題色）
         public VisualElement Chip(VisualElement p, string icon, string n, string cls = "")
         {
-            var c = Box(p); c.style.flexDirection = FlexDirection.Row; c.style.alignItems = Align.Center; c.style.height = 20; c.style.flexShrink = 0;
+            var c = Box(p); c.style.flexDirection = FlexDirection.Row; c.style.alignItems = Align.Center; c.style.height = 22; c.style.flexShrink = 0;
             c.style.paddingLeft = 2; c.style.paddingRight = 6; Round(c, 10); c.style.backgroundColor = C("#000000", 0.45f);
             Ico(c, icon).style.marginRight = 1;
             Text(c, n, 12, cls == "lack" ? "#ff8a7a" : cls == "buff" ? Acc : "#fff4d0", true, 1).style.whiteSpace = WhiteSpace.NoWrap;

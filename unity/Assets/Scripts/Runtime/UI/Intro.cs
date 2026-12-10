@@ -203,7 +203,7 @@ namespace ZeroStar.UI
             }
             hfxLine = Box(hfx); Abs(hfxLine, 14, 0, 14); hfxLine.style.height = 2;
             Stretch(hfxLine, Gen(64, 1, (x, y) => { float u = (x + 0.5f) / 64; var cy = C("#8af0ff"); if (u < 0.2f) { cy.a = u / 0.2f; return cy; } if (u > 0.8f) { cy.a = (1 - u) / 0.2f; return cy; } return Color.Lerp(cy, Color.white, 1 - Mathf.Abs(u - 0.5f) / 0.3f); }));
-            var head = Text(say, "SYSTEM // 系統", 12, "#6ad8ff"); head.style.letterSpacing = 3; head.style.height = 14; head.style.unityTextAlign = TextAnchor.MiddleLeft;
+            var head = Text(say, "SYSTEM // 系統", 12, "#6ad8ff"); head.style.letterSpacing = 3; head.style.height = 18; head.style.unityTextAlign = TextAnchor.MiddleLeft;
             sayText = Text(say, "", 17, "#e8fbff", true); sayText.style.whiteSpace = WhiteSpace.Normal; sayText.style.minHeight = 17 * 1.5f;
             sayText.style.textShadow = new TextShadow { offset = new Vector2(1, 0), color = new Color(1, 60 / 255f, 200 / 255f, 0.35f) };
             SaySkin(false);

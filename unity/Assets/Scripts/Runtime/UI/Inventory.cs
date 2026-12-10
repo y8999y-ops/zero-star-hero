@@ -380,7 +380,7 @@ namespace ZeroStar.UI
             foreach (var (row, idx) in STAT_ROWS.Select((r, i) => (r, i)))
             {
                 if (idx >= 5 && !(moreStats && row.v(st) != 0)) continue;
-                var c = Row(statsEl); c.style.width = Length.Percent(33.3f); c.style.height = 15;
+                var c = Row(statsEl); c.style.width = Length.Percent(33.3f); c.style.height = 19;
                 if (STAT_ICON.TryGetValue(row.k, out var ic)) Win.Ico(c, ic, 12).style.marginRight = 3;
                 var l = Text(c, row.f(row.v(st)), 12, "#f2eefc", true); l.enableRichText = true; l.style.whiteSpace = WhiteSpace.NoWrap;
                 if (prevStats != null && row.v(prevStats) != row.v(st)) l.style.color = C(row.v(st) > row.v(prevStats) ? "#fff6c0" : "#ff8a7a");
@@ -474,7 +474,7 @@ namespace ZeroStar.UI
                 foreach (var row in STAT_ROWS)
                 {
                     double v = row.v(st0);
-                    var r = Row(detail); r.style.justifyContent = Justify.SpaceBetween; r.style.height = 17; r.style.borderBottomWidth = 1; r.style.borderBottomColor = C("#2a2244");
+                    var r = Row(detail); r.style.justifyContent = Justify.SpaceBetween; r.style.height = 20; r.style.borderBottomWidth = 1; r.style.borderBottomColor = C("#2a2244");
                     var left = Row(r); if (STAT_ICON.TryGetValue(row.k, out var ic)) Win.Ico(left, ic, 12).style.marginRight = 4;
                     Text(left, row.n, 12, v != 0 ? "#c9c2dc" : "#878099");
                     var val = Text(r, row.f(v), 12, v != 0 ? "#f2eefc" : "#878099", true); val.enableRichText = true;

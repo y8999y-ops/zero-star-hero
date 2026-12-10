@@ -136,7 +136,7 @@ namespace ZeroStar.UI
             var row = Box(feed); feed.Insert(0, row);
             row.style.flexDirection = FlexDirection.Row; row.style.alignItems = Align.Center; row.style.marginBottom = 3; row.style.alignSelf = Align.FlexStart;
             row.style.paddingLeft = 2; row.style.paddingRight = 16; row.style.paddingTop = row.style.paddingBottom = 1; Stretch(row, feedBg);
-            var ic = Box(row); Size(ic, 24, 24); var t = Tex("icons/" + f.Icon); if (t != null) Img(ic, t); ic.style.marginRight = 4;
+            var ic = Box(row); Size(ic, 24, 24); var t = IconFor(Tex("icons/" + f.Icon), 24); if (t != null) Img(ic, t); ic.style.marginRight = 4;
             Text(row, f.Name, 14, f.Color, true, 1);
             if (f.Better) { var up = Text(row, "▲", 14, "#3ad06a", true, 1); up.style.marginLeft = 4; }
             if (!string.IsNullOrEmpty(f.Note)) { var n = Text(row, f.Note, 12, "#bab3d2", false, 1); n.style.marginLeft = 8; }

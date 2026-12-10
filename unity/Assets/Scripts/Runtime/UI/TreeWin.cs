@@ -47,9 +47,9 @@ namespace ZeroStar.UI
                     var card = Box(grid); card.style.flexDirection = FlexDirection.Row; card.style.width = Length.Percent(49); card.style.marginRight = Length.Percent(1); card.style.marginBottom = 8;
                     card.style.paddingLeft = card.style.paddingRight = card.style.paddingTop = card.style.paddingBottom = 6; card.style.backgroundColor = C("#061222", 0.5f);
                     Border(card, 2, on ? C(col) : carried ? C("#8ae0ff", 0.5f) : C("#8ae0ff", 0.25f));
-                    var pic = Box(card); Size(pic, 84, 72); pic.style.flexShrink = 0; pic.style.alignItems = Align.Center; pic.style.justifyContent = Justify.Center; pic.style.marginRight = 8;
+                    var pic = Box(card); Size(pic, 64, 60); pic.style.flexShrink = 0; pic.style.alignItems = Align.Center; pic.style.justifyContent = Justify.Center; pic.style.marginRight = 8;   // 2026-12-10：字變大，圖縮一點讓說明有空間
                     var cc = C(col); Stretch(pic, Gen(32, 32, (x, y) => { float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(16, 19)) / 16; return new Color(cc.r, cc.g, cc.b, 0.35f * Mathf.Clamp01(1 - d / 0.7f)); }));
-                    var por = Box(pic); Size(por, 80, 68); Img(por, "portrait-" + id);
+                    var por = Box(pic); Size(por, 62, 53); Img(por, "portrait-" + id);
                     var info = Box(card); info.style.flexGrow = 1; info.style.flexShrink = 1;
                     var nm = Row(info); Text(nm, Game.FORM_NAME[id], 16, col, true);
                     if (on || carried) { var tg = Text(nm, on ? "目前" : "帶著", 11, "#0a0810", true); tg.style.backgroundColor = on ? C(col) : C("#8ae0ff", 0.6f); tg.style.paddingLeft = tg.style.paddingRight = 4; tg.style.marginLeft = 6; }
