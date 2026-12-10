@@ -3,12 +3,17 @@
 
 import { el, mathText } from "../ui.js";
 import { sfx } from "../audio.js";
-import { slideIn } from "../motion.js";
 import { ATTRS, GRADES, RANKS, UNIT_NAME, expToNext, MAX_LV, LEVEL_REWARDS, maxHp } from "../data.js";
 import { bookChapters, pagePageForm, totalStars } from "../growth.js";
 import { reviewUnits, ACADEMY_OF, ACADEMIES, unitStars } from "../practice.js";
 import { daysAgo } from "../today.js";
 import { css } from "../inject-css.js";
+import { icon } from "../ui-icons.js";
+import { crisp } from "./wardrobe.js";
+import { heroWalkFrame } from "../../fx/hero-walk.js";
+import { petFrame } from "../../fx/pets.js";
+import { petsOf, formOf } from "../pets.js";
+import { toast, reduced, slideIn } from "../motion.js";
 
 // 錯題本點開看「你選的／正確答案／怎麼算」（第 11 批）
 css("profile-review", `.rlist li.rrow { flex-direction: column; align-items: stretch; gap: 6px; cursor: pointer; }
@@ -26,17 +31,95 @@ css("profile-review", `.rlist li.rrow { flex-direction: column; align-items: str
 html:not(.reducemo) .rlist li.open .rdetail { animation: rdopen .22s ease-out; }
 @keyframes rdopen { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }`);
 
-const TABS = [["me", "我的資料"], ["review", "錯題本"], ["diary", "成長日記"]];
+// 2026-12-10 使用者：介面能用圖就用圖、少放字 → 分頁只放圖示（選到的那一頁才寫名字）；成長日記拆成「學院進度」「每天」
+// 2026-12-10 改版的樣式：分頁只放圖示、我的資料左右兩欄、學院進度五張卡、每天 7 根長條
+css("profile-v2", `.uicon { image-rendering: pixelated; image-rendering: crisp-edges; flex: none; display: block; }
+.prof2 .ptabi { min-width: 0; padding: 0 8px; gap: 6px; display: flex; align-items: center; justify-content: center; position: relative; }
+.prof2 .ptabi .ptname { display: none; }
+.prof2 .ptabi.on .ptname { display: inline; }
+.prof2 .ptabi .cnt { position: absolute; top: -6px; right: -6px; margin: 0; }
+.prof2 .pbody.pb-me { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 12px; overflow: hidden; align-items: stretch; }
+.pstage { min-height: 0; border-radius: 10px; background: rgba(10,6,24,.35); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; overflow: hidden; }
+.pstagecv { image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; display: block; }
+.pside { display: flex; flex-direction: column; gap: 10px; min-width: 0; justify-content: center; }
+.pidrow { display: flex; align-items: center; gap: 10px; }
+.pidrow .pbadge { cursor: pointer; }
+.pidtxt { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.prank { font-size: 14px; color: var(--gold); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plv2 { font-size: 24px; color: #fff; }
+.pmedal { cursor: pointer; }
+.pexp { height: 12px; border-radius: 6px; background: #120d22; overflow: hidden; box-shadow: inset 0 0 0 2px #0b0818; cursor: pointer; }
+.pexp i { display: block; height: 100%; background: linear-gradient(90deg, #7b5cff, #c4adff); border-radius: inherit; }
+.pchips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pchip { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; border-radius: 10px; background: rgba(10,6,24,.4); min-height: 46px; cursor: pointer; min-width: 0; }
+.pchip b { font-size: 20px; color: #fff6dc; white-space: nowrap; }
+.pchip.phearts2 { gap: 0; padding-left: 4px; }
+.pchip.phearts2 .uicon { width: 27px !important; height: 27px !important; margin-right: -3px; }
+.pareas { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+.pareas > .uicon { cursor: pointer; opacity: .9; }
+.pareas > .uicon.on { opacity: 1; }
+.pnext { margin-left: auto; display: flex; align-items: center; gap: 4px; cursor: pointer; padding: 2px 8px 2px 2px; border-radius: 10px; background: rgba(10,6,24,.4); }
+.pnext b { color: var(--gold); font-size: 16px; }
+.rlist .rtop { justify-content: flex-start; }
+.rlist .rq { flex: 1; min-width: 0; }
+.rareaic { cursor: pointer; }
+.rdots { display: flex; gap: 4px; cursor: pointer; flex: none; }
+.rdots i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px #b8a8e8; }
+.rdots i.on { background: #ffd84a; box-shadow: inset 0 0 0 2px #a8681a; }
+.btn.ricon { padding: 2px 6px; min-width: 44px; display: grid; place-items: center; }
+.pempty2 { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 24px 0; color: #fff6dc; font-size: 17px; }
+.pempty2 p { margin: 0; }
+.gacads { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.gacad { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 6px; border: 0; border-radius: 10px; background: rgba(10,6,24,.4); color: #fff6dc; font: inherit; cursor: pointer; min-width: 0; }
+.gacad.done { box-shadow: inset 0 0 0 2px #ffd84a; }
+.gacad .gbld { height: 64px; width: 100%; object-fit: contain; }
+.gacad .gbar { flex: none; height: 8px; }
+.gunit2 { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; line-height: 1.2; text-align: center; }
+.gunit2 > span:first-child { max-width: 100%; word-break: keep-all; overflow-wrap: anywhere; }
+.gstars { display: flex; gap: 1px; }
+.gstars .uicon { width: 18px !important; height: 18px !important; }
+.gsum { align-self: center; display: flex; align-items: center; gap: 6px; padding: 2px 12px 2px 4px; border-radius: 10px; background: rgba(10,6,24,.4); cursor: pointer; }
+.gsum b { font-size: 18px; color: var(--gold); }
+.pb-days { justify-content: center; }
+.dchips { display: flex; justify-content: center; gap: 16px; }
+.pchip.big { min-height: 64px; padding-right: 16px; }
+.pchip.big b { font-size: 28px; }
+.bars.b7 { height: 150px; gap: 12px; padding: 0 8px; }
+.bars.b7 .bar { cursor: pointer; font-size: 13px; color: #d8ccff; }
+.bars.b7 .bar.today { color: var(--gold); font-weight: 800; }
+.bars.b7 .bar .b { width: 70%; min-height: 3px; background: #4a4266; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; border-radius: 4px 4px 0 0; transform-origin: 50% 100%; }
+html:not(.reducemo) .bars.b7 .bar .b { animation: b7grow .7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes b7grow { from { transform: scaleY(0); } }
+.bars.b7 .bar .bok { background: #8a7cff; width: 100%; }
+.bars.b7 .bar.today .bok { background: #ffd84a; }
+.bars.b7 .bn { font-size: 13px; color: #fff6dc; min-height: 16px; }
+@media (max-height: 420px) {
+  .gacad .gbld { height: 60px; }
+  .bars.b7 { height: 120px; }
+  .pchip { min-height: 42px; }
+  .plv2 { font-size: 21px; }
+}
+@media (min-height: 560px) {
+  .gacad { padding: 12px 8px; gap: 10px; }
+  .gacad .gbld { height: 110px; }
+  .gunit2 { font-size: 14px; }
+  .gstars .uicon { width: 27px !important; height: 27px !important; }
+  .bars.b7 { height: 240px; }
+}
+@media (max-width: 700px) { .gacads { grid-template-columns: repeat(3, minmax(0, 1fr)); } }`);
 
-/** 打開個人資料面板。tab：me／review／diary；onClose：關掉時呼叫（大廳要解除「忙碌」） */
+const TABS = [["me", "我的資料", "me"], ["review", "錯題本", "notebook"], ["diary", "學院進度", "tower"], ["days", "每天", "calendar"]];
+
+/** 打開個人資料面板。tab：me／review／diary／days；onClose：關掉時呼叫（大廳要解除「忙碌」） */
 export function profilePanel(game, tab = "me", onClose) {
   document.querySelector("#app .panel.prof")?.remove();
   const s = game.save;
   const body = el("div.pbody");
-  const tabBtns = TABS.map(([id, name]) => el("button.ptab", { onclick: () => { sfx("click"); go(id); } },
-    name, id === "review" && Object.keys(s.review).length ? el("span.cnt", {}, `${Object.keys(s.review).length}`) : null));
+  const nRev = Object.keys(s.review).length;
+  const tabBtns = TABS.map(([id, name, ic]) => el("button.ptab.ptabi", { "aria-label": name, title: name, onclick: () => { if (cur !== id) { sfx("click"); go(id); } } },
+    icon(ic, { size: 36 }), el("span.ptname", {}, name), id === "review" && nRev ? el("span.cnt", {}, `${nRev}`) : null));
   const close = () => { p.remove(); onClose?.(); };
-  const p = el("div.panel.prof", {},
+  const p = el("div.panel.prof.prof2", {},
     el("div.ptabs", {}, ...tabBtns, el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); close(); } }, "✕")),
     body);
   const leaveTo = (scene, arg) => { p.remove(); onClose?.(true); game.go(scene, arg); };
@@ -45,9 +128,10 @@ export function profilePanel(game, tab = "me", onClose) {
     const ix = (t) => TABS.findIndex(([x]) => x === t), dir = cur && cur !== id ? Math.sign(ix(id) - ix(cur)) : 0;
     cur = id;
     TABS.forEach(([t], i) => tabBtns[i].classList.toggle("on", t === id));
-    body.replaceChildren(...(id === "review" ? reviewBody(s, leaveTo) : id === "diary" ? diaryBody(s) : meBody(s)));
+    body.className = `pbody pb-${id}`;
+    body.replaceChildren(...(id === "review" ? reviewBody(s, leaveTo) : id === "diary" ? diaryBody(s, leaveTo) : id === "days" ? daysBody(s) : meBody(s)).filter(Boolean));
     body.scrollTop = 0;
-    if (id === "diary") animateBars(body);
+    if (id === "diary" || id === "days") animateBars(body);
     slideIn(body, dir);
   }
   go(tab);
@@ -55,35 +139,67 @@ export function profilePanel(game, tab = "me", onClose) {
   return p;
 }
 
+// 點一下圖示說它是什麼（不在畫面上放字標籤）
+const tip = (node, text) => { node.title = text; node.setAttribute("role", "img"); node.setAttribute("aria-label", text); node.addEventListener("click", (e) => { e.stopPropagation(); toast(text, { ms: 1800 }); }); return node; };
+
+// 主角＋帶出門的寵物（跟換裝室同一套：腳底同一條線、整數倍放大）；點主角轉一圈、點寵物開心
+function heroStage(s) {
+  const P = petsOf(s), petId = P.active && P.have[P.active] ? P.active : null, petLv = petId ? P.have[petId].lv : 1;
+  const GW = petId ? 92 : 44, GH = 60, FOOT = 57, HERO_X = petId ? 72 : 22, PET_X = 30;
+  const cv = el("canvas.pstagecv", { width: GW, height: GH });
+  const g = cv.getContext("2d"), img = g.createImageData(GW, GH), u32 = new Uint32Array(img.data.buffer);
+  const blit = (f, fx, fy) => { for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const v = f.px[y * f.w + x]; if (!v) continue; const X = fx - f.ox + x, Y = fy - f.oy + y; if (X >= 0 && Y >= 0 && X < GW && Y < GH) u32[Y * GW + X] = v; } };
+  const DIRS = ["down", "right", "up", "left"];
+  let dir = 0, happyAt = -9, now = 0;
+  const draw = (t) => {
+    u32.fill(0);
+    for (const [cx, rx] of [[HERO_X, 9], ...(petId ? [[PET_X, 13]] : [])]) for (let x = -rx; x <= rx; x++) for (const dy of [0, 1]) { if (dy && Math.abs(x) > rx - 3) continue; u32[(FOOT + dy) * GW + cx + x] = 0x40000000; }
+    if (petId) { const h = t - happyAt < 0.8; blit(petFrame(petId, formOf(petLv), h ? "happy" : "idle", h ? t - happyAt : t), PET_X, FOOT + 1); }
+    blit(heroWalkFrame(s.look ?? "girl", DIRS[dir], "idle", t, ATTRS[s.attr]?.color ?? "#8a7cff"), HERO_X, FOOT + 1);
+    g.putImageData(img, 0, 0);
+  };
+  const box = el("div.pstage", {}, cv);
+  cv.addEventListener("click", (e) => {
+    const r = cv.getBoundingClientRect(), gx = ((e.clientX - r.left) / r.width) * GW;
+    sfx("click");
+    if (petId && gx < (PET_X + HERO_X) / 2) happyAt = now; else dir = (dir + 1) % 4;
+    if (reduced()) draw(0);
+  });
+  // 放大倍率：照框的大小取「螢幕實際像素」的整數倍（#app 的 zoom × devicePixelRatio），像素才不會寬窄不一
+  const fit = () => { if (!box.clientWidth) return; const z = (parseFloat(getComputedStyle(document.querySelector("#app") ?? document.body).zoom) || 1) * (devicePixelRatio || 1); const k = Math.max(1, Math.floor(Math.min((box.clientWidth * z) / GW, (box.clientHeight * z) / GH))); cv.style.width = `${(GW * k) / z}px`; cv.style.height = `${(GH * k) / z}px`; };
+  new ResizeObserver(fit).observe(box);
+  const t0 = performance.now();
+  const loop = (ms) => { if (!box.isConnected && ms - t0 > 1000) return; now = (ms - t0) / 1000; draw(now); if (!reduced()) requestAnimationFrame(loop); };
+  draw(0); requestAnimationFrame(loop);
+  return box;
+}
+
 // ── 我的資料 ──
+// 左邊：主角＋寵物（最能代表自己的東西）；右邊只有圖示和數字，點圖示才說它是什麼
+const RANK_MEDAL = [null, ["medal", "bronze"], ["medal", "silver"], ["medal", "gold"], ["medalStar", "star"]];
+const AREA_ORDER = ["g1", "g2", "g34", "g56", "jh"];
 function meBody(s) {
   const a = ATTRS[s.attr], rank = RANKS[s.rank], need = expToNext(s.lv), max = s.lv >= MAX_LV;
   const next = Object.entries(LEVEL_REWARDS).find(([lv]) => Number(lv) > s.lv);
   const starsAll = Object.values(s.stars ?? {}).reduce((x, n) => x + n, 0);
-  const cleared = Object.keys(GRADES).filter((g) => (s.stars[`${g}-boss`] ?? 0) > 0).length;
-  const tile = (k, v, color) => el("div.ptile", {}, el("span.pk", {}, k), el("b.pv", color ? { style: { color } } : {}, v));
-  const mini = (k, v) => el("span.pmini", {}, k, el("b", {}, v));
+  const md = RANK_MEDAL[s.rank];
+  const chip = (ic, value, name, cls = "") => tip(el(`div.pchip${cls}`, {}, icon(ic, { size: 36 }), el("b", {}, value)), name);
+  const hearts = tip(el("div.pchip.phearts2", {}, ...Array.from({ length: maxHp(s.lv) }, () => icon("heart", { size: 36 }))), `魔力 ${maxHp(s.lv)} 顆心`);
   return [
-    el("div.phead", {},
-      el("div.pbadge", { style: { "--c": a?.color ?? "#ccc" } }, a?.name ?? "？"),
-      el("div.pmain", {},
-        el("div.pname", {}, rank.name, el("span.plv", {}, `Lv ${s.lv}`)),
-        el("div.pschool", { style: { color: a?.color } }, a ? `${a.school}・${a.type}` : "還沒共鳴"),
-        el("div.expbar", {}, el("div.fill", { style: { width: max ? "100%" : `${(100 * s.exp) / need}%` } }), el("span", {}, max ? "MAX" : `經驗 ${s.exp} / ${need}`)))),
-    // 2026-12-03 資訊減量（規範 2d）：十個一樣大的格子 → 四個大的（學生最在意的），其他六個縮成下面一排小字
-    el("div.ptiles.pbig", {},
-      tile("晶幣", `${s.coins}`, "#ffd76a"),
-      tile("魔力", `${maxHp(s.lv)} 顆心`, "#ff8aa0"),
-      tile("關卡星星", `${starsAll} ★`, "#ffd76a"),
-      tile("墨水圖鑑", `${Object.keys(s.dex ?? {}).length} 種`)),
-    el("div.pminis", {},
-      mini("魔法書", `${totalStars(s)} / 30 ★`),
-      mini("淨化區域", `${cleared} / ${Object.keys(GRADES).length}`),
-      mini("萬題之書", `${bookChapters(s)} 章`),
-      mini("挑戰最佳", `連對 ${s.challengeBest ?? 0}`),
-      mini("頁頁", pagePageForm(s)),
-      mini("副屬性", s.subAttr ? ATTRS[s.subAttr].name : s.lv >= 20 ? "還沒選" : "Lv20 開放")),
-    next ? el("div.pnote", {}, `下一個等級獎勵：Lv${next[0]} ${next[1]}`) : null,
+    heroStage(s),
+    el("div.pside", {},
+      el("div.pidrow", {},
+        tip(el("div.pbadge", { style: { "--c": a?.color ?? "#ccc" } }, a?.name ?? "？"), a ? `${a.school}・${a.type}` : "還沒共鳴"),
+        el("div.pidtxt", {}, el("span.prank", {}, rank.name), el("b.plv2", {}, `Lv ${s.lv}`)),
+        md ? tip(icon(md[0], { variant: md[1], size: 36, cls: "pmedal" }), rank.name) : null),
+      tip(el("div.pexp", {}, el("i", { style: { width: max ? "100%" : `${(100 * s.exp) / need}%` } })), max ? "經驗已經滿了" : `經驗 ${s.exp} / ${need}`),
+      el("div.pchips", {},
+        chip("coin", `${s.coins}`, "晶幣"),
+        hearts,
+        chip("star", `${starsAll}`, "關卡星星"),
+        chip("book", `${totalStars(s)}/30`, "魔法書的星星")),
+      el("div.pareas", {}, ...AREA_ORDER.map((g) => { const done = (s.stars[`${g}-boss`] ?? 0) > 0; return tip(icon("area", { variant: done ? g : `${g}-off`, size: 36, cls: done ? "on" : "" }), `${GRADES[g]?.area ?? ""}${done ? "：淨化了" : "：還沒淨化"}`); }),
+        next ? tip(el("div.pnext", {}, icon("gift", { size: 36 }), el("b", {}, `Lv${next[0]}`)), `Lv${next[0]}：${next[1]}`) : null)),
   ];
 }
 
@@ -107,52 +223,56 @@ export function reviewBody(s, leaveTo) {
       onclick: (e) => { if (e.target.closest("button.btn")) return; sfx("click"); li.classList.toggle("open"); li.setAttribute("aria-expanded", String(li.classList.contains("open"))); },
       role: "button", tabindex: "0", "aria-expanded": "false" },
       el("div.rtop", {},
-        el("span.rq", {}, el("span.rarea", {}, GRADES[v.grade]?.area ?? ""), mathText(v.sample)),
-        el("span.left", {}, `再連對 ${v.left} 次`),
-        v.branch && v.branch in UNIT_NAME ? el("button.btn.small", { onclick: () => leaveTo("lesson", { branch: v.branch }) }, "學一學") : null,
+        AREA_ORDER.includes(v.grade) ? tip(icon("area", { variant: v.grade, size: 36, cls: "rareaic" }), GRADES[v.grade].area) : null,
+        el("span.rq", {}, mathText(v.sample)),
+        tip(el("span.rdots", {}, ...[0, 1, 2].map((k) => el(`i${k < 3 - Math.min(3, v.left) ? ".on" : ""}`))), `再連續答對 ${v.left} 次，就會從錯題本畢業`),
+        v.branch && v.branch in UNIT_NAME ? el("button.btn.small.ricon", { "aria-label": "學一學", title: "學一學", onclick: () => leaveTo("lesson", { branch: v.branch }) }, icon("book", { size: 36 })) : null,
         el("span.rmore", { "aria-hidden": "true" }, "▼")),
       el("div.rdetail", {}, ...detail(v)));
     li.addEventListener("keydown", (e) => { if (e.target !== li) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); li.click(); } });
     return li;
   };
   return [
-    r.length ? el("div.pnote", {}, "點一題，看看怎麼算。") : null,
-    r.length ? el("ul.list.rlist", {}, ...r.map(row)) : el("p.pempty", {}, "目前沒有錯題！"),
+    r.length ? el("ul.list.rlist", {}, ...r.map(row)) : el("div.pempty2", {}, icon("check", { size: 54 }), el("p", {}, "沒有錯題！")),
     units.length ? el("button.btn.gold", { onclick: () => { const [b] = units[0]; leaveTo("battle", { grade: "g1", mode: "practice", practice: { academy: ACADEMY_OF[b] ?? "ice", branch: b, level: 0, review: true } }); } }, "錯題特訓") : null,
   ];
 }
 
-// ── 成長日記 ──
-// 2026-11-26 使用者：用動態進度條顯示，全部通過就是 100%。
-//   每個單元的進度＝學院練習簡單＋困難的星星（各 3 顆，共 6 顆）；兩種模式都 3 星＝通過。總進度＝全部單元加起來。
-export function diaryBody(s) {
-  const unitPct = (b) => unitStars(s, b) / 3;           // 2026-11-26：簡單困難合併成一關，3 星＝通過
+// ── 學院進度 ──（2026-12-10 成長日記拆成兩頁：這一頁只看五座學院）
+// 每座學院一張：建築的圖、一條進度、兩個單元各 3 顆星（學院練習的星星，3 星＝通過）；點一張就去那座學院
+const HUB = (n) => new URL(`../../assets/hub/${n}`, import.meta.url).href;
+export function diaryBody(s, leaveTo) {
   const all = Object.values(ACADEMIES).flatMap((A) => A.branches);
-  const total = all.reduce((x, b) => x + unitPct(b), 0) / all.length;
-  const passed = all.filter((b) => unitPct(b) >= 1).length;
-  const bar = (pct, cls = "") => el(`div.gbar${cls}`, {}, el("i", { "data-w": String(Math.round(pct * 100)) }));
-  // 最近 30 天（企劃書 E7）：沒玩的日子也排出來（空的一格）
-  const days = Array.from({ length: 30 }, (_, i) => { const d = daysAgo(29 - i); return [d, s.diary[d] ?? { n: 0, ok: 0 }]; });
-  const played = days.filter(([, v]) => v.n).length, okAll = days.reduce((a, [, v]) => a + v.ok, 0);
-  const most = Math.max(1, ...days.map(([, v]) => v.n));
+  const passed = all.filter((b) => unitStars(s, b) >= 3).length;
+  const stars = (n) => el("span.gstars", {}, ...[0, 1, 2].map((k) => icon("star", { variant: k < n ? null : "gray", size: 18 })));
   return [
-    el("div.gtotal", {},
-      el("div.gtl", {}, el("b", {}, "課程總進度"), el("span.gnum", { "data-to": String(Math.round(total * 100)) }, "0%"), el("span.gsub", {}, `通過 ${passed} / ${all.length} 個單元`)),
-      bar(total, ".big")),
-    ...Object.entries(ACADEMIES).map(([, A]) => el("div.gcourse", {},
-      el("div.gch", {}, A.name, el("span", {}, `${Math.round((A.branches.reduce((x, b) => x + unitPct(b), 0) / A.branches.length) * 100)}%`)),
-      ...A.branches.map((b) => {
-        const p = unitPct(b), m = s.branches[b];
-        return el("div.gunit" + (p >= 1 ? ".done" : ""), {},
-          el("span.gun", {}, UNIT_NAME[b]),
-          bar(p),
-          el("span.gup", {}, p >= 1 ? "通過 ✓" : `${Math.round(p * 100)}%`),
-          el("span.gum", { title: "熟練度" }, m?.recent?.length ? "★".repeat(m.best) + "☆".repeat(3 - m.best) : "還沒練"));
-      }))),
-    el("div.sub", {}, `最近 30 天：練了 ${played} 天、答對 ${okAll} 題`),
-    el("div.bars.b30", {}, ...days.map(([d, v], i) => el("div.bar", { title: `${d}：答對 ${v.ok}／${v.n} 題` },
-      el("div.b", { "data-h": String(v.n ? Math.max(8, (100 * v.n) / most) : 0) }, el("div.bok", { style: { height: v.n ? `${(100 * v.ok) / v.n}%` : "0" } })),
-      el("span", {}, i % 5 === 4 || i === 29 ? d.slice(8) : "")))),
+    el("div.gacads", {}, ...Object.entries(ACADEMIES).map(([id, A]) => {
+      const got = A.branches.reduce((x, b) => x + Math.min(3, unitStars(s, b)), 0);
+      return el(`button.gacad${got >= 6 ? ".done" : ""}`, { "aria-label": A.place, onclick: () => { sfx("click"); leaveTo?.("academy", { academy: id }); } },
+        el("img.gbld", { src: HUB(A.art), alt: "" }),
+        el("div.gbar", {}, el("i", { "data-w": String(Math.round((got / 6) * 100)) })),
+        ...A.branches.map((b) => el("div.gunit2", {}, el("span", {}, UNIT_NAME[b]), stars(Math.min(3, unitStars(s, b))))));
+    })),
+    tip(el("div.gsum", {}, icon("tower", { size: 36 }), el("b", {}, `${passed} / ${all.length}`)), "通過的單元"),
+  ];
+}
+
+// ── 每天 ──：最近 7 天答了幾題（長條），連續幾天、這 7 天答對幾題
+export function daysBody(s) {
+  const WD = "日一二三四五六";
+  const days = Array.from({ length: 7 }, (_, i) => { const d = daysAgo(6 - i); return [d, s.diary[d] ?? { n: 0, ok: 0 }]; });
+  const most = Math.max(1, ...days.map(([, v]) => v.n));
+  let streak = 0;
+  for (let i = s.diary[daysAgo(0)]?.n ? 0 : 1; s.diary[daysAgo(i)]?.n; i++) streak++;
+  const ok7 = days.reduce((a, [, v]) => a + v.ok, 0);
+  return [
+    el("div.dchips", {},
+      tip(el("div.pchip.big", {}, icon("flame", { size: 54 }), el("b", {}, `${streak}`)), `連續練習 ${streak} 天`),
+      tip(el("div.pchip.big", {}, icon("check", { size: 54 }), el("b", {}, `${ok7}`)), `這 7 天答對 ${ok7} 題`)),
+    el("div.bars.b7", {}, ...days.map(([d, v], i) => tip(el(`div.bar${i === 6 ? ".today" : ""}`, {},
+      el("b.bn", {}, v.n ? `${v.ok}` : ""),
+      el("div.b", { style: { height: `${v.n ? Math.max(8, (100 * v.n) / most) : 0}%`, animationDelay: `${150 + i * 60}ms` } }, el("div.bok", { style: { height: v.n ? `${(100 * v.ok) / v.n}%` : "0" } })),
+      el("span", {}, i === 6 ? "今天" : WD[new Date(`${d}T12:00:00`).getDay()])), `${d.slice(5).replace("-", "/")}：答對 ${v.ok} 題，共 ${v.n} 題`))),
   ];
 }
 
@@ -162,7 +282,7 @@ export function animateBars(root) {
   fills.forEach((f) => (f.style.width = "0%")); cols.forEach((c) => (c.style.height = "0%"));
   requestAnimationFrame(() => requestAnimationFrame(() => {
     fills.forEach((f, i) => { f.style.transitionDelay = `${i * 60}ms`; f.style.width = `${f.dataset.w}%`; });
-    cols.forEach((c, i) => { c.style.transitionDelay = `${400 + i * 15}ms`; c.style.height = `${c.dataset.h}%`; });
+    cols.forEach((c, i) => { c.style.transitionDelay = `${150 + i * 60}ms`; c.style.height = `${c.dataset.h}%`; });
   }));
   for (const n of root.querySelectorAll(".gnum")) {
     const to = Number(n.dataset.to), t0 = performance.now(), ms = 1100;

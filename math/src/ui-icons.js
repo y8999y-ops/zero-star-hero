@@ -1,0 +1,367 @@
+// 介面圖示集（2026-12-10 使用者：介面能用圖就用圖、少放字；圖交給 skill 重畫）。
+// 規範（docs/介面設計規範.md）：像素畫、外輪廓黑（自動包一圈 OUT）、裡面的線不用黑；每張 12 色以內；一格畫成 3×3。
+// 16×16 的字元格，"." 透明；光從左上來，每種顏色 2～3 階。
+// iconPixels(name, variant) → { w, h, px: 顏色字串陣列（含外框）}，Node 也能用（預覽、測試）；
+// iconURL(name, variant) → data URL（瀏覽器用，快取）；icon(name, { variant, size }) → <img>。
+
+const OUT = "#0b0818";
+// 共用色盤（每張圖只用到其中一部分）
+const P = {
+  G: "#fff0a8", Y: "#f5c030", D: "#b8761c",          // 金：亮、中、暗
+  R: "#ff5a7a", r: "#c8304e", p: "#ffc0cc",          // 紅心：中、暗、亮
+  B: "#a8dcff", b: "#6a7ae8", v: "#3c3a9e",          // 數晶藍紫：亮、中、暗
+  W: "#fff6dc", w: "#e2cc9c", n: "#8a6038",          // 書頁：亮、暗、咖啡
+  L: "#b8ec80", g: "#4cae55", k: "#2a6a3a",          // 綠
+  I: "#6a58b8", i: "#2d2350", e: "#ffffff",          // 墨水：中、暗；白（眼睛、反光）
+  K: "#ffd9bc", O: "#ff8a3c",                         // 膚色、橘
+};
+// 金屬徽章：把 h／m／d 換成這三階
+const METAL = {
+  bronze: { h: "#f6c49a", m: "#cc7a42", d: "#7e4424" },
+  silver: { h: "#f4f6ff", m: "#b8c2dc", d: "#6a7494" },
+  gold: { h: "#fff0a8", m: "#f5c030", d: "#a8681a" },
+  star: { h: "#fff8d8", m: "#ffd84a", d: "#c0702a" },
+};
+// 五區的顏色（圓章外圈 X 中、x 暗；符號 a 亮、c 中、z 暗）
+const AREA = {
+  g1: { X: "#7ccf6a", x: "#3d8a42", a: "#ffd0e0", c: "#ff7aa8", z: "#c03c70" },   // 星芽花園：花
+  g2: { X: "#d8a868", x: "#8a5a2e", a: "#fff6dc", c: "#a8dcff", z: "#5a6ac8" },   // 千頁圖書館：書
+  g34: { X: "#e8b84a", x: "#9a6818", a: "#fff6dc", c: "#6a58b8", z: "#2d2350" },  // 刻度鐘塔：鐘
+  g56: { X: "#6ac8c8", x: "#2e7a88", a: "#d8fff4", c: "#5fe0d0", z: "#2f8f9a" },  // 分晶溫室：數晶
+  jh: { X: "#8a6ac8", x: "#4a3488", a: "#ffe9a0", c: "#c8a0ff", z: "#5a3aa8" },   // 地下禁書庫：鎖
+};
+const GRAY = { X: "#7a7690", x: "#4a4660", a: "#b8b4c8", c: "#8e8aa2", z: "#5e5a74", W: "#c8c4d4", w: "#a8a4b8" };
+
+export const ICONS = {
+  coin: [
+    ".....DDDDDD.....",
+    "...DDYYYYYYDD...",
+    "..DYYGGGYYYYYD..",
+    ".DYGGYYYYYYYYYD.",
+    ".DYGYYYYbYYYYYD.",
+    "DYGYYYYbBbYYYYYD",
+    "DYGYYYbBBBbYYYYD",
+    "DYYYYbBBBBBbYYYD",
+    "DYYYYvbBBBbvYYYD",
+    "DYYYYYvbBbvYYYDD",
+    "DYYYYYYvbvYYYYDD",
+    ".DYYYYYYvYYYYYD.",
+    ".DYYYYYYYYYYYDD.",
+    "..DDYYYYYYYYDD..",
+    "...DDDYYYYDDD...",
+    ".....DDDDDD.....",
+  ],
+  heart: [
+    "................",
+    "..rrrr....rrrr..",
+    ".rRRRRr..rRRRRr.",
+    "rRpRRRRrrRRRRRRr",
+    "rRppRRRRRRRRRRRr",
+    "rRpRRRRRRRRRRRrr",
+    "rRRRRRRRRRRRRRrr",
+    ".rRRRRRRRRRRRrr.",
+    "..rRRRRRRRRRrr..",
+    "...rRRRRRRRrr...",
+    "....rRRRRRrr....",
+    ".....rRRRrr.....",
+    "......rRrr......",
+    ".......rr.......",
+    "................",
+    "................",
+  ],
+  star: [
+    ".......YD.......",
+    "......GYYD......",
+    "......GYYD......",
+    ".....GGYYYD.....",
+    "DDDDGGYYYYYDDDDD",
+    "DGGGGYYYYYYYYYYD",
+    ".DGGYYYYYYYYYYD.",
+    "..DYYYYYYYYYYD..",
+    "...DYYYYYYYYD...",
+    "...DYYYYYYYYD...",
+    "..DYYYYDDYYYYD..",
+    "..DYYYD..DYYYD..",
+    ".DYYYD....DYYYD.",
+    ".DYYD......DYYD.",
+    ".DDD........DDD.",
+    "................",
+  ],
+  book: [
+    "................",
+    "...vvvvvvvvvvvv.",
+    "..vbbbbbbbbbbbv.",
+    "..vbBBbbbbbbbbv.",
+    "..vbBbbbbYbbbbv.",
+    "..vbbbbbYGYbbbv.",
+    "..vbbbbYGGGYbbv.",
+    "..vbbbbbYYYbbbv.",
+    "..vbbbbbYbYbbbv.",
+    "..vbbbbbbbbbbbv.",
+    "..vbbbbbbbbbbbv.",
+    "..vbbbbbbbbbbbv.",
+    "..vvWWWWWWWWWWv.",
+    "..vwWWWWWWWWWWv.",
+    "...vwwwwwwwwwwv.",
+    "................",
+  ],
+  ink: [
+    ".......II.......",
+    "......IIIi......",
+    ".....IIIIIi.....",
+    "....IIIIIIIi....",
+    "...IeIIIIIIIi...",
+    "..IIIIIIIIIIIi..",
+    "..IIeeIIIeeIIi..",
+    ".IIIeiIIIeiIIIi.",
+    ".IIIIIIIIIIIIIi.",
+    ".IIIIIiiiIIIIIi.",
+    ".IIIIIIIIIIIIii.",
+    "..IIIIIIIIIIii..",
+    "...iIIIIIIIii...",
+    ".iiiiIIIIiiiiii.",
+    "................",
+    "................",
+  ],
+  gift: [
+    "....rR....Rr....",
+    "...rRRr..rRRr...",
+    "...rRRRrrRRRr...",
+    "....rrRRRRrr....",
+    ".wWWWWWRRWWWWWw.",
+    ".wWWWWWRRWWWWWw.",
+    ".wwwwwwRrwwwwww.",
+    "..bBBBBRRBBBBb..",
+    "..bBBBBRRBBBBb..",
+    "..bBBBBRRBBBBb..",
+    "..bBBBBRRBBBBb..",
+    "..bBBBBRRBBBBb..",
+    "..bbbbbRrbbbbb..",
+    "..vvvvvrrvvvvv..",
+    "................",
+    "................",
+  ],
+  medal: [
+    "...vb......bv...",
+    "...vbb....bbv...",
+    "....vbb..bbv....",
+    ".....vbbbbv.....",
+    "......vbbv......",
+    ".....dddddd.....",
+    "....dmmmmmmd....",
+    "...dmhhmmmmmd...",
+    "...dmhmmmmmmd...",
+    "...dmhmmmmmmd...",
+    "...dmmmmmmmmd...",
+    "...dmmmmmmmdd...",
+    "...ddmmmmmmdd...",
+    "....ddmmmmdd....",
+    ".....dddddd.....",
+    "................",
+  ],
+  medalStar: [
+    "...vb......bv...",
+    "...vbb....bbv...",
+    "....vbb..bbv....",
+    ".....vbbbbv.....",
+    "......vbbv......",
+    ".....dddddd.....",
+    "....dmmmmmmd....",
+    "...dmhmmhmmmd...",
+    "...dmmmhhhmmd...",
+    "...dmhhhhhhhd...",
+    "...dmmhhhhhmd...",
+    "...dmmhhmhhdd...",
+    "...ddmhmmmhdd...",
+    "....ddmmmmdd....",
+    ".....dddddd.....",
+    "................",
+  ],
+  flame: [
+    ".......R........",
+    "......RY........",
+    ".....RYY..R.....",
+    "....RYYY.RY.....",
+    "....RYGYRYY.....",
+    "...RYGGYYYYR....",
+    "..RYYGGGYYYYR...",
+    "..RYGGWGGYYYR...",
+    ".RYYGWWWGGYYYR..",
+    ".RYGWWWWWGYYYR..",
+    ".RYGWWWWWGYYR...",
+    "..RYGWWWGYYR....",
+    "...RYYGYYYR.....",
+    "....RRRRRR......",
+    "................",
+    "................",
+  ],
+  check: [
+    "................",
+    "..............k.",
+    ".............kL.",
+    "............kLLk",
+    "...........kLLk.",
+    "..k.......kLLk..",
+    ".kLk.....kLLk...",
+    ".kLLk...kLLgk...",
+    "..kLLk.kLLgk....",
+    "...kLLkLLgk.....",
+    "....kLLLgk......",
+    ".....kLgk.......",
+    "......kk........",
+    "................",
+    "................",
+    "................",
+  ],
+  // 分頁：我（戴魔法帽的見習魔數師）、錯題本（筆記本＋紅書籤）、學院（塔）、每天（月曆）
+  me: [
+    ".........vb.....",
+    "........vbb.....",
+    ".......vbBb.....",
+    "......vbbbbv....",
+    ".....vbbbbbbv...",
+    "...YYYYYYYYYYYY.",
+    "....DDDDDDDDDD..",
+    "....nKKKKKKKKn..",
+    "....nKiKKKKiKn..",
+    "....nKKKKKKKKn..",
+    "....nKpKKKKpKn..",
+    ".....nKKKKKKn...",
+    "......nnnnnn....",
+    "...bbbbbbbbbbb..",
+    "..bBbbbbbbbbbbb.",
+    "..bbbbbbbbbbbbb.",
+  ],
+  notebook: [
+    "..nnnnnnnnnnnR..",
+    "..nWWWWWWWWWWRr.",
+    "..nWwwwwwwwWWRr.",
+    "..nWWWWWWWWWWRr.",
+    "..nWwwwwwwWWWRr.",
+    "..nWWWWWWWWWWRr.",
+    "..nWwwwwwwwwWRr.",
+    "..nWWWWWWWWWWW..",
+    "..nWwwwwwRWWRWn.",
+    "..nWWWWWWWRRWWn.",
+    "..nWwwwwwWRRWWn.",
+    "..nWWWWWWRWWRWn.",
+    "..nWWWWWWWWWWWn.",
+    "..nwwwwwwwwwwwn.",
+    "..nnnnnnnnnnnnn.",
+    "................",
+  ],
+  tower: [
+    ".......Y........",
+    "......vbv.......",
+    ".....vbBbv......",
+    "....vbBbbbv.....",
+    "...vbbbbbbbv....",
+    "..vvvvvvvvvvv...",
+    "...wWWWWWWWw....",
+    "...wWWbbWWWw....",
+    "...wWWvbWWWw....",
+    "...wWWWWWWWw....",
+    ".vvvWWWWWWWwvv..",
+    ".vbbwWWnnWWwbbv.",
+    ".vbbwWnnnnWwbbv.",
+    ".vbbwWnnnnWwbbv.",
+    ".vvvvvvvvvvvvvv.",
+    "................",
+  ],
+  calendar: [
+    "...n..n..n..n...",
+    "..RnRRnRRnRRnR..",
+    "..RRRRRRRRRRRR..",
+    "..rrrrrrrrrrrr..",
+    "..WWWWWWWWWWWW..",
+    "..WwwWwwWwwWwW..",
+    "..WwwWwwWwwWwW..",
+    "..WWWWWWWWWWWW..",
+    "..WwwWwwWOOWwW..",
+    "..WwwWwwWOOWwW..",
+    "..WWWWWWWWWWWW..",
+    "..WwwWwwWwwWwW..",
+    "..WwwWwwWwwWwW..",
+    "..wwwwwwwwwwww..",
+    "................",
+    "................",
+  ],
+  // 五區圓章：外圈 X／x、內面書頁 W／w、中間的符號 a／c／z（符號另外疊上去，看 AREA_SYMBOL）
+  areaBase: [
+    ".....xxxxxx.....",
+    "...xxXXXXXXxx...",
+    "..xXXWWWWWWXXx..",
+    ".xXWWWWWWWWWWXx.",
+    ".xXWWWWWWWWWWXx.",
+    "xXWWWWWWWWWWWwXx",
+    "xXWWWWWWWWWWWwXx",
+    "xXWWWWWWWWWWWwXx",
+    "xXWWWWWWWWWWWwXx",
+    "xXWWWWWWWWWWwwXx",
+    "xXWWWWWWWWWWwwXx",
+    ".xXWWWWWWWWwwXx.",
+    ".xXwWWWWWWwwwXx.",
+    "..xXXwwwwwwXXx..",
+    "...xxXXXXXXxx...",
+    ".....xxxxxx.....",
+  ],
+};
+// 圓章中間的符號（8×8，從 (4,4) 開始疊）
+const AREA_SYMBOL = {
+  g1: ["..c..c..", ".caccacz", "..cYYc..", ".ccYYcz.", "..zccz..", "...gg...", "..ggk...", "...k...."],
+  g2: ["........", ".zz..zz.", "zaazzaaz", "zcczzccz", "zaazzaaz", "zcczzccz", "zaazzaaz", ".zzzzzz."],
+  g34: ["..zzzz..", ".zaaaaz.", "zaacaaaz", "zaacaaaz", "zaaccaaz", "zaaaaaaz", ".zaaaaz.", "..zzzz.."],
+  g56: ["...cc...", "..cacc..", ".caccz..", "caccczz.", ".cccz...", "..czz...", "...z....", "........"],
+  jh: ["..zzzz..", ".z....z.", ".z....z.", "zccccccz", "zcaaaacz", "zcaazacz", "zcaaaacz", "zzzzzzzz"],
+};
+
+/** 一張圖的像素（含自動外框）：variant＝bronze／silver／gold／star（徽章）、g1～jh（五區圓章）、gray（鎖住、沒拿到） */
+export function iconPixels(name, variant = null) {
+  let rows = ICONS[name === "area" ? "areaBase" : name];
+  if (!rows) throw new Error(`沒有這個圖示：${name}`);
+  rows = rows.map((r) => [...r]);
+  let pal = { ...P };
+  if (name === "medal" || name === "medalStar") Object.assign(pal, METAL[variant ?? "gold"]);
+  if (name === "area") {
+    const A = AREA[variant] ?? AREA.g1;
+    Object.assign(pal, A);
+    (AREA_SYMBOL[variant] ?? []).forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") rows[4 + j][4 + i] = ch; }));
+  }
+  if (variant === "gray" || (name === "area" && variant?.endsWith?.("-off"))) {
+    if (name === "area") { const A = AREA[variant.replace("-off", "")] ?? AREA.g1; Object.assign(pal, A); (AREA_SYMBOL[variant.replace("-off", "")] ?? []).forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") rows[4 + j][4 + i] = ch; })); }
+    const gray = (hex) => { const n = parseInt(hex.slice(1), 16), l = Math.round(((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.55 + (n & 255) * 0.15) * 0.62 + 40); return `#${[l, l, l + 14].map((v) => Math.min(255, v).toString(16).padStart(2, "0")).join("")}`; };
+    pal = Object.fromEntries(Object.entries(pal).map(([k, v]) => [k, gray(v)]));
+  }
+  const h = rows.length + 2, w = rows[0].length + 2;
+  const px = Array.from({ length: h * w }, () => null);
+  rows.forEach((r, y) => r.forEach((ch, x) => { if (ch !== ".") px[(y + 1) * w + x + 1] = pal[ch] ?? "#ff00ff"; }));
+  const out = px.slice();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (px[y * w + x]) continue;
+    if ((x > 0 && px[y * w + x - 1]) || (x < w - 1 && px[y * w + x + 1]) || (y > 0 && px[(y - 1) * w + x]) || (y < h - 1 && px[(y + 1) * w + x])) out[y * w + x] = OUT;
+  }
+  return { w, h, px: out };
+}
+
+const S = 1, cache = new Map();          // 一格一個點，顯示時用整數倍放大（image-rendering: pixelated）
+export function iconURL(name, variant = null) {
+  const key = `${name}:${variant}`;
+  if (cache.has(key)) return cache.get(key);
+  const { w, h, px } = iconPixels(name, variant);
+  const c = document.createElement("canvas"); c.width = w * S; c.height = h * S;
+  const g = c.getContext("2d");
+  px.forEach((col, i) => { if (col) { g.fillStyle = col; g.fillRect((i % w) * S, Math.floor(i / w) * S, S, S); } });
+  const url = c.toDataURL();
+  cache.set(key, url);
+  return url;
+}
+/** <img class="uicon">：size＝顯示幾點（18 格的整數倍：36＝2 倍、54＝3 倍） */
+export function icon(name, { variant = null, size = 36, alt = "", cls = "" } = {}) {
+  const im = document.createElement("img");
+  im.className = `uicon${cls ? " " + cls : ""}`;
+  im.src = iconURL(name, variant);
+  im.alt = alt; if (!alt) im.setAttribute("aria-hidden", "true");
+  im.width = size; im.height = size;
+  im.draggable = false;
+  return im;
+}
