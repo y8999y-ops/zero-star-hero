@@ -205,7 +205,7 @@ namespace ZeroStar.UI
                 foreach (var side in new[] { "L", "R" }) { var d = Box(fxLayer, "d" + side); Abs(d, side == "L" ? 0 : (float?)null, 0, side == "R" ? 0 : (float?)null); Size(d, hw * 2, bh * 2); Stretch(d, DoorArt.Get("iron", hw, bh, side)); }
             }
             else if (th == "inn") { var d = Box(fxLayer, "dW"); Abs(d, 0, 0); Size(d, bw * 2, bh * 2); Stretch(d, DoorArt.Get("wood", bw, bh)); d.style.transformOrigin = new TransformOrigin(0, Length.Percent(50)); }
-            else if (th == "guild") foreach (var s in new[] { "rT", "rB" }) { var r = Box(fxLayer, s); Abs(r, 12, 0); Size(r, (bw + 8) * 2, 14); Stretch(r, DoorArt.Get("rod", bw + 8, 7)); }
+            else if (th == "guild") foreach (var s in new[] { "rT", "rB" }) { var r = Box(fxLayer, s); Abs(r, 12, 0); Size(r, (bw + 8) * 2, DoorArt.RodH * 2); Stretch(r, DoorArt.Get("rod", bw + 8, DoorArt.RodH)); }
             else if (th == "sys")
             {
                 var scan = Box(fxLayer, "scan"); Abs(scan, 0, 0, 0, 0); Stretch(scan, ScanTex()); scan.style.backgroundRepeat = new BackgroundRepeat(Repeat.Repeat, Repeat.Repeat); scan.style.backgroundSize = new BackgroundSize(4, 6);
@@ -266,9 +266,9 @@ namespace ZeroStar.UI
                 float p = Steps(10)(Mathf.Clamp01(T / 0.5f)), hh = box.layout.height > 0 ? box.layout.height + 32 : bh * 2 + 32;
                 box.style.scale = new Scale(new Vector2(1, Mathf.Lerp(0.08f, 1, p)));
                 var rt = fxLayer.Q("rT"); var rb = fxLayer.Q("rB");
-                float mid = hh / 2 - 7;
+                float mid = hh / 2 - DoorArt.RodH;
                 if (rt != null) rt.style.top = Mathf.Lerp(mid, 2, p);
-                if (rb != null) rb.style.top = Mathf.Lerp(mid, hh - 16, p);
+                if (rb != null) rb.style.top = Mathf.Lerp(mid, hh - 2 - DoorArt.RodH * 2, p);
                 fxLayer.style.opacity = T < 0.5f ? 1 : 1 - (T - 0.5f) / 0.2f;
             }
             else if (trans == "sys")

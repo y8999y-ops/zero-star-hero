@@ -46,7 +46,7 @@ namespace ZeroStar.UI
             hud = Box(root, "hud"); Abs(hud, 8, 6);
             hud.style.flexDirection = FlexDirection.Row; hud.style.alignItems = Align.FlexStart;
             hud.style.scale = new Scale(new Vector2(1.2f, 1.2f)); hud.style.transformOrigin = new TransformOrigin(0, 0);
-            medal = Box(hud, "medal"); Size(medal, 76, 76); medal.style.flexShrink = 0; Img(medal, "medal-star");
+            medal = Box(hud, "medal"); Size(medal, 98, 96); medal.style.flexShrink = 0; Img(medal, "medal-star");
             medal.pickingMode = PickingMode.Position; medal.RegisterCallback<PointerDownEvent>(e => { e.StopPropagation(); OnMenu?.Invoke("hero"); });   // 點徽章＝打開背包
             var lvTab = Box(medal); Abs(lvTab, null, null, null, -4); lvTab.style.alignSelf = Align.Center; lvTab.style.left = new Length(50, LengthUnit.Percent); lvTab.style.translate = new Translate(new Length(-50, LengthUnit.Percent), 0);
             Nine(lvTab, "tab", 4, 4); lvTab.style.paddingLeft = lvTab.style.paddingRight = 9;
@@ -73,8 +73,8 @@ namespace ZeroStar.UI
             }
 
             // ---- 主線追蹤（左邊，徽章下面）
-            // 任務追蹤：第一行主線，下面是追蹤中的那一個支線、料理的加成（main.js 的 renderTracker）
-            qtrack = Box(root, "qtrack"); Abs(qtrack, 10, 100); qtrack.style.flexDirection = FlexDirection.Column; qtrack.style.maxWidth = 260;
+            // 任務追蹤：第一行主線，下面是追蹤中的那一個支線、料理的加成（main.js 的 renderTracker）；徽章 2026-12-10 換成 98×96 的星形，追蹤往下移到 128
+            qtrack = Box(root, "qtrack"); Abs(qtrack, 10, 128); qtrack.style.flexDirection = FlexDirection.Column; qtrack.style.maxWidth = 260;
             qtrack.style.paddingLeft = 8; qtrack.style.paddingRight = 16; qtrack.style.paddingTop = qtrack.style.paddingBottom = 4;
             qtrack.style.borderLeftWidth = 2; qtrack.style.borderLeftColor = C("#ffd84a", 0.7f);
             Stretch(qtrack, Gen(32, 1, (x, y) => new Color(10 / 255f, 8 / 255f, 26 / 255f, 0.62f * (1 - (x + 0.5f) / 32))));
@@ -102,7 +102,7 @@ namespace ZeroStar.UI
             skillWipe = Box(pcSkill); Abs(skillWipe, 3, 3, 3, 3); skillWipe.generateVisualContent += DrawWipe;
             skillT = Text(pcSkill, "", 17, "#ffffff", true, 2); Abs(skillT, 0, 0, 0, 0); skillT.style.unityTextAlign = TextAnchor.MiddleCenter;
             KeyTag(pcSkill, "E");
-            ultHud = Box(pc); Size(ultHud, 72, 72); Img(ultHud, ultTex);
+            ultHud = Box(pc); Size(ultHud, 88, 88); Img(ultHud, ultTex);
             KeyTag(ultHud, "Q");
 
             // ---- 經驗條（下緣，拿到經驗才浮出來）、擊倒數

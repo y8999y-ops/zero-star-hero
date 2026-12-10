@@ -1,4 +1,4 @@
-// door-art.js：視窗開啟轉場用的門板（工坊的鐵門、旅館的木門）＋ ui-trans.js 的卷軸桿。整片一次畫出來，放大 2 倍顯示。
+// 視窗開啟轉場用的門板（工坊的鐵門、旅館的木門）＋卷軸桿。用通過的像素零件拼成整片，放大 2 倍顯示。
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,16 +7,6 @@ namespace ZeroStar.UI
 {
     public static class DoorArt
     {
-        static readonly Dictionary<string, Color32> cache = new Dictionary<string, Color32>();
-        static Color32 H(string hex) { if (!cache.TryGetValue(hex, out var c)) { ColorUtility.TryParseHtmlString(hex, out var f); cache[hex] = c = f; } return c; }
-        // JS 的 hash：乘法用浮點（超過 2^53 會進位），再照 ToInt32 截成 32 位元
-        static int I32(double v) => unchecked((int)(long)v);
-        static double Hash(int a, int b)
-        {
-            int h = I32((double)a * 374761393 + (double)b * 668265263);
-            h = I32((double)(h ^ (int)((uint)h >> 13)) * 1274126177);
-            return (uint)(h ^ (int)((uint)h >> 16)) / 4294967296.0;
-        }
         static readonly Dictionary<string, Texture2D> made = new Dictionary<string, Texture2D>();
 
         /// kind：iron（side L／R）、wood、rod；回傳最近點取樣的貼圖
@@ -25,7 +15,7 @@ namespace ZeroStar.UI
             string key = $"{kind}{side}{w}x{h}";
             if (made.TryGetValue(key, out var t)) return t;
             var px = kind == "rod" ? Rod(w) : Door(kind, w, h, side);
-            int ph = kind == "rod" ? 7 : h;
+            int ph = kind == "rod" ? RodH : h;
             t = new Texture2D(w, ph, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             var buf = new Color32[w * ph];
             for (int y = 0; y < ph; y++) for (int x = 0; x < w; x++) buf[(ph - 1 - y) * w + x] = px[y * w + x];
@@ -33,85 +23,72 @@ namespace ZeroStar.UI
             return made[key] = t;
         }
 
+        // 2026-12-10：門板改用通過的像素零件（Resources/UIRaw/door-*.bytes，原圖在 art/3-已通過/ui-doors）拼：
+        // 鐵門＝素面鐵板鋪底、上中下三條鉚釘鐵條、靠中間那一邊一條直的鐵邊、中間鐵條上一根紅色門閂；右半扇是左半扇左右翻。
+        // 木門＝木板鋪底、兩條橫的木撐、上下框、右邊鐵把手。卷軸桿＝木桿中段重複、兩端金頭。外圍包一格黑 #11102e。
+        sealed class Pc { public int W, H; public Color32[] Px; }   // 上到下
+        static readonly Dictionary<string, Pc> pcs = new Dictionary<string, Pc>();
+        static Pc Piece(string n)
+        {
+            if (pcs.TryGetValue(n, out var p)) return p;
+            var t = RawPng.Load("door-" + n); p = new Pc { W = t != null ? t.width : 1, H = t != null ? t.height : 1 };
+            p.Px = new Color32[p.W * p.H];
+            if (t != null) { var src = t.GetPixels32(); for (int y = 0; y < p.H; y++) for (int x = 0; x < p.W; x++) p.Px[y * p.W + x] = src[(p.H - 1 - y) * p.W + x]; }
+            return pcs[n] = p;
+        }
+        static readonly Color32 OUTL = new Color32(0x11, 0x10, 0x2e, 255);
+        sealed class Cv
+        {
+            public int W, H; public Color32[] Px;
+            public Cv(int w, int h) { W = w; H = h; Px = new Color32[w * h]; }
+            public void Put(int x, int y, Color32 c) { if (c.a != 0 && x >= 0 && y >= 0 && x < W && y < H) Px[y * W + x] = c; }
+            /// 零件的 (sx0..sx1, 全高) 那一段貼到 (x, y)
+            public void Blit(Pc p, int x, int y, int sx0 = 0, int sx1 = -1) { if (sx1 < 0) sx1 = p.W; for (int j = 0; j < p.H; j++) for (int i = sx0; i < sx1; i++) Put(x + i - sx0, y + j, p.Px[j * p.W + i]); }
+            /// 在 (x0,y0)-(x1,y1) 裡重複鋪
+            public void Tile(Pc p, int x0, int y0, int x1, int y1) { for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) Put(x, y, p.Px[((y - y0) % p.H) * p.W + (x - x0) % p.W]); }
+            /// 橫條：兩端用整條零件的頭尾 cap 格，中間鋪 mid
+            public void Strip(Pc end, Pc mid, int y, int x0, int x1, int cap = 5)
+            {
+                Tile(mid, x0 + cap, y, x1 - cap, y + mid.H);
+                Blit(end, x0, y, 0, cap); Blit(end, x1 - cap, y, end.W - cap, end.W);
+            }
+            public void Outline() { for (int x = 0; x < W; x++) { Px[x] = OUTL; Px[(H - 1) * W + x] = OUTL; } for (int y = 0; y < H; y++) { Px[y * W] = OUTL; Px[y * W + W - 1] = OUTL; } }
+        }
+
         static Color32[] Door(string kind, int w, int h, string side)
         {
-            var px = new Color32[w * h];
-            void Set(int x, int y, string c) { if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = H(c); }
+            var c = new Cv(w, h);
             if (kind == "iron")
             {
-                string bas = "#5a5e74", hi = "#9aa0b4", lo = "#3a3c4e", dk = "#1e1e2a", rv = "#d8dce8", rvd = "#26263a", hot = "#ff8a3a", hot2 = "#ffd070";
-                void Rivet(int x, int y) { Set(x, y, rv); Set(x + 1, y, hi); Set(x, y + 1, hi); Set(x + 1, y + 1, rvd); Set(x + 2, y + 1, dk); Set(x + 1, y + 2, dk); }
-                const int PL = 18;
-                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
-                {
-                    int r = y % PL; bool edge = x < 2 || x >= w - 2 || y < 2 || y >= h - 2;
-                    string c = r == 0 ? dk : r == 1 ? hi : r == PL - 1 ? lo : bas;
-                    if (!edge && r > 2 && r < PL - 2 && Hash(x >> 3, y >> 2) < 0.025) c = lo;
-                    if (edge) c = x == 0 || y == 0 || x == w - 1 || y == h - 1 ? dk : x == 1 || y == 1 ? hi : lo;
-                    Set(x, y, c);
-                }
-                for (int y = PL; y < h - 4; y += PL) for (int x = 6; x < w - 6; x += 14) Rivet(x, y + 3);
-                for (int y = 8; y < h - 6; y += 22) { Rivet(4, y); Rivet(w - 7, y); }
-                int by = h / 2, bx0 = side == "L" ? w - 22 : 0, bx1 = side == "L" ? w : 22;
-                for (int x = bx0; x < bx1; x++) { Set(x, by - 3, dk); Set(x, by - 2, hot2); Set(x, by - 1, hot); Set(x, by, hot); Set(x, by + 1, "#a83a14"); Set(x, by + 2, dk); }
-                int kx = side == "L" ? w - 16 : 8;
-                for (int y = by - 6; y <= by + 5; y++) for (int x = kx; x < kx + 8; x++)
-                {
-                    if (y >= by - 3 && y <= by + 2 && x > kx && x < kx + 7) continue;
-                    Set(x, y, x == kx || x == kx + 7 || y == by + 5 ? dk : y == by - 6 ? hi : lo);
-                }
+                Pc top = Piece("iron-top"), bot = Piece("iron-bot"), tm = Piece("iron-top-mid"), bm = Piece("iron-bot-mid"), edge = Piece("iron-edge"), bolt = Piece("iron-bolt");
+                c.Tile(Piece("iron-plain"), 0, 0, w, h);
+                c.Tile(edge, w - edge.W, top.H, w, h - bot.H);
+                int my = h / 2 - top.H / 2;
+                c.Strip(top, tm, 0, 0, w); c.Strip(bot, bm, h - bot.H, 0, w); c.Strip(top, tm, my, 0, w);
+                c.Blit(bolt, w - bolt.W, my + (top.H - bolt.H) / 2);
+                c.Outline();
+                if (side == "R") { var f = new Color32[w * h]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) f[y * w + x] = c.Px[y * w + (w - 1 - x)]; return f; }
             }
             else
             {
-                string bas = "#9a6434", b2 = "#8a5a2c", hi = "#c89058", lo = "#6a4020", dk = "#2e1808", knot = "#4a2a10", iron = "#3a3c4e", ironHi = "#9aa0b4";
-                var seams = new List<int> { 0 };
-                for (int x = 0; x < w;) { x += 9 + (int)Math.Floor(Hash(x, 7) * 5); seams.Add(x); }
-                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
-                {
-                    int i = seams.FindIndex(s => s > x) - 1, s0 = seams[i], s1 = seams[i + 1], u = x - s0;
-                    string c = u == 0 ? dk : u == 1 ? hi : x == s1 - 1 ? lo : i % 2 == 1 ? b2 : bas;
-                    if (u > 2 && x < s1 - 2 && (u == 3 + (i % 3) || u == s1 - s0 - 3) && Hash(x, y >> 3) < 0.55) c = lo;
-                    Set(x, y, c);
-                }
-                void Bar(int y0) { for (int y = y0; y < y0 + 8; y++) for (int x = 2; x < w - 2; x++) Set(x, y, y == y0 ? hi : y == y0 + 7 ? dk : y == y0 + 6 ? lo : bas); }
-                int t = 12, b = h - 20;
-                Bar(t); Bar(b);
-                for (int k = 0; ; k++)
-                {
-                    int x = 4 + k, y = b - 1 - (int)Math.Round((double)(k * (b - t - 8)) / (w - 8), MidpointRounding.AwayFromZero);
-                    if (x >= w - 4) break;
-                    for (int d = 0; d < 9; d++) Set(x, y - d, d == 0 ? dk : d == 1 ? lo : d == 8 ? hi : bas);
-                }
-                foreach (int y in new[] { t + 3, b + 3 }) foreach (int x in new[] { 5, w - 8 }) { Set(x, y, ironHi); Set(x + 1, y, iron); Set(x, y + 1, iron); Set(x + 1, y + 1, dk); }
-                foreach (var (kx, ky) in new[] { ((int)Math.Floor(w * 0.3 + 0.5), (int)Math.Floor(h * 0.35 + 0.5)), ((int)Math.Floor(w * 0.7 + 0.5), (int)Math.Floor(h * 0.68 + 0.5)) })
-                { Set(kx, ky, knot); Set(kx + 1, ky, knot); Set(kx, ky + 1, dk); Set(kx + 1, ky + 1, knot); Set(kx - 1, ky, lo); Set(kx + 2, ky + 1, lo); }
-                int hx = w - 14, hy = h / 2;
-                for (int dy = -4; dy <= 4; dy++) for (int dx = -4; dx <= 4; dx++)
-                {
-                    double d = Math.Sqrt(dx * dx + dy * dy);
-                    if (d > 2.6 && d < 4.4) Set(hx + dx, hy + dy, d > 3.6 ? dk : dx + dy < 0 ? ironHi : iron);
-                }
-                Set(hx - 1, hy - 1, ironHi); Set(hx, hy - 1, ironHi); Set(hx - 1, hy, iron); Set(hx, hy, dk);
-                for (int x = 0; x < w; x++) { Set(x, 0, dk); Set(x, h - 1, dk); }
-                for (int y = 0; y < h; y++) { Set(0, y, dk); Set(w - 1, y, dk); }
+                Pc top = Piece("wood-top"), bot = Piece("wood-bot"), tm = Piece("wood-top-mid"), bm = Piece("wood-bot-mid"), brace = Piece("wood-brace"), handle = Piece("wood-handle");
+                c.Tile(Piece("wood-planks"), 0, 0, w, h);
+                foreach (double k in new[] { 0.27, 0.73 }) { int by = (int)Math.Round(h * k) - brace.H / 2; c.Tile(brace, 0, by, w, by + brace.H); }
+                c.Strip(top, tm, 0, 0, w); c.Strip(bot, bm, h - bot.H, 0, w);
+                c.Blit(handle, w - handle.W - 8, h / 2 - handle.H / 2);
+                c.Outline();
             }
-            return px;
+            return c.Px;
         }
-        // 卷軸桿：木棒＋兩端金色圓頭
+        // 卷軸桿：木桿中段重複＋兩端金頭（高 RodH）
+        public const int RodH = 11;
         static Color32[] Rod(int w)
         {
-            const int h = 7; var px = new Color32[w * h];
-            string[] WOOD = { "#2e1808", "#c89058", "#9a6434", "#6a4020", "#2e1808" }, GOLD = { "#1a0c06", "#fff2b0", "#f0b840", "#c07a2a", "#1a0c06" };
-            for (int x = 0; x < w; x++)
-            {
-                bool cap = x < 6 || x >= w - 6; var R = cap ? GOLD : WOOD;
-                for (int y = cap ? 0 : 1; y < (cap ? h : h - 1); y++)
-                {
-                    int t = cap ? y : y - 1, n = cap ? h : h - 2;
-                    px[y * w + x] = H(x == 0 || x == w - 1 || t == 0 || t == n - 1 ? R[0] : t == 1 ? R[1] : t >= n - 2 ? R[3] : R[2]);
-                }
-            }
-            return px;
+            var c = new Cv(w, RodH); Pc l = Piece("rod-cap-l"), r = Piece("rod-cap-r"), mid = Piece("rod-mid");
+            int my = (RodH - mid.H) / 2;
+            c.Tile(mid, l.W / 2, my, w - r.W / 2, my + mid.H);
+            c.Blit(l, 0, (RodH - l.H) / 2); c.Blit(r, w - r.W, (RodH - r.H) / 2);
+            return c.Px;
         }
     }
 }

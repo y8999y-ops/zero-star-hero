@@ -1,3 +1,4 @@
+using System;
 // 關卡、城鎮物件的通過圖（2026-12-01，使用者：「把你用程式畫的靜態美術都改掉」；原圖 art/1-參考原圖/replace，照 pixel-redraw 讀回，
 //   art/3-已通過/objects ＝ Resources/Art/objects/<名稱>.png）。原本 FeatureArt、StageArt、Props、Hazards、Scenery、TownActivityArt 用程式一格一格畫，
 //   現在先試著貼圖：Draw 回傳 false（沒有這張圖）時，呼叫端照舊用程式畫。
@@ -42,12 +43,19 @@ namespace ZeroStar
 
         /// 貼圖：底邊中間在 (x, y)。clipTop：只畫 y 大於等於這個值的列（封印門往上收進去用）；alpha 0～1 以下的格子跳過（淡出）
         public static bool Draw(Frame frame, string name, double x, double y, bool glow = false, double clipTop = double.MinValue, bool flip = false)
+            => DrawRows(frame, name, x, y, -1, 0, 0, glow, clipTop, flip);
+        /// 拉高到 h 格：多出來的高度重複原圖的第 b0～b1-1 列（例如封印門頂上那塊石磚）
+        public static bool DrawTall(Frame frame, string name, double x, double y, int h, int b0, int b1, bool glow = false, double clipTop = double.MinValue)
+            => DrawRows(frame, name, x, y, h, b0, b1, glow, clipTop, false);
+        static bool DrawRows(Frame frame, string name, double x, double y, int h, int b0, int b1, bool glow, double clipTop, bool flip)
         {
             var p = Load(name); if (p == null) return false;
-            int x0 = (int)Pf.Round(x - p.W / 2.0) - frame.Ox, y0 = (int)Pf.Round(y - p.H) - frame.Oy, ct = clipTop == double.MinValue ? int.MinValue : (int)Pf.Round(clipTop) - frame.Oy;
-            for (int j = 0; j < p.H; j++)
+            int H = h < p.H ? p.H : h, extra = H - p.H, band = Math.Max(1, b1 - b0);
+            int x0 = (int)Pf.Round(x - p.W / 2.0) - frame.Ox, y0 = (int)Pf.Round(y - H) - frame.Oy, ct = clipTop == double.MinValue ? int.MinValue : (int)Pf.Round(clipTop) - frame.Oy;
+            for (int r = 0; r < H; r++)
             {
-                int Y = y0 + j; if (Y < 0 || Y >= frame.H || Y < ct) continue;
+                int Y = y0 + r; if (Y < 0 || Y >= frame.H || Y < ct) continue;
+                int j = extra == 0 || r < b0 ? r : r < b1 + extra ? b0 + (r - b0) % band : r - extra;
                 for (int i = 0; i < p.W; i++)
                 {
                     uint c = p.Px[j * p.W + (flip ? p.W - 1 - i : i)]; if (c == 0) continue;

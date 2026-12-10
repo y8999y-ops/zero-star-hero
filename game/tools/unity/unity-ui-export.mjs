@@ -4,7 +4,7 @@
 // 執行：node game/tools/unity/unity-ui-export.mjs → unity/Assets/Resources/UI/（css 變數名稱.png、icons/名稱.png）
 import { installDom } from "./node-dom.mjs";
 installDom();
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { encodePNG } from "../../../pixelfx/tools/lib/png.mjs";
@@ -89,7 +89,8 @@ for (const form of ["star", "slime", "bat", "can", "spike"]) {
   composite(f, d, null);
   const ox = (UA.MEDAL_SIZE - fw) >> 1, oy = (UA.MEDAL_SIZE - fh) >> 1;
   const c = UA.medal(2, (x, y) => { const sx = x - ox, sy = y - oy; if (sx < 0 || sy < 0 || sx >= fw || sy >= fh) return null; const i = (sy * fw + sx) * 4; return d[i + 3] ? `rgb(${d[i]},${d[i + 1]},${d[i + 2]})` : null; });
-  writeFileSync(join(OUT, `medal-${form}.png`), c.png());
+  // 2026-12-10：通過的星形獎牌（art/3-已通過/ui/medal-形態.png，已經放好全身像）優先，不用程式畫的蓋掉
+  if (!existsSync(join(ROOT, "art", "3-已通過", "ui", `medal-${form}.png`))) writeFileSync(join(OUT, `medal-${form}.png`), c.png());
   // 形態按鈕上的全身像（main.js 的 portrait：40×34）
   writeFileSync(join(OUT, `portrait-${form}.png`), encodePNG(fw, fh, Buffer.from(d)));
 }

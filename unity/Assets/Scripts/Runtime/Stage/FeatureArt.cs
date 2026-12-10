@@ -241,7 +241,7 @@ namespace ZeroStar
         public static void DrawSeal(Frame frame, double x, double y, double lit = 0, double open = 0, double t = 0, double H = 48)
         {
             const int W = 24; double x0 = Pf.Round(x - W / 2.0), y0 = Pf.Round(y - H), lift = Pf.Round(open * H);
-            if (ObjArt.Has("seal-0")) { if (open < 0.98) ObjArt.Draw(frame, lit > 0.5 ? "seal-1" : "seal-0", x, y - lift, lit > 0.5, y - H); return; }
+            if (ObjArt.Has("seal-0")) { if (open < 0.98) ObjArt.DrawTall(frame, lit > 0.5 ? "seal-1" : "seal-0", x, y - lift, (int)H, 1, 12, lit > 0.5, y - H); return; }   // 圖 24×48；比 48 高的門重複頂上那塊石磚
             var ST = SEAL_ST; var GOLD = SEAL_GOLD;
             for (double j = lift; j < H; j++) for (int i = 0; i < W; i++)
                 {

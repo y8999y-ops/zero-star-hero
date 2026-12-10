@@ -1,4 +1,5 @@
-// game/src/ult-icon.js 翻成 C#：大招鍵的圖示（29×29）。玻璃圓底；外圈 20 段能量環從正上方順時針亮起；
+// 大招鍵的圖示（44×44）。2026-12-10：外環改用通過的像素圖（Resources/UIRaw/ult-empty、ult-full.bytes，原圖在 art/3-已通過/ui-doors），10 段從正上方順時針一段一段換成金色；
+// 原本 game/src/ult-icon.js 翻來的程式畫外環拿掉。
 // 中間一顆有稜面的五角星，能量像金色液體從下往上灌滿；集滿：整顆星亮一階、白色星心、斜斜的掃光、星角輪流閃十字光、外環一段白光在繞。
 using System;
 using UnityEngine;
@@ -7,14 +8,15 @@ namespace ZeroStar.UI
 {
     public static class UltIcon
     {
-        public const int S = 29; const int C = 14;
+        public const int S = 44; const double C = 21.5;
         static readonly int[][] G = { Rgb("#3a1a06"), Rgb("#7a3c0c"), Rgb("#b8661a"), Rgb("#e8a028"), Rgb("#ffd24a"), Rgb("#ffee98"), Rgb("#fffbe6") };
         static readonly int[][] E = { Rgb("#0c0818"), Rgb("#2a2248"), Rgb("#3a3062"), Rgb("#5c5090") };
         static readonly int[] WHITE = { 255, 255, 255 };
         static int[] Rgb(string h) => new[] { Convert.ToInt32(h.Substring(1, 2), 16), Convert.ToInt32(h.Substring(3, 2), 16), Convert.ToInt32(h.Substring(5, 2), 16) };
-        const double SX = C, SY = C + 0.6, RO = 10.2, RI = 4.3;
+        const double SX = 22, SY = 22.6, RO = 8.6, RI = 3.6;
         static readonly double[][] PTS = new double[10][];
-        static readonly float[] FACET = new float[S * S]; static readonly byte[] STAR = new byte[S * S], OUT = new byte[S * S], RING = new byte[S * S];
+        static readonly float[] FACET = new float[S * S]; static readonly byte[] STAR = new byte[S * S], OUT = new byte[S * S];
+        static Color32[] ringE, ringF;   // 上到下、左到右
         static int TOP = S, BOT = 0; static readonly int[][] TIPS = new int[5][];
         static UltIcon()
         {
@@ -34,8 +36,14 @@ namespace ZeroStar.UI
                 bool Has(int dx, int dy) { int xx = x + dx, yy = y + dy; return xx >= 0 && xx < S && yy >= 0 && yy < S && STAR[yy * S + xx] != 0; }
                 if (Has(1, 0) || Has(-1, 0) || Has(0, 1) || Has(0, -1)) OUT[i] = 1;
             }
-            for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) { double r = Math.Sqrt((x - C) * (x - C) + (y - C) * (y - C)); RING[y * S + x] = (byte)(r > 14.4 ? 0 : r > 13.4 ? 1 : r > 11.6 ? 2 : 3); }
             for (int k = 0; k < 5; k++) { double x = PTS[k * 2][0], y = PTS[k * 2][1]; TIPS[k] = new[] { (int)Math.Round(x - 0.5 + (x - SX) * 0.02, MidpointRounding.AwayFromZero), (int)Math.Round(y - 0.5, MidpointRounding.AwayFromZero) }; }
+        }
+        static Color32[] Load(string res)
+        {
+            var o = new Color32[S * S]; var tex = RawPng.Load(res); if (tex == null) return o;
+            var src = tex.GetPixels32(); int w = tex.width, h = tex.height;
+            for (int y = 0; y < Math.Min(S, h); y++) for (int x = 0; x < Math.Min(S, w); x++) o[y * S + x] = src[(h - 1 - y) * w + x];
+            return o;
         }
         static bool InStar(double x, double y)
         {
@@ -48,26 +56,26 @@ namespace ZeroStar.UI
         {
             Array.Clear(buf, 0, buf.Length);
             void Put(int i, int[] c, int a = 255) { int x = i % S, y = i / S; buf[(S - 1 - y) * S + x] = new Color32((byte)c[0], (byte)c[1], (byte)c[2], (byte)a); }
-            bool full = k >= 1; k = Math.Max(0, Math.Min(1, k));
-            const int segs = 20; double headF = k;
+            bool full = k >= 1, full_ = full; k = Math.Max(0, Math.Min(1, k));
+            const int segs = 10; if (ringE == null) { ringE = Load("ult-empty"); ringF = Load("ult-full"); }
+            int litSegs = full_ ? segs : (int)Math.Floor(k * segs); double headPulse = 0.35 + 0.25 * Math.Sin(t * 5);
+            double run = ((t * 0.5) % 1 + 1) % 1;
             for (int y = 0; y < S; y++) for (int x = 0; x < S; x++)
             {
-                int i = y * S + x, L = RING[i];
-                if (L == 0) continue;
-                if (L == 1) { bool tl = x + y < S - 1; if (full) Put(i, tl ? G[4] : G[2]); else Put(i, tl ? new[] { 150, 140, 200 } : new[] { 70, 60, 110 }, tl ? 200 : 170); continue; }
-                if (L == 2)
+                int i = y * S + x; var e = ringE[i]; var g = ringF[i];
+                double f = (Math.Atan2(x + 0.5 - 22, -(y + 0.5 - 22)) / (Math.PI * 2) + 1) % 1; int seg = (int)Math.Floor(f * segs);
+                Color32 c = seg < litSegs ? g : e;
+                if (!full_ && seg == litSegs && k > 0) c = Color32.Lerp(e, g, (float)headPulse);   // 正在集的那一段：淡淡地閃
+                if (c.a == 0) continue;
+                if (full_)
                 {
-                    double f = (Math.Atan2(x - C, -(y - C)) / (Math.PI * 2) + 1) % 1, seg = f * segs; bool gap = seg % 1 > 0.82;
-                    if (gap) { Put(i, E[0], 200); continue; }
-                    if (full) { double run = (((f - t * 0.6) % 1) + 1) % 1; Put(i, run < 0.06 ? WHITE : run < 0.14 ? G[5] : x + y < S ? G[3] : G[2]); }
-                    else if (f < headF) Put(i, headF - f < 0.04 ? WHITE : headF - f < 0.09 ? G[5] : x + y < S ? G[4] : G[3]);
-                    else Put(i, E[2], 230);
-                    continue;
+                    // 集滿：一小段柔和的亮光沿著外環繞（只照亮金色環，不碰外框黑）
+                    double r = Math.Sqrt((x + 0.5 - 22) * (x + 0.5 - 22) + (y + 0.5 - 22) * (y + 0.5 - 22)), d = Math.Abs(((f - run) % 1 + 1.5) % 1 - 0.5);
+                    if (r > 11.5 && c.r + c.g + c.b > 200 && d < 0.05) c = Color32.Lerp(c, new Color32(255, 251, 230, 255), 0.55f);
                 }
-                if (full) { double r = Math.Sqrt((x - SX) * (x - SX) + (y - SY) * (y - SY)); Put(i, r < 8 ? new[] { 70, 40, 12 } : new[] { 40, 22, 14 }, 190); }
-                else Put(i, new[] { 14, 10, 28 }, 120);
+                buf[(S - 1 - y) * S + x] = c;
             }
-            double H = BOT - TOP + 1, level = BOT + 1 - k * H, sweep = ((t * 0.8) % 1.6) * 40 - 12;
+            double H = BOT - TOP + 1, level = BOT + 1 - k * H, sweep = ((t * 0.8) % 1.6) * 60 - 16;
             for (int y = 0; y < S; y++) for (int x = 0; x < S; x++)
             {
                 int i = y * S + x;
