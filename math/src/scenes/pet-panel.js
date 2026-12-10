@@ -4,7 +4,8 @@
 import { el } from "../ui.js";
 import { sfx } from "../audio.js";
 import { writeSave } from "../save.js";
-import { reduced } from "../motion.js";
+import { reduced, toast } from "../motion.js";
+import { icon } from "../ui-icons.js";
 import { petFrame, eggFrame, PET_IDS } from "../../fx/pets.js";
 import { ACADEMIES } from "../practice.js";
 import { UNIT_NAME } from "../data.js";
@@ -49,6 +50,22 @@ css("pet-panel-fit", `
 }
 `);
 
+// 2026-12-10 介面減字：「出門中」只留下面那格；招式是書本鈕；經驗條不寫數字；心情只放愛心（點了才說）；
+//   食物是圖＋數量；還沒拿到的寵物是灰色的蛋剪影，不寫學院名字（點了大格才說怎麼拿）
+css("pet-panel-icons", `
+.petpanel .pmore.ib { padding: 0 6px; min-height: 40px; display: inline-flex; align-items: center; }
+.petpanel .phearts2 { display: inline-flex; gap: 2px; cursor: pointer; }
+.petpanel .phearts2 .uicon { width: 18px; height: 18px; }
+@media (min-height: 421px) { .petpanel .phearts2 .uicon { width: 27px; height: 27px; } }
+.petpanel .petfoods .fbtn { position: relative; min-width: 56px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; }
+.petpanel .petfoods .fbtn .fn { position: absolute; right: -6px; bottom: -6px; min-width: 20px; padding: 0 4px; border-radius: 999px; background: #120d22; color: #fff3b0; border: 2px solid #f2c24a; font-size: 12px; line-height: 16px; font-weight: 800; }
+.petpanel .petfoods .fbtn.empty { filter: grayscale(1); opacity: .55; }
+.petpanel .petslot .shadow { filter: brightness(0) invert(.42); opacity: .8; }
+.petpanel .eggrow { display: flex; align-items: center; gap: 8px; }
+.petpanel .eggrow .expbar { flex: 1; height: 18px; }
+.petpanel .eggrow b { font-size: 15px; color: #fff3b0; white-space: nowrap; }
+`);
+const tipT = (node, text) => { node.title = text; node.setAttribute("aria-label", text); node.addEventListener("click", (e) => { e.stopPropagation(); toast(text, { ms: 1800 }); }); return node; };
 const place = (id) => ACADEMIES[id].place;
 const units = (id) => ACADEMIES[id].branches.map((b) => UNIT_NAME[b]).join("、");
 
@@ -60,7 +77,7 @@ export function petPanel(s, onClose) {
   const close = () => { back.remove(); onClose?.(); };
   const main = el("div.petmain"), slots = el("div.petslots");
 
-  const hearts = (m) => el("span.phearts", { title: "心情" }, ...Array.from({ length: 5 }, (_, i) => el(`i${m >= (i + 1) * 20 ? ".on" : ""}`, {}, "♥")));
+  const hearts = (m) => tipT(el("span.phearts2", { role: "img" }, ...Array.from({ length: 5 }, (_, i) => icon("heart", { size: 18, variant: m >= (i + 1) * 20 ? null : "gray" }))), m >= HAPPY ? "心情：開心！第一招多放一次" : "心情：普通，餵牠吃東西會變開心");
   const pop = (text, cls = "") => { const n = el(`div.petpop${cls}`, {}, text); main.querySelector(".petstage")?.append(n); setTimeout(() => n.remove(), 1400); };
   const floatHearts = () => { const st = main.querySelector(".petstage"); if (!st || reduced()) return; for (let i = 0; i < 5; i++) { const h = el("i.petheart", { style: { left: `${30 + Math.random() * 40}%`, animationDelay: `${i * 0.12}s` } }, "♥"); st.append(h); setTimeout(() => h.remove(), 1600); } };
 
@@ -73,25 +90,26 @@ export function petPanel(s, onClose) {
       // 2026-12-03 簡化：「餵食」鈕拿掉，三種食物直接排出來，點了就餵；點寵物＝摸摸牠
       cv.classList.add("tapme");
       cv.addEventListener("click", () => { sfx("click"); modeUntil = performance.now() + 1400; floatHearts(); });
-      const foods = el("div.petfoods", {}, el("span.plab", {}, "餵牠"), ...FOODS.map((f) => {
+      const foods = el("div.petfoods", {}, ...FOODS.map((f) => {
         const n = P.food[f.id] ?? 0;
-        return el("button.btn.small" + (n ? ".gold" : ""), { disabled: !n, onclick: () => {
+        return el("button.btn.small.fbtn" + (n ? ".gold" : ".empty"), { "aria-label": `餵${f.name}，有 ${n} 個`, title: f.name, onclick: () => {
+          if (!n) { sfx("click"); toast(`沒有${f.name}了，可以到學院商店買`, { ms: 2000 }); return; }
           const r = feed(s, sel, f.id);
           if (!r) return;
           writeSave(s); sfx("level");
           modeUntil = performance.now() + 1400;
           const msg = r.evolved != null ? `進化成${PET[sel].names[r.evolved]}！` : r.ups.length ? `升到 Lv${r.ups.at(-1)}！` : `好吃！經驗＋${f.exp}`;
           drawMain(); drawSlots(); floatHearts(); pop(msg, r.evolved != null ? ".evo" : "");
-        } }, `${f.name.slice(-2)} ${n}`);
-      }), FOODS.every((f) => !(P.food[f.id] > 0)) ? el("div.petnote", {}, "沒有食物了，可以到學院商店買。") : null);
+        } }, icon(f.id, { size: 36 }), el("span.fn", {}, String(n)));
+      }));
       main.replaceChildren(
         el("div.petstage" + (m >= HAPPY ? ".happy" : ""), {}, cv),
         el("div.petinfo", {},
-          el("div.pname", {}, petName(sel, p.lv), el("span.plv", {}, `Lv ${p.lv}`), active ? el("span.pouttag", {}, "出門中") : null,
+          el("div.pname", {}, petName(sel, p.lv), el("span.plv", {}, `Lv ${p.lv}`),
             // 2026-12-03 資訊減量（規範 2d）：招式和介紹平常收起來，點這個小牌子才看
-            el(`button.pmore${showSkill ? ".on" : ""}`, { onclick: () => { sfx("click"); showSkill = !showSkill; drawMain(); } }, showSkill ? "收起來" : "看招式")),
-          el("div.expbar", {}, el("div.fill", { style: { width: p.lv >= MAX_PET_LV ? "100%" : `${(100 * p.exp) / petExpNext(p.lv)}%` } }), el("span", {}, p.lv >= MAX_PET_LV ? "MAX" : `經驗 ${p.exp} / ${petExpNext(p.lv)}`)),
-          el("div.petrow", {}, el("span.plab", {}, "心情"), hearts(m), el("span.pmood", {}, m >= HAPPY ? "開心！第一招多放一次" : "普通")),
+            el(`button.pmore.ib${showSkill ? ".on" : ""}`, { "aria-label": showSkill ? "收起招式" : "看招式", title: "招式", onclick: () => { sfx("click"); showSkill = !showSkill; drawMain(); } }, icon("book", { size: 36 }))),
+          tipT(el("div.expbar", {}, el("div.fill", { style: { width: p.lv >= MAX_PET_LV ? "100%" : `${(100 * p.exp) / petExpNext(p.lv)}%` } })), p.lv >= MAX_PET_LV ? "經驗已經滿了" : `經驗 ${p.exp} / ${petExpNext(p.lv)}`),
+          el("div.petrow", {}, hearts(m)),
           el("div.petrow", { hidden: !showSkill }, el("span.plab", {}, "招式"), el("span.pskills", {},
             ...petSkills(sel, p.lv).map((b) => el("span.pskill", { title: skillDesc(b) }, skillName(b), el("small", {}, skillDesc(b)))),
             formOf(p.lv) < 1 ? el("span.pskill.lock", {}, `Lv4 學會${skillName(ACADEMIES[sel].branches[1])}`) : formOf(p.lv) < 2 ? el("span.pskill.lock", {}, "Lv8 進化：每招多放一次") : el("span.pmood", {}, "進化：每招多放一次"))),
@@ -107,16 +125,17 @@ export function petPanel(s, onClose) {
         el("div.petstage", {}, cv),
         el("div.petinfo", {},
           el("div.pname", {}, `${place(sel)}的蛋`),
-          el("div.expbar", {}, el("div.fill", { style: { width: `${(100 * n) / need}%` } }), el("span", {}, `${n} / ${need}`)),
-          el("div.petline", {}, ready ? "蛋在搖了！好像快出來了……" : `${P.giftId === sel ? "答對任何題目" : `答對「${units(sel)}」的題目`}，蛋就會慢慢長大。還要答對 ${need - n} 題。`),
+          tipT(el("div.eggrow", {}, icon("check", { size: 36 }), el("div.expbar", {}, el("div.fill", { style: { width: `${(100 * n) / need}%` } })), el("b", {}, `${n} / ${need}`)),
+            `${P.giftId === sel ? "答對任何題目" : `答對「${units(sel)}」的題目`}，蛋就會慢慢長大`),
+          ready ? el("div.petline", {}, "蛋在搖了！好像快出來了……") : null,
           ready ? el("div.pethatch", {}, "點蛋，把牠孵出來！") : null));
       if (ready) { cv.classList.add("tapme"); let once = false; cv.addEventListener("click", () => { if (once) return; once = true; doHatch(cv); }); }
     } else {
       main.replaceChildren(
-        el("div.petstage.none", {}, el("div.petq", {}, "？")),
+        el("div.petstage.none", {}, (() => { const f = eggFrame(sel, 0, {}), cv = el("canvas.pxcv.big.shadow"); cv.width = f.w; cv.height = f.h; cv.style.width = `${f.w * 3.4}px`; cv.style.height = `${f.h * 3.4}px`; cv.style.filter = "brightness(0) invert(.42)"; cv.style.opacity = ".8"; cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0); return cv; })()),
         el("div.petinfo", {},
           el("div.pname", {}, `${place(sel)}的寵物`),
-          el("div.petline", {}, `到${place(sel)}練習一次，就能拿到這座學院的寵物蛋。`)));
+          el("div.petline", {}, `到${place(sel)}練習一次拿蛋`)));
     }
   }
 
@@ -146,13 +165,13 @@ export function petPanel(s, onClose) {
   function drawSlots() {
     slots.replaceChildren(...PET_IDS.map((id) => {
       const p = P.have[id], egg = P.eggs[id] != null;
-      const f = p ? petFrame(id, formOf(p.lv), "idle", 0) : egg ? eggFrame(id, 0, {}) : null;
-      const cv = el("canvas.pxcv.small");
+      const f = p ? petFrame(id, formOf(p.lv), "idle", 0) : eggFrame(id, 0, {});
+      const cv = el(`canvas.pxcv.small${!p && !egg ? ".shadow" : ""}`);
       // 寵物畫布上面多留了特效的空間（比原本高 2 格），扣掉後縮圖跟原本一樣大
       if (f) { const k = p ? Math.min(1.5, 46 / (f.h - 2)) : 1.8; cv.width = f.w; cv.height = f.h; cv.style.width = `${f.w * k}px`; cv.style.height = `${f.h * k}px`; cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0); }
-      return el(`button.petslot${id === sel ? ".on" : ""}${!p && !egg ? ".none" : ""}${egg && eggReady(s, id) ? ".ready" : ""}`, { onclick: () => { if (id !== sel) { sfx("click"); sel = id; drawMain(); drawSlots(); } } },
+      return el(`button.petslot${id === sel ? ".on" : ""}${!p && !egg ? ".none" : ""}${egg && eggReady(s, id) ? ".ready" : ""}`, { "aria-label": p ? petName(id, p.lv) : egg ? `${place(id)}的蛋` : `${place(id)}的寵物`, title: p || egg ? "" : place(id), onclick: () => { if (id !== sel) { sfx("click"); sel = id; drawMain(); drawSlots(); } } },
         f ? cv : el("span.petq", {}, "？"),
-        el("span.psn", {}, p ? petName(id, p.lv) : egg ? "蛋" : place(id)),
+        p || egg ? el("span.psn", {}, p ? petName(id, p.lv) : "蛋") : null,
         P.active === id ? el("span.pact", {}, "出門中") : null);
     }));
   }

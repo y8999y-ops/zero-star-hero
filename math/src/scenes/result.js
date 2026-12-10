@@ -11,6 +11,10 @@ import { reduced, countUp, celebrate } from "../motion.js";
 import { ACADEMIES } from "../practice.js";
 import { chestAt } from "../ui-fx.js";
 import { AREA_ART } from "./map.js";
+import { icon } from "../ui-icons.js";
+import { css } from "../inject-css.js";
+// 2026-12-10 介面減字：四格數字下面的「答對、連擊、經驗、晶幣」換成圖示（名字放在提示裡）
+css("result-icons", `.result2 .resstat { display: flex; flex-direction: column; align-items: center; } .result2 .resstat .uicon { margin-top: 2px; } .restags span { display: inline-flex; align-items: center; gap: 4px; } .restags .uicon { width: 18px; height: 18px; }`);
 
 const A = (p) => new URL(`../../assets/${p}`, import.meta.url).href;
 
@@ -21,33 +25,33 @@ export function resultScene(game, r) {
     ? (r.passed ? "升階考核通過！" : "這次差一點點！")
     : r.hp <= 0 ? (r.gentle ? "休息一下" : "魔力耗盡") : r.mode === "boss" ? `${g.area}恢復色彩了！` : r.mode === "practice" ? (r.practice.review ? "錯題本特訓完成！" : `${UNIT_NAME[r.practice.branch]}練習完成！`) : "過關！";
   // 2026-11-25 使用者：結算要精簡乾淨、一頁看完不用上下翻 → 一張卡：標題、星星、一排數字、一排小標籤、按鈕
-  const stats = r.mode === "challenge" ? [[r.right, "連對"], [r.newBest ? "新紀錄" : r.best2, "最高"]]
-    : r.mode === "exam" ? [[`答對 ${r.right}/${B.exam.count}`, `${B.exam.pass} 題過關`]]      // 第 11 批：原本寫「9/7」看不懂
-    : [[`${r.right}/${r.right + r.wrong}`, "答對"], [r.best, "連擊"]];
-  stats.push([`＋${r.gained}`, "經驗"], [`＋${r.coins}`, "晶幣"]);
+  const stats = r.mode === "challenge" ? [[r.right, "連對", "flame"], [r.newBest ? "新紀錄" : r.best2, "最高", "medalStar"]]
+    : r.mode === "exam" ? [[`答對 ${r.right}/${B.exam.count}`, `${B.exam.pass} 題過關`]]      // 第 11 批：原本寫「9/7」看不懂（這一格維持寫字）
+    : [[`${r.right}/${r.right + r.wrong}`, "答對", "check"], [r.best, "連擊", "flame"]];
+  stats.push([`＋${r.gained}`, "經驗", "exp"], [`＋${r.coins}`, "晶幣", "coin"]);
   const tags = [];
-  if (r.ups.length) { const rw = r.ups.map((lv) => LEVEL_REWARDS[lv]).filter(Boolean); tags.push(`升到 Lv${r.ups.at(-1)}${rw.length ? "・" + rw.join("、") : ""}`); }
+  if (r.ups.length) { const rw = r.ups.map((lv) => LEVEL_REWARDS[lv]).filter(Boolean); tags.push([rw.length ? "gift" : "exp", `升到 Lv${r.ups.at(-1)}${rw.length ? "・" + rw.join("、") : ""}`]); }
   for (const e of r.events) {
-    if (e.kind === "branchStar" && e.stars === 3) tags.push(`${UNIT_NAME[e.branch] ?? BRANCHES[e.branch] ?? ""}精通`);
+    if (e.kind === "branchStar" && e.stars === 3) tags.push(["star", `${UNIT_NAME[e.branch] ?? BRANCHES[e.branch] ?? ""}精通`]);
   }
   // 寵物（企劃書 8b.1）：同一件事只寫一次
-  const seen = new Set(), once = (k, t) => { if (!seen.has(k)) { seen.add(k); tags.push(t); } };
+  const seen = new Set(), once = (k, t) => { if (!seen.has(k)) { seen.add(k); tags.push(["paw", t]); } };
   for (const e of r.events) {
     if (e.kind === "eggGet") once("g" + e.pet, `拿到${ACADEMIES[e.pet].place}的寵物蛋`);
     if (e.kind === "eggReady") once("r" + e.pet, `${ACADEMIES[e.pet].place}的蛋快孵出來了！`);
     if (e.kind === "petEvolve") once("e" + e.pet, `${PET[e.pet].names[e.form - 1]}進化成${PET[e.pet].names[e.form]}！`);
   }
   const lvUp = r.events.filter((e) => e.kind === "petLv").at(-1);
-  if (lvUp && !seen.has("e" + lvUp.pet)) tags.push(`寵物升到 Lv${lvUp.lv}`);
-  if (r.mode === "exam" && r.passed) tags.push("升階！");
+  if (lvUp && !seen.has("e" + lvUp.pet)) tags.push(["paw", `寵物升到 Lv${lvUp.lv}`]);
+  if (r.mode === "exam" && r.passed) tags.push(["medalStar", "升階！"]);
   const again = r.mode === "challenge" ? { grade: "g34", mode: "challenge" } : r.mode === "practice" ? { grade: r.gradeId, mode: "practice", practice: r.practice } : r.mode === "boss" ? { grade: r.gradeId, mode: "boss" } : r.mode === "exam" ? { grade: r.gradeId, mode: "exam" } : { grade: r.gradeId, mode: "stage", stage: r.stageIdx };
   // 2026-12-03 介面重新設計第 2 批：背景是剛剛打的那個地方（調暗）；標題是緞帶；一張書頁放星星、數字（紙條）、小標籤；按鈕在書頁下緣
   const head = el("h2.restitle", {}, el("span.ui-ribbon", {}, title));
   const stars = r.mode !== "exam" && r.mode !== "challenge" && r.hp > 0
     ? el("div.bigstars", {}, ...[0, 1, 2].map((i) => el(`span.rstar${i < r.stars ? "" : ".off"}`, {}, i < r.stars ? "★" : "☆"))) : null;
-  const statEls = stats.map(([v, k]) => el("div.resstat.ui-slip", {}, el("b", {}, String(v)), el("span", {}, k)));
+  const statEls = stats.map(([v, k, ic]) => el("div.resstat.ui-slip", { title: k, "aria-label": `${k} ${v}` }, el("b", {}, String(v)), ic ? icon(ic, { size: 36 }) : el("span", {}, k)));
   const statRow = el("div.resstats", {}, ...statEls);
-  const tagRow = tags.length ? el("div.restags", {}, ...tags.slice(0, 3).map((t) => el("span", {}, t))) : null;
+  const tagRow = tags.length ? el("div.restags", {}, ...tags.slice(0, 3).map(([ic, t]) => el("span", {}, icon(ic, { size: 18 }), t))) : null;
   const btnRow = el("div.resbtns", {},
     r.wrongs?.length ? el("button.btn", { onclick: () => { sfx("click"); wrongPanel(game, r); } }, "錯題講解", el("span.cnt", {}, String(r.wrongs.length))) : null,
     ...endButtons(game, r, again));

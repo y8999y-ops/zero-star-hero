@@ -7,6 +7,7 @@
 //   設定在大廳的「選單」裡就有，這裡不再重複。
 
 import { el, show } from "../ui.js";
+import { coinTag } from "../ui-icons.js";
 import { ATTRS, GRADES, GRADE_IDS, RANKS, expToNext, MAX_LV, LEVEL_REWARDS, maxHp } from "../data.js";
 import { rankExamReady, pagePageForm, totalStars } from "../growth.js";
 import { profilePanel } from "./profile.js";
@@ -55,12 +56,13 @@ export function mapScene(game) {
   const exam = rankExamReady(s) && !examLock
     ? el("button.btn.gold.mexam", { onclick: () => game.go("battle", { grade: s.lastGrade ?? "g1", mode: "exam" }) }, "鐘塔亮了！參加升階考核")
     : null;
-  const left = el("div.mleft", {}, el("div.mh", {}, el("span", {}, "去哪裡"), exam), el("div.mplaces", {}, ...GRADE_IDS.map(place)));
+  // 2026-12-10 介面減字：「去哪裡」標題拿掉（只剩升階考核的鈕）
+  const left = el("div.mleft", {}, exam ? el("div.mh", {}, exam) : null, el("div.mplaces", {}, ...GRADE_IDS.map(place)));
 
   show(el("div.screen.map.mapbook", {},
     el("div.mbg", { style: { backgroundImage: `url(${A(`battle-hd/${AREA_ART[nowId] ?? "garden"}/back.jpg`)})` } }),
     el("button.btn.ui-back", { onclick: () => { sfx("click"); game.go("map", { from: "menu" }); } }, "回大廳"),
-    el("div.mtop", {}, el("span.ui-ribbon", {}, "學院島地圖"), el("span.mcoins", {}, `${s.coins} 晶幣`)),
+    el("div.mtop", {}, el("span.ui-ribbon", {}, "學院島地圖"), el("span.mcoins", {}, coinTag(s.coins))),
     el("div.mbody.mwide", {}, left)));
 }
 

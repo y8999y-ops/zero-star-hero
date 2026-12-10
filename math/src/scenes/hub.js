@@ -29,6 +29,19 @@ import { writeSave } from "../save.js";
 import { getStudent, isCloudAvailable, isTeacher, openLoginModal } from "../cloud.js";
 import { talk, evenChoices } from "../world/talk.js";
 import { css } from "../inject-css.js";
+import { icon, coinTag } from "../ui-icons.js";
+// 2026-12-10 介面減字（docs/介面設計規範.md）：晶幣、帳號、選單、委託用圖示
+css("hub-icons", `
+.wpcoin .uicon { margin-top: 3px; }
+.wpacct.no { padding: 2px 8px 2px 6px; }
+.wpacct .uicon { width: 27px; height: 27px; }
+button.wmitem { display: flex; align-items: center; justify-content: center; gap: 10px; }
+@media (max-height: 420px) { .wmlist { grid-template-columns: 1fr 1fr 1fr !important; } .panel.cloudmodal.wmenu { width: min(92%, 560px) !important; } button.wmitem { flex-direction: column; gap: 2px; min-height: 84px; font-size: 16px; } }
+.qcard .qicon { flex: none; }
+.qcard .qst { flex: none; }
+.qcard .qreward .coinv { color: #8a5a10; font-size: 16px; }
+.qcard .qside { align-items: center; }
+`);
 import { mainQuest, nextStep, lockAt, newAt, markSeen, syncGuide, adoptLegacy, isOpen, LOCK_ART, LOCK_PAL } from "../guide.js";
 export { mainQuest };
 
@@ -152,8 +165,8 @@ export function hubScene(game, { from } = {}) {
   // 狀態卡下面：登入的名稱或「未登入」（2026-11-26 使用者）；點了開登入
   const stu = getStudent();
   const acct = stu || isTeacher() || isCloudAvailable()
-    ? el("button.wpacct" + (stu || isTeacher() ? "" : ".no"), { onclick: () => { if (busy) return; busy = true; sfx("click"); openLoginModal(game, (changed) => { busy = false; if (changed) { leave(); game.go("title"); } }); } },
-        stu ? [el("small", {}, "學生"), stu.name] : isTeacher() ? [el("small", {}, "老師"), "試玩中"] : [el("i"), "未登入", el("small", {}, "點這裡登入")])
+    ? el("button.wpacct" + (stu || isTeacher() ? "" : ".no"), { "aria-label": stu ? `學生 ${stu.name}` : isTeacher() ? "老師試玩中" : "未登入，點這裡登入", title: stu || isTeacher() ? "帳號" : "未登入，點這裡登入", onclick: () => { if (busy) return; busy = true; sfx("click"); openLoginModal(game, (changed) => { busy = false; if (changed) { leave(); game.go("title"); } }); } },
+        stu ? [el("small", {}, "學生"), stu.name] : isTeacher() ? [el("small", {}, "老師"), "試玩中"] : [el("i"), icon("cloud", { size: 36 })])
     : null;
   // 2026-12-03 介面重新設計第 6 批（docs/介面設計規範.md 2b「能直接點圖的就不放按鈕」）：
   //   右上角的「寵物」「委託」兩顆鈕拿掉 → 點廣場上的寵物（或蛋）、點布告欄；兩個東西下面都有名牌，
@@ -174,7 +187,7 @@ export function hubScene(game, { from } = {}) {
       el("span.wpmain", {},
         el("span.wpname", {}, rank.name, el("b", {}, ` Lv${s.lv}`)),
         el("span.wpexp", {}, el("i", { style: { width: s.lv >= MAX_LV ? "100%" : `${(100 * s.exp) / expToNext(s.lv)}%` } }))),
-      el("span.wpcoin", {}, `${s.coins}`, el("small", {}, "晶幣")),
+      el("span.wpcoin", { "aria-label": "晶幣" }, `${s.coins}`, icon("coin", { size: 18 })),
       Object.keys(s.review).length ? el("span.wpdot", {}, `${Object.keys(s.review).length}`) : null),
     acct),
     qbar,
@@ -540,6 +553,10 @@ export function hubScene(game, { from } = {}) {
   async function ceremony() { leave(); game.go("ceremony"); }
   async function remind() { await say([D("新生，先點共鳴之井參加典禮吧！")]); }
 
+  // 委託種類 → 圖示（名字、variant）
+  function questIcon(kind) {
+    return ({ answer: ["check"], combo: ["flame"], star: ["star"], review: ["notebook"], practice: ["tower"], lesson: ["book"], feed: ["cookie"], petfight: ["paw"], ink: ["ink"], wish: ["wish"], dorm: ["house"], challenge: ["area", "g34"] })[kind] ?? ["star"];
+  }
   function questPanel() {
     busy = true;
     const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) close(); } });
@@ -561,20 +578,20 @@ export function hubScene(game, { from } = {}) {
               draw(); refreshCoins(); questDot();
             }
             : () => { if (q.go !== "pets") sfx("click"); close(); questGo(q.go); };
-        return el(`button.ui-slip.qcard${claimed ? ".claimed" : done ? ".on.ready" : ""}`, { disabled: claimed, onclick: go },
+        // 2026-12-10 介面減字：前面放這種委託的圖示；只要做一次的不放進度條；獎勵是晶幣圖示；狀態是圖示（勾勾＝領過、箭頭＝帶你去），只有「領獎」寫字
+        return el(`button.ui-slip.qcard${claimed ? ".claimed" : done ? ".on.ready" : ""}`, { disabled: claimed, title: q.tip, "aria-label": `${q.text}，${claimed ? "領過了" : done ? "點了領獎" : "點了前往"}`, onclick: go },
+          (([ic, v]) => icon(ic, { variant: v ?? null, size: 36, cls: "qicon" }))(questIcon(q.kind)),
           el("span.qmain", {},
             el("span.qtitle", {}, q.text),
-            el("span.qprog", {}, el("span.qbar", {}, el("i", { style: { width: `${(100 * c) / n}%` } })), el("span.qnum", {}, `${c} / ${n}`)),
-            el("span.qtip", {}, q.tip)),
-          el("span.qside", {}, el("span.qreward", {}, `＋${q.coins}`, el("small", {}, "晶幣")),
-            el("span.qstate", {}, claimed ? "✔ 領過了" : done ? "點我領獎" : "點我前往")));
+            n > 1 ? el("span.qprog", {}, el("span.qbar", {}, el("i", { style: { width: `${(100 * c) / n}%` } })), el("span.qnum", {}, `${c} / ${n}`)) : null),
+          el("span.qside", {}, el("span.qreward", {}, coinTag(`+${q.coins}`)),
+            claimed ? icon("check", { size: 36, cls: "qst" }) : done ? el("span.qstate", {}, "領獎") : icon("go", { size: 36, cls: "qst" })));
       }));
     };
     draw(); writeSave(s);              // 今天抽到的委託記進存檔（重新開遊戲也是這三個）
     back.append(el("div.panel.cloudmodal.questpanel", {},
       el("div.privhead", {}, el("div.ptitle", {}, "今日委託"), el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); close(); } }, "✕")),
-      list,
-      el("div.qfoot", {}, "每天 0 點換新的委託")));
+      list));
     document.querySelector("#app").append(back);
   }
 
@@ -602,14 +619,14 @@ export function hubScene(game, { from } = {}) {
     const st = getStudent();
     const close = () => { back.remove(); busy = false; };
     const back = el("div.cloudback", { onclick: (e) => { if (e.target === back) close(); } });
-    const item = (text, fn) => el("button.ui-slip.wmitem", { onclick: () => { sfx("click"); fn(); } }, text);
+    const item = (ic, text, fn) => el("button.ui-slip.wmitem", { onclick: () => { sfx("click"); fn(); } }, icon(ic, { size: 36 }), el("span", {}, text));
     back.append(el("div.panel.cloudmodal.wmenu", {},
       el("div.privhead", {}, el("div.ptitle", {}, "選單"), el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); close(); } }, "✕")),
       el("div.wmlist", {},
-        item("學院島地圖", () => { back.remove(); leave(); game.go("menu"); }),
-        st || isTeacher() || isCloudAvailable() ? item(isTeacher() ? "老師（後台）" : st ? "切換帳號" : "登入", () => { back.remove(); openLoginModal(game, (changed) => { busy = false; if (changed) { leave(); game.go("title"); } }); }) : null,
-        item("設定", () => { back.remove(); leave(); game.go("settings", { from: "map" }); }),
-        item("回標題", () => { back.remove(); leave(); game.go("title"); }))));
+        // 2026-12-10：「登入」跟左上角的帳號鈕重複（同功能只放一處）→ 選單不放；每項前面一個圖示
+        item("map", "學院島地圖", () => { back.remove(); leave(); game.go("menu"); }),
+        item("gear", "設定", () => { back.remove(); leave(); game.go("settings", { from: "map" }); }),
+        item("door", "回標題", () => { back.remove(); leave(); game.go("title"); }))));
     document.querySelector("#app").append(back);
   }
 

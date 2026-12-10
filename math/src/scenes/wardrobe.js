@@ -14,6 +14,7 @@ import { sfx } from "../audio.js";
 import { writeSave } from "../save.js";
 import { reduced } from "../motion.js";
 import { css } from "../inject-css.js";
+import { icon, coinTag, tabFace } from "../ui-icons.js";
 import { OUTFIT, palette } from "../../fx/hero.js";
 import { drawWandTip, wandShaft } from "../../fx/hero-wear.js";
 import { Grid } from "../../fx/_grid.js";
@@ -57,6 +58,27 @@ css("wardrobe", `
 .wset .btn.small { grid-area: b; }
 .wset .btn.small { flex: none; white-space: nowrap; }
 .wardrobe .privhead .btn { height: auto; padding: 2px 14px 4px; }
+/* 2026-12-10 介面減字：狀態是圖示（勾勾＝穿著、鎖頭＋晶幣＝商店的），不穿只有 ✕；說明字只在試穿、穿齊套裝時出現 */
+.wardrobe .wstate { display: flex; align-items: center; gap: 4px; }
+.wardrobe .wstate .uicon { width: 18px; height: 18px; }
+.wardrobe .witem { min-height: 50px; }
+.wardrobe .wnote:empty { display: none; }
+.wardrobe .wtabs .ui-tab.itab { padding-left: 2px !important; padding-right: 2px !important; }
+.wardrobe .wtabs .itab .itname { display: none !important; }
+/* 衣物排成小圖卡（圖＋鎖頭晶幣），名字放在提示裡：一頁放得下，不用捲 */
+.wardrobe .wlist { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); grid-auto-rows: max-content; }
+.wardrobe .witem { flex-direction: column; justify-content: center; gap: 2px; padding: 4px; min-height: 0; }
+.wardrobe .witem .wtxt { flex: none; align-items: center; }
+.wardrobe .witem .wname { display: none; }
+.wardrobe .witem .wstate { min-height: 18px; justify-content: center; }
+.wardrobe .witem .wnone { width: 40px; height: 40px; }
+@media (max-height: 400px) { .wardrobe .wlist { gap: 3px; } .wardrobe .witem { padding: 1px 4px; gap: 0; } }
+.wardrobe .wlist.sets { grid-template-columns: 1fr 1fr; }
+.wardrobe .wlist.sets .wspieces { gap: 2px; }
+@media (max-width: 700px) { .wardrobe .wlist.sets .wspieces .wicon { width: 28px; height: 28px; } }
+.wardrobe .wset { grid-column: auto; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n s" "p p"; padding: 6px 8px; }
+.wardrobe .wset .wsstate { display: flex; align-items: center; font-size: 14px; font-weight: 800; color: var(--gold); }
+.wardrobe .wset .wsstate .uicon { width: 18px; height: 18px; }
 @media (max-height: 420px) {
   .panel.cloudmodal.wardrobe { height: 96%; padding: 6px 10px; gap: 6px; }
 }
@@ -172,16 +194,15 @@ export function openWardrobe(game, onClose) {
   const note = el("div.wnote");
   const tabs = el("div.wtabs.ui-tabs");
   const list = el("div.wlist");
-  const coins = el("span.wcoins", {}, `${s.coins ?? 0} 晶幣`);
+  const coins = coinTag(s.coins ?? 0, { cls: "wcoins" });
 
   // 套上目前要顯示的（試穿或存檔的）、更新說明
   const refresh = () => {
     wearOutfit(trial);
     const tries = WEAR_SLOTS.filter((k) => trial[k] && trial[k] !== s.outfit[k] && !owns(trial[k]));
     const st = setOf(trial);
-    note.replaceChildren(
-      tries.length ? el("span", {}, "試穿中・", el("b", {}, `${tries.length} 件`), "要去商店買") : st ? el("span", {}, "穿齊了 ", el("b", {}, st.name), "・身邊有小光點") : el("span", {}, petId ? `${petName(petId, petLv)}跟你站在一起` : "孵出寵物會站在這裡"),
-      el("br"), el("span", {}, "點主角轉一圈"));
+    // 2026-12-10：平常不放說明字（點主角轉一圈、寵物站旁邊，看就知道）；只在試穿、穿齊套裝時說一句
+    note.replaceChildren(...(tries.length ? [el("span", {}, "試穿中・", el("b", {}, `${tries.length} 件`), "要去商店買")] : st ? [el("span", {}, "穿齊了 ", el("b", {}, st.name))] : []));
     if (reduced()) drawStage(0);
   };
 
@@ -197,17 +218,18 @@ export function openWardrobe(game, onClose) {
   };
 
   const renderTabs = () => tabs.replaceChildren(...[...WEAR_SLOTS, "set"].map((k) =>
-    el(`button.ui-tab${k === tab ? ".on" : ""}`, { onclick: () => { if (k !== tab) { sfx("click"); tab = k; renderTabs(); renderList(); list.scrollTop = 0; } } }, k === "set" ? "套裝" : SLOT_NAME[k])));
+    el(`button.ui-tab.itab${k === tab ? ".on" : ""}`, { "aria-label": k === "set" ? "套裝" : SLOT_NAME[k], title: k === "set" ? "套裝" : SLOT_NAME[k], onclick: () => { if (k !== tab) { sfx("click"); tab = k; renderTabs(); renderList(); list.scrollTop = 0; } } }, ...tabFace(k === "set" ? "medalStar" : k, k === "set" ? "套裝" : SLOT_NAME[k], 36))));
 
   const renderList = () => {
+    list.classList.toggle("sets", tab === "set");
     if (tab === "set") { list.replaceChildren(...SETS.map(setCard)); return; }
-    const none = el(`button.witem${!trial[tab] ? ".on" : ""}`, { onclick: () => wearIt(tab, null) }, el("span.wnone", {}, "✕"),
-      el("span.wtxt", {}, el("span.wname", {}, "不穿"), el("span.wstate", {}, !trial[tab] ? "現在這樣" : "脫下來")));
+    const none = el(`button.witem${!trial[tab] ? ".on" : ""}`, { "aria-label": "不穿", title: "不穿", onclick: () => wearIt(tab, null) }, el("span.wnone", {}, "✕"),
+      el("span.wtxt", {}, el("span.wname", {}, "不穿"), el("span.wstate")));
     list.replaceChildren(none, ...SHOP[tab].map((it) => {
       const own = owns(it.id), on = trial[tab] === it.id, saved = s.outfit[tab] === it.id;
-      const state = saved ? "穿著" : on ? "試穿中" : own ? "點了穿上" : `商店 ${it.price} 晶幣`;
-      return el(`button.witem${on ? ".on" : ""}${on && !saved ? ".try" : ""}${own ? "" : ".lock"}`, { onclick: () => wearIt(tab, it.id) },
-        itemIcon(s, tab, it.id), el("span.wtxt", {}, el("span.wname", {}, it.name), el("span.wstate", {}, state)));
+      const state = saved ? [icon("check", { size: 18 })] : own || on ? [] : [icon("lock", { size: 18 }), coinTag(it.price)];   // 試穿中＝虛線框
+      return el(`button.witem${on ? ".on" : ""}${on && !saved ? ".try" : ""}${own ? "" : ".lock"}`, { "aria-label": `${it.name}${saved ? "，穿著" : own ? "" : `，商店 ${it.price} 晶幣`}`, title: it.name, onclick: () => wearIt(tab, it.id) },
+        itemIcon(s, tab, it.id), el("span.wtxt", {}, el("span.wname", {}, it.name), el("span.wstate", {}, ...state)));
     }));
   };
 
@@ -222,7 +244,7 @@ export function openWardrobe(game, onClose) {
     return el(`button.wset${worn ? ".on" : ""}`, { disabled: worn, onclick: go },
       el("span.wsname", {}, st.name),
       el("span.wspieces", {}, ...ids.map(([k, id]) => itemIcon(s, k, id, owns(id) ? "wicon" : "wicon.miss", 32))),
-      el("span.wsstate", {}, worn ? "穿著中・身邊有小光點" : all ? "點一下整套穿上" : `有 ${have}／${ids.length} 件・點一下試穿`));
+      el("span.wsstate", { title: worn ? "穿著中・身邊有小光點" : all ? "點一下整套穿上" : `有 ${have}／${ids.length} 件・點一下試穿` }, worn ? icon("check", { size: 18 }) : `${have}/${ids.length}`));
   };
 
   const close = () => {

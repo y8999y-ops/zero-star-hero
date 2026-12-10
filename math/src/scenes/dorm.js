@@ -10,6 +10,7 @@
 //   商店家具是原圖（assets/hub/p，平滑縮小），人物、寵物是像素。
 
 import { el, show } from "../ui.js";
+import { coinTag } from "../ui-icons.js";
 import { sfx } from "../audio.js";
 import { writeSave } from "../save.js";
 import { talk } from "../world/talk.js";
@@ -434,7 +435,7 @@ export async function dormScene(game) {
   // ── 右邊一欄 ──
   const unplaced = () => ownedItems(s).filter((f) => !f.wall && !Hm.layout.some((i) => i.id === f.id)).length;
   function drawSide() {
-    coins.textContent = `${s.coins ?? 0} 晶幣`;
+    coins.replaceChildren(coinTag(s.coins ?? 0));          // 2026-12-10：晶幣用圖示
     title.textContent = editing ? "佈置房間" : tab === "balcony" ? "宿舍・陽台" : "宿舍・房間";
     root.classList.toggle("editing", editing);
     drawTags();

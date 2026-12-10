@@ -41,7 +41,7 @@ export function academyScene(game, { academy = "fire" } = {}) {
     return el(`button.ui-slip.accard2.accard3${b === nowB && st < 3 ? ".on" : ""}`, { "aria-label": `訓練：${UNIT_NAME[b]}`, onclick: ask },
       el("span.actitle", {}, UNIT_NAME[b]),
       el("span.acstars", {}, ...[0, 1, 2].map((i) => el(`span${i < st ? "" : ".off"}`, {}, "★"))),
-      el("span.acgo", {}, "點我開始"));
+      null);         // 2026-12-10 介面減字：「點我開始」拿掉（整張卡就是按鈕）
   };
   // 任務練習（四年級素養任務，第 8 批）：這座學院管的操作板，自由練、不限次數。做過的右上角有記號
   const MARK = ["", "△", "○", "◎"];
