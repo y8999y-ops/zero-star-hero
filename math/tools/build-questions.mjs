@@ -41,6 +41,8 @@ for (const f of readdirSync(REWRITE).filter((f) => f.endsWith(".json")).sort()) 
     if (r.choices) q.choices = r.choices;
     else q.unit = r.unit ?? "";
     q.branch = branchOf(r);
+    if ("mid" in r) q.mid = r.mid === "none" ? null : r.mid;     // 第 12 批：中年級的單元（逐題看過；null＝不拿來做單元練習）
+    if (r.wrong) q.wrong = r.wrong.map(String);                   // 自己出的題目：常見錯法當選項（分數答案沒辦法自動補選項）
     built[r.grade].push(q);
   }
 }

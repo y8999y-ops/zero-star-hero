@@ -9,12 +9,18 @@ import { ACADEMIES, unitStars } from "../practice.js";
 import { writeSave } from "../save.js";
 import { BOARD_META, taskStatus } from "../tasks/meta.js";
 import { css } from "../inject-css.js";
+import { icon } from "../ui-icons.js";
+import { practiceCap } from "../battle/damage.js";
 
 // 2026-12-15 介面第三輪：動手任務只剩名字 → 名字置中、紙條長高到填滿書頁（大螢幕最多 96 點，不會拉得太長）
 css("academy-3", `
 .ac2 .acpage.tasks .actasks { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(54px, 1fr); }
 @media (min-height: 560px) { .ac2 .acpage.tasks .actasks { grid-auto-rows: minmax(54px, 96px); align-content: center; } }
 .ac2 .acpage.tasks .actask { align-items: center; text-align: center; padding: 0 20px 2px; }
+/* 第 12 批：「一次練多少」每顆鈕下面畫最多拿得到幾顆星（基礎 ★、進階 ★★、精熟 ★★★） */
+.acasklen .btn .acaskst { display: flex; gap: 1px; margin-top: 2px; }
+.acasklen .btn .acaskst .uicon { width: 18px; height: 18px; }
+.acasklen .btn { min-height: 76px; }
 `);
 
 const A = (p) => new URL(`../../assets/${p}`, import.meta.url).href;
@@ -42,7 +48,7 @@ export function academyScene(game, { academy = "fire" } = {}) {
       back.append(el("div.ui-page.acask", {},
         el("div.acaskh", {}, UNIT_NAME[b], el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); back.remove(); } }, "✕")),
         el("div.acasks", {}, "一次練多少？"),
-        el("div.acasklen", {}, ...LENGTHS.map((n) => el(`button.btn${n === len ? ".gold" : ""}`, { onclick: () => { back.remove(); start(n); } }, el("b", {}, LEN_NAME[n]), el("small", {}, `${n} 題`)))),
+        el("div.acasklen", {}, ...LENGTHS.map((n) => el(`button.btn${n === len ? ".gold" : ""}`, { onclick: () => { back.remove(); start(n); } }, el("b", {}, LEN_NAME[n]), el("small", {}, `${n} 題`), el("span.acaskst", { title: `最多 ${practiceCap(n)} 顆星` }, ...[0, 1, 2].map((i) => icon("star", { size: 18, variant: i < practiceCap(n) ? null : "gray" })))))),
         el("button.ui-slip.acasklearn", { onclick: () => { sfx("click"); back.remove(); game.go("lesson", { branch: b, back: { scene: "academy", academy } }); } }, "還不太會？先學一學")));
       document.querySelector("#app").append(back);
     };

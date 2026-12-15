@@ -14,6 +14,8 @@ import { heroWalkFrame } from "../../fx/hero-walk.js";
 import { petFrame } from "../../fx/pets.js";
 import { petsOf, formOf } from "../pets.js";
 import { toast, reduced, slideIn } from "../motion.js";
+import { explainBox } from "../explain-box.js";
+import { stepsOf } from "../questions/mid.js";
 
 // 錯題本點開看「你選的／正確答案／怎麼算」（第 11 批）
 css("profile-review", `.rlist li.rrow { flex-direction: column; align-items: stretch; gap: 6px; cursor: pointer; }
@@ -28,6 +30,9 @@ css("profile-review", `.rlist li.rrow { flex-direction: column; align-items: str
 .rdetail .rhow ol { margin: 0; padding-left: 1.4em; }
 .list .rdetail .rhow ol li { display: list-item; background: none; padding: 0; border-radius: 0; font-size: inherit; }
 .rdetail .rnone { color: var(--dim); font-size: 13px; }
+/* 第 12 批：錯題本點開＝頁頁分步驟講解＋再試一題（.list li 的列表樣式不要套到講解的步驟上） */
+.list .rdetail .xbox li { display: list-item; background: none; padding: 0; border-radius: 0; font-size: inherit; justify-content: initial; }
+.rrow.grad .rdots { display: none; }
 html:not(.reducemo) .rlist li.open .rdetail { animation: rdopen .22s ease-out; }
 @keyframes rdopen { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }`);
 
@@ -209,18 +214,19 @@ export function reviewBody(s, leaveTo) {
   const r = Object.entries(s.review).sort((a, b) => (b[1].at ?? 0) - (a[1].at ?? 0));
   const units = reviewUnits(s);
   const u = (v) => (v.unit ? " " + v.unit : "");
-  const detail = (v) => {
-    if (v.answer == null) return [el("div.rnone", {}, "這題是以前記的。再答錯一次，就會記下算法。")];
-    const how = Array.isArray(v.explain) ? el("ol", {}, ...v.explain.map((x) => el("li", {}, mathText(String(x))))) : v.explain ? mathText(String(v.explain)) : null;
+  // 第 12 批：點開一題＝你選的、正確答案，下面是頁頁分步驟講解；講完可以「再試一題」，答對了錯題本的圓點就會亮
+  const detail = (k, v, onAnswer) => {
+    if (v.answer == null) return [el("div.rnone", {}, "這題是以前記的。再答錯一次，就會記下算法。"), el("div.rhow", {}, explainBox({ typeKey: k, branch: v.branch, grade: v.grade, text: v.sample, steps: ["這一題以前沒有記下算法，來試一題一樣的吧"] }, { save: s, onAnswer }))];
+    const steps = Array.isArray(v.explain) ? v.explain.map(String) : stepsOf(v.explain, v.answer, v.unit ?? "");
     return [
       el("div.rpick", {}, v.pick == null ? "你選的：時間到了，沒有選" : mathText(`你選的：${v.pick}${u(v)}`)),
       el("div.rans", {}, mathText(`正確答案：${v.answer}${u(v)}`)),
-      how ? el("div.rhow", {}, el("b", {}, "怎麼算："), how) : el("div.rnone", {}, "這一題沒有講解，可以去學一學。"),
+      el("div.rhow", {}, explainBox({ typeKey: k, branch: v.branch, grade: v.grade, text: v.sample, answer: v.answer, unit: v.unit, steps }, { save: s, onAnswer })),
     ];
   };
-  const row = ([, v]) => {
+  const row = ([k, v]) => {
     const li = el("li.rrow", {
-      onclick: (e) => { if (e.target.closest("button.btn")) return; sfx("click"); li.classList.toggle("open"); li.setAttribute("aria-expanded", String(li.classList.contains("open"))); },
+      onclick: (e) => { if (e.target.closest("button.btn, .rdetail")) return; sfx("click"); li.classList.toggle("open"); li.setAttribute("aria-expanded", String(li.classList.contains("open"))); },
       role: "button", tabindex: "0", "aria-expanded": "false" },
       el("div.rtop", {},
         AREA_ORDER.includes(v.grade) ? tip(icon("area", { variant: v.grade, size: 36, cls: "rareaic" }), GRADES[v.grade].area) : null,
@@ -228,7 +234,12 @@ export function reviewBody(s, leaveTo) {
         tip(el("span.rdots", {}, ...[0, 1, 2].map((k) => el(`i${k < 3 - Math.min(3, v.left) ? ".on" : ""}`))), `再連續答對 ${v.left} 次，就會從錯題本畢業`),
         v.branch && v.branch in UNIT_NAME ? el("button.btn.small.ricon", { "aria-label": "學一學", title: "學一學", onclick: () => leaveTo("lesson", { branch: v.branch }) }, icon("book", { size: 36 })) : null,
         el("span.rmore", { "aria-hidden": "true" }, "▼")),
-      el("div.rdetail", {}, ...detail(v)));
+      el("div.rdetail", {}, ...detail(k, v, () => {
+        // 再試一題答完：圓點跟著更新；畢業了就換成勾勾
+        const now = s.review[k], dots = li.querySelector(".rdots");
+        if (!now) { li.classList.add("grad"); dots?.replaceWith(icon("check", { size: 36 })); return; }
+        dots?.replaceChildren(...[0, 1, 2].map((n) => el(`i${n < 3 - Math.min(3, now.left) ? ".on" : ""}`)));
+      })));
     li.addEventListener("keydown", (e) => { if (e.target !== li) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); li.click(); } });
     return li;
   };

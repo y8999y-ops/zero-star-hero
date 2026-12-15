@@ -1,7 +1,8 @@
 // 結算：星星、經驗、升級、成長事件（企劃書 7.7、8）。
 
 import { el, show, mathText } from "../ui.js";
-import { BRANCHES, UNIT_NAME, LEVEL_REWARDS, GRADES } from "../data.js";
+import { BRANCHES, UNIT_NAME, LEVEL_REWARDS, GRADES, LENGTHS, LEN_NAME } from "../data.js";
+import { practiceCap } from "../battle/damage.js";
 import { PET } from "../pets.js";
 import { BALANCE as B } from "../balance.js";
 import { questFromResult } from "../world/island-life.js";
@@ -12,8 +13,10 @@ import { ACADEMIES } from "../practice.js";
 import { chestAt } from "../ui-fx.js";
 import { AREA_ART } from "./map.js";
 import { icon } from "../ui-icons.js";
+import { explainBox } from "../explain-box.js";
 import { css } from "../inject-css.js";
 // 2026-12-10 介面減字：四格數字下面的「答對、連擊、經驗、晶幣」換成圖示（名字放在提示裡）
+css("result-wrongs-12", `.wcard .wbtns { display: flex; gap: 8px; align-items: center; } .wcard .wbtns .btn { align-self: auto; } .wcard .wlearn { padding: 0 6px; } .wcard .wslot:empty { display: none; }`);
 css("result-icons", `.result2 .resstat { display: flex; flex-direction: column; align-items: center; } .result2 .resstat .uicon { margin-top: 2px; } .restags span { display: inline-flex; align-items: center; gap: 4px; } .restags .uicon { width: 18px; height: 18px; }`);
 
 const A = (p) => new URL(`../../assets/${p}`, import.meta.url).href;
@@ -30,6 +33,11 @@ export function resultScene(game, r) {
     : [[`${r.right}/${r.right + r.wrong}`, "答對", "check"], [r.best, "連擊", "flame"]];
   stats.push([`＋${r.gained}`, "經驗", "exp"], [`＋${r.coins}`, "晶幣", "coin"]);
   const tags = [];
+  // 第 12 批：學院練習的星星由題數決定最多幾顆——這次已經拿滿了，就提醒「多練幾題拿得到更多」
+  if (r.mode === "practice" && !r.practice?.review && r.hp > 0) {
+    const cap = practiceCap(r.right + r.wrong), next = LENGTHS.find((n) => practiceCap(n) > cap);
+    if (next && r.stars >= cap) tags.push(["star", `選${LEN_NAME[next]} ${next} 題，最多 ${"★".repeat(practiceCap(next))}`]);
+  }
   if (r.ups.length) { const rw = r.ups.map((lv) => LEVEL_REWARDS[lv]).filter(Boolean); tags.push([rw.length ? "gift" : "exp", `升到 Lv${r.ups.at(-1)}${rw.length ? "・" + rw.join("、") : ""}`]); }
   for (const e of r.events) {
     if (e.kind === "branchStar" && e.stars === 3) tags.push(["star", `${UNIT_NAME[e.branch] ?? BRANCHES[e.branch] ?? ""}精通`]);
@@ -97,17 +105,30 @@ function resultShow(r, { card, head, stars, statEls, tagRow, btnRow }) {
 }
 
 // 錯題講解（2026-11-26 使用者：戰鬥中不直接跳出來，戰鬥結束後可以查看）：這場答錯的每一題＋你選的＋答案＋講解
+// 第 12 批：每一題的講解改成頁頁分步驟講（點「頁頁講解」才打開，一次只開一題）＋講完可以「再試一題」相似題
 function wrongPanel(game, r) {
   document.querySelector("#app .panel.wrongs")?.remove();
   const u = (w) => (w.unit ? " " + w.unit : "");
+  let openBox = null;
   const p = el("div.panel.wrongs", {},
     el("div.wh", {}, el("b", {}, "錯題講解"), el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); p.remove(); } }, "✕")),
-    ...r.wrongs.map((w) => el("div.wcard", {},
-      el("div.wq", {}, mathText(w.text)),
-      el("div.wpick", {}, w.timeout || w.pick == null ? "時間到了，沒有選" : mathText(`你選了 ${w.pick}${u(w)}`)),
-      el("div.wans", {}, mathText(`答案是 ${w.answer}${u(w)}`)),
-      w.explain ? el("div.wexp", {}, mathText(String(w.explain))) : null,
-      w.branch && UNIT_NAME[w.branch] ? el("button.btn.small", { onclick: () => { game.save.returnTo = null; game.go("lesson", { branch: w.branch }); } }, "去學一學") : null)));
+    ...r.wrongs.map((w) => {
+      const slot = el("div.wslot");
+      const how = el("button.btn.small.gold", { onclick: () => {
+        sfx("click");
+        if (openBox && openBox !== slot) { openBox.replaceChildren(); openBox.previousElementSibling?.querySelector?.(".wopen")?.removeAttribute("hidden"); }
+        how.hidden = true; slot.replaceChildren(explainBox(w, { save: game.save })); openBox = slot;
+        slot.querySelector(".xbtns")?.scrollIntoView?.({ block: "nearest" });
+      } }, "頁頁講解");
+      how.classList.add("wopen");
+      return el("div.wcard", {},
+        el("div.wq", {}, mathText(w.text)),
+        el("div.wpick", {}, w.timeout || w.pick == null ? "時間到了，沒有選" : mathText(`${w.retried ? "第一次" : "你"}選了 ${w.pick}${u(w)}`)),
+        el("div.wans", {}, mathText(`答案是 ${w.answer}${u(w)}`)),
+        el("div.wbtns", {}, how,
+          w.branch && UNIT_NAME[w.branch] ? el("button.btn.small.wlearn", { "aria-label": "去魔法教室學一學", title: "學一學", onclick: () => { game.save.returnTo = null; game.go("lesson", { branch: w.branch }); } }, icon("book", { size: 36 })) : null),
+        slot);
+    }));
   document.querySelector("#app").append(p);
 }
 

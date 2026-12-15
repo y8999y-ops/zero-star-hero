@@ -56,9 +56,12 @@ test("全域錯誤處理、返回鍵、Esc 都有接", () => {
   assert.match(b, /要離開戰鬥嗎/);
 });
 
-test("戰鬥：recordAnswer 傳玩家選的答案、打贏擺勝利姿勢、寵物開心", () => {
+test("戰鬥：recordAnswer 傳玩家選的答案（回流照第一次選的記）、打贏擺勝利姿勢、寵物開心", () => {
   const b = src("src/battle/battle.js");
-  assert.match(b, /recordAnswer\(s, q, result\.ok, sec, result\.pick\)/);
+  assert.match(b, /const firstOk = result\.ok && result\.firstWrong == null/);
+  assert.match(b, /const firstPick = firstOk \? result\.pick : result\.firstWrong \?\? result\.pick/);
+  assert.match(b, /recordAnswer\(s, q, firstOk, sec, firstPick\)/);
+  assert.match(b, /firstWrong = o;/);
   assert.match(b, /stage\.win = true/);
   assert.match(b, /combo % 5 === 0\) stage\.petHappy/);
   assert.match(src("src/battle/stage.js"), /petHappy\(\)/);

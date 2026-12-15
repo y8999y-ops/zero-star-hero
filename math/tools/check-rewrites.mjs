@@ -9,6 +9,16 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const WORK = ROOT + "data/questions/work/";
 const REWRITE = ROOT + "data/questions/rewrite/";
 const GRADES = new Set(["g1", "g2", "g34", "g56", "jh"]);
+// 中年級十個單元（src/questions/mid.js 的 MID）；"none"＝不適合拿來做中年級的單元練習（要寫 midWhy）
+const UNITS = new Set(["big", "mul", "div", "mix", "frac", "dec", "shape", "measure", "round", "seq"]);
+// 自己出的題目（source: "mosu"）沒有原題：答案用 calc 算式自己驗算（只准數字、括號、＋－×÷、小數點，和 ceil／floor 無條件進入、捨去）
+function evalCalc(expr) {
+  const e = String(expr ?? "").replace(/×/g, "*").replace(/÷/g, "/").replace(/＋/g, "+").replace(/－/g, "-").replace(/（/g, "(").replace(/）/g, ")");
+  if (!/^(?:[\d+\-*/(). ]|ceil|floor)+$/.test(e)) return NaN;
+  try { return Function(`return (${e.replace(/ceil/g, "Math.ceil").replace(/floor/g, "Math.floor")})`)(); } catch { return NaN; }
+}
+// 分數答案（自己出的分數題）："3/8"、"4又1/5"
+const fracVal = (s) => { const m = String(s).match(/^(?:(\d+)又)?(\d+)\/(\d+)$/); return m ? Number(m[1] ?? 0) + Number(m[2]) / Number(m[3]) : NaN; };
 
 // 原題
 const originals = new Map();
@@ -50,8 +60,9 @@ for (const f of readdirSync(REWRITE).filter((f) => f.endsWith(".json")).sort()) 
   catch (e) { err(f, `JSON 格式錯誤：${e.message}`); continue; }
   for (const r of list) {
     const id = r.id ?? `${f}（沒有 id）`;
-    const o = originals.get(r.id);
-    if (!o) { err(id, "原題找不到"); continue; }
+    const own = r.source === "mosu";
+    const o = own ? null : originals.get(r.id);
+    if (!own && !o) { err(id, "原題找不到"); continue; }
     if (seen.has(r.id)) err(id, "重複改寫");
     seen.add(r.id);
     if (r.keep === false) {
@@ -65,12 +76,29 @@ for (const f of readdirSync(REWRITE).filter((f) => f.endsWith(".json")).sort()) 
     byGrade[r.grade] = (byGrade[r.grade] ?? 0) + 1;
     if (!r.text) err(id, "沒有 text");
     if (!r.explain) err(id, "沒有 explain");
+    // 第 12 批：中年級（g2、g34）每一題都要標是哪一個單元
+    if ("mid" in r || r.grade === "g2" || r.grade === "g34") {
+      if (!(r.mid === "none" || UNITS.has(r.mid))) err(id, `mid 要是十個單元之一或 none（現在是 ${r.mid}）`);
+      if (r.mid === "none" && !r.midWhy) err(id, "mid 是 none 要寫 midWhy");
+    }
 
     const all = [r.text, r.explain, ...(r.choices ?? []), r.unit ?? ""].join(" ");
     const simp = SIMPLIFIED.filter((c) => all.includes(c));
     if (simp.length) err(id, `有簡體字：${simp.join("")}`);
     for (const [re, m] of BANNED) if (re.test(all)) err(id, `用語：${m}`);
 
+    if (own) {
+      const ans = typeof r.answer === "number" ? r.answer : fracVal(r.answer);
+      if (!Number.isFinite(ans)) err(id, "answer 要是數字，或「3/8」「4又1/5」這種分數");
+      if (r.unit === undefined) err(id, "應用題要寫 unit（沒有單位就寫空字串）");
+      const v = evalCalc(r.calc);
+      if (!Number.isFinite(v)) err(id, `calc 算不出來：${r.calc}`);
+      else if (Math.abs(v - ans) > 1e-6) err(id, `calc 算出 ${v}，跟答案 ${r.answer} 不同`);
+      if (!Array.isArray(r.wrong) || r.wrong.length < 3) err(id, "自己出的題目要寫 3 個以上的 wrong（常見錯法）");
+      else if (r.wrong.some((w) => String(w) === String(r.answer))) err(id, "wrong 裡面有正確答案");
+      if (r.grade === "g1" && r.text.length > 60) warn(id, `一年級題目偏長（${r.text.length} 字）`);
+      continue;
+    }
     if (o.source === "tmmluplus") {
       if (!["A", "B", "C", "D"].includes(r.answer)) err(id, "選擇題 answer 要是 A～D");
       else if (r.answer !== o.answer) err(id, `答案跟原題不同（原題 ${o.answer}）`);

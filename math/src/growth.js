@@ -81,7 +81,7 @@ export function recordAnswer(s, q, ok, sec, pick) {
 /** 錯題本裡一題要存的東西：答案、單位、你選的、講解（題目有 explain 或 steps 才存，沒有就是 null） */
 function reviewDetail(q, pick) {
   const cut = (v) => (v == null ? null : String(v).slice(0, 300));
-  const explain = Array.isArray(q.steps) ? q.steps.slice(0, 8).map(cut) : q.explain != null ? cut(q.explain) : q.steps != null ? cut(q.steps) : null;
+  const explain = Array.isArray(q.steps) ? q.steps.slice(0, 12).map(cut) : q.explain != null ? cut(q.explain) : q.steps != null ? cut(q.steps) : null;
   return { answer: cut(q.answer), unit: q.unit ?? null, pick: pick == null ? null : cut(pick), explain };
 }
 /** 錯題本超過 REVIEW_MAX 個題型：最久以前答錯的先拿掉（舊存檔沒有 at 的算最舊） */

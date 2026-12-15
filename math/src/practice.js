@@ -6,7 +6,7 @@
 //   LESSONS：圖書館「魔法教室」每個單元的重點（不會的時候學）
 // 題目來源：src/questions/mid.js 的產生器（每個單元簡單／困難）＋題庫（以三～四年級題庫為主）裡同單元的應用題。
 
-import { MID, bankBranch } from "./questions/mid.js";
+import { MID, bankBranch, stepsOf } from "./questions/mid.js";
 import { loadBank, seeded, withChoices } from "./questions/pool.js";
 import { numbersOf } from "./battle/mathmagic-more.js";
 
@@ -34,8 +34,9 @@ function bankQ(b, grade, branch) {
   return {
     kind: b.choices ? "choice" : "word", id: b.id, branch, typeKey: `bank:${branch}`, grade,
     text: b.text, explain: b.explain, unit: b.unit ?? "",
+    steps: stepsOf(b.explain, b.choices ? b.choices["ABCD".indexOf(b.answer)] : String(b.answer), b.choices ? "" : b.unit ?? ""),   // 第 12 批：頁頁分步驟講解
     answer: b.choices ? b.choices["ABCD".indexOf(b.answer)] : String(b.answer),
-    choices: b.choices ?? null, wrong: [],
+    choices: b.choices ?? null, wrong: b.wrong ?? [],
     math: b.choices ? { op: "seal" } : { op: "word", nums: numbersOf(b.text), answer: String(b.answer) },
   };
 }
@@ -57,16 +58,25 @@ function pad(q) {
 }
 const calcQ = (branch, hard, rnd, grade) => pad({ kind: "calc", grade, prefix: "", ...MID[branch](rnd, hard), typeKey: `${branch}-${hard ? "h" : "e"}` });
 
-/** 一串題目：units＝[[單元, 困難嗎], …] 輪流出；大約 1/4 是題庫的應用題（排在中間，不會第一題就是長長的應用題） */
-async function build(save, units, count, bankGrades, grade, prefix = "", ordered = false) {
+/** 一串題目：units＝[[單元, 困難嗎], …] 輪流出；大約 1/4 是題庫的應用題（排在中間，不會第一題就是長長的應用題）
+ *  review：主線的關卡和王（第 12 批，企劃書 7.6「錯題題型加倍出現」）——5 題以上拿 1 格、10 題以上拿 2 格出錯題本裡最近答錯的題型（算式題） */
+async function build(save, units, count, bankGrades, grade, prefix = "", ordered = false, review = false) {
   const rnd = seeded(Date.now());
-  const pools = await Promise.all(units.map(([b]) => bankOf(b, bankGrades)));
-  const bankAll = pools.flatMap((p, i) => p.map(([q, g]) => ({ q, g, b: units[i][0] }))).map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  // 同一個單元只拿一次題庫（學院練習的 units 是同一個單元重複 count 次；原本會把同一題放進來好幾份、一場出現兩次）
+  const branches = [...new Set(units.map(([b]) => b))];
+  const pools = await Promise.all(branches.map((b) => bankOf(b, bankGrades)));
+  const bankAll = pools.flatMap((p, i) => p.map(([q, g]) => ({ q, g, b: branches[i] }))).map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   const nBank = Math.min(bankAll.length, Math.round(count / 4));
   const word = bankAll.slice(0, nBank).map(({ q, g, b }) => bankQ(q, g, b));
   const calc = [];
   const nCalc = count - word.length;
   for (let i = 0; calc.length < nCalc; i++) { const [b, hard] = ordered ? units[Math.floor((i * units.length) / nCalc)] : units[i % units.length]; calc.push({ ...calcQ(b, hard, rnd, grade), prefix }); }
+  if (review && !ordered) {
+    const want = count >= 10 ? 2 : count >= 5 ? 1 : 0;
+    const types = Object.entries(save.review ?? {}).sort((a, b) => (b[1].at ?? 0) - (a[1].at ?? 0))
+      .map(([k]) => k.match(/^(\w+)-(e|h)$/)).filter((m) => m && MID[m[1]]).slice(0, want);
+    types.forEach((m, i) => { if (calc.length > i + 1) calc[calc.length - 1 - i] = { ...calcQ(m[1], m[2] === "h", rnd, grade), prefix }; });
+  }
   // 打散順序（同一個單元不要連續太多）
   if (!ordered) calc.sort(() => rnd() - 0.5);
   const out = [...calc];
@@ -95,7 +105,7 @@ export function buildArea(save, grade, stage, count, boss = false, exam = false)
   const A = AREA_UNITS[grade] ?? AREA_UNITS.g1;
   const units = boss ? A.boss.map((b) => [b, true]) : exam ? A.boss.flatMap((b) => [[b, false], [b, true]]) : A.stages[Math.min(stage, 2)];
   const anyHard = units.some((u) => u[1]);
-  return build(save, units, count, anyHard ? ["g34"] : ["g2", "g34"], grade, AREA_PREFIX[grade] ?? "");
+  return build(save, units, count, anyHard ? ["g34"] : ["g2", "g34"], grade, AREA_PREFIX[grade] ?? "", false, !exam);
 }
 
 // 圖書館・魔法教室：每個單元 3 個重點＋例題（簡單模式出 1 題例題、困難模式出 3 題練習）
@@ -134,6 +144,27 @@ export function reviewUnits(save) {
   }
   return out;
 }
+/**
+ * 相似題（第 12 批，企劃書 8.6「頁頁分步驟講解＋相似題」）：照錯的那一題的題型再出一題——
+ *   算式題（單元-e／-h）用同一個出題器、同樣難度；題庫的應用題（bank:單元）換一題同單元的應用題，沒有就出同單元的算式題。
+ *   item：{ typeKey, branch, grade, text }（結算的錯題、錯題本的一題都有）；回傳有四個選項的題目，或 null（認不得的舊題型）
+ */
+export async function similarQuestion(item) {
+  const rnd = seeded(Date.now());
+  const typeKey = String(item?.typeKey ?? ""), m = typeKey.match(/^(\w+)-(e|h)$/);
+  let unit = m && MID[m[1]] ? m[1] : typeKey.startsWith("bank:") ? typeKey.slice(5) : OLD_TYPE[typeKey] ?? item?.branch;
+  if (!MID[unit]) unit = OLD_TYPE[unit] ?? null;
+  if (!unit) return null;
+  if (typeKey.startsWith("bank:")) {
+    const pool = (await bankOf(unit, ["g2", "g34"])).filter(([q]) => q.text !== item.text);
+    if (pool.length) { const [q, g] = pool[Math.floor(rnd() * pool.length)]; return withChoices(bankQ(q, g, unit), rnd); }
+  }
+  const hard = m ? m[2] === "h" : false;
+  let q = calcQ(unit, hard, rnd, item?.grade ?? "g1");
+  for (let i = 0; i < 5 && q.text === item?.text; i++) q = calcQ(unit, hard, rnd, item?.grade ?? "g1");
+  return withChoices(q, rnd);
+}
+
 export function buildReview(save, count = PRACTICE_COUNT) {
   const units = reviewUnits(save);
   return build(save, units.length ? units : [["big", false]], count, ["g34"], "g1");

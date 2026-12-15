@@ -10,7 +10,7 @@ import { talk } from "../world/talk.js";
 import { speak, stopSpeak, canSpeak } from "../speak.js";
 import { petMagic, petAnswer, petsOf, formOf, giveEgg, PET } from "../pets.js";
 import { createAutoMagic } from "./auto-magic.js";
-import { monsterHp, monsterDamage, bossDamage, segmentsFor, perfectSecFor, starsFor, coinsFor } from "./damage.js";
+import { monsterHp, monsterDamage, bossDamage, segmentsFor, perfectSecFor, starsFor, practiceStars, coinsFor } from "./damage.js";
 import { TUT_Q, tutorialQuestions, comboName, skillPop, visLen, hintOf } from "./battle-data.js";
 import { BALANCE as B } from "../balance.js";
 import * as strikeMod from "../../../pixelfx/src/fx/lightning/chain-lightning.js";
@@ -18,6 +18,10 @@ import { ULT } from "./spells.js";
 import { UNIT_NAME } from "../data.js";
 import { ATTRS, GRADES, spellTier, maxHp, magicLevel, EXP, STAGE_LEN } from "../data.js";
 import { recordAnswer, addExp, pagePageLevel } from "../growth.js";
+import { icon } from "../ui-icons.js";
+import { css } from "../inject-css.js";
+// 第 12 批：錯題本裡的題型又出現時，題目前面一個錯題本小圖示（企劃書 7.6）
+css("battle-review", `.qrev { display: inline-block; vertical-align: -2px; margin-right: 6px; width: 18px; height: 18px; }`);
 import { writeSave } from "../save.js";
 import { trackAnswer, flushCloud } from "../cloud.js";
 import { sfx } from "../audio.js";
@@ -129,6 +133,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
 
   const wrongs = [];          // 這場答錯的題目（結算畫面看講解）
   let hp = maxHp(s.lv), combo = 0, best = 0, right = 0, wrong = 0, sparks = 0, shieldLeft = shield, gained = 0;
+  let firstRight = 0;         // 第一次就選對的題數（回流第二次才選對的不算；學院練習的單元星星看這個）
   // 分支魔法：帶出門的寵物會放（2026-12-01 企劃書 8b.1）
   const magic = tut ? [] : petMagic(s, boss, { battle: B.autoMagic.usesPerBattle, boss: B.autoMagic.usesPerBoss }), flags = { shield: false };
   let cur = null;          // 現在這一題（分支魔法、副屬性要用）
@@ -271,10 +276,11 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     wrap.classList.remove("casting");
     // 題目：計算題用大字泡泡；應用題用寬面板（都在 .qstack 裡，完美詠唱條自動排在下方不重疊）
     const isWord = q.kind !== "calc";
-    bubble.replaceChildren(...(isWord ? [] : [mathText(q.text)]));
+    const revTag = q.fromReview ? icon("notebook", { size: 18, cls: "qrev", alt: "錯題本的題目" }) : null;
+    bubble.replaceChildren(...(isWord ? [] : [revTag, mathText(q.text)].filter(Boolean)));
     bubble.classList.toggle("one", !isWord && visLen(q.text) <= 22);     // 真正短的算式不換行（不會在「＝ ？」前面斷開）
     wordPanel.hidden = !isWord;
-    wordPanel.replaceChildren(...(isWord ? [el("div.wtext", {}, mathText(q.text))] : []));
+    wordPanel.replaceChildren(...(isWord ? [el("div.wtext", {}, revTag, mathText(q.text))] : []));
     speakText = q.text;
     if (s.settings.voice) setTimeout(() => speak(q.text, s.settings.mute), 250);
     if (q.tut) { say(q.tut.text, true); glow(q.tut.glow); }
@@ -291,8 +297,13 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     const sec = (performance.now() - t0) / 1000;
 
     const hadReview = !!s.review[q.typeKey];
-    const rec = recordAnswer(s, q, result.ok, sec, result.pick);
-    trackAnswer({ q, ok: result.ok, pick: result.pick ?? (result.timeout ? "逾時未答" : ""), mode, graduated: hadReview && !s.review[q.typeKey] });
+    // 第 12 批：回流（第一次選錯、第二次才選對）在戰鬥裡算打中，但學習紀錄（錯題本、熟練度、老師後台）照第一次選的記
+    const firstOk = result.ok && result.firstWrong == null;
+    if (firstOk) firstRight++;
+    const firstPick = firstOk ? result.pick : result.firstWrong ?? result.pick;
+    const rec = recordAnswer(s, q, firstOk, sec, firstPick);
+    trackAnswer({ q, ok: firstOk, pick: firstPick ?? (result.timeout ? "逾時未答" : ""), mode, graduated: hadReview && !s.review[q.typeKey] });
+    if (result.ok && !firstOk) wrongs.push(wrongItem(q, { pick: result.firstWrong, retried: true }));
     events.push(...rec.events);
     if (!tut) events.push(...petAnswer(s, q.branch, result.ok));      // 蛋長大、寵物得經驗
     if (rec.exp) { gained += rec.exp; floatText(wrap, `＋${rec.exp} 經驗`, "exp"); }
@@ -371,7 +382,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       if (exam || tut || hp === lastHp) drawHud();
       stage.setPage("worried", 3);
       // 2026-11-26 使用者：錯題講解不直接跳出來 → 記下來，戰鬥結束在結算畫面看；這裡只亮出正確答案一下
-      wrongs.push({ text: q.text, answer: q.answer, unit: q.unit, explain: q.explain, pick: result.pick ?? null, timeout: result.timeout, branch: q.branch });
+      wrongs.push(wrongItem(q, { pick: result.pick ?? null, timeout: result.timeout }));
       say(result.timeout ? `時間到了！答案是 ${q.answer}${q.unit ? " " + q.unit : ""}` : `答案是 ${q.answer}${q.unit ? " " + q.unit : ""}，戰鬥後可以看講解。`);
       if (!boss && mon && trait?.combo && mon.hp < mon.maxHp) { stage.damage(mon.maxHp - mon.hp, "heal"); mon.hp = mon.maxHp; say("散頁怪又黏回去了……要連續答對！"); }
       await wait(1300);
@@ -408,20 +419,24 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   let stars = 0, passed = false;
   if (exam) passed = right >= B.exam.pass;
   else stars = starsFor({ right, wrong, hp, cleared: !boss || shieldLeft <= 0 });   // 3、5 題要全對才 3 星；10 題可以錯 1 題；有打完至少 1 星
+  // 學院練習（第 12 批「要精熟才算通過」）：記下來、畫在結算上的是單元星星（題數決定最多幾顆、第一次就選對才算）；
+  //   經驗和晶幣照答對率給（rewardStars），短的練習拿到的獎勵不會變少
+  let rewardStars = stars;
+  if (prac && !practice.review) stars = practiceStars({ asked: right + wrong, firstRight, hp });
   const key = `${gradeId}-${boss ? "boss" : stageIdx + 1}`;
   let newBest = false;
-  if (chal) { newBest = right > (s.challengeBest ?? 0); s.challengeBest = Math.max(s.challengeBest ?? 0, right); stars = 0; }
+  if (chal) { newBest = right > (s.challengeBest ?? 0); s.challengeBest = Math.max(s.challengeBest ?? 0, right); stars = 0; rewardStars = 0; }
   else if (prac) {
     // 學院練習：星星記在練習紀錄（不影響主線區域的進度）；每日委託「練習一次」
     const pk = `${practice.branch}-${practice.level}`;
     if (!practice.review) s.practice = { ...(s.practice ?? {}), [pk]: Math.max(s.practice?.[pk] ?? 0, stars) };
     const d = daily(s); d.practice = (d.practice ?? 0) + 1;
   } else if (!exam) s.stars[key] = Math.max(s.stars[key] ?? 0, stars);
-  let bonus = stars * EXP.star;
+  let bonus = rewardStars * EXP.star;
   if (exam && passed) { s.rank++; bonus += EXP.rankUp; }
   gained += bonus;
   const ups = addExp(s, gained);
-  const coins = coinsFor({ mode: exam ? "exam" : chal ? "challenge" : prac ? "practice" : boss ? "boss" : "stage", stars, right, total });      // 題目越多、晶幣越多
+  const coins = coinsFor({ mode: exam ? "exam" : chal ? "challenge" : prac ? "practice" : boss ? "boss" : "stage", stars: rewardStars, right, total });      // 題目越多、晶幣越多
   s.coins += coins;
   if (!prac && !chal) s.lastGrade = gradeId;
   writeSave(s);
@@ -487,10 +502,15 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     s.taskLog = [...(s.taskLog ?? []).slice(-49), { at: Date.now(), grade: gradeId, stage: stageIdx, ...taskLog, traps: res.traps }];
   }
 
+  // 結算「錯題講解」的一題：題目、答案、講解（分步驟）、相似題要用的題型（第 12 批）
+  function wrongItem(q, extra) {
+    return { text: q.text, answer: q.answer, unit: q.unit, explain: q.explain, steps: q.steps ?? null, branch: q.branch, typeKey: q.typeKey, grade: q.grade, kind: q.kind, id: q.id ?? null, ...extra };
+  }
+
   // ── 一題：等玩家點答案 ──
   function askOne(q) {
     return new Promise((resolve) => {
-      let done = false;
+      let done = false, firstWrong = null;
       answers.replaceChildren(...q.options.map((o, i) => {
         const txt = q.unit && q.kind === "word" ? `${o} ${q.unit}` : String(o);
         const vl = visLen(txt);
@@ -519,6 +539,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
         if (done || b.disabled) return;
         const ok = o === q.answer;
         if (!ok && !q.plain && useMagic("retry")) {
+          firstWrong = o;                     // 第 12 批：第一次選錯的要記下來（錯題本、熟練度）
           b.disabled = true; b.classList.add("wrong");
           say("回流！這題可以再選一次。");
           stage.setPage("worried", 1.6);
@@ -535,7 +556,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
         clearTimeout(think); clearTimeout(think2); drawSkills();
         removeEventListener("keydown", key);
         btns.forEach((x) => (x.disabled = true));
-        resolve({ ok, timeout, pick });
+        resolve({ ok, timeout, pick, firstWrong });
       }
     });
   }

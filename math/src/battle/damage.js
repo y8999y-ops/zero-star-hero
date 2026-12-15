@@ -81,6 +81,22 @@ export function starsFor({ right, wrong, hp, cleared }) {
 }
 
 /**
+ * 學院練習的單元星星（第 12 批「要精熟才算通過」，2026-12-15）：題數決定最多拿得到幾顆，答對率要夠
+ *   基礎 3 題：答對 6 成以上 ★；進階 5 題：答對 8 成以上 ★★；精熟 10 題：答對 9 成以上 ★★★
+ *   沒到那一級就往下看（10 題答對 8 題＝★★、答對 6 題＝★）；firstRight＝第一次就選對的題數（回流第二次才對的不算）
+ * @param {{ asked: number, firstRight: number, hp: number }} r
+ */
+export function practiceStars({ asked, firstRight, hp }) {
+  if (hp <= 0 || !asked) return 0;
+  const acc = firstRight / asked;
+  if (asked >= 10 && acc >= 0.9) return 3;
+  if (asked >= 5 && acc >= 0.8) return 2;
+  return acc >= 0.6 ? 1 : 0;
+}
+/** 練幾題最多拿得到幾顆星（學院「一次練多少」的鈕上畫出來） */
+export const practiceCap = (n) => (n >= 10 ? 3 : n >= 5 ? 2 : 1);
+
+/**
  * 晶幣
  * @param {{ mode: string, stars: number, right: number, total: number }} r mode：stage／boss／practice／challenge／exam
  */
