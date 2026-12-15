@@ -231,7 +231,7 @@ namespace ZeroStar
         WorldMap map; bool mapFromLeave;
         void OpenMap(bool fromLeave)
         {
-            map = new WorldMap(game.Cleared_); mapFromLeave = fromLeave;
+            map = new WorldMap(game.Cleared_, WorldMap.Ch2Open(game.Cleared_, game.GuildDone)); mapFromLeave = fromLeave;
             mapWin.Show(map, !fromLeave);
             game.Sfx("open");
         }
@@ -244,6 +244,7 @@ namespace ZeroStar
             if (id == "town") { if (game.Town) CloseMap(); else { map = null; mapWin.Hide(); game.Sfx("ui"); NewGame("town", game); } return; }   // 在鎮上＝留在鎮上；在關卡裡＝回碎星鎮
             if (id == "endless" || IsCustomLayout(id)) { map = null; mapWin.Hide(); game.Sfx("ui"); NewGame("endless", game); return; }   // 無限討伐（main.js 的 goScene("endless")）
             if (Array.IndexOf(WorldMap.STAGES, id) >= 0 && map.Nodes[id].Open) { map = null; mapWin.Hide(); game.Sfx("ui"); NewGame(id, game); }
+            else if (id == "ch2" && map.Nodes["ch2"].Open) { string s = map.Ch2Stage; map = null; mapWin.Hide(); game.Sfx("ui"); NewGame(s, game); }   // 第 2 章：去還沒打過的第一關
         }
         void MapInput()
         {

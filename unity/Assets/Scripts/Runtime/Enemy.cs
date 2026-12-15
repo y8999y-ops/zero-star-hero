@@ -23,12 +23,16 @@ namespace ZeroStar
                 ["hog"] = new EnemyKind { Name = "hog", Anim = "hogWalk", White = "hogWhite", Curl = "hogCurl", Roll = "hogRoll", WhiteCurl = "hogWhiteCurl", WhiteRoll = "hogWhiteRoll", Hp = 40, Dmg = 7, RollDmg = 14, W = 10, H = 14, Coin0 = 2, Coin1 = 4, Poof = "poofHog" },
                 // 毒菇怪（第 2 章，只有 Unity 版）：慢慢走過來，靠近就蹲下鼓氣、噴一團毒雲。噴毒借用撲咬的欄位（Bite＝噴毒動畫）
                 ["shroom"] = new EnemyKind { Name = "shroom", Anim = "shroomWalk", White = "shroomWhite", Bite = "shroomPuff", WhiteBite = "shroomWhitePuff", Hp = 38, Dmg = 6, BiteDmg = 4, W = 10, H = 22, Coin0 = 2, Coin1 = 4, Poof = "poofShroom" },
+                // 衝撞野豬（第 2 章，只有 Unity 版）：慢慢小跑過來，主角在前面就低頭刨地（預兆）→ 直線衝撞（不會被打停）→ 撞牆暈一下（破綻）。
+                //   刺蝟的欄位借用：Curl＝刨地、Roll＝衝撞、RollDmg＝衝撞撞到的傷害
+                ["boar"] = new EnemyKind { Name = "boar", Anim = "boarWalk", White = "boarWhiteWalk", Curl = "boarPaw", Roll = "boarCharge", WhiteCurl = "boarWhitePaw", WhiteRoll = "boarWhiteCharge", Hp = 60, Dmg = 8, RollDmg = 18, W = 14, H = 22, Coin0 = 3, Coin1 = 5, Poof = "poofBoar" },
                 ["trash"] = new EnemyKind { Name = "trash", Anim = "trashWalk", White = "trashWhite", Bite = "trashBite", WhiteBite = "trashWhiteBite", Hp = 70, Dmg = 5, BiteDmg = 13, W = 11, H = 30, Coin0 = 3, Coin1 = 6, Poof = "poofTrash" },
             };
             EnemyKind E(string b, Action<EnemyKind> f) { var k = d[b].Clone(); k.Base = b; k.Elite = true; f(k); return k; }
             d["slimeE"] = E("slime", k => { k.Anim = "slimeElite"; k.Hp = 130; k.Dmg = 12; k.Coin0 = 6; k.Coin1 = 10; });
             d["batE"] = E("bat", k => { k.Anim = "batElite"; k.Hp = 80; k.Dmg = 11; k.Coin0 = 5; k.Coin1 = 8; });
             d["hogE"] = E("hog", k => { k.Anim = "hogEliteWalk"; k.Curl = "hogEliteCurl"; k.Roll = "hogEliteRoll"; k.Hp = 140; k.Dmg = 11; k.RollDmg = 22; k.Coin0 = 8; k.Coin1 = 12; });
+            d["boarE"] = E("boar", k => { k.Anim = "boarEliteWalk"; k.Curl = "boarElitePaw"; k.Roll = "boarEliteCharge"; k.Hp = 200; k.Dmg = 12; k.RollDmg = 28; k.Coin0 = 10; k.Coin1 = 15; });
             d["trashE"] = E("trash", k => { k.Anim = "trashEliteWalk"; k.Bite = "trashEliteBite"; k.Hp = 220; k.Dmg = 8; k.BiteDmg = 20; k.Coin0 = 10; k.Coin1 = 16; });
             return d;
         }
@@ -41,12 +45,15 @@ namespace ZeroStar
         const double HOG_CURL = 0.5, HOG_ROLL = 1.3, HOG_UNCURL = 0.4, HOG_DAZE = 0.8, HOG_ROLL_V = 205;
         const double BITE_LUNGE = 0.3, BITE_HIT0 = 0.38, BITE_HIT1 = 0.48, BITE_END = 0.8;
         const double SQ_T = 0.18;
-        const double PUFF_AT = 0.55, PUFF_END = 1.0;   // 毒菇怪：第 0.55 秒噴（跟動畫用力一壓那格對齊），1 秒做完
+        const double PUFF_AT = 0.55, PUFF_END = 1.0;
+        const double BOAR_PAW = 0.8, BOAR_CHARGE = 1.6, BOAR_V = 235, BOAR_SKID = 0.35, BOAR_DAZE = 1.3;   // 野豬：刨地 0.8 秒 → 最多衝 1.6 秒 → 煞車 → 撞牆暈 1.3 秒
+        /// 第 2 章的怪比較硬、比較痛（關卡開始時 Game 設定；王不受影響）
+        public static double HpMul = 1, DmgMul = 1;   // 毒菇怪：第 0.55 秒噴（跟動畫用力一壓那格對齊），1 秒做完
         public const double HP_MUL = 3;
         public static int Seed = 1;
         static double alertSfxT = -1e9;   // 一次醒很多隻：提示音 0.3 秒內只響一次
         static readonly List<(double x, double y, double t)> recentPoofs = new List<(double, double, double)>();
-        public static void ResetStatics() { Seed = 1; recentPoofs.Clear(); alertSfxT = -1e9; }
+        public static void ResetStatics() { Seed = 1; recentPoofs.Clear(); alertSfxT = -1e9; HpMul = DmgMul = 1; }
         static readonly Dictionary<string, string[]> POOF_SPARK = new Dictionary<string, string[]>
         {
             ["hog"] = new[] { "#1a0c06", "#4a2814", "#965a2e", "#c4864a", "#f0c890", "#fff4dc", "#ffffff" },
@@ -54,6 +61,7 @@ namespace ZeroStar
             ["gold"] = new[] { "#4a2e06", "#8c5a0c", "#d49a14", "#ffd23a", "#fff09a", "#ffffff", "#ffffff" },
             ["bat"] = new[] { "#1f1629", "#382645", "#5b3f66", "#866089", "#b88fb0", "#e8cfe0", "#ffffff" },
             ["shroom"] = new[] { "#2a0e3a", "#4a1a5e", "#6c2a82", "#9242a6", "#b86ac6", "#c8f05a", "#ffffff" },
+            ["boar"] = new[] { "#0c0806", "#22160e", "#3a2618", "#563a24", "#765234", "#9a6e48", "#c49a6e" },
             ["trash"] = new[] { "#1f272c", "#313d42", "#485a5c", "#667a78", "#8ea29c", "#c4d4cc", "#ffffff" },
         };
 
@@ -81,6 +89,7 @@ namespace ZeroStar
         public Enemy(string kind, double x, double y)
         {
             K = EnemyKind.All[kind]; Kind = K.Base ?? kind; Elite = K.Elite;
+            if (HpMul != 1 || DmgMul != 1) { K = K.Clone(); K.Hp *= HpMul; K.Dmg *= DmgMul; K.RollDmg *= DmgMul; K.BiteDmg *= DmgMul; K.Coin0 = (int)Math.Ceiling(K.Coin0 * 1.5); K.Coin1 = (int)Math.Ceiling(K.Coin1 * 1.5); }
             anim = Baked.Anim(K.Anim); white = Baked.Anim(K.White);
             Seed++;
             Xp = x; Yp = y; Hp = K.Hp * HP_MUL; MaxHp = K.Hp * HP_MUL;
@@ -208,6 +217,57 @@ namespace ZeroStar
                 Land(dt, world);
                 if (st == "roll" && Math.Sign(Vx) != Math.Sign(vx0)) { RollDir = -RollDir; world.Dust(Xp, Yp, 4); }   // 撞牆：反彈
             }
+            else if (Kind == "boar")
+            {
+                HogCd -= dt;
+                string st = Hog ?? "walk";
+                HogT += stunned && st != "charge" ? 0 : dt;
+                if (st == "walk")
+                {
+                    if (!stunned)
+                    {
+                        Face = toward;
+                        Vx = toward * 30 * (Elite ? 1.3 : 1);
+                        if (Math.Abs(player.X - Xp) < 160 && Math.Abs(player.Y - Yp) < 34 && HogCd <= 0) { Hog = "paw"; HogT = 0; Vx = 0; RollDir = toward; world.Sfx("inhale:0"); }
+                    }
+                    else Vx *= 1 - 4 * dt;
+                }
+                else if (st == "paw")
+                {
+                    // 刨地：低頭、後腳往後刨土（預兆），轉頭對準主角到最後 0.25 秒才固定方向
+                    Vx *= 1 - 12 * dt;
+                    if (HogT < BOAR_PAW * (Elite ? 0.75 : 1) - 0.25) { RollDir = toward; Face = toward; }
+                    if ((DustT -= dt) <= 0) { DustT = 0.18; world.Combat.Dust("step", Xp - Face * 10, Yp); }
+                    if (HogT >= BOAR_PAW * (Elite ? 0.75 : 1)) { Hog = "charge"; HogT = 0; RollHit = false; world.Sfx("dash"); world.Dust(Xp - RollDir * 10, Yp, 6); }
+                }
+                else if (st == "charge")
+                {
+                    // 衝撞：一直往同一個方向（打不停、不會被擊退），撞到主角就煞車、撞牆就暈
+                    Vx = RollDir * BOAR_V * (Elite ? 1.15 : 1);
+                    Face = RollDir;
+                    if ((DustT -= dt) <= 0) { DustT = 0.08; world.Combat.Dust("step", Xp - RollDir * 12, Yp); }
+                    if (HogT >= BOAR_CHARGE || RollHit) { Hog = "skid"; HogT = 0; }
+                }
+                else if (st == "skid")
+                {
+                    Vx *= 1 - 7 * dt;
+                    if ((DustT -= dt) <= 0) { DustT = 0.1; world.Combat.Dust("step", Xp + RollDir * 8, Yp); }
+                    if (HogT >= BOAR_SKID) { Hog = "walk"; HogT = 0; HogCd = 1.8 + Pf.Rand(Pf.ToInt32(Clock), 11) * 1.0; }
+                }
+                else if (st == "daze")
+                {
+                    Vx *= 1 - 10 * dt;
+                    if (HogT >= BOAR_DAZE) { Hog = "walk"; HogT = 0; HogCd = 1.4 + Pf.Rand(Pf.ToInt32(Clock), 11) * 0.8; }
+                }
+                Vy += GRAV * dt;
+                double vx0 = Vx, xb = Xp;
+                Land(dt, world);
+                if (st == "charge" && (Math.Sign(Vx) != Math.Sign(vx0) || Math.Abs(Xp - xb) < Math.Abs(vx0 * dt) * 0.3))   // 撞牆：暈一下（破綻）
+                {
+                    Hog = "daze"; HogT = 0; DizzyT = BOAR_DAZE; Vx = -RollDir * 60; Vy = -120; world.Dust(Xp + RollDir * 12, Yp - 8, 6); world.Sfx("hitH");
+                    (world as Game)?.Fx.Shake(0.2, 2);
+                }
+            }
             else if (Kind == "trash")
             {
                 BiteCd -= dt;
@@ -296,11 +356,12 @@ namespace ZeroStar
             // 星核「沉重」：被打飛的這隻，0.4 秒內撞到別的敵人時對方也受傷
             if (o.Fling) { FlungT = 0.4; FlungDmg = dmg * 0.5; FlungHit = new HashSet<Enemy> { this }; }
             bool rolling = Hog == "roll";   // 刺蝟滾的時候：刺擋掉一半傷害、打不停、不會被擊飛
+            bool charging = Hog == "charge" || (Kind == "boar" && Hog == "paw" && HogT > 0.4);   // 野豬衝的時候（刨地後半也是）：打不停、不會被擊飛，傷害照算
             double d = Math.Max(1, Pf.Round(dmg * (0.9 + Rnd.Next() * 0.2) * (rolling ? 0.5 : Hog == "daze" ? 1.3 : 1)));
             Hp -= d;
             FlashT = 0.07;
             SqT = SQ_T;
-            if (!rolling)
+            if (!rolling && !charging)
             {
                 Stun = Kind == "gold" ? 0.1 : 0.3;
                 Vx = dir * o.Push * (K.Fly ? 55 : 42);
@@ -360,7 +421,17 @@ namespace ZeroStar
                 else { double q = (p - 0.4) / 0.6, w = Pf.Sin(q * Math.PI) * (1 - q); sx = 1 - 0.14 * w; sy = 1 + 0.16 * w; }
             }
             if (fx.Freeze > 0 && FlashT > 0) jx = (long)Math.Floor(simMs / 34) % 2 != 0 ? 1 : -1;   // 停頓中原地抖
-            if (Kind == "hog" && Hog != null && Hog != "walk")
+            if (Kind == "boar" && Hog != null && Hog != "walk")
+            {
+                // 野豬：刨地（循環）、衝撞（循環）、煞車（衝撞那格放慢）、暈（走路第一格左右晃）
+                bool wf = FlashT > 0; string st = Hog; Anim an; double tt;
+                if (st == "paw") { an = Baked.Anim(wf ? K.WhiteCurl : K.Curl); tt = HogT; }
+                else if (st == "charge") { an = Baked.Anim(wf ? K.WhiteRoll : K.Roll); tt = HogT * 1.4; }
+                else if (st == "skid") { an = Baked.Anim(wf ? K.WhiteRoll : K.Roll); tt = HogT * 0.4; }
+                else { an = wf ? white : anim; tt = 0; }
+                Blit.DrawScaled(frame, an, tt % an.Duration, Xp + jx + (st == "daze" ? Pf.Round(Pf.Sin(Clock * 16)) : 0), Yp, Face < 0, sx, sy);
+            }
+            else if (Kind == "hog" && Hog != null && Hog != "walk")
             {
                 // 刺蝟：縮球（往前播）、滾、展開（倒著播縮球）、頭暈（停在剛展開的那格，左右晃）
                 bool wf = FlashT > 0; string st = Hog; Anim an; double tt;

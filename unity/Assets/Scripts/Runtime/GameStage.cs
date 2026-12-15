@@ -32,7 +32,7 @@ namespace ZeroStar
         public readonly List<ZeroStar.Coins.Coin> GemList = new List<ZeroStar.Coins.Coin>();
         // ---- 傳送門
         public double? PortalX; public double PortalY;
-        static readonly Dictionary<string, int> STAGE_CHEST = new Dictionary<string, int> { ["1-1"] = 0, ["1-2"] = 1, ["1-3"] = 2 };
+        static readonly Dictionary<string, int> STAGE_CHEST = new Dictionary<string, int> { ["1-1"] = 0, ["1-2"] = 1, ["1-3"] = 2, ["2-1"] = 1 };
 
         /// 建立關卡流程需要的東西（祭壇、寶箱、傳送門），照 main.js 載入時的順序
         void InitStage(string id)

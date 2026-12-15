@@ -1,0 +1,99 @@
+// 第 2 章第 1 批（2026-12-15）的檢查：2-1 載得起來、畫得出來（存幾張截圖）、衝撞野豬的動作順序、世界地圖第 2 章的開放條件、第 2 章的掉寶權重。
+// 執行：Unity -batchmode -executeMethod ZeroStar.Tests.Chapter2Test.Run；截圖在 unity/build/outputs/audit/ch2-*.png
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using PixelFX;
+
+namespace ZeroStar.Tests
+{
+    public static class Chapter2Test
+    {
+        [MenuItem("ZeroStar/Tests/Chapter 2")]
+        public static void Run()
+        {
+            var rng = Rnd.R; int width = Game.W;
+            try
+            {
+                Rnd.R = new Rng(2021);
+                Game.W = 384;
+                string output = Path.GetFullPath(Path.Combine(Application.dataPath, "../build/outputs/audit"));
+                Directory.CreateDirectory(output);
+
+                // 1. 世界地圖：打完 1-4 但公會不到 E 級＝還沒開；到 E 級＝開了，出發去 2-1
+                var cl = new HashSet<string> { "1-1", "1-2", "1-3", "1-4" };
+                if (WorldMap.Ch2Open(cl, 2)) throw new Exception("ch2 opened before guild rank E");
+                if (!WorldMap.Ch2Open(cl, 3)) throw new Exception("ch2 not opened after 1-4 + rank E");
+                var wm = new WorldMap(cl, true);
+                if (!wm.Nodes["ch2"].Open || wm.Ch2Stage != "2-1") throw new Exception("ch2 node not open or wrong stage");
+                if (new WorldMap(cl, false).Nodes["ch2"].Open) throw new Exception("ch2 node open without unlock");
+
+                // 2. 2-1：載入、怪物、掉寶權重、往右走 8 秒畫幾張
+                var g = new Game("2-1");
+                g.StartStage();
+                if (!g.Ch2 || Items.ChapterWeights == null) throw new Exception("2-1 not flagged as chapter 2");
+                int boars = g.StageD.Spawns.Count(s => s.K.StartsWith("boar"));
+                if (boars < 3) throw new Exception("2-1 has too few boars: " + boars);
+                var frame = new Frame(Game.W, Game.H); var pixels = new byte[Game.W * Game.H * 4];
+                g.Warm(frame);
+                g.Input.KeyDown("KeyD");
+                for (int i = 0; i < 600; i++)
+                {
+                    g.Tick(Game.STEP); g.SimMs += 1000.0 / 60;
+                    if (i % 150 == 149) Shot(g, frame, pixels, Path.Combine(output, $"ch2-2-1-{i / 150}.png"));
+                }
+
+                // 3. 衝撞野豬：放在主角右邊，應該 刨地 → 衝撞 →（撞到人或時間到）煞車／撞牆暈
+                var h = new Game("2-1"); h.StartStage();
+                h.Enemies.Clear();
+                double px = 300; h.Player.X = px; h.Player.Y = h.Map.FloorAt(px, 0);
+                var b = new Enemy("boar", px + 120, h.Map.FloorAt(px + 120, 0)); h.Enemies.Add(b);
+                if (b.MaxHp != EnemyKind.All["boar"].Hp * Enemy.HP_MUL * 2.4) throw new Exception("chapter 2 HP multiplier not applied");
+                var seen = new List<string>();
+                for (int i = 0; i < 60 * 6 && !b.Dead; i++)
+                {
+                    h.Player.Hp = h.Player.MaxHp;
+                    h.Tick(Game.STEP); h.SimMs += 1000.0 / 60;
+                    string st = b.Hog ?? "walk";
+                    if (seen.Count == 0 || seen[seen.Count - 1] != st) seen.Add(st);
+                }
+                string order = string.Join(">", seen);
+                Debug.Log("[Chapter2] boar states: " + order);
+                if (!order.Contains("paw>charge")) throw new Exception("boar never charged: " + order);
+                if (!(order.Contains("charge>skid") || order.Contains("charge>daze"))) throw new Exception("boar charge never ended: " + order);
+
+                // 4. 撞牆：主角在右邊很遠（不會撞到人），野豬在左牆邊直接開始往左衝 → 撞牆要暈
+                var w = new Game("2-1"); w.StartStage(); w.Enemies.Clear();
+                w.Player.X = 600; w.Player.Y = w.Map.FloorAt(600, 0);
+                var b2 = new Enemy("boar", 90, w.Map.FloorAt(90, 0)) { Awake = true, Hog = "charge", RollDir = -1, Face = -1 }; w.Enemies.Add(b2);
+                bool dazed = false;
+                for (int i = 0; i < 60 * 2 && !dazed; i++) { w.Tick(Game.STEP); w.SimMs += 1000.0 / 60; if (b2.Hog == "daze") dazed = true; }
+                Debug.Log("[Chapter2] boar wall daze: " + dazed);
+                if (!dazed) throw new Exception("boar did not daze after hitting the wall");
+
+                // 5. 掉寶權重：第 2 章 10000 次裡應該有史詩
+                int epic = 0; for (int i = 0; i < 10000; i++) if (Items.RollRarity() == Items.EPIC) epic++;
+                if (epic < 100) throw new Exception("chapter 2 epic weight too low: " + epic);
+                var c1 = new Game("1-2"); c1.StartStage();
+                if (Items.ChapterWeights != null) throw new Exception("chapter weights leaked into 1-2");
+                Debug.Log($"[Chapter2] PASS: map unlock, 2-1 render ({boars} boars), boar {order}, wall daze {dazed}, ch2 epic {epic}/10000");
+            }
+            finally { Rnd.R = rng; Game.W = width; Items.ChapterWeights = null; Enemy.ResetStatics(); }
+        }
+
+        static void Shot(Game g, Frame frame, byte[] pixels, string path)
+        {
+            frame.Clear(); g.Render(frame); frame.SoftLight = true;
+            frame.Composite(pixels, null, 0.8);
+            var flipped = new byte[pixels.Length];
+            for (int y = 0; y < Game.H; y++) Buffer.BlockCopy(pixels, y * Game.W * 4, flipped, (Game.H - 1 - y) * Game.W * 4, Game.W * 4);
+            var t = new Texture2D(Game.W, Game.H, TextureFormat.RGBA32, false);
+            t.LoadRawTextureData(flipped); t.Apply();
+            File.WriteAllBytes(path, t.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(t);
+        }
+    }
+}

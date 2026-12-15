@@ -75,8 +75,9 @@ namespace ZeroStar
         public readonly Dictionary<string, int> FormsOwned = new Dictionary<string, int> { ["star"] = 0 };   // 吸收過的形態 → 多出來的靈核
         public readonly Drops Drops = new Drops();
         public readonly Coins CoinList = new Coins();
-        static readonly Dictionary<string, double> KILL_XP = new Dictionary<string, double> { ["slime"] = 5, ["bat"] = 5, ["trash"] = 12, ["gold"] = 20, ["hog"] = 9, ["shroom"] = 8 };
-        static readonly Dictionary<string, double> DROP_RATE = new Dictionary<string, double> { ["slime"] = 0.1, ["bat"] = 0.1, ["trash"] = 0.35, ["gold"] = 1, ["hog"] = 0.2, ["shroom"] = 0.15 };
+        public bool Ch2;   // 第 2 章的關卡
+        static readonly Dictionary<string, double> KILL_XP = new Dictionary<string, double> { ["slime"] = 5, ["bat"] = 5, ["trash"] = 12, ["gold"] = 20, ["hog"] = 9, ["shroom"] = 8, ["boar"] = 14 };
+        static readonly Dictionary<string, double> DROP_RATE = new Dictionary<string, double> { ["slime"] = 0.1, ["bat"] = 0.1, ["trash"] = 0.35, ["gold"] = 1, ["hog"] = 0.2, ["shroom"] = 0.15, ["boar"] = 0.3 };
         const double ABSORB_T = 1;
         double? absorbHp; double absorbTick; public Drops.Drop AbsorbNear;
         int IlvlNow(int bonus = 0) => Lv + bonus + (int)Math.Floor(Rnd.Next() * 2);
@@ -401,6 +402,10 @@ namespace ZeroStar
             VIEW_DY = (int)Pf.Round((Town ? 0.10 : 0.05) * H / ZOOM);
             Zoom = Town ? TOWN_ZOOM : ZOOM;   // 2026-11-12：城鎮鏡頭拉遠，一個畫面看得到兩棟店
             Enemy.ResetStatics();
+            // 2026-12-15 第 2 章：怪比較硬（生命 ×2.4）、比較痛（×1.7），經驗 ×2.5、金幣 ×1.5；掉寶改用第 2 章的稀有度（菁英史詩 5%）
+            Ch2 = stage.StartsWith("2-");
+            if (Ch2) { Enemy.HpMul = 2.4; Enemy.DmgMul = 1.7; }
+            Items.ChapterWeights = Ch2 ? Items.CH2_WEIGHTS : null;
             SceneLight.Reset();
             Fresh = Items.StarterGear();
             if (from != null) CarryOver(from);
@@ -626,7 +631,7 @@ namespace ZeroStar
         public void Land(double x, double y, bool hard) { Sfx(hard ? "land:true" : "land"); Combat.Dust("land", x, y, hard); Props.Landing(x, y, hard); Scenery.Landing(x, y, hard); }
         public void Dust(double x, double y, int n) { Fx.Spawn(Baked.Anim("dust"), Pf.Round(x), Pf.Round(y), Rnd.Next() < 0.5, speed: 1.8); }
         public void DropCoins(double x, double y, int n) { CoinList.Drop(x, y, n); }
-        static readonly Dictionary<string, string> CORE_FROM = new Dictionary<string, string> { ["slime"] = "slime", ["bat"] = "bat", ["trash"] = "can", ["hog"] = "spike", ["shroom"] = "bat" };   // 毒菇怪：毒的核拿來升級蝠翼星（第 2 章小怪不給新形態）
+        static readonly Dictionary<string, string> CORE_FROM = new Dictionary<string, string> { ["slime"] = "slime", ["bat"] = "bat", ["trash"] = "can", ["hog"] = "spike", ["shroom"] = "bat", ["boar"] = "can" };   // 毒菇怪：毒的核拿來升級蝠翼星（第 2 章小怪不給新形態）
         /// forms.js 的 coreChance：還沒有這個形態時比較容易掉
         (string id, double p) CoreChance(string kind)
         {
@@ -654,7 +659,7 @@ namespace ZeroStar
             if (Kills == 30) Say.Show("系統：……三十隻了。你真的只是一塊碎片嗎？");
             if (Kills == 100) Say.Show("系統：好啦，我承認你有一點點厲害。");
             if (e.Kind == "gold") Say.Show("系統：金幣史萊姆！今晚加菜！");
-            GainXp((KILL_XP.TryGetValue(e.Kind, out var kx) ? kx : 5) * (e.Elite ? 4 : 1));
+            GainXp((KILL_XP.TryGetValue(e.Kind, out var kx) ? kx : 5) * (e.Elite ? 4 : 1) * (Ch2 ? 2.5 : 1));
             var (coreId, coreP) = CoreChance(e.Kind);
             if (e.Core != null) { var bb = e.Box(); Drops.Add(Items.MakeCore(e.Core), e.X, (bb.y0 + bb.y1) / 2, 1); }   // 關卡指定必掉
             else if (coreId != null && !StageD.Paced && Rnd.Next() < (e.Elite ? Math.Min(1, coreP * 4) : coreP)) { var bb = e.Box(); Drops.Add(Items.MakeCore(coreId), e.X, (bb.y0 + bb.y1) / 2); }
@@ -663,7 +668,7 @@ namespace ZeroStar
             {
                 int minR = e.Kind == "gold" || e.Elite ? Items.FINE : 0;
                 if (e.Elite && EliteLegend()) { int il = IlvlNow(1); DropItem(e.X, cy, minR, il, Items.LEGEND); }
-                else if (e.Elite && Rnd.Next() < 0.03) { int il = IlvlNow(1); DropItem(e.X, cy, minR, il, Items.EPIC); }
+                else if (e.Elite && Rnd.Next() < (Ch2 ? 0.05 : 0.03)) { int il = IlvlNow(1); DropItem(e.X, cy, minR, il, Items.EPIC); }
                 else { int il = IlvlNow(e.Kind == "trash" || e.Elite ? 1 : 0); DropItem(e.X, cy, minR, il); }
             }
             // 傳說「爆炸頭礦工帽」：擊殺時 25% 爆炸，會連鎖（最多 6 次）
@@ -862,7 +867,7 @@ namespace ZeroStar
                 var e = Enemies[ei];
                 if (e.Dead) continue;
                 e.Update(dt, Player, this);
-                bool rolling = e.Hog == "roll";   // 刺蝟滾過來比較痛；撞到人就停下來展開
+                bool rolling = e.Hog == "roll" || (e.Kind == "boar" && e.Hog == "charge");   // 刺蝟滾過來、野豬衝過來比較痛；撞到人就停下來
                 if (e.K.Dmg > 0 && (e.Stun <= 0 || rolling) && e.HitBox().Overlaps(new Box(Player.X - 8, Player.X + 8, Player.Y - 22, Player.Y)) && Player.Hurt(rolling ? e.K.RollDmg : e.K.Dmg, e.X, this))
                 {
                     e.Vx = (e.X >= Player.X ? 1 : -1) * 120;

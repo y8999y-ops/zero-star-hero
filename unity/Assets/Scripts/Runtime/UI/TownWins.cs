@@ -15,7 +15,7 @@ namespace ZeroStar.UI
     public static class TownWins
     {
         public static Win W; public static UiFx Fx; public static Action OpenBag;
-        static readonly Dictionary<string, string> ENEMY = new Dictionary<string, string> { ["slime"] = "史萊姆", ["bat"] = "蝙蝠", ["trash"] = "垃圾桶怪", ["hog"] = "刺蝟", ["elite"] = "菁英魔物" };
+        static readonly Dictionary<string, string> ENEMY = new Dictionary<string, string> { ["slime"] = "史萊姆", ["bat"] = "蝙蝠", ["trash"] = "垃圾桶怪", ["hog"] = "刺蝟", ["boar"] = "衝撞野豬", ["elite"] = "菁英魔物" };
         static readonly Dictionary<string, string> SYS_ICON = new Dictionary<string, string> { ["out11"] = "star", ["reg"] = "guild", ["guild1"] = "seal", ["core1"] = "core_slime", ["forge2"] = "hammer", ["meal1"] = "bowl", ["reroll1"] = "dice", ["rankE"] = "guild", ["forms3"] = "star", ["boss1"] = "q_kill" };
         static readonly Dictionary<string, string> SYS_DESC = new Dictionary<string, string>
         {

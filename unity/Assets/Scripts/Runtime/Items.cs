@@ -228,10 +228,13 @@ namespace ZeroStar
         public static double Growth(int ilvl) => 1 + 0.02 * (ilvl - 1);
         public static double PlusMul(int p) => 1 + 0.05 * p;
 
+        /// 第 2 章的關卡（裝備系統企劃 11.1）：普通／精良／稀有／史詩＝70／20／8／2；null＝照 RARITY 的權重（第 1 章 80／15／5／0）
+        public static double[] ChapterWeights;
+        public static readonly double[] CH2_WEIGHTS = { 70, 20, 8, 2, 0, 0 };
         /// 抽稀有度。mf＝掉寶率加成（%），minR＝保底
         public static int RollRarity(double mf = 0, int minR = 0)
         {
-            var w = RARITY.Select((r, i) => i < minR ? 0 : r.Weight * (i >= FINE ? 1 + mf / 100 : 1)).ToArray();
+            var w = RARITY.Select((r, i) => i < minR ? 0 : (ChapterWeights?[i] ?? r.Weight) * (i >= FINE ? 1 + mf / 100 : 1)).ToArray();
             if (w.All(v => v == 0)) return minR;
             double x = Rnd.Next() * w.Sum();
             for (int i = 0; i < w.Length; i++) if ((x -= w[i]) < 0) return i;

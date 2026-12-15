@@ -22,7 +22,7 @@ export const H = 216;
 export const LEVEL_W = LAYOUT.w;
 export const THEME = LAYOUT.theme;
 export { STAGE_ID };
-const S = { abyss: 0, junk: 100, cave: 200, lair: 300 }[THEME] ?? 0;
+const S = { abyss: 0, junk: 100, cave: 200, lair: 300, forest: 400 }[THEME] ?? 0;
 const JUNKY = THEME === "junk" || THEME === "lair";   // 巢穴＝垃圾山的最深處   // 亂數種子錯開，每關長得不一樣
 export const FLOOR = 184;
 export const WALL = 16;
@@ -46,11 +46,35 @@ const ART = await loadArt(["valley/back", "valley/far", "valley/mid", "valley/ne
   "themes/abyss-upfar", "themes/abyss-upmid", "themes/junk-upfar", "themes/junk-upmid", "themes/cave-upfar", "themes/cave-upmid",
   "themes/platform-junk-top", "themes/platform-junk-tile", "themes/platform-junk-bottom", "themes/platform-cave-top", "themes/platform-cave-tile", "themes/platform-cave-bottom",
   "themes/terrain-abyss", "themes/terrain-junk", "themes/terrain-cave",
+  // 2026-12-15 第 2 章：森林主題（2026-11-17 通過的森林層、小物件；地形九宮格由 art/工具/場景/build-terrain-forest.py 用通過的地面拼出來）
+  "themes/forest-back", "themes/forest-far", "themes/forest-mid", "themes/forest-near", "themes/forest-fg",
+  "themes/terrain-forest", "themes/platform-forest-top", "themes/platform-forest-tile", "themes/platform-forest-bottom",
+  "props/forest-deco", "props/forest-plants",
   ...Array.from({ length: 12 }, (_, i) => `themes/lair-${i}`)]);
 const C = (s) => hex(s) >>> 0;
 // 特效補強 4（美術需求 B2）：垃圾山、巢穴換掉遠景＋近景，洞窟換掉中景＋近景（bg-art.js）；深淵照舊用山谷那套
 const THEME_BG = Object.fromEntries((THEME_LAYERS[THEME] ?? []).map((k) => { const t = THEME === "lair" ? "junk" : THEME; return [k, ART[`themes/${t}-${k}`] ?? genLayer(k, t)]; }));
-const layerArt = (k) => THEME_BG[k] ?? ART["valley/" + k];
+// 森林：五層都換，都做成跟山谷的層一樣 216 高、貼齊畫面底部：
+//   far（樹梢剪影）上面補透明；mid、near 的頂端是一刀切齊的樹冠，上面補「最上面那幾列重複」（樹冠往上接，不會有一條硬邊）；
+//   fg 的大蕨葉原本從第 126 列就很密，會蓋住遊玩層 → 第 90 列以下整段往下移 44 列（只露出葉尖），上面垂下來的葉子不動
+const padH = (a, rep = false) => {
+  if (!a || a.h >= H) return a;
+  const px = new Uint32Array(a.w * H), d = H - a.h; px.set(a.px, d * a.w);
+  if (rep) for (let y = 0; y < d; y++) px.set(a.px.subarray((y % a.h) * a.w, (y % a.h + 1) * a.w), y * a.w);
+  return { w: a.w, h: H, px };
+};
+const fernDown = (a, cut = 90, dy = 44) => {
+  if (!a) return a;
+  const px = new Uint32Array(a.w * a.h);
+  px.set(a.px.subarray(0, cut * a.w));
+  for (let y = cut; y + dy < a.h; y++) px.set(a.px.subarray(y * a.w, (y + 1) * a.w), (y + dy) * a.w);
+  return { w: a.w, h: a.h, px };
+};
+const FOREST = THEME === "forest" ? {
+  back: padH(ART["themes/forest-back"]), far: padH(ART["themes/forest-far"]), mid: padH(ART["themes/forest-mid"], true),
+  near: padH(ART["themes/forest-near"], true), fg: fernDown(padH(ART["themes/forest-fg"])),
+} : null;
+const layerArt = (k) => FOREST?.[k] ?? THEME_BG[k] ?? ART["valley/" + k];
 const dim = (c, k) => 0xff000000 | ((((c >>> 16) & 255) * k) << 16) | ((((c >>> 8) & 255) * k) << 8) | ((c & 255) * k);
 const PAR = { 0: 0.05, 1: 0.12, 2: 0.3, 3: 0.6, F: 1.35 };
 const BACK_COLOR = C("#07070f");
@@ -71,12 +95,15 @@ const KIT = {
   rocks: ["props/rocks", 50, 47, [1, 2, 3, 4]], bigRocks: ["props/rocks", 50, 47, [5, 6, 7]],
   junk: ["props/junk", 87, 66, [0, 1, 2, 3, 4, 6, 7]], gold: ["props/crystals", 40, 32, [1, 2]], cyan: ["props/crystals", 40, 32, [4, 5]],
   grass: ["props/grass", 24, 24, [0, 1, 2, 3, 4, 5, 6, 7]], shrooms: ["props/flowers", 32, 32, [4, 5, 6]],
+  // 森林：forest-deco 8 格 50×54（樹樁、倒木、苔石、小石堆、蜂窩、路牌、柴堆、松果），forest-plants 8 格 72×63（大蕨、小蕨、草、紅菇、藍菇、紫菇、白花、灌木）
+  fdeco: ["props/forest-deco", 50, 54, [0, 1, 2, 3, 6, 7]], fplant: ["props/forest-plants", 72, 63, [0, 1, 2, 3, 5, 6, 7]], fglow: ["props/forest-plants", 72, 63, [4]],
 };
 const MIX = {
   abyss: { gap: 70, pick: ["rocks", "grass", "grass", "shrooms", "junk", "cyan", "rocks", "grass"] },
   junk: { gap: 54, pick: ["junk", "junk", "grass", "rocks", "junk", "gold", "junk", "grass"] },
   cave: { gap: 64, pick: ["cyan", "rocks", "grass", "cyan", "bigRocks", "shrooms", "cyan", "grass"] },
   lair: { gap: 90, pick: ["junk", "rocks", "grass", "junk"] },
+  forest: { gap: 58, pick: ["fplant", "fdeco", "fplant", "fglow", "fplant", "fdeco", "fplant", "fplant"] },
 }[THEME];
 
 /** 道具貼在 (x0, 地面 fy) 時：底部幾列有像素的每一欄，下面都要是地、上面不能是牆 */
@@ -151,7 +178,7 @@ function build() {
   // 10 批（美術需求 A4）：垃圾山、巢穴用木板垃圾平台，洞窟用苔蘚岩架（platform-art.js）；深淵照舊
   // 2026-12-01：垃圾山、洞窟的平台改用通過的三段零件（左端＋中段重複＋右端，art/3-已通過/themes/platform-*）：
   //   先整條鋪中段，兩端蓋上去（平台比兩端加起來還窄時，各畫一半）；中段第一列有像素的那列對齊可以站的頂面
-  const PKIT = JUNKY ? "junk" : THEME === "cave" ? "cave" : null, KL = PKIT && ART[`themes/platform-${PKIT}-top`], KT = PKIT && ART[`themes/platform-${PKIT}-tile`], KR = PKIT && ART[`themes/platform-${PKIT}-bottom`];
+  const PKIT = JUNKY ? "junk" : THEME === "cave" || THEME === "forest" ? THEME : null, KL = PKIT && ART[`themes/platform-${PKIT}-top`], KT = PKIT && ART[`themes/platform-${PKIT}-tile`], KR = PKIT && ART[`themes/platform-${PKIT}-bottom`];
   if (KL && KT && KR) {
     let surf = 0; while (surf < KT.h - 1 && !KT.px.subarray(surf * KT.w, (surf + 1) * KT.w).some((c) => c)) surf++;
     const Hh = Math.max(KL.h, KT.h, KR.h);
@@ -243,7 +270,7 @@ const cool = (c, t) => 0xff000000 | ((((c >>> 16) & 255) * (1 - t) + COOL[2] * t
 /** 畫背景＋遊玩層。lv 是 light.js 算出來的亮度（螢幕座標，小數）：照到的地方加上光源的顏色。 */
 export function drawLevel(frame, lv) {
   const W = frame.w, cx = frame.ox | 0, cy = frame.oy | 0, out = frame.color, V = vignette(W), [TR, TG, TB] = tintOf(), LB = frame.light;
-  const B = ART["valley/back"], F1 = layerArt("far"), M2 = layerArt("mid"), N3 = layerArt("near");
+  const B = layerArt("back"), F1 = layerArt("far"), M2 = layerArt("mid"), N3 = layerArt("near");
   const o0 = Math.floor(cx * PAR[0]), o1 = Math.floor(cx * PAR[1]), o2 = Math.floor(cx * PAR[2]), o3 = Math.floor(cx * PAR[3]);
   for (let y = 0; y < H; y++) {
     const wy = y + cy, row = y * W;
@@ -288,7 +315,7 @@ export function drawLevel(frame, lv) {
 
 /** 前景：在角色和特效之後畫，蓋在最上面（往上收 FG_DROP 格，只露出垂掛岩塊的下半和地上的剪影）。 */
 export function drawForeground(frame) {
-  const FGI = ART["valley/fg"];
+  const FGI = layerArt("fg");
   if (!FGI) return;
   const W = frame.w, cy = frame.oy | 0, out = frame.color, of = Math.floor((frame.ox | 0) * PAR.F);
   for (let y = 0; y < H; y++) {
@@ -352,7 +379,7 @@ export function drawAtmosphere(frame, time) {
 export function sceneLights(camX, W, time) {
   const list = [];
   for (const t of TORCH_POS) list.push({ x: t.x, y: t.y - 26, r: 74 + (Math.floor(time * 8) % 3), lv: 3, col: "#ff8a3a" });
-  const o = camX * PAR[3], W3 = ART["valley/near"]?.w || 896;
+  const o = camX * PAR[3], W3 = layerArt("near")?.w || 896;
   for (const c of CRYSTAL_LIGHTS) {
     const k = Math.round((o - c.x + W / 2) / W3);
     list.push({ x: c.x + k * W3, y: c.y, r: c.r, lv: c.lv, par: PAR[3], col: "#46d4e8" });
@@ -365,5 +392,5 @@ export function sceneLights(camX, W, time) {
 /** Unity 轉移用（game/tools/unity/unity-export.mjs）：把載入時烘好的場景資料交出去。網頁版不會用到。 */
 export const BAKED_LEVEL = () => ({
   PF, PFE, CRYSTAL_LIGHTS, PROP_LIGHTS, BIG_CRYSTALS, UP_FAR, UP_MID, UH, PIN, TALL,
-  layers: { back: ART["valley/back"], far: layerArt("far"), mid: layerArt("mid"), near: layerArt("near"), fg: ART["valley/fg"] },
+  layers: { back: layerArt("back"), far: layerArt("far"), mid: layerArt("mid"), near: layerArt("near"), fg: layerArt("fg") },
 });

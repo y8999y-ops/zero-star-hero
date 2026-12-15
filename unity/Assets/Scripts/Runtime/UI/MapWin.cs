@@ -10,7 +10,7 @@ namespace ZeroStar.UI
 {
     public class MapWin
     {
-        static readonly Dictionary<string, string> NOTE = new Dictionary<string, string> { ["1-1"] = "主角掉下來的地方，系統教你怎麼打", ["1-2"] = "垃圾桶怪很多", ["1-3"] = "蝙蝠群、菁英", ["1-4"] = "王：大胃王史萊姆" };
+        static readonly Dictionary<string, string> NOTE = new Dictionary<string, string> { ["1-1"] = "主角掉下來的地方，系統教你怎麼打", ["1-2"] = "垃圾桶怪很多", ["1-3"] = "蝙蝠群、菁英", ["1-4"] = "王：大胃王史萊姆", ["2-1"] = "刺蝟、衝撞野豬。霧還很淡" };
         readonly VisualElement overlay, box, mapEl, card, closeX; readonly Label tip, msg;
         Texture2D tex; byte[] rgba; WorldMap map; string shownSel; float popT = 9, msgT, openT = 9;
         public bool Open => map != null;
@@ -136,10 +136,19 @@ namespace ZeroStar.UI
             }
             else if (id == "endless") { Thumb(ThumbTex("endless"), 232f / 157); Name("無限討伐"); note = "怪一直出，打到你手痠為止"; }
             else if (id == "town") { Name("碎星鎮"); note = "先不出發，留在鎮上"; }
-            else { Thumb(FogTex(), 116f / 78); Name("第 2 章　迷霧森林"); note = "霧太濃了，現在還過不去"; }
+            else if (n.Open)
+            {
+                // 第 2 章開了：顯示要去的那一關
+                string cs = map.Ch2Stage; Thumb(ThumbTex(cs) ?? FogTex(), 232f / 157);
+                string sn = StageData.Get(cs).Name;
+                Name(cs, "#ffd84a"); Name(sn.StartsWith(cs) ? sn.Substring(cs.Length).Trim() : sn);
+                if (n.Cleared) Em("已通關", true); else if (n.Fresh) Em("NEW", false);
+                note = NOTE.TryGetValue(cs, out var nn) ? nn : "第 2 章　迷霧森林";
+            }
+            else { Thumb(FogTex(), 116f / 78); Name("第 2 章　迷霧森林"); note = "霧太濃了。打倒大胃王、公會升到 E 級才過得去"; }
             card.Add(nameRow);
             var nt = Text(card, note, 12, "#c8bedc"); nt.style.whiteSpace = WhiteSpace.Normal; nt.style.marginBottom = 4;
-            if (id != "ch2")
+            if (id != "ch2" || n.Open)
             {
                 var b = Box(card); b.style.height = 34; b.style.alignItems = Align.Center; b.style.justifyContent = Justify.Center; b.pickingMode = PickingMode.Position;
                 string skin = id == "town" ? "b-plain" : "b-go"; Nine(b, skin + "-n", 8, 8);

@@ -141,7 +141,32 @@ export const STAGE_TEST = {
 };
 // 無限模式：用原本的 1-1（一個畫面高），只有起點和出口會用到
 export const STAGE_ENDLESS = { ...STAGE_1_1, start: { x: 200, y: 184 }, exitX: 2318, exitY: 0, altars: [], spawns: [], caches: [], features: [], events: [] };
-export const STAGES = { endless: STAGE_ENDLESS, "1-1": STAGE_1_1, "1-2": STAGE_1_2, "1-3": STAGE_1_3, "1-4": STAGE_1_4, test: STAGE_TEST };
+// 2-1 森林入口（2026-12-15，第 2 章第 1 批，只在 Unity 玩；網頁版沒有野豬）：刺蝟和衝撞野豬，最後一段兩隻菁英
+export const STAGE_2_1 = {
+  name: "2-1 森林入口",
+  start: { x: 80, y: 184 },
+  exitX: 3110, exitY: 176,
+  features: [{ t: "vein", x: 2300, y: 184 }],
+  hazards: [],
+  altars: [{ x: 760, y: 168 }, { x: 1600, y: 184 }, { x: 2520, y: 184 }],
+  spawns: [
+    { k: "slime", x: 300, y: 184 }, { k: "hog", x: 420, y: 184 }, { k: "slime", x: 640, y: 184 }, { k: "hog", x: 860, y: 168 },
+    { k: "boar", x: 1080, y: 152 }, { k: "hog", x: 1260, y: 168 }, { k: "slime", x: 1340, y: 168 }, { k: "bat", x: 1240, y: 80 },
+    { k: "boar", x: 1560, y: 184 }, { k: "hog", x: 1760, y: 184 }, { k: "hogE", x: 1900, y: 184 }, { k: "hog", x: 2100, y: 152 },
+    { k: "boar", x: 2300, y: 184 }, { k: "slime", x: 2400, y: 184 }, { k: "hog", x: 2660, y: 184 }, { k: "boarE", x: 2950, y: 176 },
+    { k: "bat", x: 2600, y: 90 }, { k: "hog", x: 3050, y: 176 },
+  ],
+  intro: ["系統：迷霧森林。霧還很淡，樹倒是多到數不完。", "系統：公會說這裡的魔物最近一直往碎星鎮衝。……我們去讓牠們改變心意。"],
+  caches: [{ x: 575, y: 112, n: 8 }, { x: 1245, y: 96, n: 9 }, { x: 1785, y: 112, n: 9 }, { x: 2515, y: 112, n: 10 }],
+  events: [
+    { x: 380, say: "系統：那顆刺球是刺蝟。縮起來滾過來的時候，別硬碰。", waves: [[["hog", 1], ["slime", -1]], [["hog", 1], ["hog", -1], ["slime", 1]]] },
+    { x: 1000, say: "系統：那隻在刨土的……是野豬。牠低頭噴氣就是要衝了，閃開。撞到樹會暈一下。", waves: [[["boar", 1]], [["boar", 1], ["hog", -1], ["slime", 1]]] },
+    { x: 1820, say: "系統：體型不太對的那隻是菁英。……森林的菁英比較兇。", waves: [[["hogE", 1], ["hog", -1]], [["boar", 1], ["boar", -1], ["bat", 0]]] },
+    { x: 2700, say: "系統：最後一段。前面那隻野豬……牙比我的手還長。我沒有手。", waves: [[["boarE", 1], ["hog", -1], ["hog", 1]], [["boar", 1], ["boar", -1], ["bat", 0], ["gold", -1]]] },
+    { x: 3000, say: "系統：霧開始變濃了。再往裡面……就看不清楚了。" },
+  ],
+};
+export const STAGES = { endless: STAGE_ENDLESS, "1-1": STAGE_1_1, "1-2": STAGE_1_2, "1-3": STAGE_1_3, "1-4": STAGE_1_4, "2-1": STAGE_2_1, test: STAGE_TEST };
 
 const SAY_TIME = 3.2, HINT_TIME = 5;
 

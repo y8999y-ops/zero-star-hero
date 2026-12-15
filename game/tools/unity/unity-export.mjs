@@ -101,6 +101,16 @@ const comboKeys = {};   // 形態 → [{ anim 名稱, 招式 }]
     anims.shroomWhite = bake(shroom, WH);
     anims.shroomWhitePuff = { ...bake(shroom, { ...WH, mode: "puff" }), loop: false };
     anims.poofShroom = bake(poof, { palette: ["#2a0e3a", "#4a1a5e", "#6c2a82", "#9242a6", "#b86ac6", "#c8f05a"], light: 0.4 });
+    // 2026-12-15 第 2 章第 1 批：衝撞野豬（game/fx/forest/boar.js）：走、刨地（衝之前的預兆）、衝撞；閃白；菁英紅色
+    const boar = await import("../../fx/forest/boar.js");
+    const BW = { palette: fl(7), tusk: fl(3), moss: fl(4), dust: fl(3), shard: fl(4), light: 0 };
+    const BR = { palette: ["#120606", "#2a0c0a", "#4a1410", "#6c1e16", "#922c20", "#b84634", "#e2785a"], moss: ["#2a0e0a", "#5a1a12", "#8c2a1a", "#c4462a"], light: 0.52 };
+    for (const [n, o] of [["", { light: 0.52 }], ["White", BW], ["Elite", BR]]) {
+      anims[`boar${n}Walk`] = bake(boar, o);
+      anims[`boar${n}Paw`] = bake(boar, { ...o, mode: "paw" });
+      anims[`boar${n}Charge`] = bake(boar, { ...o, mode: "charge" });
+    }
+    anims.poofBoar = bake(poof, { palette: ["#1a120c", "#3a2618", "#563a24", "#765234", "#9a6e48", "#c49a6e"], light: 0.4 });
   }
   for (const [form, F] of Object.entries(FORMS)) {
     comboKeys[form] = BAKED_COMBOS.COMBO_DEF[F.combo].map((s, i) => { const n = `atk:${form}:${i}`; anims[n] = slashAnim(s.mod, form); return n; });

@@ -13,6 +13,12 @@ namespace ZeroStar
     {
         public static readonly string[] ORDER = { "town", "1-1", "1-2", "1-3", "1-4", "endless", "ch2" };   // 鍵盤 ← → 的順序
         public static readonly string[] STAGES = { "1-1", "1-2", "1-3", "1-4" };
+        /// 第 2 章的關卡（2026-12-15 第 1 批只有 2-1）：地圖上只有一個「第 2 章」地點，出發＝去還沒打過的第一關
+        public static readonly string[] CH2 = { "2-1" };
+        /// 第 2 章開放：打完 1-4 而且公會到 E 級（委託做完 3 個，企劃書 8b）
+        public static bool Ch2Open(ICollection<string> cleared, int guildDone) => cleared.Contains("1-4") && guildDone >= 3;
+        public string Ch2Stage => CH2.FirstOrDefault(id => !cleared.Contains(id)) ?? CH2[CH2.Length - 1];
+        readonly ICollection<string> cleared;
         public class NodeSt { public bool Open, Cleared, Fresh; }
         public class HeroSt { public double X, Y, Dist; public string At; public List<double[]> Path = new List<double[]>(); public double Face = 1; }
 
@@ -24,13 +30,15 @@ namespace ZeroStar
         public readonly HeroSt Hero;
 
         /// cleared：打過的關卡。一開始選：還沒打過的最新一關，都打過就選最後一關
-        public WorldMap(ICollection<string> cleared)
+        public WorldMap(ICollection<string> cleared, bool ch2Open = false)
         {
+            this.cleared = cleared;
             Frame = new Frame(D.W, D.H);
             Unlocked = STAGES.Where((id, i) => i == 0 || cleared.Contains(STAGES[i - 1])).ToList();
             var open = new HashSet<string>(new[] { "town", "endless" }.Concat(Unlocked));
             foreach (var id in ORDER) Nodes[id] = new NodeSt { Open = open.Contains(id) || id == "ch2", Cleared = cleared.Contains(id), Fresh = Unlocked.Contains(id) && !cleared.Contains(id) };
-            Nodes["ch2"].Open = false;
+            Nodes["ch2"].Open = ch2Open;
+            Nodes["ch2"].Cleared = CH2.All(cleared.Contains); Nodes["ch2"].Fresh = ch2Open && !Nodes["ch2"].Cleared;
             string first = Enumerable.Reverse(Unlocked).FirstOrDefault(id => !cleared.Contains(id)) ?? (Unlocked.Count > 0 ? Unlocked[Unlocked.Count - 1] : "1-1");
             var t = D.Nodes["town"];
             Hero = new HeroSt { X = t.x, Y = t.y, At = "town" };
@@ -41,7 +49,7 @@ namespace ZeroStar
         public bool Select(string id)
         {
             if (id == null) return false;
-            if (Sel == id) return id != "ch2";
+            if (Sel == id) return id != "ch2" || Nodes["ch2"].Open;
             Sel = id;
             if (Nodes[id].Open) { Hero.Path = Route(Hero.At, id); Hero.At = id; }   // 第 2 章還沒開：只看資訊，不走過去
             return false;
@@ -204,7 +212,8 @@ namespace ZeroStar
                 }
             }
             // 迷霧：沒開的地方蓋一團雲（第 2 章整片在霧裡）。邊緣用雜訊切成一塊一塊，上面亮下面暗，慢慢飄
-            var zones = new List<(double x, double y, double rx, double ry)> { (N("ch2").x, N("ch2").y, 62, 48) };
+            var zones = new List<(double x, double y, double rx, double ry)>();
+            if (!IsOpen("ch2")) zones.Add((N("ch2").x, N("ch2").y, 62, 48));   // 第 2 章開了：霧散掉，只剩木牌
             foreach (var id in new[] { "1-1", "1-2", "1-3", "1-4", "endless" }) if (!IsOpen(id)) zones.Add((N(id).x, N(id).y - LMY + 4, 24, 20));
             foreach (var z in zones)
                 for (double y = Math.Max(0, Math.Floor(z.y - z.ry)); y < Math.Min(H, z.y + z.ry); y++)
