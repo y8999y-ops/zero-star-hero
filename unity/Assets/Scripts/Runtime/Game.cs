@@ -76,8 +76,8 @@ namespace ZeroStar
         public readonly Drops Drops = new Drops();
         public readonly Coins CoinList = new Coins();
         public bool Ch2;   // 第 2 章的關卡
-        static readonly Dictionary<string, double> KILL_XP = new Dictionary<string, double> { ["slime"] = 5, ["bat"] = 5, ["trash"] = 12, ["gold"] = 20, ["hog"] = 9, ["shroom"] = 8, ["boar"] = 14 };
-        static readonly Dictionary<string, double> DROP_RATE = new Dictionary<string, double> { ["slime"] = 0.1, ["bat"] = 0.1, ["trash"] = 0.35, ["gold"] = 1, ["hog"] = 0.2, ["shroom"] = 0.15, ["boar"] = 0.3 };
+        static readonly Dictionary<string, double> KILL_XP = new Dictionary<string, double> { ["slime"] = 5, ["bat"] = 5, ["trash"] = 12, ["gold"] = 20, ["hog"] = 9, ["shroom"] = 8, ["boar"] = 14, ["wisp"] = 10, ["vine"] = 12 };
+        static readonly Dictionary<string, double> DROP_RATE = new Dictionary<string, double> { ["slime"] = 0.1, ["bat"] = 0.1, ["trash"] = 0.35, ["gold"] = 1, ["hog"] = 0.2, ["shroom"] = 0.15, ["boar"] = 0.3, ["wisp"] = 0.2, ["vine"] = 0.25 };
         const double ABSORB_T = 1;
         double? absorbHp; double absorbTick; public Drops.Drop AbsorbNear;
         int IlvlNow(int bonus = 0) => Lv + bonus + (int)Math.Floor(Rnd.Next() * 2);
@@ -631,7 +631,7 @@ namespace ZeroStar
         public void Land(double x, double y, bool hard) { Sfx(hard ? "land:true" : "land"); Combat.Dust("land", x, y, hard); Props.Landing(x, y, hard); Scenery.Landing(x, y, hard); }
         public void Dust(double x, double y, int n) { Fx.Spawn(Baked.Anim("dust"), Pf.Round(x), Pf.Round(y), Rnd.Next() < 0.5, speed: 1.8); }
         public void DropCoins(double x, double y, int n) { CoinList.Drop(x, y, n); }
-        static readonly Dictionary<string, string> CORE_FROM = new Dictionary<string, string> { ["slime"] = "slime", ["bat"] = "bat", ["trash"] = "can", ["hog"] = "spike", ["shroom"] = "bat", ["boar"] = "can" };   // 毒菇怪：毒的核拿來升級蝠翼星（第 2 章小怪不給新形態）
+        static readonly Dictionary<string, string> CORE_FROM = new Dictionary<string, string> { ["slime"] = "slime", ["bat"] = "bat", ["trash"] = "can", ["hog"] = "spike", ["shroom"] = "bat", ["boar"] = "can", ["wisp"] = "star", ["vine"] = "slime" };   // 毒菇怪：毒的核拿來升級蝠翼星（第 2 章小怪不給新形態）
         /// forms.js 的 coreChance：還沒有這個形態時比較容易掉
         (string id, double p) CoreChance(string kind)
         {
@@ -773,7 +773,7 @@ namespace ZeroStar
                 for (int j = i + 1; j < Enemies.Count; j++)
                 {
                     var b = Enemies[j];
-                    if (a.K.Fly != b.K.Fly || a.IsBoss || b.IsBoss) continue;
+                    if (a.K.Fly != b.K.Fly || a.IsBoss || b.IsBoss || a.Kind == "vine" || b.Kind == "vine") continue;   // 食人藤長在地上，不會被擠開
                     double dx = b.Xp - a.Xp, dy = b.Yp - a.Yp, min = a.K.W + b.K.W - 4;
                     if (Math.Abs(dx) < min && Math.Abs(dy) < (a.K.Fly ? 16 : 6))
                     {
@@ -867,7 +867,8 @@ namespace ZeroStar
                 var e = Enemies[ei];
                 if (e.Dead) continue;
                 e.Update(dt, Player, this);
-                bool rolling = e.Hog == "roll" || (e.Kind == "boar" && e.Hog == "charge");   // 刺蝟滾過來、野豬衝過來比較痛；撞到人就停下來
+                bool rolling = e.Hog == "roll" || ((e.Kind == "boar" || e.Kind == "wisp") && e.Hog == "charge");   // 刺蝟滾過來、野豬和鬼火衝過來比較痛；撞到人就停下來
+                if (e.Kind == "wisp" && (!e.Awake || e.Hog == "appear")) continue;   // 鬼火還在霧裡、正在現身：碰到不痛
                 if (e.K.Dmg > 0 && (e.Stun <= 0 || rolling) && e.HitBox().Overlaps(new Box(Player.X - 8, Player.X + 8, Player.Y - 22, Player.Y)) && Player.Hurt(rolling ? e.K.RollDmg : e.K.Dmg, e.X, this))
                 {
                     e.Vx = (e.X >= Player.X ? 1 : -1) * 120;
@@ -1079,6 +1080,7 @@ namespace ZeroStar
             if (!Town) DrawLowHp(frame);
             if (Town && !TownUnderground) { TownPuddles.Player(Player.X, Player.Vx, Player.Grounded, Player.Y); TownArt.DrawWeather(frame, sceneClock); TownArt.DrawFg(frame, Player.X, Player.Y); }
             if (Director?.Lock != null) DrawBarrier(frame, Director.Lock.Value);
+            if (ForestFog.On(StageId)) ForestFog.Draw(frame, Player.X, Player.Y - 12, sceneClock);   // 2-2 濃霧：離主角越遠越霧
             if (!Town) Art.DrawForeground(frame);
             layout?.Draw(frame, SceneryLayer.Foreground, frame.Color);
             Combat.DrawNumbers(frame, ViewRect());

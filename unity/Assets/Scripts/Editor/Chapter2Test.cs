@@ -74,6 +74,36 @@ namespace ZeroStar.Tests
                 Debug.Log("[Chapter2] boar wall daze: " + dazed);
                 if (!dazed) throw new Exception("boar did not daze after hitting the wall");
 
+                // 4b. 2-2：有霧、畫幾張；鬼火 現身 → 飄 → 瞄準 → 衝；食人藤咬得到站在前面的主角
+                if (!ForestFog.On("2-2") || ForestFog.On("2-1")) throw new Exception("fog stages wrong");
+                var f2 = new Game("2-2"); f2.StartStage(); f2.Warm(frame); f2.Input.KeyDown("KeyD");
+                for (int i = 0; i < 600; i++)
+                {
+                    f2.Tick(Game.STEP); f2.SimMs += 1000.0 / 60;
+                    if (i % 150 == 149) Shot(f2, frame, pixels, Path.Combine(output, $"ch2-2-2-{i / 150}.png"));
+                }
+                var h2 = new Game("2-2"); h2.StartStage(); h2.Enemies.Clear();
+                h2.Player.X = 300; h2.Player.Y = h2.Map.FloorAt(300, 0);
+                var wisp = new Enemy("wisp", 380, 120); h2.Enemies.Add(wisp);
+                var ws = new List<string>();
+                for (int i = 0; i < 60 * 8 && !wisp.Dead; i++)
+                {
+                    h2.Player.Hp = h2.Player.MaxHp; h2.Tick(Game.STEP); h2.SimMs += 1000.0 / 60;
+                    string st = wisp.Awake ? wisp.Hog ?? "appear" : "hidden";
+                    if (ws.Count == 0 || ws[ws.Count - 1] != st) ws.Add(st);
+                }
+                string wo = string.Join(">", ws);
+                Debug.Log("[Chapter2] wisp states: " + wo);
+                if (!wo.Contains("appear>float") || !wo.Contains("aim>charge")) throw new Exception("wisp never charged: " + wo);
+                var v2 = new Game("2-2"); v2.StartStage(); v2.Enemies.Clear();
+                v2.Player.X = 300; v2.Player.Y = v2.Map.FloorAt(300, 0);
+                var vine = new Enemy("vine", 330, v2.Map.FloorAt(330, 0)) { Awake = true }; v2.Enemies.Add(vine);
+                double hp0 = v2.Player.Hp; bool bit = false;
+                for (int i = 0; i < 60 * 3; i++) { v2.Player.X = 300; v2.Tick(Game.STEP); v2.SimMs += 1000.0 / 60; if (vine.Biting) bit = true; }
+                Debug.Log($"[Chapter2] vine bite: started {bit}, hp {hp0} -> {v2.Player.Hp}");
+                if (!bit || v2.Player.Hp >= hp0) throw new Exception("vine did not bite the player");
+                if (Math.Abs(vine.X - 330) > 0.5) throw new Exception("vine moved: " + vine.X);
+
                 // 5. 掉寶權重：第 2 章 10000 次裡應該有史詩
                 int epic = 0; for (int i = 0; i < 10000; i++) if (Items.RollRarity() == Items.EPIC) epic++;
                 if (epic < 100) throw new Exception("chapter 2 epic weight too low: " + epic);

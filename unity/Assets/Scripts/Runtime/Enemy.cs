@@ -26,6 +26,10 @@ namespace ZeroStar
                 // 衝撞野豬（第 2 章，只有 Unity 版）：慢慢小跑過來，主角在前面就低頭刨地（預兆）→ 直線衝撞（不會被打停）→ 撞牆暈一下（破綻）。
                 //   刺蝟的欄位借用：Curl＝刨地、Roll＝衝撞、RollDmg＝衝撞撞到的傷害
                 ["boar"] = new EnemyKind { Name = "boar", Anim = "boarWalk", White = "boarWhiteWalk", Curl = "boarPaw", Roll = "boarCharge", WhiteCurl = "boarWhitePaw", WhiteRoll = "boarWhiteCharge", Hp = 60, Dmg = 8, RollDmg = 18, W = 14, H = 22, Coin0 = 3, Coin1 = 5, Poof = "poofBoar" },
+                // 霧中鬼火（第 2 章 2-2）：躲在霧裡（還沒醒＝看不到），靠近才現身 → 在主角旁邊飄 → 蓄一下直線衝過來。Curl＝現身、Roll＝衝
+                ["wisp"] = new EnemyKind { Name = "wisp", Anim = "wispFloat", White = "wispWhiteFloat", Curl = "wispAppear", Roll = "wispCharge", WhiteCurl = "wispWhiteAppear", WhiteRoll = "wispWhiteCharge", Hp = 30, Dmg = 8, RollDmg = 14, W = 8, H = 9, Coin0 = 2, Coin1 = 4, Fly = true, Poof = "poofWisp" },
+                // 食人藤（第 2 章 2-2）：長在地上不會走，主角走進前面就往後縮、張大嘴（預兆）→ 一口氣伸長咬過來（約 44 格遠）。Bite＝咬
+                ["vine"] = new EnemyKind { Name = "vine", Anim = "vineIdle", White = "vineWhiteIdle", Bite = "vineBite", WhiteBite = "vineWhiteBite", Hp = 55, Dmg = 5, BiteDmg = 15, W = 8, H = 28, Coin0 = 2, Coin1 = 4, Poof = "poofVine" },
                 ["trash"] = new EnemyKind { Name = "trash", Anim = "trashWalk", White = "trashWhite", Bite = "trashBite", WhiteBite = "trashWhiteBite", Hp = 70, Dmg = 5, BiteDmg = 13, W = 11, H = 30, Coin0 = 3, Coin1 = 6, Poof = "poofTrash" },
             };
             EnemyKind E(string b, Action<EnemyKind> f) { var k = d[b].Clone(); k.Base = b; k.Elite = true; f(k); return k; }
@@ -33,6 +37,9 @@ namespace ZeroStar
             d["batE"] = E("bat", k => { k.Anim = "batElite"; k.Hp = 80; k.Dmg = 11; k.Coin0 = 5; k.Coin1 = 8; });
             d["hogE"] = E("hog", k => { k.Anim = "hogEliteWalk"; k.Curl = "hogEliteCurl"; k.Roll = "hogEliteRoll"; k.Hp = 140; k.Dmg = 11; k.RollDmg = 22; k.Coin0 = 8; k.Coin1 = 12; });
             d["boarE"] = E("boar", k => { k.Anim = "boarEliteWalk"; k.Curl = "boarElitePaw"; k.Roll = "boarEliteCharge"; k.Hp = 200; k.Dmg = 12; k.RollDmg = 28; k.Coin0 = 10; k.Coin1 = 15; });
+            d["shroomE"] = E("shroom", k => { k.Anim = "shroomEliteWalk"; k.Bite = "shroomElitePuff"; k.Hp = 130; k.Dmg = 9; k.BiteDmg = 7; k.Coin0 = 8; k.Coin1 = 12; });
+            d["wispE"] = E("wisp", k => { k.Anim = "wispEliteFloat"; k.Curl = "wispEliteAppear"; k.Roll = "wispEliteCharge"; k.Hp = 100; k.Dmg = 12; k.RollDmg = 22; k.Coin0 = 8; k.Coin1 = 12; });
+            d["vineE"] = E("vine", k => { k.Anim = "vineEliteIdle"; k.Bite = "vineEliteBite"; k.Hp = 180; k.Dmg = 8; k.BiteDmg = 24; k.Coin0 = 9; k.Coin1 = 14; });
             d["trashE"] = E("trash", k => { k.Anim = "trashEliteWalk"; k.Bite = "trashEliteBite"; k.Hp = 220; k.Dmg = 8; k.BiteDmg = 20; k.Coin0 = 10; k.Coin1 = 16; });
             return d;
         }
@@ -46,6 +53,8 @@ namespace ZeroStar
         const double BITE_LUNGE = 0.3, BITE_HIT0 = 0.38, BITE_HIT1 = 0.48, BITE_END = 0.8;
         const double SQ_T = 0.18;
         const double PUFF_AT = 0.55, PUFF_END = 1.0;
+        const double WISP_APPEAR = 1.0, WISP_AIM = 0.45, WISP_CHARGE = 0.9, WISP_V = 150, WISP_REST = 0.7;   // 鬼火：現身 1 秒、瞄準 0.45 秒、衝 0.9 秒、喘 0.7 秒
+        const double VINE_HIT0 = 0.55, VINE_HIT1 = 0.78, VINE_END = 1.4, VINE_REACH = 44;   // 食人藤：跟動畫一樣，0.5 秒縮好 → 0.62 秒伸到最遠、0.78 秒開始收回
         const double BOAR_PAW = 0.8, BOAR_CHARGE = 1.6, BOAR_V = 235, BOAR_SKID = 0.35, BOAR_DAZE = 1.3;   // 野豬：刨地 0.8 秒 → 最多衝 1.6 秒 → 煞車 → 撞牆暈 1.3 秒
         /// 第 2 章的怪比較硬、比較痛（關卡開始時 Game 設定；王不受影響）
         public static double HpMul = 1, DmgMul = 1;   // 毒菇怪：第 0.55 秒噴（跟動畫用力一壓那格對齊），1 秒做完
@@ -62,6 +71,8 @@ namespace ZeroStar
             ["bat"] = new[] { "#1f1629", "#382645", "#5b3f66", "#866089", "#b88fb0", "#e8cfe0", "#ffffff" },
             ["shroom"] = new[] { "#2a0e3a", "#4a1a5e", "#6c2a82", "#9242a6", "#b86ac6", "#c8f05a", "#ffffff" },
             ["boar"] = new[] { "#0c0806", "#22160e", "#3a2618", "#563a24", "#765234", "#9a6e48", "#c49a6e" },
+            ["wisp"] = new[] { "#0a0820", "#1c1450", "#33308e", "#4a62d0", "#7aa4ff", "#c8e2ff", "#ffffff" },
+            ["vine"] = new[] { "#0a1206", "#2e4a16", "#4a6e1e", "#9cbc3a", "#9a4ac0", "#c88ae8", "#ffffff" },
             ["trash"] = new[] { "#1f272c", "#313d42", "#485a5c", "#667a78", "#8ea29c", "#c4d4cc", "#ffffff" },
         };
 
@@ -135,7 +146,42 @@ namespace ZeroStar
             AwakeT += dt;
             if (AlertT >= 0 && AlertT < CombatFx.ALERT_T) AlertT += dt;
             var map = world.Map;
-            if (K.Fly)
+            if (Kind == "wisp")
+            {
+                // Hog 借來當狀態：appear（現身）→ float（飄在旁邊）→ aim（停住、火竄高）→ charge（直線衝）→ rest（喘）→ float
+                string st = Hog ?? "appear"; if (Hog == null) { Hog = "appear"; HogT = 0; }
+                HogT += stunned && st != "charge" ? 0 : dt;
+                if (st == "appear") { Vx *= 1 - 6 * dt; Vy *= 1 - 6 * dt; Face = toward; if (HogT >= WISP_APPEAR) { Hog = "float"; HogT = 0; ModeT = 1.4 + Pf.Rand(Seed, 21) * 1.2; } }
+                else if (st == "float")
+                {
+                    if (!stunned)
+                    {
+                        double tx = player.X + Side * 58, ty = player.Y - 40 + Pf.Sin(Clock * 2.4) * 8;
+                        Vx += Math.Sign(tx - Xp) * Math.Min(1, Math.Abs(tx - Xp) / 40) * 260 * dt; Vy += Math.Sign(ty - Yp) * Math.Min(1, Math.Abs(ty - Yp) / 30) * 260 * dt;
+                        Vx = Math.Max(-70, Math.Min(70, Vx)); Vy = Math.Max(-60, Math.Min(60, Vy)); Face = toward;
+                        if ((ModeT -= dt) <= 0 && Math.Abs(player.X - Xp) < 150) { Hog = "aim"; HogT = 0; world.Sfx("inhale:0"); }
+                    }
+                    else { Vx *= 1 - 5 * dt; Vy *= 1 - 5 * dt; }
+                }
+                else if (st == "aim")
+                {
+                    Vx *= 1 - 10 * dt; Vy *= 1 - 10 * dt; Face = toward;
+                    double ax = player.X - Xp, ay = player.Y - 12 - Yp, al = Math.Max(1, Pf.Hypot(ax, ay));
+                    RollDir = ax / al; HomeY = ay / al;   // 衝的方向（HomeY 這時借來放 y 分量）
+                    if (HogT >= WISP_AIM * (Elite ? 0.75 : 1)) { Hog = "charge"; HogT = 0; RollHit = false; world.Sfx("dash"); }
+                }
+                else if (st == "charge")
+                {
+                    double v = WISP_V * (Elite ? 1.2 : 1);
+                    Vx = RollDir * v; Vy = HomeY * v; Face = RollDir >= 0 ? 1 : -1;
+                    if (HogT >= WISP_CHARGE || RollHit) { Hog = "rest"; HogT = 0; Side = -Side; }
+                }
+                else if (st == "rest") { Vx *= 1 - 4 * dt; Vy *= 1 - 4 * dt; if (HogT >= WISP_REST) { Hog = "float"; HogT = 0; ModeT = 1.6 + Pf.Rand(Pf.ToInt32(Clock), 22) * 1.4; } }
+                Xp = map.MoveX(Xp, Xp + Vx * dt, Yp + 6, 12, 6);
+                Yp += Vy * dt;
+                Yp = Math.Min(map.FloorAt(Xp, Yp - 12) - 10, Math.Max(14, Yp));
+            }
+            else if (K.Fly)
             {
                 if (stunned)
                 {
@@ -268,6 +314,29 @@ namespace ZeroStar
                     (world as Game)?.Fx.Shake(0.2, 2);
                 }
             }
+            else if (Kind == "vine")
+            {
+                // 食人藤：不會走（打它也不會被擊退），主角走進前面才咬
+                BiteCd -= dt;
+                if (Biting)
+                {
+                    double bt = (BiteT += stunned ? 0 : dt);
+                    if (bt >= VINE_HIT0 && bt < VINE_HIT1 && !BitDone)
+                    {
+                        double x0 = Face > 0 ? Xp + 4 : Xp - VINE_REACH - 6, x1 = Face > 0 ? Xp + VINE_REACH + 6 : Xp - 4;
+                        if (player.X + 6 > x0 && player.X - 6 < x1 && player.Y > Yp - 40 && player.Y - 22 < Yp && player.Hurt(K.BiteDmg, Xp, world)) BitDone = true;
+                    }
+                    if (bt >= VINE_END) { Biting = false; BiteCd = 1.0 + Pf.Rand(Pf.ToInt32(Clock), 9) * 0.8; }
+                }
+                else if (!stunned)
+                {
+                    Face = toward;
+                    if (Math.Abs(player.X - Xp) < VINE_REACH + 14 && player.Y > Yp - 44 && player.Y - 30 < Yp && BiteCd <= 0) { Biting = true; BiteT = 0; BitDone = false; world.Sfx("inhale:0"); }
+                }
+                Vx = 0; FlungUp = false; if (Vy < 0) Vy = 0;
+                Vy += GRAV * dt;
+                Land(dt, world);
+            }
             else if (Kind == "trash")
             {
                 BiteCd -= dt;
@@ -356,7 +425,7 @@ namespace ZeroStar
             // 星核「沉重」：被打飛的這隻，0.4 秒內撞到別的敵人時對方也受傷
             if (o.Fling) { FlungT = 0.4; FlungDmg = dmg * 0.5; FlungHit = new HashSet<Enemy> { this }; }
             bool rolling = Hog == "roll";   // 刺蝟滾的時候：刺擋掉一半傷害、打不停、不會被擊飛
-            bool charging = Hog == "charge" || (Kind == "boar" && Hog == "paw" && HogT > 0.4);   // 野豬衝的時候（刨地後半也是）：打不停、不會被擊飛，傷害照算
+            bool charging = Hog == "charge" || (Kind == "boar" && Hog == "paw" && HogT > 0.4) || Kind == "vine";   // 野豬衝、鬼火衝、食人藤（長在地上）：打不停、不會被擊飛   // 野豬衝的時候（刨地後半也是）：打不停、不會被擊飛，傷害照算
             double d = Math.Max(1, Pf.Round(dmg * (0.9 + Rnd.Next() * 0.2) * (rolling ? 0.5 : Hog == "daze" ? 1.3 : 1)));
             Hp -= d;
             FlashT = 0.07;
@@ -421,7 +490,17 @@ namespace ZeroStar
                 else { double q = (p - 0.4) / 0.6, w = Pf.Sin(q * Math.PI) * (1 - q); sx = 1 - 0.14 * w; sy = 1 + 0.16 * w; }
             }
             if (fx.Freeze > 0 && FlashT > 0) jx = (long)Math.Floor(simMs / 34) % 2 != 0 ? 1 : -1;   // 停頓中原地抖
-            if (Kind == "boar" && Hog != null && Hog != "walk")
+            if (Kind == "wisp")
+            {
+                // 鬼火：還沒醒＝躲在霧裡看不到；現身（網點淡入、只播一次）、衝（火往後吹）、其他＝飄
+                if (!Awake) { Status.DrawOn(frame, this, snap); return; }
+                bool wf = FlashT > 0; string st = Hog ?? "appear"; Anim an; double tt;
+                if (st == "appear") { an = Baked.Anim(wf ? K.WhiteCurl : K.Curl); tt = Math.Min(HogT, an.Duration - 0.01); }
+                else if (st == "charge") { an = Baked.Anim(wf ? K.WhiteRoll : K.Roll); tt = HogT % an.Duration; }
+                else { an = wf ? white : anim; tt = T % an.Duration; }
+                Blit.DrawScaled(frame, an, tt, Xp + jx, Yp + 8, Face < 0, sx, sy);
+            }
+            else if (Kind == "boar" && Hog != null && Hog != "walk")
             {
                 // 野豬：刨地（循環）、衝撞（循環）、煞車（衝撞那格放慢）、暈（走路第一格左右晃）
                 bool wf = FlashT > 0; string st = Hog; Anim an; double tt;

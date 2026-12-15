@@ -10,7 +10,7 @@ namespace ZeroStar.UI
 {
     public class MapWin
     {
-        static readonly Dictionary<string, string> NOTE = new Dictionary<string, string> { ["1-1"] = "主角掉下來的地方，系統教你怎麼打", ["1-2"] = "垃圾桶怪很多", ["1-3"] = "蝙蝠群、菁英", ["1-4"] = "王：大胃王史萊姆", ["2-1"] = "刺蝟、衝撞野豬。霧還很淡" };
+        static readonly Dictionary<string, string> NOTE = new Dictionary<string, string> { ["1-1"] = "主角掉下來的地方，系統教你怎麼打", ["1-2"] = "垃圾桶怪很多", ["1-3"] = "蝙蝠群、菁英", ["1-4"] = "王：大胃王史萊姆", ["2-1"] = "刺蝟、衝撞野豬。霧還很淡", ["2-2"] = "霧很濃。毒菇怪、鬼火、食人藤" };
         readonly VisualElement overlay, box, mapEl, card, closeX; readonly Label tip, msg;
         Texture2D tex; byte[] rgba; WorldMap map; string shownSel; float popT = 9, msgT, openT = 9;
         public bool Open => map != null;

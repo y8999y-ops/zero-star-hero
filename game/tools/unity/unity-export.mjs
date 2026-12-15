@@ -110,6 +110,27 @@ const comboKeys = {};   // 形態 → [{ anim 名稱, 招式 }]
       anims[`boar${n}Paw`] = bake(boar, { ...o, mode: "paw" });
       anims[`boar${n}Charge`] = bake(boar, { ...o, mode: "charge" });
     }
+    // 2026-12-15 第 2 章第 2 批：菁英毒菇怪（紅蓋子）、霧中鬼火（飄、現身、衝；菁英桃紅色火）、食人藤（待機、咬；菁英紅花）
+    const SR = { palette: ["#160408", "#3a0a14", "#6a1222", "#9a1e30", "#c8323e", "#e8606a", "#ffa8a8"], light: 0.52 };
+    anims.shroomEliteWalk = bake(shroom, SR);
+    anims.shroomElitePuff = { ...bake(shroom, { ...SR, mode: "puff" }), loop: false };
+    const wisp = await import("../../fx/forest/ghost-fire.js");
+    const WW = { palette: fl(7), shard: fl(4), light: 0, hover: 0 };
+    const WR = { palette: ["#14040e", "#3e0a2a", "#7a1650", "#c02a72", "#ff5a9a", "#ffc0dc", "#ffffff"], light: 0.7, hover: 0 };
+    for (const [n, o] of [["", { light: 0.7, hover: 0 }], ["White", WW], ["Elite", WR]]) {
+      anims[`wisp${n}Float`] = bake(wisp, o);
+      anims[`wisp${n}Appear`] = { ...bake(wisp, { ...o, mode: "appear" }), loop: false };
+      anims[`wisp${n}Charge`] = bake(wisp, { ...o, mode: "charge" });
+    }
+    anims.poofWisp = bake(poof, { palette: ["#0a0820", "#1c1450", "#33308e", "#4a62d0", "#7aa4ff", "#c8e2ff"], light: 0.6 });
+    const vine = await import("../../fx/forest/vine-maw.js");
+    const VW = { palette: fl(7), mouth: fl(5), tooth: fl(3), petal: fl(5), shard: fl(4), light: 0 };
+    const VR = { petal: ["#2a060a", "#5a0e18", "#8e1a28", "#c8323c", "#f0707a"], light: 0.52 };
+    for (const [n, o] of [["", { light: 0.52 }], ["White", VW], ["Elite", VR]]) {
+      anims[`vine${n}Idle`] = bake(vine, o);
+      anims[`vine${n}Bite`] = { ...bake(vine, { ...o, mode: "bite" }), loop: false };
+    }
+    anims.poofVine = bake(poof, { palette: ["#0a1206", "#1a2e0e", "#2e4a16", "#4a6e1e", "#9a4ac0", "#c88ae8"], light: 0.4 });
     anims.poofBoar = bake(poof, { palette: ["#1a120c", "#3a2618", "#563a24", "#765234", "#9a6e48", "#c49a6e"], light: 0.4 });
   }
   for (const [form, F] of Object.entries(FORMS)) {

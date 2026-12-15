@@ -19,7 +19,7 @@ namespace ZeroStar.UI
             ["abyss"] = ("#30354d", "#c0df85", "#626d87"), ["junk"] = ("#473344", "#f4c78b", "#865e5a"), ["cave"] = ("#24405a", "#5ac0a0", "#5a86a0"), ["lair"] = ("#473344", "#f4c78b", "#865e5a"),
             ["forest"] = ("#2a2030", "#7aa040", "#4f6a3a"),
         };
-        static readonly Dictionary<string, string> STAGE_THEME = new Dictionary<string, string> { ["1-1"] = "abyss", ["1-2"] = "junk", ["1-3"] = "cave", ["1-4"] = "lair", ["2-1"] = "forest" };
+        static readonly Dictionary<string, string> STAGE_THEME = new Dictionary<string, string> { ["1-1"] = "abyss", ["1-2"] = "junk", ["1-3"] = "cave", ["1-4"] = "lair", ["2-1"] = "forest", ["2-2"] = "forest" };
         const string AIR = "#171c2b", FOG = "#0b0d17", FOG2 = "#10131e", PLAT = "#80d4dc";
         static readonly Dictionary<string, (string[] rows, Dictionary<char, string> col)> ICON = new Dictionary<string, (string[], Dictionary<char, string>)>
         {
