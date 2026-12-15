@@ -45,8 +45,9 @@ namespace ZeroStar
             Say.Paced = StageD.Paced;
             if (StageD.Altars != null) foreach (var a in StageD.Altars) Altars.Add(new Altar { X = a.X, Y = a.Y ?? Map.FloorAt(a.X, 0) });
             if (id == "town" || id == "endless") return;
-            if (id != "1-4") Chest = MakeChest(StageD.ExitX - 120, STAGE_CHEST.TryGetValue(id, out var ct) ? ct : 0, Map.FloorAt(StageD.ExitX - 120, (StageD.ExitY != 0 ? StageD.ExitY : Data.Floor) - 8));
-            if (id != "1-4") { PortalX = StageD.ExitX + 26; PortalY = StageD.ExitY != 0 ? StageD.ExitY : Data.Floor; }
+            bool bossStage = id == "1-4" || id == "2-4";   // 王的關卡：星箱是王掉的、傳送門打倒王才開
+            if (!bossStage) Chest = MakeChest(StageD.ExitX - 120, STAGE_CHEST.TryGetValue(id, out var ct) ? ct : 0, Map.FloorAt(StageD.ExitX - 120, (StageD.ExitY != 0 ? StageD.ExitY : Data.Floor) - 8));
+            if (!bossStage) { PortalX = StageD.ExitX + 26; PortalY = StageD.ExitY != 0 ? StageD.ExitY : Data.Floor; }
         }
         /// main.js 的 start()：擺怪、開場台詞
         public void StartStage()
@@ -90,7 +91,7 @@ namespace ZeroStar
         {
             double gy = Map.FloorAt(x, y != null ? y.Value - 4 : 0);
             double yy = air ? gy - 60 - Rnd.Next() * 30 : y ?? gy;
-            Enemy e = kind == "boss" ? new Boss(x, StageD.ArenaInfo?.Floor ?? Data.Floor, this) : new Enemy(kind, x, yy);
+            Enemy e = kind == "boss" ? new Boss(x, StageD.ArenaInfo?.Floor ?? Data.Floor, this) : kind == "bear" ? new BearBoss(x, StageD.ArenaInfo?.Floor ?? Data.Floor, this) : new Enemy(kind, x, yy);
             e.X0 = x;
             Enemies.Add(e);
             if (Started && !placing) Dust(e.X, e.K.Fly ? e.Y + 8 : e.Y, 4);
@@ -142,6 +143,7 @@ namespace ZeroStar
             ("rankE", "脫離 F 級", "E 級了。波波推眼鏡的次數好像變少了。", 80, 0, 120),
             ("forms3", "百變星星", "三個形態。你現在是一顆很忙的星星。", 0, 20, 0),
             ("boss1", "大胃王", "第一章的王倒了。……我開始覺得你有點東西了。", 300, 30, 200),
+            ("boss2", "森林老大", "熊老闆倒了。森林的魔物潮……應該會安靜一陣子。", 400, 40, 300),
         };
         bool SysCheck(string id)
         {
@@ -157,6 +159,7 @@ namespace ZeroStar
                 case "core1": return FormsOwned.Count >= 2;
                 case "forms3": return Carry.Length >= 3;
                 case "boss1": return Cleared_.Contains("1-4");
+                case "boss2": return Cleared_.Contains("2-4");
                 default: return false;   // 城鎮的條件（登記、工坊、旅館）在關卡裡不會變
             }
         }

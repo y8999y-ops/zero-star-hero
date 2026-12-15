@@ -61,7 +61,7 @@ namespace ZeroStar
         readonly double[] hazeBack = new double[H], hazeFar = new double[H], hazeMid = new double[H];
         void BuildHaze()
         {
-            (hzR, hzG, hzB) = D.Stage == "1-2" ? (96.0, 78.0, 104.0) : D.Stage == "1-3" ? (62.0, 70.0, 134.0) : D.Stage == "1-4" ? (78.0, 92.0, 100.0) : D.Stage == "2-1" ? (70.0, 96.0, 104.0) : D.Stage == "2-2" ? (96.0, 112.0, 134.0) : D.Stage == "2-3" ? (84.0, 110.0, 124.0) : (52.0, 88.0, 122.0);   // 2-1 森林：偏綠的霧
+            (hzR, hzG, hzB) = D.Stage == "1-2" ? (96.0, 78.0, 104.0) : D.Stage == "1-3" ? (62.0, 70.0, 134.0) : D.Stage == "1-4" ? (78.0, 92.0, 100.0) : D.Stage == "2-1" ? (70.0, 96.0, 104.0) : D.Stage == "2-2" ? (96.0, 112.0, 134.0) : D.Stage == "2-3" ? (84.0, 110.0, 124.0) : D.Stage == "2-4" ? (92.0, 84.0, 96.0) : (52.0, 88.0, 122.0);   // 2-1 森林：偏綠的霧
             for (int y = 0; y < H; y++)
             {
                 double band = Math.Exp(-Math.Pow((y - 100) / 62.0, 2));   // 畫面中段一條亮的霧光帶

@@ -150,6 +150,9 @@ const comboKeys = {};   // 形態 → [{ anim 名稱, 招式 }]
       anims[`pecker${n}Stuck`] = bake(pecker, { ...o, mode: "stuck" });
     }
     anims.poofPecker = bake(poof, { palette: ["#08080c", "#262632", "#5a5a6a", "#c81e28", "#e8e8ec", "#ffffff"], light: 0.4 });
+    // 2026-12-15 第 2 章第 4 批：王「熊老闆」（2026-12-15 使用者通過的修改稿 bear-boss-v2.js），每個姿勢一組：bear:姿勢
+    const bear = await import("../../fx/forest/bear-boss-v2.js");
+    for (const m of ["idle", "rear", "slam", "charge", "throw", "eat"]) anims["bear:" + m] = { ...bake(bear, { mode: m, light: 0.6 }), loop: m === "idle" || m === "charge" || m === "eat" };
     anims.poofBoar = bake(poof, { palette: ["#1a120c", "#3a2618", "#563a24", "#765234", "#9a6e48", "#c49a6e"], light: 0.4 });
   }
   for (const [form, F] of Object.entries(FORMS)) {

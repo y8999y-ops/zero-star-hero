@@ -159,7 +159,7 @@ namespace ZeroStar
             else Synth.Route(s);
         }
         /// main.js 的 start()：城鎮放城鎮的歌、關卡放關卡的歌；1-4 王出場大吼時才開始王戰音樂
-        void StageMusic() { if (shotDir == null) Synth.Music(game.Town ? "town" : game.StageId == "1-4" ? null : "stage"); }
+        void StageMusic() { if (shotDir == null) Synth.Music(game.Town ? "town" : game.StageId == "1-4" || game.StageId == "2-4" ? null : "stage"); }
         // ---- 存檔：換場景、關背包和視窗、每 20 秒、App 切到背景、關掉時（自動玩、比對、截圖不存）
         bool isolatedTest=false;
         bool CanSave => !isolatedTest && shotDir == null && mapShot == null && titleShot == null && !uiDemo && game != null;
@@ -265,10 +265,10 @@ namespace ZeroStar
                 string[] rep = null;
                 if (from.StageDone && !from.Town)
                 {
-                    int tt = (int)Math.Round(from.StatTime); bool ch = from.StageId == "1-4";
-                    rep = new[] { $"{(ch ? "第一章　完。" : "通關！")}{(from.Custom ? from.Custom.displayName : from.StageId)} {(QuestBook.LAYOUT_NAME.TryGetValue(from.StageId, out var ln) ? ln : "")}",
+                    int tt = (int)Math.Round(from.StatTime); bool ch = from.StageId == "1-4" || from.StageId == "2-4", ch2 = from.StageId == "2-4";
+                    rep = new[] { $"{(ch ? (ch2 ? "第二章　完。" : "第一章　完。") : "通關！")}{(from.Custom ? from.Custom.displayName : from.StageId)} {(QuestBook.LAYOUT_NAME.TryGetValue(from.StageId, out var ln) ? ln : "")}",
                         $"時間 {tt / 60}:{tt % 60:00}　擊倒 {from.Kills}　最高連擊 {from.BestCombo}　{(from.Deaths > 0 ? "死了 " + from.Deaths + " 次" : "一次都沒死")}",
-                        ch ? "第一章　墜星之谷　完。前面就是碎星鎮了。" : from.Deaths == 0 ? "一次都沒死？……好吧，我對你改觀了。一點點。" : "過是過了。死了幾次這件事我會幫你保密。" };
+                        ch ? (ch2 ? "第二章　迷霧森林　完。霧散了，森林安靜下來了。" : "第一章　墜星之谷　完。前面就是碎星鎮了。") : from.Deaths == 0 ? "一次都沒死？……好吧，我對你改觀了。一點點。" : "過是過了。死了幾次這件事我會幫你保密。" };
                 }
                 loading.Show(rep); loading.Done();
             }

@@ -28,7 +28,7 @@ namespace ZeroStar.UI
         VisualElement resBanner, rbIcon; Label rbTitle, rbEff, rbFlavor; float rbAge = 99, lvUpT; int lastLv = -1; const float LVUP_SEC = 2.3f;
         VisualElement formBanner, fbRays, fbStar; Label fbName; float fbAge = 99;
         // 王
-        VisualElement bossBar, bossFrame, bossFill, bossLag, bossDim; Label bossUlt; float bossShowK; int bossPhase;
+        VisualElement bossBar, bossFrame, bossFill, bossLag, bossDim; Label bossUlt, bossNameLbl; float bossShowK; int bossPhase;
         float lagFrom = 1, lagTo = 1, lagStart, lagNow = 1, clock;
         // 吸收提示、居民的泡泡
         VisualElement absorbTip, absorbPc; Label absorbTc; VisualElement bubble; Label bubbleText; float bubbleK;
@@ -81,7 +81,7 @@ namespace ZeroStar.UI
             bossUlt = Text(root, "", 36, "#fff6c0", true, 3, "#8a4a0c"); Abs(bossUlt, 0, null, 0); bossUlt.style.top = Length.Percent(30);
             bossUlt.style.unityTextAlign = TextAnchor.MiddleCenter; bossUlt.style.letterSpacing = 10; bossUlt.style.opacity = 0;
             bossBar = Box(root, "bossBar"); Abs(bossBar, null, null, null, 14); bossBar.style.left = Length.Percent(50); bossBar.style.opacity = 0;
-            var bn = Text(bossBar, "大胃王史萊姆", 14, "#e8f0a0", true, 2); bn.style.unityTextAlign = TextAnchor.MiddleCenter; bn.style.letterSpacing = 4; bn.style.marginBottom = 2;
+            var bn = bossNameLbl = Text(bossBar, "大胃王史萊姆", 14, "#e8f0a0", true, 2); bn.style.unityTextAlign = TextAnchor.MiddleCenter; bn.style.letterSpacing = 4; bn.style.marginBottom = 2;
             bossFrame = Box(bossBar); bossFrame.style.height = 18; BarFrame(bossFrame, "bar-boss", 10, 14, 6);
             var bIn = Box(bossFrame); bIn.style.flexGrow = 1; bIn.style.backgroundColor = C("#14120a");
             bossLag = Box(bIn); Abs(bossLag, 0, 0, null, 0); bossLag.style.backgroundColor = C("#fff0e0");
@@ -272,6 +272,7 @@ namespace ZeroStar.UI
             else bossUlt.style.opacity = 0;
             // 血條：出現時往上滑、淡入（0.4 秒）；白色的「剛剛被打掉的部分」等 0.3 秒再花 0.6 秒跟上
             bossShowK = Mathf.MoveTowards(bossShowK, g.BossBarOn ? 1 : 0, dt / 0.4f);
+            if (bossNameLbl.text != g.BossName) bossNameLbl.text = g.BossName;
             float pw = root.layout.width > 0 ? root.layout.width : 1280;
             float w = touch ? Mathf.Min(330, pw * 0.44f) : Mathf.Min(460, pw * 0.7f);
             bossBar.style.width = w; bossBar.style.marginLeft = -w / 2;

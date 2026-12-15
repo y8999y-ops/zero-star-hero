@@ -22,7 +22,7 @@ namespace ZeroStar
 
         static readonly Dictionary<string, string> ENEMY_NAME = new Dictionary<string, string> { ["slime"] = "狂化史萊姆", ["bat"] = "蝙蝠", ["trash"] = "垃圾桶怪", ["hog"] = "刺蝟", ["boar"] = "衝撞野豬", ["shroom"] = "毒菇怪", ["wisp"] = "霧中鬼火", ["vine"] = "食人藤", ["squirrel"] = "狂化松鼠", ["pecker"] = "狂化啄木鳥", ["elite"] = "菁英（紅色）魔物" };
         static readonly Dictionary<string, string[]> STAGE_ENEMIES = new Dictionary<string, string[]> { ["1-1"] = new[] { "slime", "bat", "trash" }, ["1-2"] = new[] { "slime", "trash", "elite" }, ["1-3"] = new[] { "bat", "elite", "trash" }, ["1-4"] = new[] { "slime" } };
-        public static readonly Dictionary<string, string> LAYOUT_NAME = new Dictionary<string, string> { ["1-1"] = "墜落之底", ["1-2"] = "垃圾山", ["1-3"] = "蝙蝠洞窟", ["1-4"] = "大胃王的巢穴", ["2-1"] = "森林入口", ["2-2"] = "濃霧深林", ["2-3"] = "巨木樹頂" };
+        public static readonly Dictionary<string, string> LAYOUT_NAME = new Dictionary<string, string> { ["1-1"] = "墜落之底", ["1-2"] = "垃圾山", ["1-3"] = "蝙蝠洞窟", ["1-4"] = "大胃王的巢穴", ["2-1"] = "森林入口", ["2-2"] = "濃霧深林", ["2-3"] = "巨木樹頂", ["2-4"] = "熊老闆的巢" };
         static readonly string[] STAGE_ORDER = { "1-1", "1-2", "1-3", "1-4" };
         static int seq;
         static int RInt(int a, int b) => a + (int)Math.Floor(Rnd.Next() * (b - a + 1));

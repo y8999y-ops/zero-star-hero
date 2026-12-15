@@ -216,7 +216,28 @@ export const STAGE_2_3 = {
     { x: 1420, say: "系統：快到樹冠了。……旁邊那棵樹上，好像有很大的東西在打呼。" },
   ],
 };
-export const STAGES = { endless: STAGE_ENDLESS, "1-1": STAGE_1_1, "1-2": STAGE_1_2, "1-3": STAGE_1_3, "1-4": STAGE_1_4, "2-1": STAGE_2_1, "2-2": STAGE_2_2, "2-3": STAGE_2_3, test: STAGE_TEST };
+// 2-4 熊老闆的巢（2026-12-15，第 2 章第 4 批，只在 Unity 玩）：前面一段路，走進窩裡封住、熊老闆醒來（王：BearBoss.cs）
+export const STAGE_2_4 = {
+  name: "2-4 熊老闆的巢",
+  start: { x: 60, y: 184 },
+  exitX: 0,
+  arena: { l: 1000, r: 1504, floor: 184, top: { x: 1210, y: 128, w: 80 } },
+  features: [{ t: "vein", x: 560, y: 172 }],
+  hazards: [],
+  altars: [{ x: 160, y: 184 }, { x: 920, y: 184 }],
+  spawns: [
+    { k: "hog", x: 330, y: 184 }, { k: "squirrel", x: 300, y: 128 }, { k: "boar", x: 520, y: 172 },
+    { k: "wisp", x: 680, y: 110 }, { k: "squirrel", x: 760, y: 124 }, { k: "hogE", x: 850, y: 184 },
+  ],
+  intro: ["系統：這裡的樹……都被抓爛了。爪痕好大。", "系統：你有沒有聞到蜂蜜的味道？還有打呼聲。很大聲的那種。"],
+  caches: [{ x: 315, y: 112, n: 9 }, { x: 770, y: 108, n: 10 }],
+  events: [
+    { x: 420, say: "系統：地上都是蜂蜜罐的碎片。……牠到底吃了多少。" },
+    { x: 940, say: "系統：前面就是牠的窩。進去就出不來了，先把祭壇點亮、準備好再走。" },
+    { x: 1030, lock: [1000, 1504], waves: [[["bear", 1]]] },
+  ],
+};
+export const STAGES = { endless: STAGE_ENDLESS, "1-1": STAGE_1_1, "1-2": STAGE_1_2, "1-3": STAGE_1_3, "1-4": STAGE_1_4, "2-1": STAGE_2_1, "2-2": STAGE_2_2, "2-3": STAGE_2_3, "2-4": STAGE_2_4, test: STAGE_TEST };
 
 const SAY_TIME = 3.2, HINT_TIME = 5;
 

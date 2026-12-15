@@ -143,6 +143,32 @@ namespace ZeroStar.Tests
                 Debug.Log($"[Chapter2] caramel: honey {boar3.St.Honey:F2}, stun {boar3.Stun:F2}, burn {boar3.St.Burn:F2}");
                 if (boar3.St.Honey > 0 || boar3.Stun < 1.5) throw new Exception("honey + fire did not caramelise");
 
+                // 4d. 2-4 熊老闆：開場 → 招式輪流（衝撞撞牆、拍地、丟東西）→ 半血吃蜂蜜 → 狂暴 → 打倒掉星箱
+                var b4 = new Game("2-4"); b4.StartStage(); b4.Enemies.Clear(); b4.Warm(frame);
+                b4.Player.X = 1180; b4.Player.Y = 184;
+                var bear = (BearBoss)b4.SpawnEnemy("bear", 1440, null);
+                var bs = new List<string>(); int shot4 = 0;
+                for (int i = 0; i < 60 * 30; i++)
+                {
+                    b4.Player.Hp = b4.Player.MaxHp; b4.Tick(Game.STEP); b4.SimMs += 1000.0 / 60;
+                    if (bs.Count == 0 || bs[bs.Count - 1] != bear.State)
+                    {
+                        bs.Add(bear.State);
+                        if ((bear.State == "rear" || bear.State == "charge" || bear.State == "throw") && shot4 < 3) { for (int k = 0; k < 12; k++) { b4.Tick(Game.STEP); b4.SimMs += 1000.0 / 60; } Shot(b4, frame, pixels, Path.Combine(output, $"ch2-2-4-{shot4++}.png")); }
+                    }
+                }
+                string bo = string.Join(">", bs);
+                Debug.Log("[Chapter2] bear states: " + bo);
+                if (!bo.StartsWith("intro>idle") || !bo.Contains("lean>charge") || !bo.Contains("rear>slam") || !bo.Contains("throw")) throw new Exception("bear moves missing: " + bo);
+                bear.Hp = BearBoss.BEAR_HP * 0.49;
+                for (int i = 0; i < 60 * 6 && !bear.Rage; i++) { b4.Player.Hp = b4.Player.MaxHp; b4.Tick(Game.STEP); b4.SimMs += 1000.0 / 60; if (bear.State == "eat" && shot4 == 3) { Shot(b4, frame, pixels, Path.Combine(output, "ch2-2-4-3.png")); shot4++; } }
+                Debug.Log($"[Chapter2] bear ate {bear.Ate}, rage {bear.Rage}, hp {bear.Hp / BearBoss.BEAR_HP:F2}");
+                if (!bear.Ate || !bear.Rage) throw new Exception("bear did not eat / rage at half HP");
+                bear.Hit(new Roll { Dmg = BearBoss.BEAR_HP }, 1, new HitOpts(), b4);
+                for (int i = 0; i < 60 * 6 && !bear.Dead; i++) { b4.Player.Hp = b4.Player.MaxHp; b4.Tick(Game.STEP); b4.SimMs += 1000.0 / 60; }
+                Debug.Log($"[Chapter2] bear dead {bear.Dead}, chest {(b4.Chest != null ? b4.Chest.Tier.ToString() : "none")}");
+                if (!bear.Dead || b4.Chest == null) throw new Exception("bear death / star chest failed");
+
                 // 5. 掉寶權重：第 2 章 10000 次裡應該有史詩
                 int epic = 0; for (int i = 0; i < 10000; i++) if (Items.RollRarity() == Items.EPIC) epic++;
                 if (epic < 100) throw new Exception("chapter 2 epic weight too low: " + epic);

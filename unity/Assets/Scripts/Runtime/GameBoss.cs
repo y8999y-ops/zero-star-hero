@@ -33,6 +33,7 @@ namespace ZeroStar
             Say.Unshift("系統：吸收了大胃王吞下去的星星碎片！……你又亮了一點點。", 3);
         }
         // 畫面下方的王血條、大招橫幅（網頁版是 HTML，畫在畫面外；這裡記下來給 GameRoot 畫）
+        public string BossName = "大胃王史萊姆";   // 王血條上的名字（2-4 熊老闆會改掉）
         public bool BossBarOn; public double BossBarK = 1, BossBarHideAt = -1; public int BossBarPhase = 1;
         public string BossUltName; public double BossUltAt = -1e9;
         public void BossBar(double k, int phase)
@@ -64,8 +65,8 @@ namespace ZeroStar
         /// 回傳要送回去的位置（王倒下融化中時死掉＝在王房裡原地復活）；王戰中死掉：王和房裡的小怪收掉、解除封鎖
         (double x, double y)? BossDeath((double x, double y)? to)
         {
-            if (Director?.Lock != null && StageD.ArenaInfo != null && Enemies.Any(e => e is Boss b && b.IsDying)) to = (Player.X, StageD.ArenaInfo.Floor);
-            bool bossFight = Director?.Lock != null && StageD.ArenaInfo != null && Enemies.Any(e => e is Boss b && !b.IsDying);
+            if (Director?.Lock != null && StageD.ArenaInfo != null && Enemies.Any(e => e is IBossFight b && b.IsDying)) to = (Player.X, StageD.ArenaInfo.Floor);
+            bool bossFight = Director?.Lock != null && StageD.ArenaInfo != null && Enemies.Any(e => e is IBossFight b && !b.IsDying);
             if (bossFight)
             {
                 var (l, r) = Director.Lock.Value;

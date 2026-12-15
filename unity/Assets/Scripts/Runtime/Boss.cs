@@ -13,7 +13,7 @@ using PixelFX;
 
 namespace ZeroStar
 {
-    public class Boss : Enemy
+    public class Boss : Enemy, IBossFight
     {
         public const double BOSS_HP = 4800;
         const double GRAV = 900, PHASE2 = 0.6, PHASE3 = 0.3;
