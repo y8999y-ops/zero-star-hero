@@ -31,7 +31,7 @@ namespace ZeroStar
             var seedPlatforms = Town ? new List<Platform>() : bare || Endless ? composition?.OriginalPlatforms ?? Data.Platforms : Data.Platforms;
             var runs = bare ? StageRuns.MainRuns(seedMap) : null;   // main.js 的 RUNS：只有大地圖（BARE）才算地面的區段，城鎮是 null
             var torches = Data.Torches.ToList();
-            Scenery = new Scenery(new Scenery.Opts { Floor = Data.Floor, W = Data.W, Platforms = seedPlatforms, Town = Town, NoPuddles = StageId == "1-1", Runs = runs, Fx = Fx, Sfx = Sfx, NowMs = () => SimMs });
+            Scenery = new Scenery(new Scenery.Opts { Floor = Data.Floor, W = Data.W, Platforms = seedPlatforms, Town = Town, NoPuddles = StageId == "1-1", NoVines = StageId.StartsWith("2-"), Runs = runs, Fx = Fx, Sfx = Sfx, NowMs = () => SimMs });
             Hazards = new Hazards(Endless ? "" : StageId, Data.Floor, torches, Scenery.Puddles, bare ? StageD.Hazards.Select(h => (h.kind, h.x, (double?)h.y)).ToList() : null, (e, el) => Status.Apply(e, el));
             // 水窪不要疊在元素物件、祭壇、機關上
             {

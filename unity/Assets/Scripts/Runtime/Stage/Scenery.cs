@@ -97,6 +97,7 @@ namespace ZeroStar
             public double Floor, W;
             public List<Platform> Platforms = new List<Platform>();
             public bool Town, NoPuddles;
+            public bool NoVines;               // 2026-12-15：森林的平台是長滿苔的倒木，自己就有垂下來的苔，不用再掛藤蔓
             public List<(double x0, double x1, double y)> Runs;
             public FxSystem Fx;               // 大水花（"splash" 要在 FxSystem 的 DEFS 裡）
             public Action<string> Sfx;
@@ -149,7 +150,7 @@ namespace ZeroStar
                 }
 
             // ---- 垂掛物：藤蔓（平台底下）、吊燈（洞頂）
-            for (int j = 0; j < o.Platforms.Count; j++)
+            for (int j = 0; j < o.Platforms.Count && !o.NoVines; j++)
             {
                 var p = o.Platforms[j];
                 for (double x = p.X + 6; x < p.X + p.W - 4; x += (MossPieces != null ? 24 : 11) + Math.Floor(Rnd2(j, x) * 14))   // 苔藤圖約 20 寬：間距拉大，不互相疊
