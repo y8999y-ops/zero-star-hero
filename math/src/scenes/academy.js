@@ -8,6 +8,14 @@ import { UNIT_NAME, LENGTHS, LEN_NAME } from "../data.js";
 import { ACADEMIES, unitStars } from "../practice.js";
 import { writeSave } from "../save.js";
 import { BOARD_META, taskStatus } from "../tasks/meta.js";
+import { css } from "../inject-css.js";
+
+// 2026-12-15 介面第三輪：動手任務只剩名字 → 名字置中、紙條長高到填滿書頁（大螢幕最多 96 點，不會拉得太長）
+css("academy-3", `
+.ac2 .acpage.tasks .actasks { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(54px, 1fr); }
+@media (min-height: 560px) { .ac2 .acpage.tasks .actasks { grid-auto-rows: minmax(54px, 96px); align-content: center; } }
+.ac2 .acpage.tasks .actask { align-items: center; text-align: center; padding: 0 20px 2px; }
+`);
 
 const A = (p) => new URL(`../../assets/${p}`, import.meta.url).href;
 
@@ -54,9 +62,9 @@ export function academyScene(game, { academy = "fire" } = {}) {
       el(`button.ui-tab${k === tab ? ".on" : ""}`, { onclick: () => { if (k !== tab) { sfx("click"); tab = k; draw(); } } }, t)));
     page.classList.toggle("tasks", tab === "task");
     page.replaceChildren(...(tab === "train" ? [el("div.actrain", {}, ...AC.branches.map(card))]
-      : [el("div.acnote", {}, "自由練習，不限次數"),
-         el("div.actasks", {}, ...mine.map(([id, m]) => el("button.ui-slip.actask", { onclick: () => { sfx("click"); game.go("taskroom", { board: id, academy }); } },
-           el("b", {}, m.name), el("span", {}, m.topic), el("i", {}, MARK[taskStatus(s.taskStat?.[id])]))))]));
+      // 2026-12-15 介面第三輪：「自由練習，不限次數」和每張的小字（單元）拿掉，單元放在提示裡
+      : [el("div.actasks", {}, ...mine.map(([id, m]) => el("button.ui-slip.actask", { title: m.topic, "aria-label": `${m.name}・${m.topic}`, onclick: () => { sfx("click"); game.go("taskroom", { board: id, academy }); } },
+           el("b", {}, m.name), el("i", {}, MARK[taskStatus(s.taskStat?.[id])]))))]));
     page.scrollTop = 0;
   };
   draw();

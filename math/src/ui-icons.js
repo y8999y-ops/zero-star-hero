@@ -649,6 +649,25 @@ export const ICONS = {
     "................",
     "................",
   ],
+  // 魔法書（魔法教室的單元）：封面 X／x／h，書頁 W／w；符號另外疊（UNIT_SYMBOL）
+  unitBase: [
+    "................",
+    "...xxxxxxxxxxxx.",
+    "..xXXXXXXXXXXXx.",
+    "..xXhhXXXXXXXXx.",
+    "..xXhXXXXXXXXXx.",
+    "..xXXXXXXXXXXXx.",
+    "..xXXXXXXXXXXXx.",
+    "..xXXXXXXXXXXXx.",
+    "..xXXXXXXXXXXXx.",
+    "..xXXXXXXXXXXXx.",
+    "..xXXXXXXXXXXXx.",
+    "..xXXXXXXXXXXXx.",
+    "..xxWWWWWWWWWWx.",
+    "..xwWWWWWWWWWWx.",
+    "...xwwwwwwwwwwx.",
+    "................",
+  ],
   // 五區圓章：外圈 X／x、內面書頁 W／w、中間的符號 a／c／z（符號另外疊上去，看 AREA_SYMBOL）
   areaBase: [
     ".....xxxxxx.....",
@@ -669,6 +688,31 @@ export const ICONS = {
     ".....xxxxxx.....",
   ],
 };
+// ── 2026-12-10 第三批：魔法教室的十個單元＝十本魔法書（封面是學院的顏色，上面一個單元的符號） ──
+// 封面 X 中、x 暗（也是符號的影子，不用黑）、h 亮；符號 a 亮、c 點綴
+const UNIT_COVER = {
+  fire: { X: "#e8603a", x: "#9a3424", h: "#ffa070", a: "#fff3c0", c: "#ffd84a" },
+  water: { X: "#3c86e0", x: "#22488e", h: "#8cc4ff", a: "#f4fbff", c: "#ffd84a" },
+  ice: { X: "#3fa2c8", x: "#1f5f80", h: "#a6e4fa", a: "#ffffff", c: "#ffd84a" },
+  forest: { X: "#46a84e", x: "#25643a", h: "#90dc78", a: "#fff6dc", c: "#ffd84a" },
+  thunder: { X: "#7a58d0", x: "#3e2c86", h: "#b89cff", a: "#fff0a0", c: "#ffd84a" },
+};
+// 單元 → 學院（跟 practice.js 的 ACADEMIES 一樣；這裡寫死，圖示檔才不用載入出題程式）
+const UNIT_ACADEMY = { big: "fire", mul: "fire", frac: "water", dec: "water", div: "ice", mix: "ice", shape: "forest", measure: "forest", round: "thunder", seq: "thunder" };
+// 符號：[左上 x, 左上 y, 格子, 要不要影子（細線的 ≈ 加影子會糊成一團）]；封面裡面是第 3～13 欄、第 2～11 列
+const UNIT_SYMBOL = {
+  big: [6, 3, ["...a...", "...a...", ".aaaaa.", "...a...", "...a...", ".......", ".aaaaa."]],          // ±
+  mul: [6, 3, ["aa...aa", "aaa.aaa", ".aaaaa.", "..aaa..", ".aaaaa.", "aaa.aaa", "aa...aa"]],          // ×
+  div: [6, 3, ["..aaa..", "..aaa..", ".......", "aaaaaaa", ".......", "..aaa..", "..aaa.."]],          // ÷
+  mix: [6, 3, [".a...a.", "a.....a", "a..a..a", "a.aaa.a", "a..a..a", "a.....a", ".a...a."]],          // (＋)
+  frac: [5, 3, ["..aacc..", ".aaaccc.", "aaaacccc", "aaaacccc", "aaaaaaaa", "aaaaaaaa", ".aaaaaa.", "..aaaa.."]],         // 少一塊的派
+  dec: [5, 4, [".a...aaa", "aa...a..", ".a...aaa", ".a.....a", ".a.a.aaa"]],                           // 1.5
+  shape: [6, 3, ["a......", "aa.....", "aaa....", "aa.a...", "aa..a..", "aa...a.", "aaaaaaa"]],        // 三角板
+  measure: [6, 3, ["..aaa..", ".aaxaa.", "aaaxaaa", "aaaxxxa", "aaaaaaa", ".aaaaa.", "..aaa.."]],      // 時鐘
+  round: [6, 4, [".aa...a", "a..aaa.", ".......", ".aa...a", "a..aaa."], false],        // ≈
+  seq: [3, 3, ["....aa....", "....aa....", "..........", "..aa..aa..", "..aa..aa..", "..........", "aa..aa..aa", "aa..aa..aa"]],                                         // 點點排成三角形（規律）
+};
+
 // 圓章中間的符號（8×8，從 (4,4) 開始疊）
 const AREA_SYMBOL = {
   g1: ["..c..c..", ".caccacz", "..cYYc..", ".ccYYcz.", "..zccz..", "...gg...", "..ggk...", "...k...."],
@@ -680,7 +724,7 @@ const AREA_SYMBOL = {
 
 /** 一張圖的像素（含自動外框）：variant＝bronze／silver／gold／star（徽章）、g1～jh（五區圓章）、gray（鎖住、沒拿到） */
 export function iconPixels(name, variant = null) {
-  let rows = ICONS[name === "area" ? "areaBase" : name];
+  let rows = ICONS[name === "area" ? "areaBase" : name === "unit" ? "unitBase" : name];
   if (!rows) throw new Error(`沒有這個圖示：${name}`);
   rows = rows.map((r) => [...r]);
   let pal = { ...P };
@@ -689,6 +733,14 @@ export function iconPixels(name, variant = null) {
     const A = AREA[variant] ?? AREA.g1;
     Object.assign(pal, A);
     (AREA_SYMBOL[variant] ?? []).forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") rows[4 + j][4 + i] = ch; }));
+  }
+  if (name === "unit") {
+    Object.assign(pal, UNIT_COVER[UNIT_ACADEMY[variant]] ?? UNIT_COVER.fire);
+    const [ox, oy, sym, shadow = true] = UNIT_SYMBOL[variant] ?? [0, 0, []];
+    const mine = new Set();
+    sym.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") { rows[oy + j][ox + i] = ch; mine.add(`${ox + i},${oy + j}`); } }));
+    // 符號的影子：右下一格是封面就塗暗色，符號在亮亮的封面上才浮得起來
+    if (shadow) sym.forEach((r, j) => [...r].forEach((ch, i) => { const X = ox + i + 1, Y = oy + j + 1; if (ch !== "." && !mine.has(`${X},${Y}`) && rows[Y]?.[X] === "X") rows[Y][X] = "x"; }));
   }
   if (variant === "gray" || (name === "area" && variant?.endsWith?.("-off"))) {
     if (name === "area") { const A = AREA[variant.replace("-off", "")] ?? AREA.g1; Object.assign(pal, A); (AREA_SYMBOL[variant.replace("-off", "")] ?? []).forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") rows[4 + j][4 + i] = ch; })); }

@@ -8,7 +8,11 @@ const UNDER = /wprof|qarrow|questbar|qtext|hubb|hubp|hublabel/;     // 彈窗底
 export async function uiTour() {
   const g = window.__game, out = {};
   const run = (k) => {
+    // 有彈窗時把底下的畫面先藏起來再量（不然彈窗後面的東西也會被算成「蓋住」）
+    const under = document.querySelector("#app .cloudback") ? document.querySelector("#app > .screen") : null;
+    if (under) under.style.visibility = "hidden";
     const list = layoutAudit().filter((x) => !UNDER.test(String(x)));
+    if (under) under.style.visibility = "";
     const app = document.querySelector("#app").getBoundingClientRect();
     const off = [...document.querySelectorAll("#app .cloudback button, #app .screen:not(.hubscr) button, #app .uicon")]
       .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > app.right + 1 || r.left < app.left - 1); }).map((e) => `超出畫面 ${e.className}`);
@@ -34,7 +38,14 @@ export async function uiTour() {
   if (scroll.length) out["換裝室要捲"] = scroll;
   await close();
   g.go("menu"); await W(1500); run("地圖");
-  g.go("academy", { academy: "fire" }); await W(1500); run("學院");
+  g.go("academy", { academy: "fire" }); await W(1500); await talkAway(); run("學院");
+  g.go("academy", { academy: "forest" }); await W(1500); await talkAway();
+  [...document.querySelectorAll(".actabs .ui-tab")].at(-1)?.click(); await W(600); run("動手任務");
+  g.go("library"); await W(1500); await talkAway(); run("圖書館");
+  g.go("lessons"); await W(1200); run("魔法教室");
+  { const l = document.querySelector(".lgrid"); if (l && l.scrollHeight > l.clientHeight + 1) out["魔法教室要捲"] = [`${l.scrollHeight}/${l.clientHeight}`]; }
+  g.go("shop"); await W(1000);
+  { const l = document.querySelector(".shoplist"); if (l && l.scrollHeight > l.clientHeight + 1) out["商店要捲"] = [`${l.scrollHeight}/${l.clientHeight}`]; }
   g.go("dorm"); await W(1800); run("宿舍");
   g.go("map");
   return out;

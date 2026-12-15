@@ -82,6 +82,18 @@ css("shop-wear", `
 .shop2 .sstate .uicon { margin: 0 auto; }
 .shop2 .shopme.hang { padding: 4px 10px; display: inline-flex; }
 @media (max-width: 760px) { .shop2 .shoptabs .ui-tab.itab { padding-left: 2px !important; padding-right: 2px !important; } .shop2 .shoptabs .itab .itname { display: none; } }
+/* 2026-12-15：窄螢幕原本清單變一欄、六樣要往下捲 → 維持兩欄，圖和價錢鈕縮小一點 */
+@media (max-width: 800px) {
+  .shop2 .shoplist { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px; }
+  .shop2 .shopitem { gap: 4px; min-height: 58px; }
+  .shop2 .shopitem .wicon, .shop2 .shopitem .swatch { width: 44px !important; height: 44px !important; }
+  .shop2 .shopitem .swatch.fimg img { max-width: 40px; max-height: 40px; }
+  .shop2 .shopitem .swatch.fimg .uicon { width: 36px; height: 36px; }
+  .shop2 .shopitem .iname { font-size: 14px; }
+  .shop2 .shopitem .btn { min-width: 0; padding-left: 4px; padding-right: 4px; }
+  .shop2 .shopitem .btn .coinv { gap: 3px; }
+  .shop2 .shopitem .fstat { gap: 6px; font-size: 13px; }
+}
 @media (max-width: 760px) { .shoptabs { gap: 4px; } .shoptabs .btn.small { padding-left: 3px; padding-right: 3px; } }
 `);
 

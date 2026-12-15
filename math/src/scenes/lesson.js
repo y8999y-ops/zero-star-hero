@@ -7,8 +7,22 @@ import { daily } from "../world/island-life.js";
 import { el, show, mathText } from "../ui.js";
 import { sfx } from "../audio.js";
 import { UNIT_NAME } from "../data.js";
-import { LESSONS, lessonExamples, ACADEMIES, ACADEMY_OF } from "../practice.js";
+import { LESSONS, lessonExamples, ACADEMIES, ACADEMY_OF, unitStars } from "../practice.js";
 import { writeSave } from "../save.js";
+import { icon } from "../ui-icons.js";
+import { css } from "../inject-css.js";
+
+// 2026-12-15 介面第三輪：十張紙條各一本魔法書（封面是學院的顏色、上面是單元的符號）＋學院練習拿到的星星；
+//   下面那行學院名字拿掉（封面顏色就看得出來）；「要複習」改成錯題本的小圖示
+css("lessons-3", `
+.les2 .lbtn { gap: 4px; }
+.les2 .lbtn .lunit { width: 54px; height: 54px; }
+.les2 .lbtn .lstars { display: flex; gap: 1px; }
+.les2 .lbtn .lstars .uicon { width: 18px; height: 18px; }
+.les2 .lbtn .lweak2 { position: absolute; right: 6px; top: 6px; width: 18px; height: 18px; }
+.les2 .l3 .lbtn .ln { font-size: 16px; }   /* 「面積、周長與角度」在手機橫放（844）一行放得下；更窄的螢幕照舊折成兩行 */
+@media (max-width: 700px) { .les2 .lgrid.l3 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .les2 .l3 .lbtn .ln { font-size: 15px; } }
+`);
 
 const A = (p) => new URL(`../../assets/${p}`, import.meta.url).href;
 const BG = () => el("div.mbg", { style: { backgroundImage: `url(${A("battle-hd/library/back.jpg")})` } });
@@ -23,8 +37,13 @@ export function lessonList(game) {
     BG(),
     el("button.btn.ui-back", { onclick: () => { sfx("click"); game.go("library"); } }, "回圖書館"),
     el("div.mtop", {}, el("span.ui-ribbon", {}, "魔法教室")),
-    el("div.lgrid", {}, ...ids.map((b) => el(`button.ui-slip.lbtn${weak.has(b) ? ".on" : ""}`, { onclick: () => { sfx("click"); game.go("lesson", { branch: b }); } },
-      el("span.ln", {}, UNIT_NAME[b]), el("span.la", {}, ACADEMIES[ACADEMY_OF[b]].name), weak.has(b) ? el("span.lweak", {}, "要複習") : null)))));
+    el("div.lgrid.l3", {}, ...ids.map((b) => {
+      const st = unitStars(s, b);
+      return el(`button.ui-slip.lbtn${weak.has(b) ? ".on" : ""}`, { "aria-label": `${UNIT_NAME[b]}・${ACADEMIES[ACADEMY_OF[b]].place}${weak.has(b) ? "・要複習" : ""}`, title: `${ACADEMIES[ACADEMY_OF[b]].place}${weak.has(b) ? "・要複習" : ""}`, onclick: () => { sfx("click"); game.go("lesson", { branch: b }); } },
+        icon("unit", { variant: b, size: 54, cls: "lunit" }), el("span.ln", {}, UNIT_NAME[b]),
+        el("span.lstars", {}, ...[0, 1, 2].map((i) => icon("star", { size: 18, variant: i < st ? null : "gray" }))),
+        weak.has(b) ? icon("notebook", { size: 18, cls: "lweak2" }) : null);
+    }))));
 }
 
 export async function lessonScene(game, { branch = "big", back = null } = {}) {
