@@ -45,6 +45,22 @@ namespace ZeroStar.UI
             finally { g.TownBusy = false; }
         }
 
+        /// 第 2 章的劇情（2026-12-15）：開放時波波講森林的事；打倒熊老闆後講結尾、暗示下一章。各只講一次（g.Reacted）
+        static async Task Chapter2Story(Game g, Dialog dlg, string name)
+        {
+            if (g.Cleared_.Contains("2-4"))
+            {
+                if (!g.Reacted.Add("ch2end")) return;
+                g.Reacted.Add("ch2open");
+                await dlg.Talk(name, new[] { "你……真的把熊老闆打倒了？（眼鏡推到一半停住）", "森林的魔物都退回去了。鎮上的人說，今天晚上終於可以睡個好覺。", "對了，公會的人去熊老闆的窩裡收拾的時候，找到一塊很奇怪的石頭。", "上面刻著一顆星星。……跟你長得很像。而且，它在發光。" });
+                await dlg.Talk("系統", new[] { "又一片碎片嗎……星王到底碎成了幾片。", "先休息吧。下一個地方，等公會查清楚再說。" });
+                return;
+            }
+            if (!WorldMap.Ch2Open(g.Cleared_, g.GuildDone) || !g.Reacted.Add("ch2open") || g.Cleared_.Contains("2-1")) return;
+            await dlg.Talk(name, new[] { "（推眼鏡）E 級了，大胃王也是你打倒的……那我就直說了。", "東邊的迷霧森林最近不對勁。野豬、松鼠，連啄木鳥都在往碎星鎮衝。", "公會查到，牠們背後有一隻很大的熊。大家都叫牠「熊老闆」。", "世界地圖上的「第二章」打開了。……拜託你了。" });
+            await dlg.Talk("系統", new[] { "森林啊。霧很濃的那種。", "我負責發光，你負責不要被吃掉。" });
+        }
+
         static async Task Guild(Game g, Dialog dlg, string name)
         {
             if (!g.GuildRegistered)
@@ -58,6 +74,7 @@ namespace ZeroStar.UI
             // 主線完成（例如登記冒險者）當場由系統講
             var done = g.QuestProgressLines();
             if (done.Count > 0) await dlg.Talk("系統", done);
+            await Chapter2Story(g, dlg, name);
             string before = RankOf(g.GuildDone);
             bool firstBoard = g.TGuide == 1;
             if (firstBoard) await dlg.Talk(name, new[] { "任務都貼在任務板上，想接幾張都可以。", "不過一次只能追蹤一個——點任務右邊的星星，它就會顯示在你的頭像下面。", "做完再回來找我交付喔。" });

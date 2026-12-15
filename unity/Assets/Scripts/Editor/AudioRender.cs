@@ -38,7 +38,7 @@ namespace PixelFX.Tests
             jobs.Add(("blip-196-square", e => e.Blip(196, "square"), 0.5));
             jobs.Add(("jingle-clear", e => e.Jingle("clear"), 2.5));
             // ---- 背景音樂：每首 8 秒；王戰另外算一段加速的
-            foreach (var s in new[] { "town", "stage", "boss" }) { string ss = s; jobs.Add(("music-" + ss, e => e.Music(ss), 8)); }
+            foreach (var s in new[] { "town", "stage", "forest", "boss" }) { string ss = s; jobs.Add(("music-" + ss, e => e.Music(ss), 8)); }
             jobs.Add(("music-boss-tempo108", e => { e.Music("boss"); e.Tempo(1.08); }, 8));
             // ---- 開場配樂整首（47 秒）
             jobs.Add(("intro-music", e => e.IntroMusic(), 47.5));

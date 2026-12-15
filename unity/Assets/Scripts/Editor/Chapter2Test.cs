@@ -192,6 +192,69 @@ namespace ZeroStar.Tests
                 for (int i = 0; i < 140; i++) { w5.Tick(Game.STEP); w5.SimMs += 1000.0 / 60; if (i == 95) Shot(w5, frame, pixels, Path.Combine(output, "ch2-paw-ult1.png")); if (i == 127) Shot(w5, frame, pixels, Path.Combine(output, "ch2-paw-ult2.png")); }
                 Debug.Log($"[Chapter2] paw ult: enemies hp {string.Join(",", w5.Enemies.Select(e => Math.Round(e.Hp)))}");
 
+                // 4f. 第 5 批：第 2 章的套裝、傳說、神話
+                Items.Ch2Loot = true; int nset = 0, nuni = 0;
+                for (int i = 0; i < 400; i++) { if (Items.CH2_SETS.Contains(Items.MakeItem(20, Items.EPIC, "head").Set)) nset++; if (Items.CH2_UNIQUES.Contains(Items.MakeItem(20, Items.LEGEND).Unique)) nuni++; }
+                Items.Ch2Loot = false; int oldLeak = 0;
+                for (int i = 0; i < 400; i++) { if (Items.CH2_SETS.Contains(Items.MakeItem(20, Items.EPIC, "head").Set)) oldLeak++; if (Items.CH2_UNIQUES.Contains(Items.MakeItem(20, Items.LEGEND).Unique) || Items.MakeItem(20, Items.MYTH).Myth == "forestheart") oldLeak++; }
+                Debug.Log($"[Chapter2] ch2 loot: new sets {nset}/400, new legends {nuni}/400, chapter-1 leak {oldLeak}");
+                if (nset < 180 || nuni < 220 || oldLeak > 0) throw new Exception("chapter 2 loot pool wrong");
+                Item Set(string kind, string set) => Items.MakeItem(20, Items.EPIC, kind, set: set);
+                var g6 = new Game("2-1"); g6.StartStage(); g6.Enemies.Clear(); g6.Warm(frame);
+                g6.Player.X = 300; g6.Player.Y = g6.Map.FloorAt(300, 0);
+                void Run6(int n) { for (int i = 0; i < n; i++) { g6.RunTimers(); g6.Tick(Game.STEP); g6.SimMs += 1000.0 / 60; } }
+                Run6(30);
+                // 孢子散播 4 件：燃燒的怪死掉 → 旁邊的怪也燒起來
+                foreach (var k in new[] { "head", "body", "hands", "feet" }) g6.Equip[k] = Set(k, "spore");
+                g6.ApplyStats();
+                var sa = new Enemy("slime", 340, g6.Map.FloorAt(340, 0)) { Awake = true }; var sb = new Enemy("slime", 380, g6.Map.FloorAt(380, 0)) { Awake = true };
+                g6.Enemies.Add(sa); g6.Enemies.Add(sb); g6.Status.Apply(sa, "slime");
+                double sh0 = sb.Hp; g6.HitArea(new Box(330, 350, sa.Y - 30, sa.Y + 4), () => new Roll { Dmg = 99999 }, 1, new HitOpts());
+                Run6(10);
+                Debug.Log($"[Chapter2] spore: spread {g6.SporeSpread}, neighbour slime {(sb.St != null ? sb.St.Slime : 0):F2}");
+                if (g6.SporeSpread != 1 || sb.St == null || sb.St.Slime <= 0) throw new Exception("spore set did not spread");
+                // 蜂巢守衛 4 件：打中 10 下 → 一隻小蜜蜂，會去叮
+                foreach (var k in new[] { "head", "body", "hands", "feet" }) g6.Equip[k] = Set(k, "hive");
+                g6.ApplyStats();
+                for (int i = 0; i < 10; i++) g6.HitArea(new Box(370, 390, sb.Y - 30, sb.Y + 4), () => new Roll { Dmg = 1 }, 1, new HitOpts());
+                if (g6.HiveBeeCount != 1) throw new Exception("hive bee not summoned: " + g6.HiveBeeCount);
+                sb.Hp = 5000; Run6(120);
+                Debug.Log($"[Chapter2] hive: bees {g6.HiveBeeCount}, target hp {sb.Hp:F0}/5000, honey {(sb.St != null ? sb.St.Honey : 0):F2}");
+                if (sb.Hp >= 5000) throw new Exception("hive bee did not sting");
+                Shot(g6, frame, pixels, Path.Combine(output, "ch2-gear-bees.png"));
+                // 頭痛藥：連打同一隻疊加；被打到歸零
+                g6.Equip["head"] = Items.MakeUnique("peckpill", 20); g6.ApplyStats();
+                for (int i = 0; i < 5; i++) g6.HitArea(new Box(370, 390, sb.Y - 30, sb.Y + 4), () => new Roll { Dmg = 1 }, 1, new HitOpts());
+                int peck = g6.PeckStacks; g6.OnPlayerHurt(1);
+                if (peck != 4 || g6.PeckStacks != 0) throw new Exception($"peckpill stacks {peck} -> {g6.PeckStacks}");
+                // 蜂蜜罐：生命低於 40% 自動喝
+                g6.Equip["acc1"] = Items.MakeUnique("honeypot", 20); g6.ApplyStats();
+                g6.Player.Hp = g6.Player.MaxHp * 0.3; Run6(2);
+                if (g6.Player.Hp < g6.Player.MaxHp * 0.5) throw new Exception("honeypot did not heal");
+                // 橡實：20 秒藏一顆，走開再回來撿
+                g6.Enemies.Clear(); g6.Equip["feet"] = Items.MakeUnique("acorn", 20); g6.ApplyStats();
+                Run6(60 * 21);
+                int hid = g6.HiddenNutCount; double nutX = g6.Player.X;
+                g6.Player.X = nutX + 40; Run6(5); g6.Player.X = nutX; g6.Player.Mp = 0; Run6(5);
+                Debug.Log($"[Chapter2] acorn: hidden {hid}, after pickup {g6.HiddenNutCount}, mp {g6.Player.Mp:F0}");
+                if (hid != 1 || g6.HiddenNutCount != 0 || g6.Player.Mp < 9) throw new Exception("acorn legend wrong");
+                // 森林之心：站著不動 1 秒紮根，受到的傷害 ×0.7
+                g6.Equip["body"] = Items.MakeMyth("forestheart", 20); g6.ApplyStats(); g6.Player.Form = "bat";
+                g6.Enemies.Add(new Enemy("slime", 330, g6.Map.FloorAt(330, 0)) { Awake = false, DeepSleep = true });
+                Run6(80);
+                Debug.Log($"[Chapter2] forest heart: rooted {g6.Rooted}, taken x{g6.Player.TakenMul:F2}");
+                if (!g6.Rooted || Math.Abs(g6.Player.TakenMul - 0.7) > 0.01) throw new Exception("forest heart did not root");
+                Shot(g6, frame, pixels, Path.Combine(output, "ch2-gear-root.png"));
+                // 熊老闆：蜂蜜罐保底 6 次、森林之心保底 10 次
+                int pots = 0, hearts = 0; g6.Drops.List.Clear();
+                for (int i = 0; i < 10; i++) g6.BearLoot(g6.Player.X + 260, g6.Player.Y - 20);
+                Run6(40);
+                foreach (var d in g6.Drops.List) { if (d.Item.Unique == "honeypot") pots++; if (d.Item.Myth == "forestheart") hearts++; }
+                Debug.Log($"[Chapter2] bear loot x10: honeypot {pots}, forest heart {hearts}");
+                if (pots < 1 || hearts < 1) throw new Exception("bear pity drops wrong");
+                // 公會任務板：第 2 章的關卡都能出任務
+                var qb = new QuestBook(); for (int i = 0; i < 60; i++) qb.RefreshBoard(new[] { "1-1", "2-1", "2-2", "2-3", "2-4" }, true);
+
                 // 5. 掉寶權重：第 2 章 10000 次裡應該有史詩
                 int epic = 0; for (int i = 0; i < 10000; i++) if (Items.RollRarity() == Items.EPIC) epic++;
                 if (epic < 100) throw new Exception("chapter 2 epic weight too low: " + epic);
@@ -199,7 +262,7 @@ namespace ZeroStar.Tests
                 if (Items.ChapterWeights != null) throw new Exception("chapter weights leaked into 1-2");
                 Debug.Log($"[Chapter2] PASS: map unlock, 2-1 render ({boars} boars), boar {order}, wall daze {dazed}, ch2 epic {epic}/10000");
             }
-            finally { Rnd.R = rng; Game.W = width; Items.ChapterWeights = null; Enemy.ResetStatics(); }
+            finally { Rnd.R = rng; Game.W = width; Items.ChapterWeights = null; Items.Ch2Loot = false; Enemy.ResetStatics(); }
         }
 
         static void Shot(Game g, Frame frame, byte[] pixels, string path)

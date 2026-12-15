@@ -16,12 +16,13 @@ namespace ZeroStar.UI
     {
         public static Win W; public static UiFx Fx; public static Action OpenBag;
         static readonly Dictionary<string, string> ENEMY = new Dictionary<string, string> { ["slime"] = "史萊姆", ["bat"] = "蝙蝠", ["trash"] = "垃圾桶怪", ["hog"] = "刺蝟", ["boar"] = "衝撞野豬", ["shroom"] = "毒菇怪", ["wisp"] = "鬼火", ["vine"] = "食人藤", ["squirrel"] = "松鼠", ["pecker"] = "啄木鳥", ["elite"] = "菁英魔物" };
-        static readonly Dictionary<string, string> SYS_ICON = new Dictionary<string, string> { ["out11"] = "star", ["reg"] = "guild", ["guild1"] = "seal", ["core1"] = "core_slime", ["forge2"] = "hammer", ["meal1"] = "bowl", ["reroll1"] = "dice", ["rankE"] = "guild", ["forms3"] = "star", ["boss1"] = "q_kill", ["boss2"] = "q_kill" };
+        static readonly Dictionary<string, string> SYS_ICON = new Dictionary<string, string> { ["out11"] = "star", ["reg"] = "guild", ["guild1"] = "seal", ["core1"] = "core_slime", ["forge2"] = "hammer", ["meal1"] = "bowl", ["reroll1"] = "dice", ["rankE"] = "guild", ["forms3"] = "star", ["boss1"] = "q_kill", ["boss2"] = "q_kill", ["forest1"] = "map", ["forest3"] = "q_clear", ["paw1"] = "core_paw" };
         static readonly Dictionary<string, string> SYS_DESC = new Dictionary<string, string>
         {
             ["out11"] = "找到出口，走出這個洞窟。", ["reg"] = "去公會找波波登記。沒有冒險者證，哪裡都去不了。", ["guild1"] = "完成並交付 1 個公會任務。",
             ["core1"] = "吸收 1 顆魔物的靈核，解鎖新形態。", ["forge2"] = "在岩叔的工坊把任何一件裝備強化到 +2。", ["meal1"] = "在菇媽的旅館吃一道料理。",
             ["reroll1"] = "在工坊重鑄 1 條詞綴。", ["rankE"] = "公會等級升到 E（交付 3 個公會任務）。", ["forms3"] = "同時帶著 3 個形態。", ["boss1"] = "通關 1-4，打倒大胃王史萊姆。", ["boss2"] = "通關 2-4，打倒熊老闆。",
+            ["forest1"] = "通關 2-1 森林入口。", ["forest3"] = "通關 2-3 巨木樹頂。", ["paw1"] = "吸收熊老闆的靈核，解鎖熊掌星。",
         };
         static readonly int[] RANK_AT = { 0, 3, 8, 15, 25, 40, 60 }; static readonly string[] RANK_NAME = { "F", "E", "D", "C", "B", "A", "S" };
         public static (string icon, string label, string tag) QuestLook(Quest q)

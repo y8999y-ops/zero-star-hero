@@ -1,0 +1,117 @@
+{
+ "note": "第 2 章裝備（2026-12-15）：頭痛藥、森林之心、獠牙、橡實、蜂蜜罐；站著不動看紮根",
+ "stage": "2-1",
+ "ticks": 900,
+ "frameEvery": 20,
+ "tree": "max",
+ "tipUse": 1,
+ "starter": {
+  "lv": 13,
+  "equip": {
+   "weapon": {
+    "main": [
+     "atk",
+     30
+    ],
+    "affixes": [
+     [
+      "crit",
+      1,
+      6
+     ]
+    ],
+    "base": "spear2",
+    "rarity": 2,
+    "ilvl": 15,
+    "plus": 30
+   },
+   "head": {
+    "main": [
+     "crit",
+     8
+    ],
+    "unique": "peckpill",
+    "rarity": 4,
+    "ilvl": 20
+   },
+   "body": {
+    "main": [
+     "hp",
+     60
+    ],
+    "myth": "forestheart",
+    "rarity": 5,
+    "ilvl": 20
+   },
+   "hands": {
+    "main": [
+     "atk",
+     8
+    ],
+    "unique": "tusk",
+    "rarity": 4,
+    "ilvl": 20
+   },
+   "feet": {
+    "main": [
+     "move",
+     6
+    ],
+    "unique": "acorn",
+    "rarity": 4,
+    "ilvl": 20
+   },
+   "acc1": {
+    "main": [
+     "hpPct",
+     8
+    ],
+    "unique": "honeypot",
+    "rarity": 4,
+    "ilvl": 20
+   }
+  }
+ },
+ "cleared": [
+  "1-1",
+  "1-2",
+  "1-3",
+  "1-4"
+ ],
+ "events": [
+  [
+   0,
+   "d",
+   "KeyD"
+  ],
+  [
+   60,
+   "u",
+   "KeyD"
+  ],
+  [
+   200,
+   "d",
+   "KeyD"
+  ],
+  [
+   230,
+   "u",
+   "KeyD"
+  ],
+  [
+   232,
+   "d",
+   "KeyK"
+  ],
+  [
+   236,
+   "u",
+   "KeyK"
+  ]
+ ],
+ "carry": [
+  "star",
+  "paw"
+ ]
+}

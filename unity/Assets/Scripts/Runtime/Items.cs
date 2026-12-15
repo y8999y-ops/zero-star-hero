@@ -101,15 +101,31 @@ namespace ZeroStar
             new UniqueDef { Id = "overtime", Kind = "acc", Name = "通宵委託單", Icon = "leg_overtime" },
             new UniqueDef { Id = "noisy", Kind = "weapon", Name = "很吵的星核", Icon = "leg_noisy", Atk = 18 },
             new UniqueDef { Id = "hardhat", Kind = "head", Name = "爆炸頭礦工帽", Icon = "leg_hardhat" },
+            // 第 2 章（只在第 2 章掉；圖示先借用，等使用者生圖）
+            new UniqueDef { Id = "honeypot", Kind = "acc", Name = "熊老闆舔過的蜂蜜罐", Icon = "bottle" },
+            new UniqueDef { Id = "peckpill", Kind = "head", Name = "啄木鳥的頭痛藥", Icon = "cap" },
+            new UniqueDef { Id = "acorn", Kind = "feet", Name = "松鼠藏起來的橡實", Icon = "boot" },
+            new UniqueDef { Id = "tusk", Kind = "hands", Name = "野豬的備用獠牙", Icon = "gauntlet", Atk = 7 },   // 星爪的主屬性固定是攻擊
         };
+        /// 第 2 章才掉的傳說、套裝、神話（Ch2Loot＝現在在第 2 章的關卡；Game.DropItem 每次掉寶前設好）
+        public static readonly HashSet<string> CH2_UNIQUES = new HashSet<string> { "honeypot", "peckpill", "acorn", "tusk" }, CH2_SETS = new HashSet<string> { "spore", "hive" }, CH2_MYTHS = new HashSet<string> { "forestheart" };
+        public static bool Ch2Loot;
+        /// 從清單挑一個：第 2 章時 newP 的機率挑第 2 章的新東西；第 1 章只挑舊的
+        static string PickCh(IList<string> all, HashSet<string> ch2, double newP)
+        {
+            var olds = all.Where(x => !ch2.Contains(x)).ToList(); var news = all.Where(ch2.Contains).ToList();
+            if (!Ch2Loot || news.Count == 0) return Pick(olds.Count > 0 ? olds : news);
+            return olds.Count == 0 || Rnd.Next() < newP ? Pick(news) : Pick(olds);
+        }
         public static readonly (string id, string kind, string name, string icon)[] MYTHS =
         {
             ("starking", "head", "星王之冠", "myth_crown"),
             ("fallheart", "acc", "墜落之心", "myth_heart"),
+            ("forestheart", "body", "森林之心", "vest"),   // 第 2 章（圖示先借用）
         };
         public static readonly int[] AWAKEN = { 0, 300, 1000 };
         public static int AwakenStage(Item it) => it.AwakenKills >= AWAKEN[2] ? 3 : it.AwakenKills >= AWAKEN[1] ? 2 : 1;
-        public static readonly (string id, string name)[] SETS = { ("meteor", "流星獵手"), ("reson", "星辰共鳴"), ("feast", "夜宴") };
+        public static readonly (string id, string name)[] SETS = { ("meteor", "流星獵手"), ("reson", "星辰共鳴"), ("feast", "夜宴"), ("spore", "孢子散播"), ("hive", "蜂巢守衛") };
         static readonly Dictionary<string, string> SET_KIND_NAME = new Dictionary<string, string> { ["weapon"] = "核", ["head"] = "冠", ["body"] = "殼", ["hands"] = "爪", ["feet"] = "靴", ["acc"] = "碎片" };
         static readonly string[] RARE_NAMES = { "苦工哥布林", "夜班守衛", "送信鳥人", "失眠貓頭鷹", "禿頭魔像", "谷底", "午夜", "墜星", "見習生", "流星", "被甩的骷髏", "收租蘑菇", "末班馬車", "路邊雜貨攤" };
 
@@ -273,11 +289,11 @@ namespace ZeroStar
         public static Item MakeItem(double ilvlIn, int rarity, string kind = null, string baseId = null, bool noJunk = false, string set = null, string unique = null, string myth = null, double junkFactor = 1)
         {
             int ilvl = (int)Math.Max(1, Pf.Round(ilvlIn));
-            if (rarity == MYTH) return MakeMyth(myth ?? Pick(MYTHS.Select(m => m.id).ToList()), ilvl);
+            if (rarity == MYTH) return MakeMyth(myth ?? PickCh(MYTHS.Select(m => m.id).ToList(), CH2_MYTHS, 1.0 / 3), ilvl);
             if (rarity == LEGEND && baseId == null)
             {
                 var ids = UNIQUES.Where(u => kind == null || u.Kind == kind).Select(u => u.Id).ToList();
-                if (ids.Count > 0) return MakeUnique(unique ?? Pick(ids), ilvl);
+                if (ids.Count > 0) return MakeUnique(unique ?? PickCh(ids, CH2_UNIQUES, 0.7), ilvl);
             }
             if (rarity == COMMON && kind == null && baseId == null && !noJunk && Rnd.Next() < JUNK_CHANCE * junkFactor)
             {
@@ -298,8 +314,8 @@ namespace ZeroStar
             var item = new Item { Uid = NewUid(), Base = baseId, Kind = b.Kind, Icon = b.Icon, Rarity = rarity, Ilvl = ilvl, Main = main, Affixes = affixes, Plus = 0 };
             if (rarity == EPIC && b.Kind != "weapon")
             {
-                item.Set = set ?? Pick(SETS.Select(s => s.id).ToList());
-                item.Icon = $"set_{item.Set}_{b.Kind}";
+                item.Set = set ?? PickCh(SETS.Select(s => s.id).ToList(), CH2_SETS, 0.6);
+                item.Icon = CH2_SETS.Contains(item.Set) ? b.Icon : $"set_{item.Set}_{b.Kind}";   // 第 2 章的兩套：圖示先借用底材的
                 item.Name = $"{SETS.First(s => s.id == item.Set).name}之{SET_KIND_NAME[b.Kind]}";
                 return item;
             }
@@ -315,7 +331,7 @@ namespace ZeroStar
         public static Item MakeMyth(string id, int ilvl)
         {
             var m = MYTHS.First(x => x.id == id);
-            var main = RollMain(0, 0, m.kind, ilvl, MYTH);
+            var main = RollMain(m.kind == "hands" ? 7 : 0, m.kind == "body" ? 55 : 0, m.kind, ilvl, MYTH);   // 星殼、星爪的主屬性固定（生命、攻擊）
             return new Item { Uid = NewUid(), Myth = id, Kind = m.kind, Icon = m.icon, Rarity = MYTH, Ilvl = ilvl, Main = main, Affixes = RollSubs(4, ilvl, main.Id, null), Name = m.name };
         }
         static readonly Dictionary<string, string> MAIN_ADJ = new Dictionary<string, string> { ["atk"] = "鋒利", ["atkPct"] = "鋒利", ["hp"] = "結實", ["hpPct"] = "結實", ["crit"] = "精準", ["critDmg"] = "殘暴", ["skill"] = "魔力", ["ult"] = "星爆", ["charge"] = "泉湧", ["leech"] = "嗜血", ["move"] = "疾風" };
@@ -397,6 +413,7 @@ namespace ZeroStar
             if (sets.TryGetValue("meteor", out var m1) && m1 >= 2) sum["crit"] = (sum.TryGetValue("crit", out var c1) ? c1 : 0) + 8;
             if (sets.TryGetValue("reson", out var m2) && m2 >= 2) sum["charge"] = (sum.TryGetValue("charge", out var c2) ? c2 : 0) + 15;
             if (sets.TryGetValue("feast", out var m3) && m3 >= 2) sum["leech"] = (sum.TryGetValue("leech", out var c3) ? c3 : 0) + 2;
+            if (sets.TryGetValue("hive", out var m5) && m5 >= 2) sum["hpPct"] = (sum.TryGetValue("hpPct", out var c5) ? c5 : 0) + 12;   // 蜂巢守衛 2 件
             double G(string k) => sum.TryGetValue(k, out var v) ? v : 0;
             double Bn(string k) => bonus != null && bonus.TryGetValue(k, out var v) ? v : 0;
             equip.TryGetValue("weapon", out var w);

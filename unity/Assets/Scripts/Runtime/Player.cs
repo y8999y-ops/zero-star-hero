@@ -101,6 +101,7 @@ namespace ZeroStar
         public double SkillMax = SKILL_CD, ChargeDur, FlyDur, SpikeDur;
         bool cast; int spikeBounce;
         public double HibernT;   // 熊掌星「冬眠」：切換後 3 秒內回血
+        public double TakenMul = 1;   // 受到的傷害倍率（神話「森林之心」紮根時 0.7；Game 每一步設）
         HashSet<Enemy> chargeHit = new HashSet<Enemy>();
         readonly List<Enemy> truck = new List<Enemy>();   // 回收車推著走的怪（照加入順序）
 
@@ -504,7 +505,7 @@ namespace ZeroStar
             double def = S.Def * (DentT > 0 ? 1.5 : 1) * (Hp < MaxHp * 0.4 ? 1 + Core("rock") / 100 : 1);
             // 星核「鈍光」：一定機率讓攻擊你的敵人暈 1 秒
             if (Core("dull") != 0 && Rnd.Next() * 100 < Core("dull")) w.CoreStun(fromX, Y);
-            dmg = Math.Max(1, Pf.Round(dmg * (1 - def / (def + 60)) * (FilmT > 0 ? 0.75 : 1) * (CurlT > 0 ? 0.75 : 1) * (Form == "paw" && State == "attack" && Rank("paw", "w_hide") != 0 ? 0.8 : 1)));
+            dmg = Math.Max(1, Pf.Round(dmg * (1 - def / (def + 60)) * (FilmT > 0 ? 0.75 : 1) * (CurlT > 0 ? 0.75 : 1) * (Form == "paw" && State == "attack" && Rank("paw", "w_hide") != 0 ? 0.8 : 1) * TakenMul));
             if (Form == "spike" && Rank("spike", "k_thorn") != 0) w.Thorns(fromX, Y);
             // 鐵皮（鐵罐星）：攻擊中被打不會中斷，只扣血
             if (Form == "can" && State == "attack" && Rank("can", "c_iron") != 0)

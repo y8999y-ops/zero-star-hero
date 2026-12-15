@@ -249,7 +249,7 @@ namespace ZeroStar
             if (Dying > 0.6 && Dying - dt <= 0.6) { G.DropCoins(Xp, Yp - 40, 50); G.Dust(Xp, Yp, 12); G.Fx.Shake(0.4, 3); G.Sfx("land:true"); }
             if (Dying > 1.4 && !Dropped)
             {
-                Dropped = true; G.BossDropLoot(Xp, Yp - 16);
+                Dropped = true; G.BossDropLoot(Xp, Yp - 16); G.BearLoot(Xp, Yp - 30);   // 蜂蜜罐 8%、森林之心 1%（各有保底）
                 // 熊掌星的靈核：一定掉（第一次＝解鎖熊掌星；之後＝熊掌星的 1 顆靈核）
                 G.Drops.Add(Items.MakeCore("paw"), Xp + Face * 20, Yp - 50, 1);
                 G.Say.Unshift("系統：……熊老闆的靈核！吸收它，那雙大熊掌就是你的了。", 3);

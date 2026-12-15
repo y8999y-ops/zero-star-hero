@@ -99,6 +99,7 @@ namespace ZeroStar
         /// 在 (x, y) 掉一件東西。minR＝保底稀有度
         public void DropItem(double x, double y, int minR = 0, int? ilvl = null, int? rarity = null, double? dir = null)
         {
+            Items.Ch2Loot = Ch2;   // 第 2 章才掉的套裝、傳說、神話
             int r = rarity ?? Items.RollRarity(Player.S.Mf, minR);
             var item = Items.MakeItem(ilvl ?? IlvlNow(), r, junkFactor: TownJunkFactor);
             Drops.Add(item, x, y, dir);
@@ -240,6 +241,7 @@ namespace ZeroStar
         static readonly Dictionary<string, string[]> MYTH_LORE = new Dictionary<string, string[]>
         {
             ["starking"] = new[] { "王冠內側刻著一行小字：「給最亮的那一顆」。", "你聽見王冠裡有人在數數：一、二、三……數到第九就停了。九顆星星？", "星王沒有死。祂只是碎成了很多很多片——其中一片，正戴著祂的王冠。" },
+            ["forestheart"] = new[] { "一塊會呼吸的樹皮。你一站定，它就往地下長根。", "森林記得每一顆掉下來的星星。這一顆，它決定留下來。", "熊老闆守了它好久——不是守寶物，是守一棵樹的心跳。" },
             ["fallheart"] = new[] { "一顆還在跳動的星星碎片。摸起來是溫的。", "它跳動的節奏，跟你切換形態的節奏一模一樣。", "這是星王的心。祂把心留給了下一顆星星——也就是你。" },
         };
         static readonly string[] LAVA = { "#14060a", "#380a10", "#6e1210", "#ac2410", "#e8501a", "#ff8c2a", "#ffd25a" };
@@ -500,7 +502,7 @@ namespace ZeroStar
             HitAcorns(box);   // 第 2 章：松鼠丟過來的松果可以打掉
             foreach (var e in Enemies.ToArray()) if (!e.Dead && box.Overlaps(e.HitBox()))
             {
-                var r = dmg(); bool poisoned = e.St != null && e.St.Poison > 0;
+                var r = GearHit(e, dmg()); bool poisoned = e.St != null && e.St.Poison > 0;
                 e.Hit(r, dir, o, this, box); n++;
                 OnCritHit(e, r);
                 // 技能樹「嗜血爪」（蝠翼星）：打中毒的敵人回復傷害的 3%
@@ -516,7 +518,7 @@ namespace ZeroStar
             Props.Hit(bt, dir);
             Features.Hit(bt);
             Scenery.Hit(bt, dir);
-            foreach (var e in Enemies.ToArray()) if (!e.Dead && !hit.Contains(e) && box.Overlaps(e.HitBox())) { hit.Add(e); var r = dmg(); e.Hit(r, dir, o, this, box); OnCritHit(e, r); n++; }
+            foreach (var e in Enemies.ToArray()) if (!e.Dead && !hit.Contains(e) && box.Overlaps(e.HitBox())) { hit.Add(e); var r = GearHit(e, dmg()); e.Hit(r, dir, o, this, box); OnCritHit(e, r); n++; }
             if (n > 0) { AddCombo(n); Fx.HitStop(0.05); Fx.Shake(0.15, 2); }
             return n;
         }
@@ -692,7 +694,7 @@ namespace ZeroStar
             if (e.SqT > 0) Fx.HitStop(0.08);   // 直接打死的停久一點
             bool lastOne = Director?.Lock != null && Director.Wave >= Director.Waves.Count && Alive(Director.Lock) == 0;
             if (e.Elite || lastOne) { Fx.HitStop(0.11); SlowT = Math.Max(SlowT, 0.45); }
-            MythKill();
+            MythKill(); GearKill(e);   // 第 2 章裝備：孢子散播 4 件
             QuestProgress("kill", e.Kind, e.Elite);
             if (Kills == 30) Say.Show("系統：……三十隻了。你真的只是一塊碎片嗎？");
             if (Kills == 100) Say.Show("系統：好啦，我承認你有一點點厲害。");
@@ -746,6 +748,7 @@ namespace ZeroStar
         }
         public void OnPlayerHurt(double dmg)
         {
+            GearHurt(dmg);   // 第 2 章裝備：頭痛藥歸零、森林之心反彈
             // 技能樹「彈性」（黏液星）：被打時 20% 把旁邊的敵人彈開
             if (Player.Form == "slime" && Rank("slime", "g_spring") != 0 && Rnd.Next() < 0.2)
             {
@@ -916,7 +919,7 @@ namespace ZeroStar
                     if (rolling) e.RollHit = true;
                 }
             }
-            Prof.Mark("L:怪"); UpdateSpores(dt); UpdateAcorns(dt); Separate(dt); Prof.Mark("L:推開");
+            Prof.Mark("L:怪"); UpdateSpores(dt); UpdateAcorns(dt); GearUpdate(dt); Separate(dt); Prof.Mark("L:推開");
             UpdateCoreFx(dt);
             UpdateAltars();
             UpdatePlug(dt);
@@ -1102,7 +1105,7 @@ namespace ZeroStar
             if (Player.ResonT > 0) SetFx.DrawReson(frame, Player.X, Player.Y - 12, sceneClock);
             CoinList.Draw(frame, StatTime);
             Gems.Draw(frame, GemList, StatTime);
-            DrawAcorns(frame);
+            DrawAcorns(frame); GearDraw(frame);
             Prof.Mark("怪");
             if (Ult.On) { Ult.DimScene(frame); Prof.Mark("暗場"); Fx.Draw(frame, true); Prof.Mark("背景特效"); }   // 大招：先畫怪再暗場，法陣這些背景特效畫在暗場之後才會亮
             if (Player.KingT > 0) SetFx.DrawKingBack(frame, Player.X, Player.Y - 12, sceneClock);   // 星王化：光芒在主角後面
@@ -1124,6 +1127,7 @@ namespace ZeroStar
             if (ForestFog.On(StageId)) ForestFog.Draw(frame, Player.X, Player.Y - 12, sceneClock);   // 2-2 濃霧：離主角越遠越霧
             if (!Town) Art.DrawForeground(frame);
             layout?.Draw(frame, SceneryLayer.Foreground, frame.Color);
+            GearDrawFront(frame);   // 森林之心紮根的根、回血光點（畫在草前面）
             Combat.DrawNumbers(frame, ViewRect());
             Prof.Mark("前景");
             Ult.DrawCutIn(frame);

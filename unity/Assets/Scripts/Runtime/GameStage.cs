@@ -143,7 +143,10 @@ namespace ZeroStar
             ("rankE", "脫離 F 級", "E 級了。波波推眼鏡的次數好像變少了。", 80, 0, 120),
             ("forms3", "百變星星", "三個形態。你現在是一顆很忙的星星。", 0, 20, 0),
             ("boss1", "大胃王", "第一章的王倒了。……我開始覺得你有點東西了。", 300, 30, 200),
+            ("forest1", "走進迷霧森林", "樹好高，霧好濃。……我們好像變小了。不對，你本來就很小。", 120, 10, 120),
+            ("forest3", "爬上樹頂", "樹頂的風好舒服。往下看，碎星鎮小小的，像一顆掉在地上的星星。", 160, 15, 160),
             ("boss2", "森林老大", "熊老闆倒了。森林的魔物潮……應該會安靜一陣子。", 400, 40, 300),
+            ("paw1", "熊的力量", "你吸收了熊老闆的靈核。……現在你是一顆有毛的星星。", 0, 30, 100),
         };
         bool SysCheck(string id)
         {
@@ -160,6 +163,9 @@ namespace ZeroStar
                 case "forms3": return Carry.Length >= 3;
                 case "boss1": return Cleared_.Contains("1-4");
                 case "boss2": return Cleared_.Contains("2-4");
+                case "forest1": return Cleared_.Contains("2-1");
+                case "forest3": return Cleared_.Contains("2-3");
+                case "paw1": return FormsOwned.ContainsKey("paw");
                 default: return false;   // 城鎮的條件（登記、工坊、旅館）在關卡裡不會變
             }
         }

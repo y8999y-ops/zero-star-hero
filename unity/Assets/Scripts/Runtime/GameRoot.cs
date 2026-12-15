@@ -159,7 +159,7 @@ namespace ZeroStar
             else Synth.Route(s);
         }
         /// main.js 的 start()：城鎮放城鎮的歌、關卡放關卡的歌；1-4 王出場大吼時才開始王戰音樂
-        void StageMusic() { if (shotDir == null) Synth.Music(game.Town ? "town" : game.StageId == "1-4" || game.StageId == "2-4" ? null : "stage"); }
+        void StageMusic() { if (shotDir == null) Synth.Music(game.Town ? "town" : game.StageId == "1-4" || game.StageId == "2-4" ? null : game.StageId != null && game.StageId.StartsWith("2-") ? "forest" : "stage"); }   // 第 2 章：森林的歌
         // ---- 存檔：換場景、關背包和視窗、每 20 秒、App 切到背景、關掉時（自動玩、比對、截圖不存）
         bool isolatedTest=false;
         bool CanSave => !isolatedTest && shotDir == null && mapShot == null && titleShot == null && !uiDemo && game != null;
@@ -400,6 +400,7 @@ namespace ZeroStar
                     else if (e.type == "m") game.Player.Mp = game.Player.MaxMp;
                     else if (e.type == "h") game.Player.Hp = int.Parse(e.code);
                     else if (e.type == "x") game.GainXp(int.Parse(e.code));
+                    else if (e.type == "p") { game.Player.X = double.Parse(e.code, System.Globalization.CultureInfo.InvariantCulture); game.Player.Vx = 0; }   // 開發用：把主角放到某個 X（城鎮截圖直接站到 NPC 旁邊）
                     else if (e.type == "i") game.DropItem(game.Player.X + 40 * game.Player.Face, game.Player.Y - 12, int.Parse(e.code));
                     else if (e.type == "d") { game.Input.KeyDown(e.code); if (dlg != null && dlg.Open && e.code == "KeyF") dlg.Next(); }
                     else game.Input.KeyUp(e.code);
@@ -587,6 +588,7 @@ namespace ZeroStar
             var order = new[] { "1-1", "1-2", "1-3", "1-4" };
             for (int i = 0; i < Array.IndexOf(order, sc.stage); i++) g.Cleared_.Add(order[i]);   // 前面的關卡算打過了
             if (root.ContainsKey("cleared")) foreach (string id in (List<object>)root["cleared"]) g.Cleared_.Add(id);   // 城鎮：腳本指定打過哪幾關
+            if (root.ContainsKey("guildDone")) { g.GuildRegistered = true; g.GuildDone = (int)(double)root["guildDone"]; }   // 腳本指定公會交付過幾張（登記好了）
             if (root.TryGetValue("town", out var town)) SaveData.ReadTown(g, town);
         }
         static Item SpecItem(OrderedDict sp)

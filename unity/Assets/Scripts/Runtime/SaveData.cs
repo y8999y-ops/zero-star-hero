@@ -60,7 +60,7 @@ namespace ZeroStar
                 ["react"] = g.Reacted.ToDictionary(s => s, s => (object)1),
                 ["found"] = g.Found.ToDictionary(kv => kv.Key, kv => (object)kv.Value.ToDictionary(x => x.Key, x => (object)x.Value)),
                 ["mapSeen"] = g.MapSeen.ToDictionary(kv => kv.Key, kv => (object)new string(kv.Value.Select(b => b ? '1' : '0').ToArray())),
-                ["pity"] = new Dictionary<string, object> { ["legend"] = g.PityLegend, ["myth"] = g.PityMyth },
+                ["pity"] = new Dictionary<string, object> { ["legend"] = g.PityLegend, ["myth"] = g.PityMyth, ["bearPot"] = g.PityBearPot, ["bearMyth"] = g.PityBearMyth },
                 ["lore"] = g.Lore, ["tipUse"] = g.TipUse ? 1 : 0, ["seenSet"] = g.SeenSet ? 1 : 0, ["seenCoreTip"] = g.SeenCoreTip ? 1 : 0,
                 ["seenIntro"] = g.SeenIntro, ["tguide"] = g.TGuide,
             };
@@ -179,7 +179,7 @@ namespace ZeroStar
             g.Reacted.Clear(); var re = O(p, "react"); if (re != null) foreach (var k in re.Order) if (B(re, k)) g.Reacted.Add(k);
             g.Found.Clear(); var fd = O(p, "found"); if (fd != null) foreach (var k in fd.Order) { var m = new Dictionary<string, int>(); var s2 = fd[k] as OrderedDict; if (s2 != null) foreach (var i in s2.Order) m[i] = (int)N(s2, i); g.Found[k] = m; }
             g.MapSeen.Clear(); var ms = O(p, "mapSeen"); if (ms != null) foreach (var k in ms.Order) if (ms[k] is string bits) g.MapSeen[k] = bits.Select(c => c == '1').ToArray();
-            var pi = O(p, "pity"); g.PityLegend = (int)N(pi, "legend"); g.PityMyth = (int)N(pi, "myth");
+            var pi = O(p, "pity"); g.PityLegend = (int)N(pi, "legend"); g.PityMyth = (int)N(pi, "myth"); g.PityBearPot = (int)N(pi, "bearPot"); g.PityBearMyth = (int)N(pi, "bearMyth");
             g.Lore = (int)N(p, "lore"); g.TipUse = B(p, "tipUse"); g.SeenSet = B(p, "seenSet"); g.SeenCoreTip = B(p, "seenCoreTip"); g.SeenIntro = B(p, "seenIntro");
             g.TGuide = p.ContainsKey("tguide") && p["tguide"] is double tg ? (int)tg : -1;
             ReadTown(g, O(p, "town"));

@@ -44,7 +44,13 @@ namespace ZeroStar
             if (line != null) Say.Push(line, 3.4, "guide");
         }
         public List<string> UnlockedStages() => Unlocked();
-        List<string> Unlocked() { var o = new[] { "1-1", "1-2", "1-3", "1-4" }; return o.Where((id, i) => i == 0 || Cleared_.Contains(o[i - 1])).ToList(); }
+        List<string> Unlocked()
+        {
+            var o = new[] { "1-1", "1-2", "1-3", "1-4" };
+            var list = o.Where((id, i) => i == 0 || Cleared_.Contains(o[i - 1])).ToList();
+            if (WorldMap.Ch2Open(Cleared_, GuildDone)) { var c2 = WorldMap.CH2; list.AddRange(c2.Where((id, i) => i == 0 || Cleared_.Contains(c2[i - 1]))); }   // 第 2 章：開了以後一關一關加
+            return list;
+        }
 
         /// main.js 的 townArrive：任務板補滿、檢查主線、「碎星鎮」、引導台詞
         void TownArrive()

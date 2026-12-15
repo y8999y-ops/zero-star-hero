@@ -22,18 +22,26 @@ namespace ZeroStar.UI
             ["overtime"] = ("戰鬥越久傷害越高：每 10 秒 +5%，上限 +100%，戰鬥結束歸零", "公會的通宵委託單。上面蓋著「明天再說」的章。"),
             ["noisy"] = ("", "「拜託你認真打好嗎。」"),
             ["hardhat"] = ("擊殺時 25% 機率爆炸", "矮人礦工頭的遺物。坑道施工中，請勿靠近。"),
+            ["honeypot"] = ("生命低於 40% 時自動喝一口：回復 25% 生命（冷卻 60 秒）", "黏黏的，但很好喝。罐口有一圈很大的牙印。"),
+            ["peckpill"] = ("連續打同一個敵人，每下傷害 +3%（最多 +30%）；被打到就歸零", "一天要啄一萬下的那種頭痛。藥效：不痛了，所以繼續啄。"),
+            ["acorn"] = ("每 20 秒在腳邊藏一顆橡實；撿起來回復 5% 生命和 10 點魔力", "松鼠藏了一千顆，只記得九百顆。剩下的在你這裡。"),
+            ["tusk"] = ("閃避撞到敵人時，造成攻擊力 60% 的傷害並把牠撞飛", "野豬換牙的時候留下來的。……牠到底有幾副牙。"),
         };
-        static string MythText(string id, int st) => id == "starking"
+        static string MythText(string id, int st) => id == "forestheart"
+            ? $"{(st >= 3 ? "走路時也算紮根（效果減半）；" : "")}站著不動 {(st >= 2 ? "0.5" : "1")} 秒後紮根：受到的傷害 -30%、每秒回復 2% 生命"
+            : id == "starking"
             ? $"放完大招後 {(st >= 2 ? 12 : 8)} 秒「星王化」：全身發光、傷害 +20%{(st >= 3 ? "；星王化開始時退回一半的大招魔力" : "")}"
             : $"每次切換形態，原地爆出「前一個形態」的元素（範圍 {(st >= 2 ? 60 : 40)}、攻擊力 {(st >= 3 ? 160 : 80)}%）";
         static readonly Dictionary<string, (string f, string t)[]> MYTH_FORMS = new Dictionary<string, (string, string)[]>
         {
             ["starking"] = new[] { ("star", "星屑彈一次射 3 發"), ("slime", "黏液彈爆開時連火一起點（直接大火）"), ("can", "衝撞沒有冷卻"), ("spike", "刺球衝刺沒有冷卻"), ("bat", "可以一直飛（滑翔不會往下掉、飛行沒有冷卻）"), ("paw", "熊掌拍地沒有冷卻") },
             ["fallheart"] = new[] { ("star", "爆出星火（燃燒）"), ("slime", "爆出黏液"), ("can", "爆出電流（帶電）"), ("spike", "爆出一圈星光"), ("bat", "爆出毒霧（中毒）"), ("paw", "爆出蜂蜜（變慢、被蜜蜂叮）") },
+            ["forestheart"] = new[] { ("star", "紮根時每 1.5 秒自動射一發小星屑"), ("slime", "紮根時腳下慢慢冒出黏液"), ("can", "紮根時每 2 秒震地一次"), ("spike", "紮根時反彈受到傷害的 50%"), ("bat", "紮根時周圍冒出毒孢子"), ("paw", "紮根時大招魔力每秒 +2") },
         };
         static readonly Dictionary<string, string[]> MYTH_LORE = new Dictionary<string, string[]>
         {
             ["starking"] = new[] { "王冠內側刻著一行小字：「給最亮的那一顆」。", "你聽見王冠裡有人在數數：一、二、三……數到第九就停了。九顆星星？", "星王沒有死。祂只是碎成了很多很多片——其中一片，正戴著祂的王冠。" },
+            ["forestheart"] = new[] { "一塊會呼吸的樹皮。你一站定，它就往地下長根。", "森林記得每一顆掉下來的星星。這一顆，它決定留下來。", "熊老闆守了它好久——不是守寶物，是守一棵樹的心跳。" },
             ["fallheart"] = new[] { "一顆還在跳動的星星碎片。摸起來是溫的。", "它跳動的節奏，跟你切換形態的節奏一模一樣。", "這是星王的心。祂把心留給了下一顆星星——也就是你。" },
         };
         static readonly Dictionary<string, (string name, string color, string emblem, string two, string four)> SET_INFO = new Dictionary<string, (string, string, string, string, string)>
@@ -41,6 +49,8 @@ namespace ZeroStar.UI
             ["meteor"] = ("流星獵手", "#ff9a4a", "set_meteor", "暴擊率 +8%", "暴擊打中的敵人被標上流星記號；5 秒內再暴擊牠，天上掉一顆小流星砸下去（攻擊力 80%）"),
             ["reson"] = ("星辰共鳴", "#7ae8ff", "set_reson", "魔力回復 +15%", "放完大招後 10 秒內，技能冷卻 -30%、技能傷害 +25%"),
             ["feast"] = ("夜宴", "#ff5a7a", "set_feast", "吸血 +2%", "生命低於 30% 時吸血加倍；生命已滿時，多吸的血變成護盾（最多最大生命的 20%）"),
+            ["spore"] = ("孢子散播", "#b8e05a", "n_b_toxic", "對身上有負面狀態的敵人傷害 +15%", "敵人死掉時，身上的狀態散到 80 格內的其他敵人（被散到的不會再散）"),
+            ["hive"] = ("蜂巢守衛", "#ffc83a", "n_b_swarm", "生命 +12%", "每打中 10 下召喚一隻小蜜蜂跟著你 8 秒，自動去叮敵人（攻擊力 25%，叮到沾蜂蜜），最多 3 隻"),
         };
         static readonly string[] AUTO = { "關", "垃圾", "普通以下" };
         static readonly Dictionary<string, int> KIND_ORDER = new Dictionary<string, int> { ["weapon"] = 0, ["head"] = 1, ["body"] = 2, ["hands"] = 3, ["feet"] = 4, ["acc"] = 5, ["junk"] = 6 };
