@@ -104,6 +104,45 @@ namespace ZeroStar.Tests
                 if (!bit || v2.Player.Hp >= hp0) throw new Exception("vine did not bite the player");
                 if (Math.Abs(vine.X - 330) > 0.5) throw new Exception("vine moved: " + vine.X);
 
+                // 4c. 2-3：往上爬的大地圖畫幾張（從底下、中間、樹冠）；松鼠丟松果；啄木鳥俯衝卡在地上；蜂窩打下來變蜂蜜；蜂蜜＋火＝焦糖
+                var t3 = new Game("2-3"); t3.StartStage(); t3.Warm(frame);
+                foreach (var (sx3, sy3, k) in new[] { (120.0, 600.0, 0), (420.0, 240.0, 1), (1460.0, 112.0, 2) })
+                {
+                    t3.Player.X = sx3; t3.Player.Y = sy3; t3.Player.Vy = 0;
+                    for (int i = 0; i < 40; i++) { t3.Tick(Game.STEP); t3.SimMs += 1000.0 / 60; }
+                    Shot(t3, frame, pixels, Path.Combine(output, $"ch2-2-3-{k}.png"));
+                }
+                var q3 = new Game("2-3"); q3.StartStage(); q3.Enemies.Clear();
+                q3.Player.X = 640; q3.Player.Y = 600;   // 兩棵大樹中間的地面（360～440、900～980 是樹幹）
+                var sq = new Enemy("squirrel", 780, 600) { Awake = true }; q3.Enemies.Add(sq);
+                int maxAcorns = 0; double hpq = q3.Player.Hp;
+                for (int i = 0; i < 60 * 4; i++) { q3.Player.X = 640; q3.Tick(Game.STEP); q3.SimMs += 1000.0 / 60; maxAcorns = Math.Max(maxAcorns, q3.AcornCount); }
+                Debug.Log($"[Chapter2] squirrel acorns {maxAcorns}, hp {hpq} -> {q3.Player.Hp}");
+                if (maxAcorns == 0) throw new Exception("squirrel never threw an acorn");
+                var p3 = new Game("2-3"); p3.StartStage(); p3.Enemies.Clear();
+                p3.Player.X = 700; p3.Player.Y = 600;
+                var pk = new Enemy("pecker", 720, 520) { Awake = true }; p3.Enemies.Add(pk);
+                var ps = new List<string>();
+                for (int i = 0; i < 60 * 8; i++)
+                {
+                    p3.Player.Hp = p3.Player.MaxHp; p3.Tick(Game.STEP); p3.SimMs += 1000.0 / 60;
+                    string st = pk.Hog ?? "fly"; if (ps.Count == 0 || ps[ps.Count - 1] != st) ps.Add(st);
+                }
+                string po = string.Join(">", ps);
+                Debug.Log("[Chapter2] woodpecker states: " + po);
+                if (!po.Contains("aim>dive")) throw new Exception("woodpecker never dived: " + po);
+                var h3 = new Game("2-3"); h3.StartStage(); h3.Enemies.Clear();
+                var hive = h3.Hazards.List.First(z => z.type == "hive");
+                var boar3 = new Enemy("boar", hive.x, h3.Map.FloorAt(hive.x, hive.y + 40)) { Awake = true }; h3.Enemies.Add(boar3);
+                h3.Hazards.Hit((hive.x - 4, hive.x + 4, hive.y + 20, hive.y + 30));
+                for (int i = 0; i < 60 * 2 && hive.type != "honey"; i++) { h3.Tick(Game.STEP); h3.SimMs += 1000.0 / 60; }
+                bool honeyed = boar3.St != null && boar3.St.Honey > 0;
+                Debug.Log($"[Chapter2] hive -> {hive.type}, boar honey {honeyed}");
+                if (hive.type != "honey" || !honeyed) throw new Exception("hive did not break into honey on the boar");
+                h3.Status.Apply(boar3, "burn");
+                Debug.Log($"[Chapter2] caramel: honey {boar3.St.Honey:F2}, stun {boar3.Stun:F2}, burn {boar3.St.Burn:F2}");
+                if (boar3.St.Honey > 0 || boar3.Stun < 1.5) throw new Exception("honey + fire did not caramelise");
+
                 // 5. 掉寶權重：第 2 章 10000 次裡應該有史詩
                 int epic = 0; for (int i = 0; i < 10000; i++) if (Items.RollRarity() == Items.EPIC) epic++;
                 if (epic < 100) throw new Exception("chapter 2 epic weight too low: " + epic);

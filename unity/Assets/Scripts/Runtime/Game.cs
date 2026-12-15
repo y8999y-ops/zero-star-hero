@@ -76,8 +76,8 @@ namespace ZeroStar
         public readonly Drops Drops = new Drops();
         public readonly Coins CoinList = new Coins();
         public bool Ch2;   // 第 2 章的關卡
-        static readonly Dictionary<string, double> KILL_XP = new Dictionary<string, double> { ["slime"] = 5, ["bat"] = 5, ["trash"] = 12, ["gold"] = 20, ["hog"] = 9, ["shroom"] = 8, ["boar"] = 14, ["wisp"] = 10, ["vine"] = 12 };
-        static readonly Dictionary<string, double> DROP_RATE = new Dictionary<string, double> { ["slime"] = 0.1, ["bat"] = 0.1, ["trash"] = 0.35, ["gold"] = 1, ["hog"] = 0.2, ["shroom"] = 0.15, ["boar"] = 0.3, ["wisp"] = 0.2, ["vine"] = 0.25 };
+        static readonly Dictionary<string, double> KILL_XP = new Dictionary<string, double> { ["slime"] = 5, ["bat"] = 5, ["trash"] = 12, ["gold"] = 20, ["hog"] = 9, ["shroom"] = 8, ["boar"] = 14, ["wisp"] = 10, ["vine"] = 12, ["squirrel"] = 10, ["pecker"] = 11 };
+        static readonly Dictionary<string, double> DROP_RATE = new Dictionary<string, double> { ["slime"] = 0.1, ["bat"] = 0.1, ["trash"] = 0.35, ["gold"] = 1, ["hog"] = 0.2, ["shroom"] = 0.15, ["boar"] = 0.3, ["wisp"] = 0.2, ["vine"] = 0.25, ["squirrel"] = 0.2, ["pecker"] = 0.2 };
         const double ABSORB_T = 1;
         double? absorbHp; double absorbTick; public Drops.Drop AbsorbNear;
         int IlvlNow(int bonus = 0) => Lv + bonus + (int)Math.Floor(Rnd.Next() * 2);
@@ -496,6 +496,7 @@ namespace ZeroStar
             Features.Hit(bt);
             Scenery.Hit(bt, dir);
             Hazards.Hit(bt);
+            HitAcorns(box);   // 第 2 章：松鼠丟過來的松果可以打掉
             foreach (var e in Enemies.ToArray()) if (!e.Dead && box.Overlaps(e.HitBox()))
             {
                 var r = dmg(); bool poisoned = e.St != null && e.St.Poison > 0;
@@ -631,7 +632,7 @@ namespace ZeroStar
         public void Land(double x, double y, bool hard) { Sfx(hard ? "land:true" : "land"); Combat.Dust("land", x, y, hard); Props.Landing(x, y, hard); Scenery.Landing(x, y, hard); }
         public void Dust(double x, double y, int n) { Fx.Spawn(Baked.Anim("dust"), Pf.Round(x), Pf.Round(y), Rnd.Next() < 0.5, speed: 1.8); }
         public void DropCoins(double x, double y, int n) { CoinList.Drop(x, y, n); }
-        static readonly Dictionary<string, string> CORE_FROM = new Dictionary<string, string> { ["slime"] = "slime", ["bat"] = "bat", ["trash"] = "can", ["hog"] = "spike", ["shroom"] = "bat", ["boar"] = "can", ["wisp"] = "star", ["vine"] = "slime" };   // 毒菇怪：毒的核拿來升級蝠翼星（第 2 章小怪不給新形態）
+        static readonly Dictionary<string, string> CORE_FROM = new Dictionary<string, string> { ["slime"] = "slime", ["bat"] = "bat", ["trash"] = "can", ["hog"] = "spike", ["shroom"] = "bat", ["boar"] = "can", ["wisp"] = "star", ["vine"] = "slime", ["squirrel"] = "star", ["pecker"] = "spike" };   // 毒菇怪：毒的核拿來升級蝠翼星（第 2 章小怪不給新形態）
         /// forms.js 的 coreChance：還沒有這個形態時比較容易掉
         (string id, double p) CoreChance(string kind)
         {
@@ -867,8 +868,9 @@ namespace ZeroStar
                 var e = Enemies[ei];
                 if (e.Dead) continue;
                 e.Update(dt, Player, this);
-                bool rolling = e.Hog == "roll" || ((e.Kind == "boar" || e.Kind == "wisp") && e.Hog == "charge");   // 刺蝟滾過來、野豬和鬼火衝過來比較痛；撞到人就停下來
+                bool rolling = e.Hog == "roll" || ((e.Kind == "boar" || e.Kind == "wisp") && e.Hog == "charge") || (e.Kind == "pecker" && e.Hog == "dive");   // 刺蝟滾過來、野豬和鬼火衝過來比較痛；撞到人就停下來
                 if (e.Kind == "wisp" && (!e.Awake || e.Hog == "appear")) continue;   // 鬼火還在霧裡、正在現身：碰到不痛
+                if (e.Kind == "pecker" && e.Hog == "daze") continue;   // 啄木鳥嘴卡在地上：碰到不痛
                 if (e.K.Dmg > 0 && (e.Stun <= 0 || rolling) && e.HitBox().Overlaps(new Box(Player.X - 8, Player.X + 8, Player.Y - 22, Player.Y)) && Player.Hurt(rolling ? e.K.RollDmg : e.K.Dmg, e.X, this))
                 {
                     e.Vx = (e.X >= Player.X ? 1 : -1) * 120;
@@ -876,7 +878,7 @@ namespace ZeroStar
                     if (rolling) e.RollHit = true;
                 }
             }
-            Prof.Mark("L:怪"); UpdateSpores(dt); Separate(dt); Prof.Mark("L:推開");
+            Prof.Mark("L:怪"); UpdateSpores(dt); UpdateAcorns(dt); Separate(dt); Prof.Mark("L:推開");
             UpdateCoreFx(dt);
             UpdateAltars();
             UpdatePlug(dt);
@@ -1062,6 +1064,7 @@ namespace ZeroStar
             if (Player.ResonT > 0) SetFx.DrawReson(frame, Player.X, Player.Y - 12, sceneClock);
             CoinList.Draw(frame, StatTime);
             Gems.Draw(frame, GemList, StatTime);
+            DrawAcorns(frame);
             Prof.Mark("怪");
             if (Ult.On) { Ult.DimScene(frame); Prof.Mark("暗場"); Fx.Draw(frame, true); Prof.Mark("背景特效"); }   // 大招：先畫怪再暗場，法陣這些背景特效畫在暗場之後才會亮
             if (Player.KingT > 0) SetFx.DrawKingBack(frame, Player.X, Player.Y - 12, sceneClock);   // 星王化：光芒在主角後面

@@ -131,6 +131,25 @@ const comboKeys = {};   // 形態 → [{ anim 名稱, 招式 }]
       anims[`vine${n}Bite`] = { ...bake(vine, { ...o, mode: "bite" }), loop: false };
     }
     anims.poofVine = bake(poof, { palette: ["#0a1206", "#1a2e0e", "#2e4a16", "#4a6e1e", "#9a4ac0", "#c88ae8"], light: 0.4 });
+    // 2026-12-15 第 2 章第 3 批：狂化松鼠（跳、丟松果、松果本身；菁英深紅）、狂化啄木鳥（飛、俯衝、嘴卡在地上；菁英暗紫紅）
+    const squirrel = await import("../../fx/forest/squirrel.js");
+    const QW = { palette: fl(7), belly: fl(4), acorn: fl(5), shard: fl(4), light: 0 };
+    const QR = { palette: ["#0c0204", "#2a060a", "#4a0c12", "#76141c", "#a8222a", "#d0443a", "#f07a5a"], light: 0.52 };
+    for (const [n, o] of [["", { light: 0.52 }], ["White", QW], ["Elite", QR]]) {
+      anims[`squirrel${n}Hop`] = bake(squirrel, o);
+      anims[`squirrel${n}Throw`] = { ...bake(squirrel, { ...o, mode: "throw" }), loop: false };
+    }
+    anims.acorn = bake(squirrel, { mode: "acorn", light: 0.3 });
+    anims.poofSquirrel = bake(poof, { palette: ["#140604", "#3a1208", "#6a220c", "#9a3a12", "#c85a1c", "#ffc070"], light: 0.4 });
+    const pecker = await import("../../fx/forest/woodpecker.js");
+    const PW = { lookObj: { body: fl(7), belly: fl(3), cap: fl(3), beak: fl(3), beakL: 1, crest: 1 }, shard: fl(4), light: 0 };
+    const PR = { lookObj: { body: ["#0c0408", "#1e0a14", "#34121e", "#4e1c2a", "#6e2a3a", "#e8d8dc", "#ffffff"], belly: ["#8a6a6a", "#c09a9a", "#ecd0d0"], cap: ["#6a0a10", "#e0302a", "#ffa040"], beak: ["#5a4a30", "#a8946a", "#e0d0a0"], beakL: 1.2, crest: 1.6 }, light: 0.52 };
+    for (const [n, o] of [["", { light: 0.52 }], ["White", PW], ["Elite", PR]]) {
+      anims[`pecker${n}Fly`] = bake(pecker, o);
+      anims[`pecker${n}Dive`] = bake(pecker, { ...o, mode: "dive" });
+      anims[`pecker${n}Stuck`] = bake(pecker, { ...o, mode: "stuck" });
+    }
+    anims.poofPecker = bake(poof, { palette: ["#08080c", "#262632", "#5a5a6a", "#c81e28", "#e8e8ec", "#ffffff"], light: 0.4 });
     anims.poofBoar = bake(poof, { palette: ["#1a120c", "#3a2618", "#563a24", "#765234", "#9a6e48", "#c49a6e"], light: 0.4 });
   }
   for (const [form, F] of Object.entries(FORMS)) {

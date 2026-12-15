@@ -126,7 +126,7 @@ function state(o, t) {
 }
 
 export function draw(p, time, o) {
-  const t = wrap(time, D), L = LOOKS[o.look] ?? LOOKS.a, S = fit(o.shard, 4), st = state(o, t);
+  const t = wrap(time, D), L = o.lookObj ?? LOOKS[o.look] ?? LOOKS.a, S = fit(o.shard, 4), st = state(o, t);
   const r = bird(SRC, L, S, st.wp, t, o.mode);
   let ox = st.x ?? 0, oy = st.y ?? 0;
   if (st.stuck) { const tp = rotP(r.tip, st.ang, 0, 0); ox = -tp[0] + 1; oy = -tp[1] + 2; }

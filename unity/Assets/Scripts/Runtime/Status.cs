@@ -20,23 +20,25 @@ namespace ZeroStar
     /// 一隻敵人身上的狀態（網頁版的 e.st）
     public class StatusSet
     {
-        public double Burn, Slime, Shock, Poison, Wet, Oil, Stuck, BurnDps, PoisonDps; public bool Big;
+        public double Burn, Slime, Shock, Poison, Wet, Oil, Stuck, Honey, BurnDps, PoisonDps; public bool Big;
         /// 每種狀態從什麼時候開始（敵人的 Clock）：沾上時包住的範圍 0.15 秒長出來
-        public double WetT0, SlimeT0, OilT0, PoisonT0, BurnT0;
+        public double WetT0, SlimeT0, OilT0, PoisonT0, BurnT0, HoneyT0;
         /// 反應正在身上擴散：哪一種、什麼時候開始、原本沾著什麼（1 濕、2 黏液、4 油、8 毒）
         public string RxKind; public double RxT0 = -9; public int RxFrom;
         public bool Reacting(double now) => RxKind != null && now - RxT0 < Status.RX_TOTAL;
-        public double Get(string id) { switch (id) { case "burn": return Burn; case "slime": return Slime; case "shock": return Shock; case "poison": return Poison; case "wet": return Wet; case "oil": return Oil; case "stuck": return Stuck; } return 0; }
-        public void Set(string id, double v) { switch (id) { case "burn": Burn = v; break; case "slime": Slime = v; break; case "shock": Shock = v; break; case "poison": Poison = v; break; case "wet": Wet = v; break; case "oil": Oil = v; break; case "stuck": Stuck = v; break; } }
-        public bool Any => Burn > 0 || Poison > 0 || Slime > 0 || Stuck > 0 || Shock > 0 || Wet > 0 || Oil > 0;
+        public double Get(string id) { switch (id) { case "burn": return Burn; case "slime": return Slime; case "shock": return Shock; case "poison": return Poison; case "wet": return Wet; case "oil": return Oil; case "stuck": return Stuck; case "honey": return Honey; } return 0; }
+        public void Set(string id, double v) { switch (id) { case "burn": Burn = v; break; case "slime": Slime = v; break; case "shock": Shock = v; break; case "poison": Poison = v; break; case "wet": Wet = v; break; case "oil": Oil = v; break; case "stuck": Stuck = v; break; case "honey": Honey = v; break; } }
+        public bool Any => Burn > 0 || Poison > 0 || Slime > 0 || Stuck > 0 || Shock > 0 || Wet > 0 || Oil > 0 || Honey > 0;
     }
 
     public class Status
     {
-        static readonly Dictionary<string, double> DUR = new Dictionary<string, double> { ["burn"] = 3, ["slime"] = 4, ["shock"] = 1.5, ["poison"] = 5, ["wet"] = 6, ["oil"] = 8 };
+        static readonly Dictionary<string, double> DUR = new Dictionary<string, double> { ["burn"] = 3, ["slime"] = 4, ["shock"] = 1.5, ["poison"] = 5, ["wet"] = 6, ["oil"] = 8, ["honey"] = 6 };
         static readonly string[] FIRE = { "#4a1712", "#c9281f", "#f2561d", "#ff8a2a", "#ffc23d", "#ffe26b", "#fff3a6", "#ffffff" };
         static readonly string[] STEAM = { "#2a3040", "#4a5468", "#7a8498", "#a8b2c4", "#d0d8e6", "#eef2fa", "#ffffff", "#ffffff" };
         static readonly string[] TOXIC = { "#0e1d14", "#173320", "#23552e", "#318232", "#55b92f", "#8eea3f", "#cfff63", "#f6ffc2" };
+        static readonly string[] CARAMEL = { "#2a1206", "#5a2a0c", "#8a4a14", "#c07a20", "#f0a838", "#ffd070", "#fff0c0", "#ffffff" };
+        static readonly string[] WASH = { "#0a1830", "#1e4a80", "#3a8cf0", "#9ad8ff", "#f0d070", "#ffffff" };
         static readonly string[] GOO = { "#0c2010", "#1a4a20", "#2a8a3a", "#4cc04a", "#8ee86a", "#d4ffb0", "#ffffff" };
 
         readonly Game G;
@@ -76,10 +78,15 @@ namespace ZeroStar
             if (id == "wet" && Has(e, "burn")) { React(e, "steam", depth); return; }
             if (id == "wet" && Has(e, "shock")) { React(e, "chain", depth); return; }
             if (id == "poison" && Has(e, "burn")) { React(e, "toxic", depth); return; }
+            // 2026-12-15 第 2 章：蜂蜜＋燃燒＝焦糖（定身＋燒得更痛）、蜂蜜＋潮濕＝沖掉（裝備系統企劃 11.4）
+            if ((id == "burn" || id == "fire") && Has(e, "honey")) { React(e, "caramel", depth); return; }
+            if (id == "honey" && Has(e, "burn")) { React(e, "caramel", depth); return; }
+            if (id == "wet" && Has(e, "honey")) { React(e, "wash", depth); return; }
+            if (id == "honey" && Has(e, "wet")) { React(e, "wash", depth); return; }
             if (S.Get(id) <= 0)
             {
                 if (id == "wet") S.WetT0 = Now; else if (id == "slime") S.SlimeT0 = Now; else if (id == "oil") S.OilT0 = Now;
-                else if (id == "poison") S.PoisonT0 = Now; else if (id == "burn") S.BurnT0 = Now;
+                else if (id == "poison") S.PoisonT0 = Now; else if (id == "burn") S.BurnT0 = Now; else if (id == "honey") S.HoneyT0 = Now;
             }
             S.Set(id, Math.Max(S.Get(id), DUR[id] * (id == "poison" ? PoisonDur : 1)));
             if (id == "burn") S.BurnDps = Atk * 0.3 * BurnMul;
@@ -155,6 +162,20 @@ namespace ZeroStar
                     G.Sfx("hitH");
                     { var all = new List<Enemy> { e }; all.AddRange(Near(e, 44)); foreach (var o in all) o.Tick(atk * (o == e ? 1.6 : 1.2), G); }
                     break;
+                case "caramel":
+                    // 焦糖：蜂蜜被烤硬，定身 2 秒，燒的傷害 ×1.5
+                    S.Honey = 0; S.Burn = DUR["burn"]; S.BurnT0 = Now; S.BurnDps = atk * 0.3 * BurnMul * 1.5;
+                    e.Stun = Math.Max(e.Stun, 2); e.Tick(atk * 0.5, G);
+                    G.SpawnLive("hit-spark", Pf.Round(x), Pf.Round(y), new FxOptions { Palette = CARAMEL, Light = 0.5, Seed = 5 }, 1.2);
+                    SceneLight.AddFlash(x, y, 50, 2.2, 0.3, "#ffa040");
+                    G.Sfx("hitH");
+                    break;
+                case "wash":
+                    // 沖掉：水把蜂蜜沖乾淨（潮濕留著）
+                    S.Honey = 0;
+                    G.SpawnLive("acid-splash", Pf.Round(x), Pf.Round(b.y1), new FxOptions { Palette = WASH, Light = 0.2, Seed = 3 }, 1.4);
+                    G.Sfx("hitL");
+                    break;
                 case "stuck":
                     // 麻痺黏住：黏液導電，長時間定身
                     S.Slime = 0; S.Shock = 0; S.Stuck = 2.5;
@@ -174,8 +195,8 @@ namespace ZeroStar
         static void MarkReaction(Enemy e, string kind)
         {
             var S = e.St; if (S == null) return;
-            S.RxFrom = (S.Wet > 0 ? 1 : 0) | (S.Slime > 0 ? 2 : 0) | (S.Oil > 0 ? 4 : 0) | (S.Poison > 0 ? 8 : 0);
-            if (S.RxFrom == 0) S.RxFrom = kind == "chain" || kind == "steam" ? 1 : kind == "toxic" ? 8 : 2;
+            S.RxFrom = (S.Wet > 0 ? 1 : 0) | (S.Slime > 0 ? 2 : 0) | (S.Oil > 0 ? 4 : 0) | (S.Poison > 0 ? 8 : 0) | (S.Honey > 0 ? 16 : 0);
+            if (S.RxFrom == 0) S.RxFrom = kind == "chain" || kind == "steam" || kind == "wash" ? 1 : kind == "toxic" ? 8 : kind == "caramel" ? 16 : 2;
             S.RxKind = kind; S.RxT0 = Now;
         }
         // ---- 地上的痕跡（水、油、黏液、毒、焦痕）
@@ -193,7 +214,7 @@ namespace ZeroStar
         readonly List<BoltLine> bolts = new List<BoltLine>();
         readonly List<Cloud> clouds = new List<Cloud>();
         double dotClock;
-        static readonly string[] IDS = { "burn", "slime", "shock", "poison", "wet", "oil", "stuck" };
+        static readonly string[] IDS = { "burn", "slime", "shock", "poison", "wet", "oil", "stuck", "honey" };
 
         /// 每格：持續傷害（每 0.5 秒跳一次）、倒數、蒸氣霧、電流閃線
         public void Update(double dt)
@@ -210,7 +231,7 @@ namespace ZeroStar
                 if (S.Burn <= 0) S.Big = false;
                 if (pulse)
                 {
-                    double d = (S.Burn > 0 ? S.BurnDps : 0) * 0.5 + (S.Poison > 0 ? S.PoisonDps : 0) * 0.5;
+                    double d = (S.Burn > 0 ? S.BurnDps : 0) * 0.5 + (S.Poison > 0 ? S.PoisonDps : 0) * 0.5 + (S.Honey > 0 ? Atk * 0.06 : 0);   // 沾蜂蜜：蜜蜂一直叮（小傷害）
                     if (d > 0) e.Tick(d, G, true);
                 }
             }
@@ -313,6 +334,13 @@ namespace ZeroStar
             Pt? Pick(List<Pt> list, double k, double salt) => list.Count > 0 ? list[(int)(Math.Floor(Hash(k, salt + sd) * list.Count) % list.Count)] : (Pt?)null;
 
             Coat(frame, e, S, m, w, h, top, bot, x0, y0, px, Now, sd);
+            // 沾蜂蜜：兩三隻小蜜蜂在頭上繞（黃黑兩格）
+            if (S.Honey > 0)
+                for (int k = 0; k < 3; k++)
+                {
+                    double a = Now * (5 + k) + k * 2.1, bx = w / 2.0 + Pf.Cos(a) * (w * 0.45 + 3), by = top - 3 + Pf.Sin(a * 1.7) * 3 - k;
+                    P2(Pf.Round(bx), Pf.Round(by), BEE, true); P2(Pf.Round(bx) + (Pf.Cos(a) > 0 ? -1 : 1), Pf.Round(by), BEE_D);
+                }
 
             void Drip(List<Pt> list, int k, double salt, double life, double len, uint[] cols, bool glowIt = false)
             {
@@ -577,6 +605,8 @@ namespace ZeroStar
             double r = (a & 255) + (((int)(b & 255)) - (int)(a & 255)) * k, g = ((a >> 8) & 255) + (((int)((b >> 8) & 255)) - (int)((a >> 8) & 255)) * k, bb = ((a >> 16) & 255) + (((int)((b >> 16) & 255)) - (int)((a >> 16) & 255)) * k;
             return 0xff000000u | ((uint)Math.Max(0, Math.Min(255, bb)) << 16) | ((uint)Math.Max(0, Math.Min(255, g)) << 8) | (uint)Math.Max(0, Math.Min(255, r));
         }
+        static readonly uint[] HONEY_P = new[] { "#8a4a0c", "#d08a1c", "#f4c040", "#fff4c0" }.Select(P).ToArray();
+        static readonly uint CARAMEL_C = P("#6a3410"), BEE = P("#ffd040"), BEE_D = P("#1a1208");
         static readonly uint SCORCH_D = P("#24100c"), SCORCH = P("#3a1812"), SLIME_HARD = P("#7a8a6a"), SLIME_HARD_D = P("#4a5a40"), SLIME_HARD_RIM = P("#3a4a30"), STEAM_C = P("#eef2fa"), OIL_FILM = P("#2a1a2a"), WET_HI = P("#d2ecff");
         /// 沾上多少（0～0.5＝蓋住身體高度的比例）：剩下的時間 ÷ 全部時間，快沒了才開始退；剛沾上 0.15 秒長出來
         static double Cover(double left, double dur, double t, double t0) => left <= 0 ? 0 : 0.5 * Math.Min(1, left / dur * 1.6) * Math.Max(0, Math.Min(1, (t - t0) / 0.15));
@@ -584,10 +614,11 @@ namespace ZeroStar
         static void Coat(Frame frame, Enemy e, StatusSet S, byte[] m, int w, int h, int top, int bot, int x0, int y0, uint[] bg, double t, double sd)
         {
             double cWet = Cover(S.Wet, DUR["wet"], t, S.WetT0), cSlime = Math.Max(Cover(S.Slime, DUR["slime"], t, S.SlimeT0), S.Stuck > 0 ? 0.5 : 0),
-                   cOil = Cover(S.Oil, DUR["oil"], t, S.OilT0), cPoison = Cover(S.Poison, DUR["poison"], t, S.PoisonT0), cBurn = Cover(S.Burn, DUR["burn"] * 2, t, S.BurnT0) * 0.8;
+                   cOil = Cover(S.Oil, DUR["oil"], t, S.OilT0), cPoison = Cover(S.Poison, DUR["poison"], t, S.PoisonT0), cBurn = Cover(S.Burn, DUR["burn"] * 2, t, S.BurnT0) * 0.8,
+                   cHoney = Cover(S.Honey, DUR["honey"], t, S.HoneyT0);
             bool rx = S.Reacting(t); double rp = t - S.RxT0;
             DbgCalls++; DbgCov = Math.Max(DbgCov, Math.Max(cWet, Math.Max(cSlime, Math.Max(cOil, Math.Max(cPoison, cBurn)))));
-            if (cWet <= 0 && cSlime <= 0 && cOil <= 0 && cPoison <= 0 && cBurn <= 0 && !rx) return;
+            if (cWet <= 0 && cSlime <= 0 && cOil <= 0 && cPoison <= 0 && cBurn <= 0 && cHoney <= 0 && !rx) return;
             if (NA == null) BuildNoise();
             int nsx = (e.GetHashCode() * 37) & (NT - 1), nsy = (e.GetHashCode() * 91) & (NT - 1);   // 每隻怪固定的花紋
             sd = nsx * 7 + nsy;   // 亮點、火星的位置也用固定的（原本照怪的 x，走路時會跳）
@@ -618,7 +649,7 @@ namespace ZeroStar
                     // ---- 反應：擴散的前緣把原本的元素換成反應的樣子
                     if (rx)
                     {
-                        bool had = ((S.RxFrom & 1) != 0 && Sc(n1) < 0.5) || ((S.RxFrom & 2) != 0 && Sc(n2) < 0.5) || ((S.RxFrom & 4) != 0 && Sc(n1 * 0.6 + n2 * 0.4) < 0.5) || ((S.RxFrom & 8) != 0 && Sc(n2) < 0.55);
+                        bool had = ((S.RxFrom & 1) != 0 && Sc(n1) < 0.5) || ((S.RxFrom & 2) != 0 && Sc(n2) < 0.5) || ((S.RxFrom & 4) != 0 && Sc(n1 * 0.6 + n2 * 0.4) < 0.5) || ((S.RxFrom & 8) != 0 && Sc(n2) < 0.55) || ((S.RxFrom & 16) != 0 && Sc(n1 * 0.5 + n2 * 0.5) < 0.5);
                         double dist = Math.Sqrt((x - ox) * (x - ox) + (y - oy) * (y - oy)), age = rp - dist / maxD * RX_SPREAD;
                         if (had && age >= 0)
                         {
@@ -657,6 +688,14 @@ namespace ZeroStar
                                 case "stuck":
                                     if (edge) { c = VOLT_P[3]; L[i] = VOLT_P[2]; }
                                     break;
+                                case "caramel":
+                                    // 焦糖：前緣一格亮金，後面變成硬硬的焦糖色
+                                    c = edge || age < 0.03 ? HONEY_P[3] : Mix(c, n1 > 0.55 ? HONEY_P[0] : CARAMEL_C, 0.8);
+                                    if (edge) L[i] = HONEY_P[2];
+                                    break;
+                                case "wash":
+                                    if (n2 > 0.4) c = Mix(c, WET_HI, 0.5 * fade);
+                                    break;
                             }
                             C[i] = c;
                             continue;
@@ -690,6 +729,13 @@ namespace ZeroStar
                         int yb = y + 1; bool rim = yb < h && m[yb * w + x] == 1 && Sc(NB[((yb + nsy) & (NT - 1)) * NT + ((x + nsx) & (NT - 1))]) >= cSlime;
                         if (rim) c = hard ? SLIME_HARD_RIM : GOO_P[0];
                         else if (up && !hard) c = GOO_P[2];
+                    }
+                    // ---- 蜂蜜：琥珀色包住（保留明暗），頂上一點亮光，下緣厚一點
+                    if (cHoney > 0 && Sc(n1 * 0.5 + n2 * 0.5) < cHoney)
+                    {
+                        double l = lum / 765.0;
+                        c = Mix(c, l < 0.3 ? HONEY_P[0] : l < 0.62 ? HONEY_P[1] : HONEY_P[2], 0.72);
+                        if (up && Hash(x, sd + 3) < 0.5) c = HONEY_P[3];
                     }
                     // ---- 濕：變深、飽和一點、偏冷，頂上一條濕亮邊
                     if (cWet > 0 && Sc(n1) < cWet)

@@ -14,7 +14,7 @@ namespace ZeroStar
         public static readonly string[] ORDER = { "town", "1-1", "1-2", "1-3", "1-4", "endless", "ch2" };   // 鍵盤 ← → 的順序
         public static readonly string[] STAGES = { "1-1", "1-2", "1-3", "1-4" };
         /// 第 2 章的關卡（2026-12-15 第 1 批只有 2-1）：地圖上只有一個「第 2 章」地點，出發＝去還沒打過的第一關
-        public static readonly string[] CH2 = { "2-1", "2-2" };
+        public static readonly string[] CH2 = { "2-1", "2-2", "2-3" };
         /// 第 2 章開放：打完 1-4 而且公會到 E 級（委託做完 3 個，企劃書 8b）
         public static bool Ch2Open(ICollection<string> cleared, int guildDone) => cleared.Contains("1-4") && guildDone >= 3;
         public string Ch2Stage => CH2.FirstOrDefault(id => !cleared.Contains(id)) ?? CH2[CH2.Length - 1];

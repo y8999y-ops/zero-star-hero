@@ -21,6 +21,8 @@ namespace ZeroStar
             ["steam"] = "系統：蒸氣。水把火澆熄了，冒出來的熱霧還是會燙。",
             ["toxic"] = "系統：毒氣爆炸！中毒的再點火，砰。",
             ["stuck"] = "系統：麻痺黏住。黏液導電，牠會黏在原地動不了。",
+            ["caramel"] = "系統：焦糖！沾了蜂蜜再點火，蜂蜜被烤硬，牠動不了，還燒得更痛。",
+            ["wash"] = "系統：水把蜂蜜沖掉了。……很乾淨。可惜。",
         };
 
         partial void InitStageObjects()
@@ -33,6 +35,13 @@ namespace ZeroStar
             var torches = Data.Torches.ToList();
             Scenery = new Scenery(new Scenery.Opts { Floor = Data.Floor, W = Data.W, Platforms = seedPlatforms, Town = Town, NoPuddles = StageId == "1-1", NoVines = StageId.StartsWith("2-"), Runs = runs, Fx = Fx, Sfx = Sfx, NowMs = () => SimMs });
             Hazards = new Hazards(Endless ? "" : StageId, Data.Floor, torches, Scenery.Puddles, bare ? StageD.Hazards.Select(h => (h.kind, h.x, (double?)h.y)).ToList() : null, (e, el) => Status.Apply(e, el));
+            // 蜂窩掉下來：落在下面那一層地面上（大地圖），破開時噴蜂蜜、蜜蜂亂飛
+            Hazards.FloorAt = (x, y) => Map.FloorAt(x, y);
+            Hazards.OnHiveBurst = (x, y) =>
+            {
+                SpawnLive("hit-spark", Pf.Round(x), Pf.Round(y - 4), new FxOptions { Palette = new[] { "#6a3a08", "#b0701a", "#e8a830", "#ffd868", "#fff6c8", "#ffffff" }, Angle = -Math.PI / 2, Light = 0.4 }, 1.2);
+                Combat.Dust("land", x, y, true); SceneLight.AddFlash(x, y - 6, 40, 1.6, 0.25, "#ffc040"); Sfx("hitL");
+            };
             // 水窪不要疊在元素物件、祭壇、機關上
             {
                 var busy = Hazards.List.Select(h => (h.x, h.y)).Concat(Altars.Select((a,i) => (a.X-Offset(StampKind.Altar,i).x, a.Y-Offset(StampKind.Altar,i).y))).Concat(StageD.Features.Select(f => (f.X, f.Y))).ToList();

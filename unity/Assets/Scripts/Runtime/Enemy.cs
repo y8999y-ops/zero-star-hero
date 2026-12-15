@@ -30,6 +30,10 @@ namespace ZeroStar
                 ["wisp"] = new EnemyKind { Name = "wisp", Anim = "wispFloat", White = "wispWhiteFloat", Curl = "wispAppear", Roll = "wispCharge", WhiteCurl = "wispWhiteAppear", WhiteRoll = "wispWhiteCharge", Hp = 30, Dmg = 8, RollDmg = 14, W = 8, H = 9, Coin0 = 2, Coin1 = 4, Fly = true, Poof = "poofWisp" },
                 // 食人藤（第 2 章 2-2）：長在地上不會走，主角走進前面就往後縮、張大嘴（預兆）→ 一口氣伸長咬過來（約 44 格遠）。Bite＝咬
                 ["vine"] = new EnemyKind { Name = "vine", Anim = "vineIdle", White = "vineWhiteIdle", Bite = "vineBite", WhiteBite = "vineWhiteBite", Hp = 55, Dmg = 5, BiteDmg = 15, W = 8, H = 28, Coin0 = 2, Coin1 = 4, Poof = "poofVine" },
+                // 狂化松鼠（第 2 章 2-3）：在樹枝上跳著靠近，主角在射程內就站起來、松果舉到頭後面（預兆）→ 丟出一顆拋物線的松果。Bite＝丟
+                ["squirrel"] = new EnemyKind { Name = "squirrel", Anim = "squirrelHop", White = "squirrelWhiteHop", Bite = "squirrelThrow", WhiteBite = "squirrelWhiteThrow", Hp = 34, Dmg = 6, BiteDmg = 10, W = 8, H = 16, Coin0 = 2, Coin1 = 4, Poof = "poofSquirrel" },
+                // 狂化啄木鳥（第 2 章 2-3）：在主角斜上方拍翅膀 → 嘴對準（預兆）→ 像箭一樣俯衝 → 嘴插進地上拔不出來（打牠的好機會）。Curl＝俯衝、Roll＝卡住
+                ["pecker"] = new EnemyKind { Name = "pecker", Anim = "peckerFly", White = "peckerWhiteFly", Curl = "peckerDive", Roll = "peckerStuck", WhiteCurl = "peckerWhiteDive", WhiteRoll = "peckerWhiteStuck", Hp = 32, Dmg = 6, RollDmg = 16, W = 9, H = 8, Coin0 = 2, Coin1 = 4, Fly = true, Poof = "poofPecker" },
                 ["trash"] = new EnemyKind { Name = "trash", Anim = "trashWalk", White = "trashWhite", Bite = "trashBite", WhiteBite = "trashWhiteBite", Hp = 70, Dmg = 5, BiteDmg = 13, W = 11, H = 30, Coin0 = 3, Coin1 = 6, Poof = "poofTrash" },
             };
             EnemyKind E(string b, Action<EnemyKind> f) { var k = d[b].Clone(); k.Base = b; k.Elite = true; f(k); return k; }
@@ -40,6 +44,8 @@ namespace ZeroStar
             d["shroomE"] = E("shroom", k => { k.Anim = "shroomEliteWalk"; k.Bite = "shroomElitePuff"; k.Hp = 130; k.Dmg = 9; k.BiteDmg = 7; k.Coin0 = 8; k.Coin1 = 12; });
             d["wispE"] = E("wisp", k => { k.Anim = "wispEliteFloat"; k.Curl = "wispEliteAppear"; k.Roll = "wispEliteCharge"; k.Hp = 100; k.Dmg = 12; k.RollDmg = 22; k.Coin0 = 8; k.Coin1 = 12; });
             d["vineE"] = E("vine", k => { k.Anim = "vineEliteIdle"; k.Bite = "vineEliteBite"; k.Hp = 180; k.Dmg = 8; k.BiteDmg = 24; k.Coin0 = 9; k.Coin1 = 14; });
+            d["squirrelE"] = E("squirrel", k => { k.Anim = "squirrelEliteHop"; k.Bite = "squirrelEliteThrow"; k.Hp = 120; k.Dmg = 9; k.BiteDmg = 15; k.Coin0 = 8; k.Coin1 = 12; });
+            d["peckerE"] = E("pecker", k => { k.Anim = "peckerEliteFly"; k.Curl = "peckerEliteDive"; k.Roll = "peckerEliteStuck"; k.Hp = 110; k.Dmg = 9; k.RollDmg = 24; k.Coin0 = 8; k.Coin1 = 12; });
             d["trashE"] = E("trash", k => { k.Anim = "trashEliteWalk"; k.Bite = "trashEliteBite"; k.Hp = 220; k.Dmg = 8; k.BiteDmg = 20; k.Coin0 = 10; k.Coin1 = 16; });
             return d;
         }
@@ -55,6 +61,8 @@ namespace ZeroStar
         const double PUFF_AT = 0.55, PUFF_END = 1.0;
         const double WISP_APPEAR = 1.0, WISP_AIM = 0.45, WISP_CHARGE = 0.9, WISP_V = 150, WISP_REST = 0.7;   // 鬼火：現身 1 秒、瞄準 0.45 秒、衝 0.9 秒、喘 0.7 秒
         const double VINE_HIT0 = 0.55, VINE_HIT1 = 0.78, VINE_END = 1.4, VINE_REACH = 44;   // 食人藤：跟動畫一樣，0.5 秒縮好 → 0.62 秒伸到最遠、0.78 秒開始收回
+        const double SQ_RELEASE = 0.47, SQ_END = 1.0, SQ_RANGE = 170;   // 松鼠：丟的動畫第 0.47 秒放手
+        const double PK_AIM = 0.45, PK_V = 230, PK_STUCK = 1.6;          // 啄木鳥：瞄準 0.45 秒、俯衝速度、卡住 1.6 秒
         const double BOAR_PAW = 0.8, BOAR_CHARGE = 1.6, BOAR_V = 235, BOAR_SKID = 0.35, BOAR_DAZE = 1.3;   // 野豬：刨地 0.8 秒 → 最多衝 1.6 秒 → 煞車 → 撞牆暈 1.3 秒
         /// 第 2 章的怪比較硬、比較痛（關卡開始時 Game 設定；王不受影響）
         public static double HpMul = 1, DmgMul = 1;   // 毒菇怪：第 0.55 秒噴（跟動畫用力一壓那格對齊），1 秒做完
@@ -73,6 +81,8 @@ namespace ZeroStar
             ["boar"] = new[] { "#0c0806", "#22160e", "#3a2618", "#563a24", "#765234", "#9a6e48", "#c49a6e" },
             ["wisp"] = new[] { "#0a0820", "#1c1450", "#33308e", "#4a62d0", "#7aa4ff", "#c8e2ff", "#ffffff" },
             ["vine"] = new[] { "#0a1206", "#2e4a16", "#4a6e1e", "#9cbc3a", "#9a4ac0", "#c88ae8", "#ffffff" },
+            ["squirrel"] = new[] { "#140604", "#3a1208", "#6a220c", "#9a3a12", "#c85a1c", "#ffc070", "#ffffff" },
+            ["pecker"] = new[] { "#08080c", "#262632", "#5a5a6a", "#c81e28", "#ff5a4a", "#e8e8ec", "#ffffff" },
             ["trash"] = new[] { "#1f272c", "#313d42", "#485a5c", "#667a78", "#8ea29c", "#c4d4cc", "#ffffff" },
         };
 
@@ -120,6 +130,7 @@ namespace ZeroStar
         {
             Clock += dt;
             dt *= St != null && St.Slime > 0 ? 0.5 : 1;   // 黏液：動作、移動都變慢
+            dt *= St != null && St.Honey > 0 ? 0.7 : 1;   // 蜂蜜：慢 30%
             FlashT -= dt;
             if (SqT > 0) SqT -= dt;
             if (MarkT > 0) MarkT -= dt;
@@ -146,7 +157,51 @@ namespace ZeroStar
             AwakeT += dt;
             if (AlertT >= 0 && AlertT < CombatFx.ALERT_T) AlertT += dt;
             var map = world.Map;
-            if (Kind == "wisp")
+            if (Kind == "pecker")
+            {
+                // Hog：fly（在主角斜上方飄）→ aim（停住、嘴對準）→ dive（直線俯衝）→ daze（嘴卡在地上，傷害 ×1.3）→ rise（飛回去）
+                string st = Hog ?? "fly"; if (Hog == null) { Hog = "fly"; ModeT = 1.2 + Pf.Rand(Seed, 31) * 1.2; }
+                HogT += stunned && st != "dive" ? 0 : dt;
+                if (st == "fly" || st == "rise")
+                {
+                    if (!stunned)
+                    {
+                        double tx = player.X + Side * 54, ty = player.Y - 74 + Pf.Sin(Clock * 3) * 6;
+                        Vx += Math.Sign(tx - Xp) * Math.Min(1, Math.Abs(tx - Xp) / 40) * 320 * dt; Vy += Math.Sign(ty - Yp) * Math.Min(1, Math.Abs(ty - Yp) / 30) * 320 * dt;
+                        Vx = Math.Max(-90, Math.Min(90, Vx)); Vy = Math.Max(-90, Math.Min(90, Vy)); Face = toward;
+                        if (st == "rise" && HogT > 0.8) { Hog = "fly"; HogT = 0; }
+                        if (st == "fly" && (ModeT -= dt) <= 0 && Math.Abs(player.X - Xp) < 120 && player.Y > Yp + 20) { Hog = "aim"; HogT = 0; world.Sfx("inhale:0"); }
+                    }
+                    else { Vx *= 1 - 5 * dt; Vy *= 1 - 5 * dt; }
+                }
+                else if (st == "aim")
+                {
+                    Vx *= 1 - 10 * dt; Vy *= 1 - 10 * dt; Face = toward;
+                    double ax = player.X - Xp, ay = player.Y - 6 - Yp, al = Math.Max(1, Pf.Hypot(ax, ay));
+                    RollDir = ax / al; HomeY = Math.Max(0.35, ay / al);   // 一定往下衝
+                    if (HogT >= PK_AIM * (Elite ? 0.75 : 1)) { Hog = "dive"; HogT = 0; RollHit = false; world.Sfx("dash"); }
+                }
+                else if (st == "dive")
+                {
+                    double v = PK_V * (Elite ? 1.2 : 1);
+                    Vx = RollDir * v; Vy = HomeY * v; Face = RollDir >= 0 ? 1 : -1;
+                    double fy = map.FloorAt(Xp, Yp - 4);
+                    if (Yp + Vy * dt >= fy) { Yp = fy; Vx = 0; Vy = 0; Hog = "daze"; HogT = 0; world.Dust(Xp + Face * 6, fy, 5); world.Sfx("hitL"); }   // 嘴插進地上
+                    else if (HogT > 1.4 || RollHit) { Hog = "rise"; HogT = 0; Side = -Side; }
+                }
+                else if (st == "daze")
+                {
+                    Vx = 0; Vy = 0;
+                    if (HogT >= PK_STUCK * (Elite ? 0.8 : 1)) { Hog = "rise"; HogT = 0; Vy = -120; Side = -Side; ModeT = 1.4 + Pf.Rand(Pf.ToInt32(Clock), 32) * 1.2; }
+                }
+                if (Hog != "daze")
+                {
+                    Xp = map.MoveX(Xp, Xp + Vx * dt, Yp + 6, 12, 6);
+                    Yp += Vy * dt;
+                    if (Hog != "dive") Yp = Math.Min(map.FloorAt(Xp, Yp - 12) - 14, Math.Max(14, Yp));
+                }
+            }
+            else if (Kind == "wisp")
             {
                 // Hog 借來當狀態：appear（現身）→ float（飄在旁邊）→ aim（停住、火竄高）→ charge（直線衝）→ rest（喘）→ float
                 string st = Hog ?? "appear"; if (Hog == null) { Hog = "appear"; HogT = 0; }
@@ -314,6 +369,39 @@ namespace ZeroStar
                     (world as Game)?.Fx.Shake(0.2, 2);
                 }
             }
+            else if (Kind == "squirrel")
+            {
+                // 松鼠：遠的時候跳著靠近（不會跳出樹枝外），在射程內就丟松果
+                BiteCd -= dt;
+                if (Biting)
+                {
+                    double bt = (BiteT += stunned ? 0 : dt);
+                    Vx *= 1 - 10 * dt;
+                    if (bt >= SQ_RELEASE && !BitDone)
+                    {
+                        BitDone = true;
+                        (world as Game)?.ThrowAcorn(Xp + Face * 6, Yp - 18, player.X, player.Y - 10, K.BiteDmg);
+                        if (Elite) { var g = world as Game; double px = player.X + (player.X - Xp) * 0.25; g?.After(160, () => g.ThrowAcorn(Xp + Face * 6, Yp - 18, px, player.Y - 10, K.BiteDmg)); }   // 菁英：連丟兩顆
+                    }
+                    if (bt >= SQ_END) { Biting = false; BiteCd = 1.4 + Pf.Rand(Pf.ToInt32(Clock), 9) * 1.0; }
+                }
+                else if (!stunned)
+                {
+                    Face = toward;
+                    double dx = Math.Abs(player.X - Xp);
+                    if (dx < SQ_RANGE && Math.Abs(player.Y - Yp) < 130 && BiteCd <= 0) { Biting = true; BiteT = 0; BitDone = false; Vx = 0; }
+                    else if (dx > 70)
+                    {
+                        // 跳著走：只在跳起來那段移動；前面是空的（樹枝邊）就不往前
+                        double p = (T % 0.5) / 0.5; bool edge = map.FloorAt(Xp + toward * 10, Yp - 4) > Yp + 8;
+                        Vx = !edge && p > 0.22 && p < 0.72 ? toward * 70 * (Elite ? 1.2 : 1) : Vx * (1 - 12 * dt);
+                    }
+                    else Vx *= 1 - 10 * dt;
+                }
+                else Vx *= 1 - 4 * dt;
+                Vy += GRAV * dt;
+                Land(dt, world);
+            }
             else if (Kind == "vine")
             {
                 // 食人藤：不會走（打它也不會被擊退），主角走進前面才咬
@@ -425,7 +513,7 @@ namespace ZeroStar
             // 星核「沉重」：被打飛的這隻，0.4 秒內撞到別的敵人時對方也受傷
             if (o.Fling) { FlungT = 0.4; FlungDmg = dmg * 0.5; FlungHit = new HashSet<Enemy> { this }; }
             bool rolling = Hog == "roll";   // 刺蝟滾的時候：刺擋掉一半傷害、打不停、不會被擊飛
-            bool charging = Hog == "charge" || (Kind == "boar" && Hog == "paw" && HogT > 0.4) || Kind == "vine";   // 野豬衝、鬼火衝、食人藤（長在地上）：打不停、不會被擊飛   // 野豬衝的時候（刨地後半也是）：打不停、不會被擊飛，傷害照算
+            bool charging = Hog == "charge" || (Kind == "boar" && Hog == "paw" && HogT > 0.4) || Kind == "vine" || (Kind == "pecker" && Hog == "daze");   // 野豬衝、鬼火衝、啄木鳥俯衝和卡住、食人藤（長在地上）：打不停、不會被擊飛   // 野豬衝的時候（刨地後半也是）：打不停、不會被擊飛，傷害照算
             double d = Math.Max(1, Pf.Round(dmg * (0.9 + Rnd.Next() * 0.2) * (rolling ? 0.5 : Hog == "daze" ? 1.3 : 1)));
             Hp -= d;
             FlashT = 0.07;
@@ -490,7 +578,16 @@ namespace ZeroStar
                 else { double q = (p - 0.4) / 0.6, w = Pf.Sin(q * Math.PI) * (1 - q); sx = 1 - 0.14 * w; sy = 1 + 0.16 * w; }
             }
             if (fx.Freeze > 0 && FlashT > 0) jx = (long)Math.Floor(simMs / 34) % 2 != 0 ? 1 : -1;   // 停頓中原地抖
-            if (Kind == "wisp")
+            if (Kind == "pecker")
+            {
+                // 啄木鳥：飛（身體在畫的原點上方約 28 格）、俯衝、卡在地上（原點＝地面）
+                bool wf = FlashT > 0; string st = Hog ?? "fly"; Anim an; double oy;
+                if (st == "dive") { an = Baked.Anim(wf ? K.WhiteCurl : K.Curl); oy = 30; }
+                else if (st == "daze") { an = Baked.Anim(wf ? K.WhiteRoll : K.Roll); oy = 0; }
+                else { an = wf ? white : anim; oy = 28; }
+                Blit.DrawScaled(frame, an, (st == "fly" || st == "rise" ? T : HogT) % an.Duration, Xp + jx, Yp + oy, Face < 0, sx, sy);
+            }
+            else if (Kind == "wisp")
             {
                 // 鬼火：還沒醒＝躲在霧裡看不到；現身（網點淡入、只播一次）、衝（火往後吹）、其他＝飄
                 if (!Awake) { Status.DrawOn(frame, this, snap); return; }

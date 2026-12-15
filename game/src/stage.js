@@ -190,7 +190,33 @@ export const STAGE_2_2 = {
     { x: 2860, say: "系統：霧散了一點。往上看……那些樹，頂端好像可以站人。" },
   ],
 };
-export const STAGES = { endless: STAGE_ENDLESS, "1-1": STAGE_1_1, "1-2": STAGE_1_2, "1-3": STAGE_1_3, "1-4": STAGE_1_4, "2-1": STAGE_2_1, "2-2": STAGE_2_2, test: STAGE_TEST };
+// 2-3 巨木樹頂（2026-12-15，第 2 章第 3 批，只在 Unity 玩）：往上爬，松鼠丟松果、啄木鳥俯衝；樹枝下的蜂窩打下來變一灘蜂蜜
+export const STAGE_2_3 = {
+  name: "2-3 巨木樹頂",
+  start: { x: 60, y: 600 },
+  exitX: 1540, exitY: 112,
+  features: [{ t: "vein", x: 520, y: 600 }],
+  hazards: [["hive", 260, 318], ["hive", 840, 206], ["hive", 1200, 146], ["hive", 1300, 318]],
+  altars: [{ x: 100, y: 600 }, { x: 400, y: 240 }, { x: 940, y: 160 }],
+  spawns: [
+    { k: "hog", x: 250, y: 600 }, { k: "squirrel", x: 250, y: 408 }, { k: "squirrel", x: 280, y: 312 },
+    { k: "pecker", x: 560, y: 180 }, { k: "squirrel", x: 670, y: 256 }, { k: "wisp", x: 720, y: 170 },
+    { k: "boar", x: 650, y: 600 }, { k: "hog", x: 800, y: 600 }, { k: "squirrel", x: 700, y: 504 },
+    { k: "peckerE", x: 1040, y: 90 }, { k: "squirrel", x: 1230, y: 504 }, { k: "squirrelE", x: 1450, y: 360 },
+    { k: "pecker", x: 1300, y: 260 }, { k: "pecker", x: 1460, y: 110 }, { k: "hog", x: 1200, y: 600 }, { k: "boar", x: 1420, y: 600 },
+    { k: "squirrel", x: 1200, y: 140 },
+  ],
+  intro: ["系統：……往上看。這些樹的頂端，好像在雲裡面。", "系統：我們要爬上去。你是星星，本來就該在上面。"],
+  caches: [{ x: 520, y: 220, n: 8 }, { x: 560, y: 436, n: 8 }, { x: 1200, y: 124, n: 9 }, { x: 1500, y: 148, n: 10 }],
+  events: [
+    { x: 180, say: "系統：樹上有松鼠在丟松果。松果可以用攻擊打掉。" },
+    { x: 470, say: "系統：啄木鳥。牠停下來、嘴對準你，就是要衝下來了。閃開，讓牠的嘴卡在地上——那時候最好打。" },
+    { x: 760, say: "系統：樹枝下面掛著蜂窩。打下來會破開一灘蜂蜜，沾到的魔物會變慢、被蜜蜂叮。再點個火的話……你試試看。" },
+    { x: 1100, say: "系統：那隻松鼠的尾巴特別大。菁英，一次丟兩顆。" },
+    { x: 1420, say: "系統：快到樹冠了。……旁邊那棵樹上，好像有很大的東西在打呼。" },
+  ],
+};
+export const STAGES = { endless: STAGE_ENDLESS, "1-1": STAGE_1_1, "1-2": STAGE_1_2, "1-3": STAGE_1_3, "1-4": STAGE_1_4, "2-1": STAGE_2_1, "2-2": STAGE_2_2, "2-3": STAGE_2_3, test: STAGE_TEST };
 
 const SAY_TIME = 3.2, HINT_TIME = 5;
 

@@ -48,7 +48,7 @@ const ART = await loadArt(["valley/back", "valley/far", "valley/mid", "valley/ne
   "themes/terrain-abyss", "themes/terrain-junk", "themes/terrain-cave",
   // 2026-12-15 第 2 章：森林主題（2026-11-17 通過的森林層、小物件；地形九宮格由 art/工具/場景/build-terrain-forest.py 用通過的地面拼出來）
   "themes/forest-back", "themes/forest-far", "themes/forest-mid", "themes/forest-near", "themes/forest-fg",
-  "themes/terrain-forest", "themes/platform-forest-top", "themes/platform-forest-tile", "themes/platform-forest-bottom",
+  "themes/forest-upfar", "themes/forest-upmid", "themes/terrain-forest", "themes/platform-forest-top", "themes/platform-forest-tile", "themes/platform-forest-bottom",
   "props/forest-deco", "props/forest-plants",
   ...Array.from({ length: 12 }, (_, i) => `themes/lair-${i}`)]);
 const C = (s) => hex(s) >>> 0;
@@ -72,7 +72,8 @@ const fernDown = (a, cut = 90, dy = 44) => {
 };
 const FOREST = THEME === "forest" ? {
   back: padH(ART["themes/forest-back"]), far: padH(ART["themes/forest-far"]), mid: padH(ART["themes/forest-mid"], true),
-  near: padH(ART["themes/forest-near"], true), fg: fernDown(padH(ART["themes/forest-fg"])),
+  // 高地圖（2-3 往上爬）：近景的大樹幹在第 100 列被切成一條直線（近景沒有「往上」的版本），所以不放近景，深度交給中景＋往上的樹幹
+  near: MAP_H > H ? { w: 540, h: H, px: new Uint32Array(540 * H) } : padH(ART["themes/forest-near"], true), fg: fernDown(padH(ART["themes/forest-fg"])),
 } : null;
 const layerArt = (k) => FOREST?.[k] ?? THEME_BG[k] ?? ART["valley/" + k];
 const dim = (c, k) => 0xff000000 | ((((c >>> 16) & 255) * k) << 16) | ((((c >>> 8) & 255) * k) << 8) | ((c & 255) * k);

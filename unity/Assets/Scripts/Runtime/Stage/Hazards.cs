@@ -30,7 +30,12 @@ namespace ZeroStar
             ["1-3"] = new[] { ("goo", 620.0), ("pipe", 1060), ("goo", 1640), ("drum", 2100) },
         };
 
-        public class H { public string type; public double x, y, w, shakeT, fireT, spill; public int hp; public double? ttl; }
+        public class H { public string type; public double x, y, w, shakeT, fireT, spill, fallY, vy; public int hp; public double? ttl; }
+        // 2026-12-15 第 2 章：蜂窩（hive）掛在樹枝下面（y＝樹枝底下那一點）；打到就掉下來（hivefall），落地破開變一灘蜂蜜（honey，9 秒），
+        //   走進去的敵人沾上蜂蜜（慢、被蜜蜂叮；碰到火變焦糖、碰到水被沖掉）。FloorAt：大地圖每一點的地面；OnHiveBurst：落地的特效、音效
+        public Func<double, double, double> FloorAt; public Action<double, double> OnHiveBurst;
+        static readonly uint[] HONEY = P("#6a3a08", "#b0701a", "#e8a830", "#ffd868", "#fff6c8");
+        static readonly uint BEE = Col.Hex("#ffd040"), BEE_D = Col.Hex("#1a1208");
         public readonly List<H> List;
         readonly double floor; readonly List<(double x, double y)> torches; readonly List<Puddle> puddles;
         readonly Action<Enemy, string> applyStatus;
@@ -41,7 +46,7 @@ namespace ZeroStar
         {
             this.floor = floor; this.torches = torches ?? new List<(double, double)>(); this.puddles = puddles ?? new List<Puddle>(); this.applyStatus = applyStatus;
             var src = items ?? (stage != null && PLAN.TryGetValue(stage, out var pl) ? pl.Select(q => (q.Item1, q.Item2, (double?)null)).ToList() : new List<(string, double, double?)>());
-            List = src.Select(q => new H { type = q.type, x = q.x, y = q.y ?? floor, w = q.type == "goo" ? 30 : q.type == "junk" ? 26 : 12, hp = 2, shakeT = 0, fireT = 0, spill = 0 }).ToList();
+            List = src.Select(q => new H { type = q.type, x = q.x, y = q.y ?? floor, w = q.type == "goo" ? 30 : q.type == "junk" ? 26 : 12, hp = q.type == "hive" ? 1 : 2, shakeT = 0, fireT = 0, spill = 0, fallY = (q.y ?? floor) + 42 }).ToList();
         }
         bool Zone(H h, Enemy e) => Math.Abs(e.X - h.x) < h.w / 2 + 6 && e.Y > h.y - 8 && e.Y < h.y + 4;
 
@@ -50,7 +55,20 @@ namespace ZeroStar
             clock += dt;
             // 暫時的（技能樹「黏液地面」）：時間到就消失
             for (int i = List.Count - 1; i >= 0; i--) if (List[i].ttl.HasValue && (List[i].ttl -= dt) <= 0) List.RemoveAt(i);
-            foreach (var h in List) { h.shakeT = Math.Max(0, h.shakeT - dt); if (h.fireT > 0) h.fireT -= dt; if (h.type == "oil" && h.spill < 1) h.spill = Math.Min(1, h.spill + dt * 2.5); }
+            foreach (var h in List) { h.shakeT = Math.Max(0, h.shakeT - dt); if (h.fireT > 0) h.fireT -= dt; if ((h.type == "oil" || h.type == "honey") && h.spill < 1) h.spill = Math.Min(1, h.spill + dt * 2.5); }
+            // 蜂窩掉下來：重力，落到下面的地面就破開（旁邊的敵人直接沾蜂蜜），原地留一灘蜂蜜
+            foreach (var h in List)
+            {
+                if (h.type != "hivefall") continue;
+                h.vy += 700 * dt; h.fallY += h.vy * dt;
+                double fy = FloorAt != null ? FloorAt(h.x, h.y + 40) : floor;
+                if (h.fallY >= fy)
+                {
+                    h.type = "honey"; h.y = fy; h.w = 46; h.spill = 0; h.ttl = 9;
+                    foreach (var e in enemies) if (!e.Dead && Math.Abs(e.X - h.x) < 34 && Math.Abs(e.Y - fy) < 30) applyStatus(e, "honey");
+                    OnHiveBurst?.Invoke(h.x, fy);
+                }
+            }
             if ((tickT -= dt) > 0) return;
             tickT = 0.25;
             // 還沒醒的怪（在原地待著）不吃地上的東西，醒了才會
@@ -71,15 +89,21 @@ namespace ZeroStar
                         else applyStatus(e, "oil");
                     }
                     else if (h.type == "pipe" && clock % 1.6 < 0.3) applyStatus(e, "shock");
+                    else if (h.type == "honey" && !(e.St != null && e.St.Honey > 1)) applyStatus(e, "honey");
                 }
             }
         }
 
-        /// 攻擊打到：油桶會壞，壞了流出一灘油
+        /// 攻擊打到：油桶會壞，壞了流出一灘油；蜂窩一打就掉
         public void Hit((double x0, double x1, double y0, double y1) box)
         {
             foreach (var h in List)
             {
+                if (h.type == "hive")
+                {
+                    if (box.x1 < h.x - 12 || box.x0 > h.x + 12 || box.y1 < h.y + 12 || box.y0 > h.y + 44) continue;
+                    h.type = "hivefall"; h.vy = -40; h.shakeT = 0.2; continue;
+                }
                 if (h.type != "drum" || box.x1 < h.x - 6 || box.x0 > h.x + 6 || box.y1 < h.y - 16 || box.y0 > h.y) continue;
                 h.shakeT = 0.2;
                 if (--h.hp <= 0) { h.type = "oil"; h.w = 44; h.spill = 0; }
@@ -114,6 +138,33 @@ namespace ZeroStar
         {
             double x0 = h.x, y = floor;
             double sx = h.shakeT > 0 ? Pf.Round(Pf.Sin(h.shakeT * 80)) : 0;
+            if (h.type == "hive" || h.type == "hivefall")
+            {
+                // 蜂窩：樹枝不會掉，蜂窩本身掉下來；掛著的時候慢慢晃，旁邊有兩隻蜜蜂
+                ObjArt.Draw(frame, "hive-branch", x0, h.y + 15);
+                if (h.type == "hive")
+                {
+                    double sw = Pf.Round(Pf.Sin(t * 1.6 + x0) * 0.6) + sx;
+                    ObjArt.Draw(frame, "hive", x0 + sw, h.y + 42);
+                    for (int k = 0; k < 2; k++) { double a = t * (4 + k) + k * 3 + x0; double bx = x0 + Pf.Cos(a) * 14, by = h.y + 26 + Pf.Sin(a * 1.6) * 8; put(frame, Pf.Round(bx), Pf.Round(by), BEE, true); put(frame, Pf.Round(bx) + 1, Pf.Round(by), BEE_D); }
+                }
+                else ObjArt.Draw(frame, "hive", x0, h.fallY);
+                return;
+            }
+            if (h.type == "honey")
+            {
+                // 一灘蜂蜜：琥珀色三排、表面一條亮線，上面蜜蜂繞
+                double hw = h.w / 2 * Math.Max(0.3, h.spill);
+                for (double i = -hw; i <= hw; i++)
+                {
+                    double a = Math.Abs(i) / Math.Max(1, hw);
+                    put(frame, x0 + i, y - 1, a > 0.92 ? HONEY[0] : HONEY[1]);
+                    if (a < 0.88) put(frame, x0 + i, y - 2, a > 0.7 ? HONEY[1] : HONEY[2]);
+                    if (a < 0.6) put(frame, x0 + i, y - 3, i < -hw * 0.25 && i > -hw * 0.5 ? HONEY[4] : HONEY[3]);
+                }
+                for (int k = 0; k < 3; k++) { double a = t * (3 + k) + k * 2 + x0; double bx = x0 + Pf.Cos(a) * hw * 0.8, by = y - 10 + Pf.Sin(a * 1.4) * 4; put(frame, Pf.Round(bx), Pf.Round(by), BEE, true); put(frame, Pf.Round(bx) + 1, Pf.Round(by), BEE_D); }
+                return;
+            }
             if (h.type == "goo")
             {
                 // 黏液池：地上一灘 3 排的亮綠黏液，表面一條白亮線，泡泡慢慢鼓起來破掉
