@@ -140,6 +140,18 @@ namespace ZeroStar.UI
             e.style.unitySliceTop = e.style.unitySliceBottom = 0;
             e.style.paddingLeft = e.style.paddingRight = padX; e.style.paddingTop = e.style.paddingBottom = padY;
         }
+        /// 血條兩端的紅寶石（bar-gem3／bar-gem4，2 倍像素）：疊在條的最上層，要在填色加完之後才呼叫（2026-12-15 使用者「框沒填滿」）
+        public static void BarGems(VisualElement bar, int gr, float top)
+        {
+            float s = (2 * gr + 1) * 2;
+            foreach (bool right in new[] { false, true })
+            {
+                var g = new VisualElement { pickingMode = PickingMode.Ignore }; bar.Add(g);
+                g.style.position = Position.Absolute; g.style.top = top; g.style.width = s; g.style.height = s;
+                if (right) g.style.right = 0; else g.style.left = 0;
+                Img(g, "bar-gem" + gr);
+            }
+        }
         public static void Nine(VisualElement e, string texName, int slice, float border)
         {
             if (FlatButton(e, texName, border)) return;

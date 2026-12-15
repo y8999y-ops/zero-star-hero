@@ -52,17 +52,19 @@ namespace ZeroStar.UI
             Nine(lvTab, "tab", 4, 4); lvTab.style.paddingLeft = lvTab.style.paddingRight = 9;
             lv = Text(lvTab, "Lv 1", 12, "#1a0e04", true); lv.style.unityTextAlign = TextAnchor.MiddleCenter; lv.style.whiteSpace = WhiteSpace.NoWrap;
             var bars = Box(hud); bars.style.marginTop = 14; bars.style.marginLeft = -6; bars.style.flexDirection = FlexDirection.Column;
-            var hp = Box(bars); Size(hp, 168, 26); BarFrame(hp, "bar-hp", 10, 18, 6); hp.style.marginBottom = 3;
+            var hp = Box(bars); Size(hp, 168, 26); BarFrame(hp, "bar-hp", 10, 14, 6); hp.style.marginBottom = 3;
             var hpIn = Box(hp); hpIn.style.flexGrow = 1; hpIn.style.backgroundColor = C("#1a0a12"); hpIn.style.overflow = Overflow.Hidden;
             hpLag = Box(hpIn); Abs(hpLag, 0, 0, null, 0); hpLag.style.backgroundColor = C("#fff0e0"); hpLag.style.width = Length.Percent(100);
             hpFill = Bands(hpIn, ("#ff9aa6", 2), ("#ff4d6d", 7), ("#b3203f", 0)); Abs(hpFill, 0, 0, null, 0); hpFill.style.width = Length.Percent(100);
             hpText = Text(hpIn, "100", 12, null, true, 2); Abs(hpText, 0, -1, 0, 0); hpText.style.unityTextAlign = TextAnchor.MiddleCenter; hpText.style.letterSpacing = 1;
-            var mp = Box(bars); Size(mp, 152, 14); BarFrame(mp, "bar-mp", 8, 14, 4);
+            BarGems(hp, 4, 4);   // 寶石蓋在條的兩端上面
+            var mp = Box(bars); Size(mp, 152, 14); BarFrame(mp, "bar-mp", 8, 10, 4);
             var mpIn = Box(mp); mpIn.style.flexGrow = 1; mpIn.style.backgroundColor = C("#0a0e22");
             mpFill = Bands(mpIn, ("#c8f0ff", 1), ("#4aa8ff", 3), ("#2a5ac8", 0)); Abs(mpFill, 0, 0, null, 0); mpFill.style.width = Length.Percent(100);
             mpMark = Box(mpIn); Abs(mpMark, null, -2, null, -2); mpMark.style.width = 2; mpMark.style.marginLeft = -1; mpMark.style.backgroundColor = C("#ffe066");
             mpMark.style.display = DisplayStyle.None;   // 使用者 2026-11-06：魔力條中間那條大招刻度線取消
             mpText = Text(mpIn, "", 12, "#dff4ff", true, 2); Abs(mpText, null, -5, 3); mpText.style.unityTextAlign = TextAnchor.UpperRight;
+            BarGems(mp, 3, 0);
             var menu = menuBox = Box(hud, "hudMenu"); menu.style.flexDirection = FlexDirection.Row; menu.style.marginLeft = 6; menu.style.marginTop = 12;
             foreach (var (n, icon) in new[] { ("bag", "tb-bag"), ("tree", "icons/star"), ("map", "icons/map") })
             {
@@ -285,6 +287,8 @@ namespace ZeroStar.UI
             if (hint) Line("paper", "點這裡選要追蹤的支線", "#bab3d2");
             qtrack.style.display = qtrack.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
+        /// 各形態全身像（portrait-*.png，40×34，貼底畫）的身體中心離圖中心多遠：往上挪這麼多才會在格子正中間
+        static readonly Dictionary<string, float> PORTRAIT_DY = new Dictionary<string, float> { ["star"] = -4, ["slime"] = -4, ["bat"] = -3, ["can"] = -2, ["spike"] = -2 };
         void BuildForms(Game g)
         {
             forms.Clear(); formSlots.Clear();
@@ -294,9 +298,16 @@ namespace ZeroStar.UI
                 var slot = Box(forms); slot.pickingMode = PickingMode.Position;
                 if (!Touch) { Size(slot, 46, 40); Nine(slot, "inset", 6, 6); slot.style.marginLeft = 6; }
                 else { Size(slot, 44, 40); Round(slot, 8); slot.style.marginBottom = 6; }
-                var por = Box(slot); Size(por, 40, 34); if (Touch) Abs(por, 2, 3); else Abs(por, -3, -3); Img(por, "portrait-" + f);
+                // 2026-12-15 使用者：圖示沒置中 → 用 flex 置中（邊框寬度不影響）；全身像在 40×34 的圖裡是貼底畫的，再往上挪到身體正中間
+                slot.style.alignItems = Align.Center; slot.style.justifyContent = Justify.Center;
+                var por = Box(slot); Size(por, 40, 34); Img(por, "portrait-" + f); por.pickingMode = PickingMode.Ignore;
+                por.style.translate = new Translate(0, PORTRAIT_DY.TryGetValue(f, out var pdy) ? pdy : -3);
                 string fid = f; slot.RegisterCallback<PointerDownEvent>(e => { e.StopPropagation(); OnForm?.Invoke(fid); });
-                var k = Text(slot, (i + 1).ToString(), 12, "#ffd24a", true, 1); Abs(k, null, null, -4, -6);
+                // 數字：小方框＋深色底＋金邊（使用者：數字框起來加底色）
+                var kb = Box(slot); Size(kb, 16, 16); Abs(kb, null, null, -5, -5); Round(kb, 4); kb.pickingMode = PickingMode.Ignore;
+                kb.style.backgroundColor = C("#241a38", 0.95f); Border(kb, 1, C("#ffd24a"));
+                kb.style.alignItems = Align.Center; kb.style.justifyContent = Justify.Center;
+                var k = Text(kb, (i + 1).ToString(), 12, "#ffd24a", true); k.style.unityTextAlign = TextAnchor.MiddleCenter; k.style.marginTop = -1;
                 formSlots.Add((f, slot));
             }
         }

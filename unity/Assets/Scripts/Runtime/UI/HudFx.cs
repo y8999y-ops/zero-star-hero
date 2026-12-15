@@ -82,12 +82,13 @@ namespace ZeroStar.UI
             bossUlt.style.unityTextAlign = TextAnchor.MiddleCenter; bossUlt.style.letterSpacing = 10; bossUlt.style.opacity = 0;
             bossBar = Box(root, "bossBar"); Abs(bossBar, null, null, null, 14); bossBar.style.left = Length.Percent(50); bossBar.style.opacity = 0;
             var bn = Text(bossBar, "大胃王史萊姆", 14, "#e8f0a0", true, 2); bn.style.unityTextAlign = TextAnchor.MiddleCenter; bn.style.letterSpacing = 4; bn.style.marginBottom = 2;
-            bossFrame = Box(bossBar); bossFrame.style.height = 18; BarFrame(bossFrame, "bar-boss", 10, 18, 6);
+            bossFrame = Box(bossBar); bossFrame.style.height = 18; BarFrame(bossFrame, "bar-boss", 10, 14, 6);
             var bIn = Box(bossFrame); bIn.style.flexGrow = 1; bIn.style.backgroundColor = C("#14120a");
             bossLag = Box(bIn); Abs(bossLag, 0, 0, null, 0); bossLag.style.backgroundColor = C("#fff0e0");
             bossFill = Box(bIn); Abs(bossFill, 0, 0, null, 0); bossFill.style.overflow = Overflow.Hidden;
             SetBossPhase(1);
             foreach (float m in new[] { 60f, 30f }) { var t = Box(bIn); Abs(t, null, -2, null, -2); t.style.left = Length.Percent(m); t.style.width = 2; t.style.backgroundColor = C("#120c10"); }
+            BarGems(bossFrame, 4, 0);
 
             // 吸收提示（核的上面一行字）
             absorbTip = Box(root, "absorbTip"); Abs(absorbTip); absorbTip.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100)); absorbTip.style.display = DisplayStyle.None;
