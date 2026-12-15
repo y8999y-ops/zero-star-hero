@@ -80,6 +80,7 @@ const FORM_SLASH = {
   bat: { ramp: ["#160c24", "#2e1a4a", "#5c388c", "#8058b8", "#b48ae8", "#e2d0ff", "#ffffff"], sparks: ["#e2d0ff", "#b48ae8", "#8058b8", "#5c388c"] },
   can: { ramp: ["#14161c", "#2a2e38", "#4a5468", "#6e7a90", "#9aa6ba", "#d0d8e6", "#eef2f8"], sparks: ["#fff3a6", "#ffc23d", "#ff8a2a", "#c44a1a"] },
   spike: { ramp: ["#2a1206", "#6a3010", "#a85a1c", "#e09a3a", "#ffd890", "#fff2d0", "#ffffff"], sparks: ["#fff2d0", "#ffd890", "#e09a3a", "#a85a1c"] },
+  paw: { ramp: ["#1e0e08", "#4a2410", "#8a4a14", "#e0a028", "#ffd870", "#fff4c8", "#ffffff"], sparks: ["#fff4c8", "#ffd870", "#e0a028", "#8a4a14"] },   // 熊掌星：蜂蜜金＋巧克力
 };
 // 把 7 色的 ramp 換成特效要的長度
 const fit = (ramp, n) => Array.from({ length: n }, (_, i) => ramp[Math.round((i * (ramp.length - 1)) / Math.max(1, n - 1))]);

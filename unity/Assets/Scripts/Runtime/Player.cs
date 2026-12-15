@@ -54,6 +54,7 @@ namespace ZeroStar
         void Sfx(string name);
         // 技能樹、星核的效果
         void GroundSlam(double x, double y, double r, double mult);
+        void PawSlam(double x, double y, double face);   // 熊掌星的技能「熊掌拍地」
         void SpikeBurst(double x, double y);
         void Thorns(double fromX, double y);
         void SpawnWave(double x, double y, double dir);
@@ -71,7 +72,7 @@ namespace ZeroStar
         const double ATK_BUF = 0.15;
         const double APEX_V = 50, FALL_K = 1.15;
         public const double MP_REGEN = 0.8, MP_COST = 25, COMBO_MP = 10, SKILL_CD = 1.1;
-        public static readonly Dictionary<string, string> ELEM = new Dictionary<string, string> { ["star"] = "burn", ["slime"] = "slime", ["can"] = "shock", ["bat"] = "poison" };
+        public static readonly Dictionary<string, string> ELEM = new Dictionary<string, string> { ["star"] = "burn", ["slime"] = "slime", ["can"] = "shock", ["bat"] = "poison", ["paw"] = "honey" };   // 熊掌星：連段最後一下讓敵人沾蜂蜜
 
         static readonly uint WHITE = Col.Hex("#f0ecff");
         static readonly uint[] GHOST = { Col.Hex("#8ae8ff"), Col.Hex("#4ab0d8"), Col.Hex("#2a6ea0"), Col.Hex("#1c3e6a") };
@@ -99,6 +100,7 @@ namespace ZeroStar
         string skill = "stardust";
         public double SkillMax = SKILL_CD, ChargeDur, FlyDur, SpikeDur;
         bool cast; int spikeBounce;
+        public double HibernT;   // 熊掌星「冬眠」：切換後 3 秒內回血
         HashSet<Enemy> chargeHit = new HashSet<Enemy>();
         readonly List<Enemy> truck = new List<Enemy>();   // 回收車推著走的怪（照加入順序）
 
@@ -165,6 +167,7 @@ namespace ZeroStar
             if (LightT > 0) LightT -= dt;
             if (FilmT > 0) FilmT -= dt;
             if (CurlT > 0) CurlT -= dt;
+            if (HibernT > 0) { HibernT -= dt; if (Hp > 0) Hp = Math.Min(MaxHp, Hp + MaxHp * 0.03 * dt); }   // 熊掌星「冬眠」
             if (DentT > 0) DentT -= dt;
             if (NightT > 0) NightT -= dt;
             if (ShadowT > 0) ShadowT -= dt;
@@ -249,6 +252,7 @@ namespace ZeroStar
                         State = "fly"; T = 0; chargeHit = new HashSet<Enemy>(); Grounded = false; Invuln = Math.Max(Invuln, FlyDur + 0.05); w.Sfx("dash");
                         if (DoubleT > 0) DoubleT = 0; else DoubleReady = Rank("bat", "b_double") != 0;
                     }
+                    else if (skill == "pawslam") { w.PawSlam(X + Face * 16, Y, Face); if (KingT > 0) SkillCd = Math.Min(SkillCd, 0.15); }
                     else
                     {
                         w.SpawnFireball(X + Face * 18, Y - 14, Face, Form);
@@ -466,15 +470,15 @@ namespace ZeroStar
                 double reach = s.reach * (Form == "slime" ? 1 + 0.08 * Rank("slime", "g_horn") : 1) * (1 + Core("long") / 100);
                 var box = new Box(X - d * s.back, X + d * reach, Y - 44, Y + 4);
                 if (box.X0 > box.X1) { double tmp = box.X0; box.X0 = box.X1; box.X1 = tmp; }
-                double mult = (a.Nh < s.dmg.Length ? s.dmg[a.Nh] : s.dmg[0]) * (Form == "star" ? 1 + 0.05 * Rank("star", "s_edge") : Form == "bat" ? 1 + 0.04 * Rank("bat", "b_claw") : 1);
+                double mult = (a.Nh < s.dmg.Length ? s.dmg[a.Nh] : s.dmg[0]) * (Form == "star" ? 1 + 0.05 * Rank("star", "s_edge") : Form == "bat" ? 1 + 0.04 * Rank("bat", "b_claw") : Form == "paw" ? 1 + 0.03 * Rank("paw", "p_paw") : 1);
                 bool force = a.Crit && a.Nh == 0;
                 // 連段最後一下沾上形態的元素；黏液角：黏液星每一下都沾
                 bool fin = s.launch && a.Nh == s.hits.Length - 1;
                 double finMul = fin ? 1 + Core("rust") / 100 : 1;
                 bool coat = fin || (Form == "slime" && Rank("slime", "g_coat") != 0);
-                double push = (h.push >= 0 ? h.push : 2) * (Form == "can" ? 1 + 0.1 * Rank("can", "c_weight") : 1) * (1 + Core("heavy") / 100);
+                double push = (h.push >= 0 ? h.push : 2) * (Form == "can" ? 1 + 0.1 * Rank("can", "c_weight") : Form == "paw" ? 1 + 0.1 * Rank("paw", "w_thick") : 1) * (1 + Core("heavy") / 100);
                 string elem = coat && ELEM.TryGetValue(Form, out var el) ? el : null;
-                int n = w.HitArea(box, () => RollDmg(mult * finMul, force), d, new HitOpts { Launch = fin, Push = push, Elem = elem, Fling = Core("heavy") > 0 });
+                int n = w.HitArea(box, () => RollDmg(mult * finMul, force), d, new HitOpts { Launch = fin, Push = push, Elem = elem, Fling = Core("heavy") > 0 || (fin && Form == "paw" && Rank("paw", "w_throw") != 0) });
                 if (fin && Form == "can" && Rank("can", "c_quake") != 0) w.GroundSlam(X + d * 18, Y, 54, 0.6);
                 if (fin && Form == "star")
                 {
@@ -500,7 +504,7 @@ namespace ZeroStar
             double def = S.Def * (DentT > 0 ? 1.5 : 1) * (Hp < MaxHp * 0.4 ? 1 + Core("rock") / 100 : 1);
             // 星核「鈍光」：一定機率讓攻擊你的敵人暈 1 秒
             if (Core("dull") != 0 && Rnd.Next() * 100 < Core("dull")) w.CoreStun(fromX, Y);
-            dmg = Math.Max(1, Pf.Round(dmg * (1 - def / (def + 60)) * (FilmT > 0 ? 0.75 : 1) * (CurlT > 0 ? 0.75 : 1)));
+            dmg = Math.Max(1, Pf.Round(dmg * (1 - def / (def + 60)) * (FilmT > 0 ? 0.75 : 1) * (CurlT > 0 ? 0.75 : 1) * (Form == "paw" && State == "attack" && Rank("paw", "w_hide") != 0 ? 0.8 : 1)));
             if (Form == "spike" && Rank("spike", "k_thorn") != 0) w.Thorns(fromX, Y);
             // 鐵皮（鐵罐星）：攻擊中被打不會中斷，只扣血
             if (Form == "can" && State == "attack" && Rank("can", "c_iron") != 0)

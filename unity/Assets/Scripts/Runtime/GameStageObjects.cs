@@ -59,7 +59,7 @@ namespace ZeroStar
             // 藍水晶打一下＝補魔力（最大魔力的 25%，大水晶 35%）
             Props.OnMana = c =>
             {
-                double n = Pf.Round(Player.MaxMp * (c.art != null ? 0.35 : 0.25)), before = Player.Mp;
+                double n = Pf.Round(Player.MaxMp * (c.art != null ? 0.35 : 0.25) * (Player.Form == "paw" && Rank("paw", "w_glutton") != 0 ? 1.5 : 1)), before = Player.Mp;   // 熊掌星「貪吃」
                 Player.Mp = Math.Min(Player.MaxMp, Player.Mp + n);
                 Sfx("pickup");
                 SceneLight.AddFlash(Player.X, Player.Y - 12, 60, 2, 0.4, "#46d4e8");

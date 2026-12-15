@@ -25,7 +25,11 @@ const FORM_RAMPS = {
   bat: ["#4a2a6e", "#6e44a0", "#9a72d0", "#d4bcf4", "#ffffff"].map(C),
   // 尖刺星（第二章，刺蝟的靈核）：琥珀色的身體（刺蝟的暖褐＋星星的金），五個角變長變尖、頭上和兩側長出小刺
   spike: ["#6a3010", "#a85a1c", "#e09a3a", "#ffd890", "#ffffff"].map(C),
+  // 熊掌星（第二章王熊老闆的靈核）：蜂蜜金的身體（使用者 2026-12-15 從 A 肉桂色、B 蜂蜜金選了 B），
+  //   兩個側角換成巧克力色的大熊掌（肉球、三根淺色爪），頭上一對圓耳朵，臉上淺色嘴筒和鼻子
+  paw: ["#7a3a08", "#c0680e", "#f0a02a", "#ffd870", "#ffffff"].map(C),
 };
+const PAW = ["#1e0e08", "#3a1e10", "#5a3018", "#80482a", "#a86a40"].map(C), PADC = C("#e0a090"), PADD = C("#b07070"), CLAWC = C("#f4ecd4"), EARIN = C("#d88080"), MUZ = ["#c8946a", "#f0d0a0"].map(C);
 const QUILL = ["#3a1a08", "#7a4018", "#c88a48", "#f8dca8"].map(C);   // 刺：深褐根部 → 米色尖端
 // 蝠翼星：兩個側角換成蝙蝠翅膀（翼膜＋指骨＋下緣扇形缺口），頭頂兩隻小耳朵
 const MEMBRANE = ["#3e2462", "#5c388c", "#8058b8"].map(C), BONE = C("#26143c");
@@ -164,7 +168,17 @@ function build(q) {
     for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x++) {
       if (inHull(hull, x, y)) mat[y][x] = 1;
     }
+    if (q.form?.startsWith("paw")) {
+      // 熊掌：角的尖端換成一個大圓掌（比角粗一倍），掌心朝外
+      const tx = PAD + mx(1.5) + dx + lean + side * -0.5, ty = top + 8.5 + dy, R = 3.9;
+      for (let y = Math.floor(ty - R - 1); y <= Math.ceil(ty + R + 1); y++) for (let x = Math.floor(tx - R - 1); x <= Math.ceil(tx + R + 1); x++) {
+        if (y < 0 || x < 0 || y >= H || x >= W) continue;
+        if (Math.hypot((x - tx) * 0.95, (y - ty) * 1.05) <= R) mat[y][x] = 7;
+      }
+      paws.push({ x: tx, y: ty, side });
+    }
   };
+  const paws = [];
   // 蝠翼星的翅膀：肩膀（底邊）＋三個指尖圍成一片翼膜，再挖兩個圓形缺口做出扇形下緣。指尖跟著角的位移移動。
   const wings = [], tipPx = [];
   // o：指尖「往外」的位移（左翼往外是 -x、右翼往外是 +x），先用左翼的座標算，最後 mx 鏡像成右翼
@@ -237,6 +251,13 @@ function build(q) {
     if (!m) continue;
     const tl = empty(x - 1, y) || empty(x, y - 1), br = empty(x + 1, y) || empty(x, y + 1);
     if (m === 3) { px[y][x] = SHOE[tl ? 3 : br ? 1 : 2]; continue; }
+    if (m === 7) {
+      // 熊掌：深褐毛，左上亮右下暗（跟身體同一個光）
+      const nb = (dx, dy) => mat[y + dy]?.[x + dx] === 7;
+      const tl2 = !nb(-1, 0) || !nb(0, -1), br2 = !nb(1, 0) || !nb(0, 1);
+      px[y][x] = tl2 && !br2 ? PAW[4] : br2 && !tl2 ? PAW[1] : (x + y) % 7 === 0 ? PAW[3] : PAW[2];
+      continue;
+    }
     if (m === 6) { px[y][x] = empty(x, y - 1) ? MEMBRANE[2] : empty(x, y + 1) || empty(x + 1, y) && !empty(x - 1, y) ? MEMBRANE[0] : MEMBRANE[1]; continue; }
     const d = dist[y][x], side = (x - cx) + (y - cy) > 2, r = Math.hypot((x - cx) * 0.9, y - cy);
     const arm = core === 0 ? 0 : core;
@@ -370,6 +391,31 @@ function build(q) {
     if (!back) {
       spikeAt([[5, 14, 1], [5, 15, 1], [4, 14, 2], [4, 15, 2], [3, 15, 3], [3, 16, 3]]);                  // 腰左
       spikeAt([[23, 14, 1], [23, 15, 1], [24, 14, 1], [24, 15, 2], [25, 15, 2], [25, 16, 2]]);            // 腰右
+    }
+  }
+  if (q.form?.startsWith("paw")) {
+    // 圓耳朵（頭上兩側，巧克力色、裡面粉紅）
+    const earC = PAW;
+    for (const ex of [8, 17]) {   // 第 2 輪：圓耳朵 4×3（第 1 輪 3 格寬看起來像角）；第 3 輪：往下 1 格貼著頭
+      const pts = [[ex + 1, -1, 3], [ex + 2, -1, 3], [ex, 0, 3], [ex + 1, 0, 3], [ex + 2, 0, 2], [ex + 3, 0, 2], [ex, 1, 2], [ex + 1, 1, 2], [ex + 2, 1, 2], [ex + 3, 1, 1]];
+      for (const [x, y, k] of pts) if (!onBody(x, y)) putX(x, y, earC[k], true);
+      if (!back) { putX(ex + 1, 0, EARIN, true); putX(ex + 2, 0, EARIN, true); }
+    }
+    // 肉球、三根爪（爪在掌的外側）
+    for (const p of paws) {
+      const X = Math.round(p.x), Y = Math.round(p.y), o = p.side;   // o：往外的方向（-1 左、+1 右）
+      // 第 2 輪：一塊肉球（2×2，下面一列暗）；三根爪畫在掌外緣上面那一圈（第 1 輪凸出去的白點像閃光）
+      if (!back || o > 0) for (const [a, b, c] of [[0, 0, PADC], [-o, 0, PADC], [0, 1, PADD], [-o, 1, PADD]]) if (mat[Y + b]?.[X + a] === 7) px[Y + b][X + a] = c;
+      for (const dy of [-2, -1, 1]) {
+        let cx2 = X; while (mat[Y + dy]?.[cx2 + o] === 7) cx2 += o;
+        if (mat[Y + dy]?.[cx2] === 7 && (dy !== -1)) px[Y + dy][cx2] = CLAWC;
+      }
+    }
+    // C：淺色嘴筒＋鼻子
+    // 淺色嘴筒＋鼻子（第 2 輪兩個草稿都加：看得出是熊）
+    if (!back && view !== 2) {
+      for (const [x, y, k] of [[13, 12, 1], [14, 12, 1], [15, 12, 1], [16, 12, 1], [13, 13, 0], [14, 13, 1], [15, 13, 1], [16, 13, 0]]) put(x + lk, y, MUZ[k]);
+      put(14 + lk, 12, EYE); put(15 + lk, 12, EYE);
     }
   }
   if (q.form === "can") {

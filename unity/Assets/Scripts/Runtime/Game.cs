@@ -182,7 +182,7 @@ namespace ZeroStar
             }
             else near.Hold = Math.Max(0, near.Hold - dt * 3);
         }
-        public static readonly Dictionary<string, string> FORM_NAME = new Dictionary<string, string> { ["star"] = "星星", ["slime"] = "黏液星", ["bat"] = "蝠翼星", ["spike"] = "尖刺星", ["can"] = "鐵罐星" };
+        public static readonly Dictionary<string, string> FORM_NAME = new Dictionary<string, string> { ["star"] = "星星", ["slime"] = "黏液星", ["bat"] = "蝠翼星", ["spike"] = "尖刺星", ["can"] = "鐵罐星", ["paw"] = "熊掌星" };
         void Absorb(Item it)
         {
             bool unlocked = !FormsOwned.ContainsKey(it.Form);
@@ -347,8 +347,9 @@ namespace ZeroStar
             ["bat"] = new[] { "#160c24", "#2e1a4a", "#5c388c", "#8058b8", "#b48ae8", "#e2d0ff", "#ffffff" },
             ["can"] = new[] { "#14161c", "#2a2e38", "#4a5468", "#6e7a90", "#9aa6ba", "#d0d8e6", "#ffffff" },
             ["spike"] = new[] { "#2a1206", "#6a3010", "#a85a1c", "#e09a3a", "#ffd890", "#fff2d0", "#ffffff" },
+            ["paw"] = new[] { "#1e0e08", "#4a2410", "#8a4a14", "#e0a028", "#ffd870", "#fff4c8", "#ffffff" },
         };
-        public static readonly Dictionary<string, string> FORM_COLOR = new Dictionary<string, string> { ["star"] = "#ffd84a", ["slime"] = "#7ee86a", ["bat"] = "#b48ae8", ["spike"] = "#e09a3a", ["can"] = "#9aa6ba" };
+        public static readonly Dictionary<string, string> FORM_COLOR = new Dictionary<string, string> { ["star"] = "#ffd84a", ["slime"] = "#7ee86a", ["bat"] = "#b48ae8", ["spike"] = "#e09a3a", ["can"] = "#9aa6ba", ["paw"] = "#f0a02a" };
 
         // ---- 遊戲時間的計時器（網頁版的 setTimeout）：每一步開始前，到時間的依序執行
         class Timer { public double Due; public long Seq; public Action Fn; }
@@ -561,6 +562,41 @@ namespace ZeroStar
             }
         }
         // ---- 技能樹的世界效果
+        // ---- 熊掌星「熊掌拍地」（2026-12-15）：往前一掌拍地，掌下的怪被掀起來（沾蜂蜜），兩邊各一道貼地的震波分 4 段往外推
+        //   技能樹：大掌（範圍 +15%／級）、蜂蜜地面（留一灘蜂蜜 3 秒）、二連拍（0.32 秒後再拍一次 60%）、熊王咆哮（拍之前旁邊的小怪嚇到 1.5 秒）
+        static readonly string[] PAW7 = { "#1e0e08", "#4a2410", "#8a4a14", "#e0a028", "#ffd870", "#fff4c8", "#ffffff" };
+        public void PawSlam(double x, double y, double face)
+        {
+            double big = 1 + 0.15 * Rank("paw", "w_big"), r = 34 * big, fy = Map.FloorAt(x, y - 8);
+            if (Rank("paw", "w_roar") != 0)
+            {
+                Sfx("roar"); Fx.Shake(0.25, 2);
+                foreach (var e in EnemiesIn(new Box(x - 96, x + 96, fy - 80, fy + 4))) if (!e.IsBoss) { e.Stun = Math.Max(e.Stun, 1.5); e.DizzyT = 1.5; }
+            }
+            void Slam(double mult)
+            {
+                SpawnLive("ground-slam", Pf.Round(x), Pf.Round(fy), new FxOptions { Palette = PAW7, Light = 0.45, Seed = Pf.ToInt32(Rnd.Next() * 99) }.Set("stone", "#4a3a28"), 2.4);   // 土色、快一點散掉（灰紫的大煙在森林裡太重）
+                Fx.Shake(0.3, 4); Sfx("land:true"); SceneLight.AddFlash(x, fy - 6, 64, 2.2, 0.25, "#ffd870");
+                HitArea(new Box(x - r, x + r, fy - 36, fy + 2), () => Player.RollDmg(2.0 * mult * Player.SkillMul()), face, new HitOpts { Launch = true, Push = 3, Elem = "honey" });
+                var waveHit = new HashSet<Enemy>();
+                for (int k = 1; k <= 4; k++)
+                {
+                    int kk = k;
+                    After(kk * 60, () =>
+                    {
+                        foreach (double s in new[] { -1.0, 1.0 })
+                        {
+                            double wx = x + s * (r + kk * 20 * big);
+                            if (kk % 2 == 1) Combat.Dust("skid", wx - s * 8, fy, false, s); else Combat.Dust("step", wx, fy);
+                            HitOnce(new Box(wx - 12, wx + 12, fy - 20, fy + 2), waveHit, () => Player.RollDmg(0.8 * mult * Player.SkillMul()), s, new HitOpts { Launch = true, Push = 2 });
+                        }
+                    });
+                }
+                if (Rank("paw", "w_honey") != 0) Hazards.AddTemp("honey", Pf.Round(x), fy, 46, 3);
+            }
+            Slam(1);
+            if (Rank("paw", "w_double") != 0) After(320, () => Slam(0.6));
+        }
         public void GroundSlam(double x, double y, double r, double mult)
         {
             double fy = Map.FloorAt(x, y - 8);
@@ -625,6 +661,7 @@ namespace ZeroStar
             HeartBurst(prevForm);
             if (id == "bat" && Rank("bat", "b_night") != 0) Player.NightT = 3;
             if (id == "spike" && Rank("spike", "k_curl") != 0) Player.CurlT = 3;
+            if (id == "paw" && Rank("paw", "w_hibern") != 0) Player.HibernT = 3;
             Player.Invuln = Math.Max(Player.Invuln, 0.15);
             SpawnLive("collect-burst", Pf.Round(Player.X), Pf.Round(Player.Y) - 12, new FxOptions { Palette = FORM_BURST[id], Light = 0.4 });
             SceneLight.AddFlash(Player.X, Player.Y - 12, 60, 2, 0.3, FORM_COLOR[id]);
@@ -664,6 +701,7 @@ namespace ZeroStar
             var (coreId, coreP) = CoreChance(e.Kind);
             if (e.Core != null) { var bb = e.Box(); Drops.Add(Items.MakeCore(e.Core), e.X, (bb.y0 + bb.y1) / 2, 1); }   // 關卡指定必掉
             else if (coreId != null && !StageD.Paced && Rnd.Next() < (e.Elite ? Math.Min(1, coreP * 4) : coreP)) { var bb = e.Box(); Drops.Add(Items.MakeCore(coreId), e.X, (bb.y0 + bb.y1) / 2); }
+            else if (Ch2 && e.Elite && FormsOwned.ContainsKey("paw") && Rnd.Next() < 0.1) { var bb = e.Box(); Drops.Add(Items.MakeCore("paw"), e.X, (bb.y0 + bb.y1) / 2); }   // 第 2 章菁英：10% 掉熊掌星的靈核（有熊掌星之後）
             var b = e.Box(); double cy = (b.y0 + b.y1) / 2;
             if (e.Elite || Rnd.Next() < (DROP_RATE.TryGetValue(e.Kind, out var dr) ? dr : 0.1) * (1 + Player.S.Mf / 200) * TownLootFactor)
             {

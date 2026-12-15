@@ -83,7 +83,7 @@ for (const ex of ["normal", "smug", "wow", "blink"]) for (let f = 0; f < SF.FRAM
 // 左上的等級徽章（main.js 的 drawMedal）：每個形態一張，medal-形態.png
 const { paintStar, POSES } = await import("../../src/star.js");
 const { createFrame, composite } = await import("../../../pixelfx/src/core/index.js");
-for (const form of ["star", "slime", "bat", "can", "spike"]) {
+for (const form of ["star", "slime", "bat", "can", "spike", "paw"]) {
   const fw = 40, fh = 34, f = createFrame(fw, fh), d = new Uint8ClampedArray(fw * fh * 4);
   paintStar(f, 20, 31, POSES.stand, false, { glow: 0, form });
   composite(f, d, null);

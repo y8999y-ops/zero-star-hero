@@ -28,8 +28,8 @@ namespace ZeroStar.UI
             : $"每次切換形態，原地爆出「前一個形態」的元素（範圍 {(st >= 2 ? 60 : 40)}、攻擊力 {(st >= 3 ? 160 : 80)}%）";
         static readonly Dictionary<string, (string f, string t)[]> MYTH_FORMS = new Dictionary<string, (string, string)[]>
         {
-            ["starking"] = new[] { ("star", "星屑彈一次射 3 發"), ("slime", "黏液彈爆開時連火一起點（直接大火）"), ("can", "衝撞沒有冷卻"), ("spike", "刺球衝刺沒有冷卻"), ("bat", "可以一直飛（滑翔不會往下掉、飛行沒有冷卻）") },
-            ["fallheart"] = new[] { ("star", "爆出星火（燃燒）"), ("slime", "爆出黏液"), ("can", "爆出電流（帶電）"), ("spike", "爆出一圈星光"), ("bat", "爆出毒霧（中毒）") },
+            ["starking"] = new[] { ("star", "星屑彈一次射 3 發"), ("slime", "黏液彈爆開時連火一起點（直接大火）"), ("can", "衝撞沒有冷卻"), ("spike", "刺球衝刺沒有冷卻"), ("bat", "可以一直飛（滑翔不會往下掉、飛行沒有冷卻）"), ("paw", "熊掌拍地沒有冷卻") },
+            ["fallheart"] = new[] { ("star", "爆出星火（燃燒）"), ("slime", "爆出黏液"), ("can", "爆出電流（帶電）"), ("spike", "爆出一圈星光"), ("bat", "爆出毒霧（中毒）"), ("paw", "爆出蜂蜜（變慢、被蜜蜂叮）") },
         };
         static readonly Dictionary<string, string[]> MYTH_LORE = new Dictionary<string, string[]>
         {

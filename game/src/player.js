@@ -73,6 +73,12 @@ const COMBO_DEF = {
     { mod: ATK_SPIKE.spikeFan, wind: 0.6, cancel: 0.28, end: 0.42, dmg: [1.9], reach: 80, back: 0, launch: true },
   ],
   // 鐵罐星：蓋子咬兩下，第三下跳起來砸地（全部擊飛）
+  // 熊掌星（2026-12-15）：兩下大掌橫掃（比錘子遠一點）＋一掌重拍（範圍最大、擊飛）
+  maul: [
+    { mod: ATK_CAN.biteA, wind: 0.62, cancel: 0.22, end: 0.38, dmg: [1.35], reach: 62, back: 10 },
+    { mod: ATK_CAN.biteB, wind: 0.62, cancel: 0.22, end: 0.38, dmg: [1.45], reach: 62, back: 10 },
+    { mod: ATK_CAN.smashDown, wind: 0.6, cancel: 0.46, end: 0.68, dmg: [2.9], reach: 82, back: 36, launch: true, big: true },
+  ],
   hammer: [
     { mod: ATK_CAN.biteA, wind: 0.6, cancel: 0.22, end: 0.36, dmg: [1.2], reach: 56, back: 8 },
     { mod: ATK_CAN.biteB, wind: 0.6, cancel: 0.22, end: 0.36, dmg: [1.3], reach: 56, back: 8 },

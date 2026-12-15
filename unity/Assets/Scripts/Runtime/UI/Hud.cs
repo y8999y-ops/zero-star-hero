@@ -288,7 +288,7 @@ namespace ZeroStar.UI
             qtrack.style.display = qtrack.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
         /// 各形態全身像（portrait-*.png，40×34，貼底畫）的身體中心離圖中心多遠：往上挪這麼多才會在格子正中間
-        static readonly Dictionary<string, float> PORTRAIT_DY = new Dictionary<string, float> { ["star"] = -4, ["slime"] = -4, ["bat"] = -3, ["can"] = -2, ["spike"] = -2 };
+        static readonly Dictionary<string, float> PORTRAIT_DY = new Dictionary<string, float> { ["star"] = -4, ["slime"] = -4, ["bat"] = -3, ["can"] = -2, ["spike"] = -2, ["paw"] = -3 };
         void BuildForms(Game g)
         {
             forms.Clear(); formSlots.Clear();

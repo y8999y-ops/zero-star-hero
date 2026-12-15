@@ -295,6 +295,78 @@
    ]
   },
   {
+   "form": "paw",
+   "skill": "pawslam",
+   "steps": [
+    {
+     "anim": "atk:paw:0",
+     "wind": 0.62,
+     "cancel": 0.22,
+     "end": 0.38,
+     "dmg": [
+      1.35
+     ],
+     "reach": 62,
+     "back": 10,
+     "launch": false,
+     "big": false,
+     "start": -0.1612,
+     "hits": [
+      {
+       "t": 0.07,
+       "stop": 0.08,
+       "push": 2.6,
+       "amp": 2
+      }
+     ]
+    },
+    {
+     "anim": "atk:paw:1",
+     "wind": 0.62,
+     "cancel": 0.22,
+     "end": 0.38,
+     "dmg": [
+      1.45
+     ],
+     "reach": 62,
+     "back": 10,
+     "launch": false,
+     "big": false,
+     "start": -0.1488,
+     "hits": [
+      {
+       "t": 0.07,
+       "stop": 0.08,
+       "push": 2.6,
+       "amp": 2
+      }
+     ]
+    },
+    {
+     "anim": "atk:paw:2",
+     "wind": 0.6,
+     "cancel": 0.46,
+     "end": 0.68,
+     "dmg": [
+      2.9
+     ],
+     "reach": 82,
+     "back": 36,
+     "launch": true,
+     "big": true,
+     "start": -0.24,
+     "hits": [
+      {
+       "t": 0.14,
+       "stop": 0.14,
+       "push": 3.2,
+       "amp": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
    "form": "can",
    "skill": "charge",
    "steps": [

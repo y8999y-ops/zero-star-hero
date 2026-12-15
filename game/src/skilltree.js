@@ -61,6 +61,18 @@ export const TREES = {
     { id: "k_curl", path: 2, max: 1, cost: 2, icon: "n_k_curl", name: "縮成一團", desc: () => "切換成尖刺星後 3 秒內，受到的傷害 -25%" },
     { id: "k_double", path: 3, max: 1, cost: 3, icon: "n_k_double", name: "滾滾滾", desc: () => "刺球衝刺完 1.2 秒內可以再滾一次（不用等冷卻、不花魔力）" },
   ],
+  // 熊掌星（2026-12-15，裝備系統企劃 11.8；只做在 Unity 版）。圖示先借用現有的
+  paw: [
+    { id: "w_big", path: 0, max: 3, cost: 1, icon: "n_c_quake", name: "大掌", desc: (r) => `熊掌拍地的範圍 +${15 * r}%` },
+    { id: "w_honey", path: 0, max: 1, cost: 2, icon: "n_g_ground", name: "蜂蜜地面", desc: () => "拍地的地方留下一灘蜂蜜 3 秒" },
+    { id: "w_double", path: 0, max: 1, cost: 2, icon: "n_k_double", name: "二連拍", desc: () => "拍完馬上再拍一次（第二下 60%）" },
+    { id: "w_thick", path: 1, max: 3, cost: 1, icon: "n_c_weight", name: "厚掌", desc: (r) => `普攻擊退距離 +${10 * r}%` },
+    { id: "w_throw", path: 1, max: 1, cost: 2, icon: "n_c_truck", name: "過肩摔", desc: () => "連段最後一下打飛的怪，撞到其他怪時對方也受傷" },
+    { id: "w_hide", path: 1, max: 1, cost: 2, icon: "n_c_iron", name: "皮厚", desc: () => "出招的時候受到的傷害 -20%" },
+    { id: "w_hibern", path: 2, max: 1, cost: 2, icon: "n_g_film", name: "冬眠", desc: () => "切換成熊掌星後 3 秒內，每秒回復 3% 生命" },
+    { id: "w_glutton", path: 2, max: 1, cost: 2, icon: "bowl", name: "貪吃", desc: () => "打藍水晶回復的魔力 +50%" },
+    { id: "w_roar", path: 3, max: 1, cost: 3, icon: "st_ult", name: "熊王咆哮", desc: () => "拍地前先吼一聲，周圍的小怪嚇到 1.5 秒動不了" },
+  ],
 };
 // 使用者 2026-11-06：每個形態一個「形態被動」（路線 4，在樹的最上面）——只有變成那個形態時有效，最高 10 級，越後面越貴（點滿 22 點），
 //   不算進三條路線，也不影響最終節點的條件。效果寫在用到的地方：星星＝main.js 大招、其他＝player.js
@@ -70,6 +82,7 @@ TREES.star.push(pas("star", "p_star", "st_ult", "星之光輝", (r) => `（星�
 TREES.slime.push(pas("slime", "p_slime", "st_hp", "黏液再生", (r) => `（黏液星時）每秒回復 ${(0.9 + 0.1 * r).toFixed(1)}% 生命`));
 TREES.bat.push(pas("bat", "p_bat", "st_move", "夜翼", (r) => `（蝠翼星時）移動速度 +${2 * r}%、跳躍高度 +${(1.5 * r).toFixed(1)}%`));
 TREES.spike.push(pas("spike", "p_spike", "st_crit", "刺蝟本能", (r) => `（尖刺星時）暴擊率 +${r}%`));
+TREES.paw.push(pas("paw", "p_paw", "st_atk", "熊之力", (r) => `（熊掌星時）普攻傷害 +${3 * r}%`));
 TREES.can.push(pas("can", "p_can", "st_def", "鐵底盤", (r) => `（鐵罐星時）被打時的擊退距離和硬直時間 -${5 * r}%`));
 /** 下一級要幾點（被動越後面越貴） */
 export const costOf = (n, r) => (n.costs ? n.costs[Math.min(r, n.costs.length - 1)] : n.cost);

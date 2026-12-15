@@ -168,6 +168,29 @@ namespace ZeroStar.Tests
                 for (int i = 0; i < 60 * 6 && !bear.Dead; i++) { b4.Player.Hp = b4.Player.MaxHp; b4.Tick(Game.STEP); b4.SimMs += 1000.0 / 60; }
                 Debug.Log($"[Chapter2] bear dead {bear.Dead}, chest {(b4.Chest != null ? b4.Chest.Tier.ToString() : "none")}");
                 if (!bear.Dead || b4.Chest == null) throw new Exception("bear death / star chest failed");
+                if (!b4.Drops.List.Any(d => d.Item.Kind == "formcore" && d.Item.Form == "paw")) throw new Exception("bear did not drop the paw core");
+
+                // 4e. 熊掌星：切換、連段 3 下、熊掌拍地打到怪而且沾蜂蜜、大招
+                var w5 = new Game("2-1"); w5.StartStage(); w5.Enemies.Clear(); w5.Warm(frame);
+                w5.FormsOwned["paw"] = 0; w5.Carry = new[] { "star", "paw" };
+                w5.Player.X = 300; w5.Player.Y = w5.Map.FloorAt(300, 0);
+                for (int i = 0; i < 60; i++) { w5.Tick(Game.STEP); w5.SimMs += 1000.0 / 60; }
+                w5.SwitchForm("paw");
+                if (w5.Player.Form != "paw" || w5.Player.Combo.Length != 3) throw new Exception("paw form / combo wrong");
+                var dummy = new Enemy("slime", 330, w5.Map.FloorAt(330, 0)) { Awake = true }; w5.Enemies.Add(dummy);
+                double dh = dummy.Hp;
+                w5.PawSlam(316, w5.Player.Y, 1);
+                for (int i = 0; i < 30; i++) { w5.Tick(Game.STEP); w5.SimMs += 1000.0 / 60; if (i == 4) Shot(w5, frame, pixels, Path.Combine(output, "ch2-paw-slam.png")); }
+                Debug.Log($"[Chapter2] paw slam: hp {dh} -> {dummy.Hp}, honey {(dummy.St != null ? dummy.St.Honey : 0):F2}");
+                if (dummy.Hp >= dh || dummy.St == null || dummy.St.Honey <= 0) throw new Exception("paw slam did not hit / honey");
+                if (UltForms.For("paw") == null) throw new Exception("paw ult missing");
+                for (int i = 0; i < 60; i++) { w5.Tick(Game.STEP); w5.SimMs += 1000.0 / 60; }
+                Shot(w5, frame, pixels, Path.Combine(output, "ch2-paw-form.png"));
+                // 大招：三下巨掌（第二下、第三下各截一張）
+                w5.Enemies.Clear(); for (int k = 0; k < 4; k++) w5.Enemies.Add(new Enemy("slime", 230 + k * 50, w5.Map.FloorAt(230 + k * 50, 0)) { Awake = true });
+                w5.Ult.Start(w5.Player);
+                for (int i = 0; i < 140; i++) { w5.Tick(Game.STEP); w5.SimMs += 1000.0 / 60; if (i == 95) Shot(w5, frame, pixels, Path.Combine(output, "ch2-paw-ult1.png")); if (i == 127) Shot(w5, frame, pixels, Path.Combine(output, "ch2-paw-ult2.png")); }
+                Debug.Log($"[Chapter2] paw ult: enemies hp {string.Join(",", w5.Enemies.Select(e => Math.Round(e.Hp)))}");
 
                 // 5. 掉寶權重：第 2 章 10000 次裡應該有史詩
                 int epic = 0; for (int i = 0; i < 10000; i++) if (Items.RollRarity() == Items.EPIC) epic++;

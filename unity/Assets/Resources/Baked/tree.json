@@ -349,6 +349,76 @@
    "max": 10,
    "path": 4,
    "name": "刺蝟本能"
+  },
+  {
+   "form": "paw",
+   "id": "w_big",
+   "max": 3,
+   "path": 0,
+   "name": "大掌"
+  },
+  {
+   "form": "paw",
+   "id": "w_honey",
+   "max": 1,
+   "path": 0,
+   "name": "蜂蜜地面"
+  },
+  {
+   "form": "paw",
+   "id": "w_double",
+   "max": 1,
+   "path": 0,
+   "name": "二連拍"
+  },
+  {
+   "form": "paw",
+   "id": "w_thick",
+   "max": 3,
+   "path": 1,
+   "name": "厚掌"
+  },
+  {
+   "form": "paw",
+   "id": "w_throw",
+   "max": 1,
+   "path": 1,
+   "name": "過肩摔"
+  },
+  {
+   "form": "paw",
+   "id": "w_hide",
+   "max": 1,
+   "path": 1,
+   "name": "皮厚"
+  },
+  {
+   "form": "paw",
+   "id": "w_hibern",
+   "max": 1,
+   "path": 2,
+   "name": "冬眠"
+  },
+  {
+   "form": "paw",
+   "id": "w_glutton",
+   "max": 1,
+   "path": 2,
+   "name": "貪吃"
+  },
+  {
+   "form": "paw",
+   "id": "w_roar",
+   "max": 1,
+   "path": 3,
+   "name": "熊王咆哮"
+  },
+  {
+   "form": "paw",
+   "id": "p_paw",
+   "max": 10,
+   "path": 4,
+   "name": "熊之力"
   }
  ]
 }

@@ -349,7 +349,7 @@ namespace ZeroStar
             return (core, shell);
         }
         /// 魔物核（forms.js 的 makeCore）
-        static readonly Dictionary<string, string> FORM_NAME = new Dictionary<string, string> { ["star"] = "星星", ["slime"] = "黏液星", ["bat"] = "蝠翼星", ["spike"] = "尖刺星", ["can"] = "鐵罐星" };
+        static readonly Dictionary<string, string> FORM_NAME = new Dictionary<string, string> { ["star"] = "星星", ["slime"] = "黏液星", ["bat"] = "蝠翼星", ["spike"] = "尖刺星", ["can"] = "鐵罐星", ["paw"] = "熊掌星" };
         public static Item MakeCore(string id) => new Item { Uid = NewUid(), Kind = "formcore", Form = id, Name = FORM_NAME[id] + "的靈核", Icon = "core_" + id, Rarity = 3, Ilvl = 1 };
         /// 綜合戰力（stats.js 的 power）：判斷「這件比身上的好嗎」
         public static double Power(Stats s)

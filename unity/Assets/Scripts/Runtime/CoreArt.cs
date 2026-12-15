@@ -16,6 +16,7 @@ namespace ZeroStar
             ["can"] = new[] { "#0e1626", "#203048", "#3a5a80", "#5a8ab8", "#8ac0e8", "#d0ecff", "#ffffff" },
             ["star"] = new[] { "#1e1206", "#4a2c08", "#86520c", "#c48412", "#f0b424", "#ffe066", "#ffffff" },
             ["spike"] = new[] { "#2a1206", "#6a3010", "#a85a1c", "#e09a3a", "#ffd890", "#fff2d0", "#ffffff" },
+            ["paw"] = new[] { "#2a1206", "#5a2a0c", "#a0600e", "#f0a02a", "#ffd870", "#fff4c8", "#ffffff" },   // 熊掌星：蜂蜜金
         }.ToDictionary(kv => kv.Key, kv => kv.Value.Select(Col.Hex).ToArray());
         static readonly Dictionary<string, string[]> EMBLEM = new Dictionary<string, string[]>
         {
@@ -24,6 +25,7 @@ namespace ZeroStar
             ["bat"] = new[] { "a.....a", "aa...aa", "abaaaba", "abbabba", ".aabaa.", "...a...", "......." },
             ["star"] = new[] { "...a...", "..aba..", "aabbbaa", ".abbba.", ".ab.ba.", "a.....a", "......." },
             ["spike"] = new[] { "a..a..a", ".aabaa.", ".abbba.", "aabbbaa", ".abbba.", ".aabaa.", "a..a..a" },
+            ["paw"] = new[] { ".a.a.a.", ".a.a.a.", ".......", "..aaa..", ".abbba.", ".abbba.", "..aaa.." },   // 熊掌印
         };
         static void Put(Frame f, double x, double y, uint c)
         {

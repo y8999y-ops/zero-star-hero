@@ -3,6 +3,7 @@
 //   鐵罐星「廢鐵豪雨」：垃圾噴上天、整個畫面下垃圾雨（落點先有影子），最後帶電大油桶砸下來，閃電連鎖。
 //   蝠翼星「月下夜襲」：天色轉深、大月亮升起，在附近的怪之間來回突擊、每隻抓三下，最後毒爆、吸血回復。
 //   尖刺星「千針風暴」：縮成刺球升到半空連發尖針，砸回地面，一道尖刺往兩邊冒出來。
+//   熊掌星「熊王巨掌」（2026-12-15，只有 Unity 版）：天上落下一隻蜂蜜金的巨大熊掌，左、右、中間連拍三下，把地上的怪全部掀起來、沾蜂蜜。
 // 還有 boss.js 的 drawJunk（垃圾小圖）放在最下面的 Junk。
 // 運算順序、Math.random（Rnd.Next）的呼叫順序都照原本；Set 的走訪順序（加入的順序）用 List 保留。
 using System;
@@ -23,6 +24,7 @@ namespace ZeroStar
                 case "can": return new CanUlt();
                 case "bat": return new BatUlt();
                 case "spike": return new SpikeUlt();
+                case "paw": return new PawUlt();
                 default: return null;
             }
         }
@@ -44,6 +46,128 @@ namespace ZeroStar
         readonly HashSet<T> set = new HashSet<T>();
         public bool Has(T v) => set.Contains(v);
         public void Add(T v) { if (set.Add(v)) List.Add(v); }
+    }
+
+    // =====================================================================================
+    // 熊掌星「熊王巨掌」（2026-12-15）
+    // =====================================================================================
+    public class PawUlt : UltMod
+    {
+        static readonly int[][] HON = UltForms.Ramp("#2a1206", "#5a2a0c", "#a0600e", "#f0a02a", "#ffd870", "#fff4c8", "#ffffff");
+        static readonly int[][] CHO = UltForms.Ramp("#120804", "#2a140a", "#4a2614", "#6e3a1e", "#9a5a30");
+        static readonly int[] HON_LIGHT = UltForms.Rgb("#ffc040");
+        const double RISE = 0.5, CUT0 = 0.45, CUT1 = 0.9, END = 2.8, FALL = 0.2;
+        static readonly double[] AT = { 1.15, 1.6, 2.1 };          // 三下拍地的時間
+        static readonly double[] DX = { -72, 72, 0 };              // 拍在主角的左、右、正前
+        static readonly double[] SC = { 0.8, 0.8, 1.2 };           // 最後一下最大
+        public override string Name => "熊王巨掌";
+        public override double Dur => END;
+        public override double Cut0 => CUT0;
+        public override double Cut1 => CUT1;
+        double side, cx, fy; readonly bool[] done = new bool[3];
+
+        public override void Start(Ult U, Player player, UltKit kit, UltHooks H)
+        {
+            side = player.Face; cx = player.X; fy = kit.FloorAt(player.X, player.Y - 8); U.Fy = fy; U.HasFy = true;
+        }
+        double PawX(int i) => cx + DX[i] * side;
+        public override void Update(Ult U, double dt, Player player, UltKit kit, UltHooks H)
+        {
+            double t = U.T;
+            player.UltPose(t < RISE ? "charge" : t < AT[2] + 0.1 ? "rise" : "finish", dt);
+            for (int i = 0; i < 3; i++)
+            {
+                if (done[i] || t < AT[i]) continue;
+                done[i] = true;
+                double x = PawX(i), r = (i == 2 ? 110 : 62), gy = kit.FloorAt(x, fy - 20);
+                kit.Shake(i == 2 ? 0.6 : 0.35, i == 2 ? 5 : 3); kit.ImpactStop(i == 2 ? 5 : 3); if (i < 2) kit.Sfx("land:true");
+                kit.Flash(x, gy - 10, i == 2 ? 170 : 100, i == 2 ? 4 : 2.6, 0.6, "#ffd870");
+                if (i == 2) H.Dust(x, gy);   // 大塵土＋大招音效只給最後一下（三下都噴會一整片灰）
+                foreach (var e in H.Enemies()) if (Math.Abs(e.X - x) < r && e.Y > gy - 110) H.Hit(e, i == 2 ? 3.6 : 2.0, e.X < x ? -1 : 1, new HitOpts { Launch = true, Push = i == 2 ? 5 : 3, Elem = "honey" });
+            }
+        }
+        public override double Dim(Ult U) { double t = U.T; return t < 0.35 ? (t / 0.35) * 1.1 : t < AT[2] + 0.3 ? 1.1 : 1.1 - UltForms.Clamp01((t - AT[2] - 0.3) / 0.4) * 1.1; }
+        public override void Lights(Ult U, List<LightSrc> list, UltHooks H)
+        {
+            for (int i = 0; i < 3; i++) { double age = U.T - AT[i]; if (age > -FALL - 0.1 && age < 0.35) list.Add(new LightSrc(PawX(i), fy - 30, i == 2 ? 120 : 80, 1.4 * (age < 0 ? 0.6 : 1 - age / 0.35), "#ffc040")); }
+        }
+        public override void Draw(UltPainter P, Ult U, UltKit kit, UltHooks H)
+        {
+            double t = U.T;
+            for (int i = 0; i < 3; i++)
+            {
+                double age = t - AT[i]; if (age < -FALL - 0.25 || age > 0.45) continue;
+                double x = PawX(i), s = SC[i], gy = kit.FloorAt(x, fy - 20);
+                // 地上的影子：落下來之前越來越大
+                double sh = UltForms.Clamp01((age + FALL + 0.25) / (FALL + 0.25));
+                if (age < 0.05) for (double dx = -30 * s * sh; dx <= 30 * s * sh; dx++) if (UltForms.Dith(x + dx, gy, 0.5 * sh)) P.Blend(x + dx, gy - 1, CHO[0], 0.8);
+                // 巨掌：從天上落下來（越掉越快），拍到之後停一下、網點淡出
+                double fall = age < 0 ? Pf.Pow(UltForms.Clamp01((age + FALL) / FALL), 2) : 1, py = gy - 150 * (1 - fall) - (age > 0.12 ? 900 * (age - 0.12) * (age - 0.12) + 60 * (age - 0.12) : 0), fade = 1;   // 拍完停一下，再縮回天上
+                if (age < -FALL) continue;
+                if (age < 0) for (int k = 0; k < 6; k++) { double lx = x + (-25 + k * 10) * s, l0 = py - 60 - UltForms.Rnd(i, k) * 30, len = 20 + UltForms.Rnd(k, i) * 20; for (double j = 0; j < len; j++) if ((int)j % 4 != 3) P.Blend(lx, l0 - j, HON[4], 0.5 * (1 - j / len)); }   // 往下的速度線
+                DrawPaw(P, x, py, s, fade, side);
+                // 拍下去的那一下：兩邊噴蜂蜜和土
+                if (age >= 0 && age < 0.35) for (int k = 0; k < 10; k++) { double a = 0.3 + UltForms.Rnd(i, k) * 1.2, sp = (60 + UltForms.Rnd(k, i) * 90) * s, d = k % 2 == 0 ? 1 : -1, px = x + d * (20 * s + Pf.Cos(a) * sp * age), qy = gy - Pf.Sin(a) * sp * age + 300 * age * age; P.Blend(px, qy, k % 3 == 0 ? HON[4] : HON[3], 1 - age / 0.35); }
+            }
+        }
+        /// 一隻從天上伸下來的大熊掌（掌心朝我們、爪朝下）：上面接一截手臂往上淡出；毛是蜂蜜金（光從左上，一圈一圈的硬色階），
+        /// 掌心一大塊巧克力色肉球、四根指頭各一顆小肉球、白爪；外框深巧克力。(x, bottom)＝爪尖的地方
+        static void DrawPaw(UltPainter P, double x, double bottom, double s, double a, double side)
+        {
+            double cy = bottom - 30 * s, rx = 25 * s, ry = 21 * s, armW = 17 * s;
+            double[] TX = new double[4], TY = new double[4];
+            for (int k = 0; k < 4; k++) { double ang = Math.PI * (0.5 + (k - 1.5) * 0.24); TX[k] = x + Pf.Cos(ang) * rx * 0.86; TY[k] = cy + Pf.Sin(ang) * ry * 0.92; }
+            double tr = 7.5 * s;
+            bool Toe(double px, double py) { for (int k = 0; k < 4; k++) if (Pf.Hypot(px - TX[k], py - TY[k]) <= tr) return true; return false; }
+            bool In(double px, double py)
+            {
+                double nx = (px - x) / rx, ny = (py - cy) / ry; if (nx * nx + ny * ny <= 1) return true;
+                if (py < cy && Math.Abs(px - x) <= armW + (py > cy - ry * 0.5 ? 0 : 0)) return true;   // 手臂往上
+                return Toe(px, py);
+            }
+            double top = cy - 300;   // 手臂一路伸出畫面上緣（不用網點淡出，會變棋盤格）
+            for (double py = top; py <= bottom + 2; py++)
+            {
+                for (double px = x - rx - 2; px <= x + rx + 2; px++)
+                {
+                    if (!In(px, py) || !UltForms.Dith(px, py, a)) continue;
+                    bool edge = !In(px - 1, py) || !In(px + 1, py) || !In(px, py + 1) || (!In(px, py - 1));
+                    // 光從左上：離左上那一點的距離，分 4 階
+                    double lx = x - rx * 0.4, ly = Math.Max(cy - ry * 0.45, py < cy - ry * 0.45 ? py : cy - ry * 0.45);
+                    double d = Pf.Hypot((px - lx) / (rx * 1.3), (py - ly) / (ry * 1.3));
+                    if (py < cy - ry * 0.45) d = Math.Abs(px + ((int)Math.Floor(py / 3) % 2 == 0 ? 1 : 0) - (x - armW * 0.45)) / (armW * 1.3);   // 手臂：圓柱，左邊亮；色階交界每 3 格錯開一格（一撮一撮的毛）
+                    var c = edge ? CHO[1] : d < 0.3 ? HON[5] : d < 0.62 ? HON[4] : d < 0.98 ? HON[3] : HON[2];
+                    // 毛：交界的地方一撮一撮（每 3 格錯開一格）
+                    if (!edge && (int)(px + py * 2) % 5 == 0 && d > 0.55 && d < 0.66) c = HON[3];
+                    if (!edge && (int)(px * 2 + py) % 5 == 0 && d > 0.92 && d < 1.02) c = HON[2];
+                    P.Blend(px, py, c, 1);
+                }
+            }
+            // 掌心大肉球（上寬下窄的圓角）＋四顆指頭肉球：巧克力色，左上一點亮
+            void Pad(double ccx, double ccy, double prx, double pry)
+            {
+                for (double py = ccy - pry - 1; py <= ccy + pry + 1; py++)
+                    for (double px = ccx - prx - 1; px <= ccx + prx + 1; px++)
+                    {
+                        double nx = (px - ccx) / prx, ny = (py - ccy) / pry; if (nx * nx + ny * ny > 1 || !UltForms.Dith(px, py, a)) continue;
+                        double hl = Pf.Hypot(nx + 0.35, ny + 0.4);
+                        P.Blend(px, py, nx * nx + ny * ny > 0.72 ? CHO[2] : hl < 0.35 ? CHO[4] : CHO[3], 1);
+                    }
+            }
+            Pad(x, cy - 2 * s, 12 * s, 8.5 * s);
+            for (int k = 0; k < 4; k++) Pad(TX[k] + (x - TX[k]) * 0.12, TY[k] - 1 * s, 3.6 * s, 3.2 * s);
+            // 爪：每根指頭底下一根，白色、往下收尖、根部米色
+            for (int k = 0; k < 4; k++)
+            {
+                double bx = TX[k], by = TY[k] + tr - 1;
+                for (double j = 0; j < 7 * s; j++)
+                {
+                    double w = 1.6 * s * (1 - j / (7 * s));
+                    for (double q = -w; q <= w; q += 0.5) if (UltForms.Dith(bx + q, by + j, a)) P.Blend(bx + q, by + j, j < 2 ? HON[5] : HON[6], 1);
+                }
+            }
+            P.Glow(x - rx * 0.3, cy - ry * 0.3, HON_LIGHT, 0.45 * a);
+        }
     }
 
     // =====================================================================================
@@ -126,7 +250,7 @@ namespace ZeroStar
             if (!crashed)
             {
                 crashed = true;
-                kit.Shake(0.5, 4); kit.HitStop(0.08); kit.Sfx("splash");
+                kit.Shake(0.5, 4); kit.ImpactStop(3); kit.Sfx("splash");
                 kit.Flash(front, fy - 30, 160, 3, 0.6, "#8ee86a");
                 for (int i = 0; i < 36; i++)
                 {
@@ -311,7 +435,7 @@ namespace ZeroStar
                 if (k >= 1)
                 {
                     d.landed = true; d.y = d.fy;
-                    kit.HitStop(0.14); kit.Shake(0.7, 6); kit.Flash(d.x, d.fy - 20, 220, 4, 0.9, "#9af0ff"); kit.Sfx("crit"); U.Post = 1;
+                    kit.ImpactStop(4); kit.Shake(0.7, 6); kit.Flash(d.x, d.fy - 20, 220, 4, 0.9, "#9af0ff"); kit.Sfx("crit"); U.Post = 1;
                     foreach (var e in H.Enemies())
                     {
                         if (Math.Abs(e.X - d.x) > 150 || Math.Abs(e.Y - d.fy) > 110) continue;
@@ -469,7 +593,7 @@ namespace ZeroStar
             player.UltPose("finish", dt);
             if (t >= BACK && !burst)
             {
-                burst = true; kit.Shake(0.4, 3); kit.HitStop(0.08); kit.Sfx("crit");
+                burst = true; kit.Shake(0.4, 3); kit.ImpactStop(3); kit.Sfx("crit");
                 foreach (var e in struck.List) if (!e.Dead) { H.Hit(e, 2, e.X < x0 ? -1 : 1, new HitOpts { Launch = true, Push = 3, Elem = "poison" }); var cloud = kit.Spawn("poison-cloud", Pf.Round(e.X), Pf.Round(e.Y), new FxOptions { Light = 0.4 }, 1.6); kit.G.After(1300, () => cloud?.Stop()); }   // 毒霧是循環特效：1.3 秒後淡掉（原本沒停，會永遠留著）
                 double heal = Math.Min(0.3, hits * 0.012);
                 if (heal > 0) { H.Heal(heal); kit.Flash(x0, y0 - 12, 70, 2, 0.4, "#c48cff"); }
@@ -612,7 +736,7 @@ namespace ZeroStar
             if (t >= SLAM && !slammed)
             {
                 slammed = true; cy = fy - R;
-                kit.Shake(0.5, 4); kit.HitStop(0.1); kit.Sfx("ultHit");
+                kit.Shake(0.5, 4); kit.ImpactStop(4); kit.Sfx("ultHit");
                 kit.Flash(cx, fy - 10, 160, 4, 0.8, "#ffd890");
                 H.Dust(cx, fy);
                 double l = kit.BoundL, r = kit.BoundR;

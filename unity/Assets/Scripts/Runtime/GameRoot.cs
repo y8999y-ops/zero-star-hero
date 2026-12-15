@@ -581,7 +581,7 @@ namespace ZeroStar
             }
             g.ApplyStats();
             g.Player.Hp = g.Player.MaxHp;
-            foreach (var f in new[] { "star", "slime", "bat", "can", "spike" }) g.FormsOwned[f] = 0;
+            foreach (var f in new[] { "star", "slime", "bat", "can", "spike", "paw" }) g.FormsOwned[f] = 0;
             g.Carry = root.ContainsKey("carry") ? System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Cast<string>((List<object>)root["carry"])) : new[] { "star", "slime", "bat" };
             g.TipUse = root.ContainsKey("tipUse") && (double)root["tipUse"] != 0;
             var order = new[] { "1-1", "1-2", "1-3", "1-4" };

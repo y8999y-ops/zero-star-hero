@@ -57,8 +57,18 @@ namespace ZeroStar
                 N("k_double", 3, 1, 3, "滾滾滾", r => "刺球衝刺完 1.2 秒內可以再滾一次（不用等冷卻、不花魔力）"),
                 P("p_spike", "st_crit", "刺蝟本能", r => $"（尖刺星時）暴擊率 +{r}%"),
             },
+            // 熊掌星（2026-12-15，裝備系統企劃 11.8）：圖示先借用現有的
+            ["paw"] = new[]
+            {
+                I(N("w_big", 0, 3, 1, "大掌", r => $"熊掌拍地的範圍 +{15 * r}%"), "n_c_quake"), I(N("w_honey", 0, 1, 2, "蜂蜜地面", r => "拍地的地方留下一灘蜂蜜 3 秒"), "n_g_ground"), I(N("w_double", 0, 1, 2, "二連拍", r => "拍完馬上再拍一次（第二下 60%）"), "n_k_double"),
+                I(N("w_thick", 1, 3, 1, "厚掌", r => $"普攻擊退距離 +{10 * r}%"), "n_c_weight"), I(N("w_throw", 1, 1, 2, "過肩摔", r => "連段最後一下打飛的怪，撞到其他怪時對方也受傷"), "n_c_truck"), I(N("w_hide", 1, 1, 2, "皮厚", r => "出招的時候受到的傷害 -20%"), "n_c_iron"),
+                I(N("w_hibern", 2, 1, 2, "冬眠", r => "切換成熊掌星後 3 秒內，每秒回復 3% 生命"), "n_g_film"), I(N("w_glutton", 2, 1, 2, "貪吃", r => "打藍水晶回復的魔力 +50%"), "bowl"),
+                I(N("w_roar", 3, 1, 3, "熊王咆哮", r => "拍地前先吼一聲，周圍的小怪嚇到 1.5 秒動不了"), "st_ult"),
+                P("p_paw", "st_atk", "熊之力", r => $"（熊掌星時）普攻傷害 +{3 * r}%"),
+            },
         };
-        public static readonly string[] FORM_IDS = { "star", "slime", "bat", "spike", "can" };
+        static Node I(Node n, string icon) { n.Icon = icon; return n; }
+        public static readonly string[] FORM_IDS = { "star", "slime", "bat", "spike", "can", "paw" };
         public static readonly Dictionary<string, string> FORM_DESC = new Dictionary<string, string>
         {
             ["star"] = "均衡的連段。技能：星屑彈，直線射出、打中會爆開。",
@@ -66,10 +76,11 @@ namespace ZeroStar
             ["bat"] = "快速連續抓擊，空中攻擊時停得更久、按住跳可以滑翔。技能：蝠翼飛行，往前上方飛一小段，撞到的怪都會受傷。",
             ["spike"] = "快速連續突刺，暴擊率高（+8%）。技能：刺球衝刺，縮成刺球往前滾，路上的怪每隻刺一次，滾的時候不會受傷。",
             ["can"] = "慢、重、全部擊飛。技能：蓋子衝撞，往前衝，衝的時候不會受傷。",
+            ["paw"] = "慢、範圍大、擊飛，連段最後一下讓怪沾蜂蜜。技能：熊掌拍地，往前一掌拍地，掌下的怪被掀起來，兩邊各送出一道震波。",
         };
         public static readonly Dictionary<string, (string id, double v, string label, string icon)> CORE_STAT = new Dictionary<string, (string, double, string, string)>
         {
-            ["slime"] = ("hp", 2, "生命 +2", "st_hp"), ["can"] = ("def", 1, "防禦 +1", "st_def"), ["bat"] = ("critDmg", 0.5, "暴擊傷害 +0.5%", "st_crit"), ["spike"] = ("crit", 0.3, "暴擊率 +0.3%", "st_crit"),
+            ["slime"] = ("hp", 2, "生命 +2", "st_hp"), ["can"] = ("def", 1, "防禦 +1", "st_def"), ["bat"] = ("critDmg", 0.5, "暴擊傷害 +0.5%", "st_crit"), ["spike"] = ("crit", 0.3, "暴擊率 +0.3%", "st_crit"), ["paw"] = ("atk", 1, "攻擊 +1", "st_atk"),
         };
 
         public static int CostOf(Node n, int r) => n.Costs != null ? n.Costs[Math.Min(r, n.Costs.Length - 1)] : n.Cost;
