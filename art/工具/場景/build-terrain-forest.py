@@ -7,7 +7,7 @@ import json, os
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-SRC = os.path.join(ROOT, 'art/2-草稿/forest-look/通過-2026-11-17/ground.png')
+SRC = os.path.join(ROOT, 'art/2-草稿/封存/關卡場景/forest-look/通過-2026-11-17/ground.png')
 OUT = os.path.join(ROOT, 'art/3-已通過/themes/terrain-forest')
 
 g = Image.open(SRC).convert('RGBA'); GW, GH = g.size; gp = g.load()

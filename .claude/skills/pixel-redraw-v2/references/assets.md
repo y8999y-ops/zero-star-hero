@@ -14,7 +14,7 @@
 ```powershell
 $tools = '.claude/skills/pixel-redraw/scripts'
 $src = 'art/1-參考原圖/town/guild.png'
-$work = 'art/2-草稿/guild-v2-look/讀回'
+$work = 'art/2-草稿/封存/城鎮/guild-v2-look/讀回'
 python "$tools/scene_grid.py" $src
 python "$tools/props_read.py" --src $src --name guild --work $work
 ```
@@ -44,7 +44,7 @@ python "$tools/props_read.py" --src $src --name guild --work $work
 對有框單棟建築，可將路徑改成當批稿件，並提供實際色盤與錨點。
 
 ```powershell
-$dir = 'art/2-草稿/guild-v2-look'
+$dir = 'art/2-草稿/封存/城鎮/guild-v2-look'
 python .claude/skills/codeart2d/scripts/pixel_qa.py --input "$dir/guild.png" --palette "$dir/guild.gpl" --outline '#11102e' --anchor 129,159 --strict --report "$dir/pixel-qa.json"
 ```
 
