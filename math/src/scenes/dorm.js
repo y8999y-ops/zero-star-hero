@@ -34,7 +34,7 @@ import { drawWall, drawFloor, swatch, bed, windowArt, doorArt, trophyArt, frameA
 
 const { W, H } = ROOM;
 const TROPHY = ["g1", "g2", "g34", "g56", "jh"];
-// 家具在房間裡畫多高（房間座標）；寬度照原圖比例，最寬 46
+// 家具在房間裡畫多高（房間座標）＝圖的格數，1 個像素＝房間 1 格；寬度照原圖比例，最寬 46
 const FURN_H = { f_books: 34, f_urn: 38, f_crystal: 42, f_scope: 40, f_lamp: 48, f_planter: 32 };
 // 陽台：木頭地板 8×2 格（給寵物走），盆栽在左下、食盆在右下
 const BAL = { cols: 8, rows: 2, x0: 40, y0: 106, cw: 34, rh: 36, pot: { x: 0, y: 1 }, bowl: { x: 6, y: 1 } };
@@ -271,17 +271,15 @@ export async function dormScene(game) {
     }
     const im = imgs[it.id], h = FURN_H[it.id] ?? 36, w = Math.min(46, im ? (im.width / im.height) * h : 30);
     const hh = im ? (w / im.width) * im.height : h;
-    return { x: cellX(it.x) - w / 2, y: cellFoot(it.y) + 2 - hh, w, h: hh };
+    return { x: Math.round(cellX(it.x) - w / 2), y: Math.round(cellFoot(it.y) + 2 - hh), w, h: hh };
   }
   function drawItem(it) {
     const b = itemBox(it), a = it.y === -1 ? wallItemArt(it.id) : null, im = a ?? imgs[it.id];
     if (!im) return;
     c.save();
     if (it.flip) { c.translate(b.x * 2 + b.w, 0); c.scale(-1, 1); }
-    c.imageSmoothingEnabled = !a;        // 原圖平滑縮小；程式畫的像素整格
     c.drawImage(im, b.x, b.y, b.w, b.h);
     c.restore();
-    c.imageSmoothingEnabled = false;
   }
   function drawPet(p, now) {
     const e = petSprite(p, now), f = e.f;

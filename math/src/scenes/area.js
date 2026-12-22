@@ -130,7 +130,7 @@ export function areaScene(game, { grade = "g1" } = {}) {
     }
     stage.querySelectorAll(".areaunit.done, .areaunit.gate").forEach((n) => {
       const x = Number(n.dataset.x);
-      if (n.classList.contains("gate")) { const gh = 70 * u, im = n.querySelector("img"); im.style.height = `${gh}px`; Object.assign(n.style, { left: `${ox + x * u - gh * 0.55}px`, top: `${GROUND * u - gh + 4 * u}px` }); }
+      if (n.classList.contains("gate")) { const gh = 70 * u, im = n.querySelector("img"); im.style.height = `${gh}px`; Object.assign(n.style, { left: `${ox + x * u - gh * 0.6}px`, top: `${GROUND * u - gh + 4 * u}px` }); }
       else Object.assign(n.style, { left: `${ox + x * u - 30}px`, top: `${(GROUND - 30) * u}px` });
     });
   }

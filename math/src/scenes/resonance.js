@@ -67,9 +67,9 @@ export async function resonanceScene(game, { retest = false } = {}) {
     lights.remove();
     sfx("restore");
     for (let k = 0; k < 3; k++) { D.fx("rise", 192, GY - 10, 30, A.color); D.shake(2, 0.3); await D.wait(0.4); }
-    const crystal = D.img("hub/p/crystal.png", { x: 192, y: GY - 20, h: 30, z: 8, scale: 0.3, alpha: 0 });
+    const crystal = D.img("hub/p/crystal.png", { x: 192, y: GY - 20, h: 42, z: 8, scale: 0.2, alpha: 0, pixel: true });
     crystal.node.style.filter = `drop-shadow(0 0 8px ${A.color}) drop-shadow(0 0 16px ${A.color})`;
-    await crystal.to({ y: GY - 70, scale: 1.4, alpha: 1 }, 1.2, "out");
+    await crystal.to({ y: GY - 70, scale: 1, alpha: 1 }, 1.2, "out");
     crystal.bob(2, 2.5);
     // 數晶現身：井裡衝出一道屬性色的光柱，數晶上爆一圈光點（2026-12-01 第 5 批）
     uiFx(levelGlow, crystal.node, { dy: Math.round(crystal.node.getBoundingClientRect().height * 1.6), opts: { palette: ramp8(A.color) } });

@@ -29,8 +29,8 @@ export async function plaza(D, { gray = 0 } = {}) {
   await D.bg("battle-hd/garden/back.jpg", { fade: 0.8, filter: f });
   D.ground("hub/floor.jpg", GY - 8, 26);
   D.img("hub/library.png", { x: 300, y: GY - 6, h: 112, z: 1, tint: true, pixel: true });
-  D.img("hub/p/tree.png", { x: 40, y: GY, h: 64, z: 2, tint: true });
-  D.img("hub/p/lamp.png", { x: 108, y: GY + 2, h: 46, z: 2, tint: true });
+  D.img("hub/p/tree.png", { x: 40, y: GY, h: 64, z: 2, tint: true, pixel: true });
+  D.img("hub/p/lamp.png", { x: 108, y: GY + 2, h: 48, z: 2, tint: true, pixel: true });
   if (gray) D.filter(f, 0.01);
   return D.img("hub/well.png", { x: 192, y: GY + 8, h: 84, z: 3, tint: true, pixel: true });
 }

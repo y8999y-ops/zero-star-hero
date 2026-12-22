@@ -87,7 +87,7 @@ css("shop-wear", `
   .shop2 .shoplist { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px; }
   .shop2 .shopitem { gap: 4px; min-height: 58px; }
   .shop2 .shopitem .wicon, .shop2 .shopitem .swatch { width: 44px !important; height: 44px !important; }
-  .shop2 .shopitem .swatch.fimg img { max-width: 40px; max-height: 40px; }
+  .shop2 .shopitem .swatch.fimg.furn { height: 48px !important; }      /* 家具照原尺寸放（最高 48），縮小像素會不整齊 */
   .shop2 .shopitem .swatch.fimg .uicon { width: 36px; height: 36px; }
   .shop2 .shopitem .iname { font-size: 14px; }
   .shop2 .shopitem .btn { min-width: 0; padding-left: 4px; padding-right: 4px; }
@@ -122,7 +122,7 @@ export function shopScene(game, { tab = "hat", from = null, did = null, was = nu
     }
     const own = s.owned.includes(it.id);
     const worn = wear && s.outfit[tab] === it.id;
-    const swatch = wear ? itemIcon(s, tab, it.id) : it.art ? el("span.swatch.fimg", {}, el("img", { src: furnURL(it.art), alt: "" })) : el("span.swatch", { style: { background: it.color } });
+    const swatch = wear ? itemIcon(s, tab, it.id) : it.art ? el("span.swatch.fimg.furn", {}, el("img", { src: furnURL(it.art), alt: "" })) : el("span.swatch", { style: { background: it.color } });
     const st = wear ? SETS.find((x) => Object.values(x.pieces).includes(it.id)) : null;
     const trying = it.id === tryId;
     const buy = el("button.btn.small.gold", { disabled: s.coins < it.price, onclick: (e) => { e.stopPropagation(); const was = s.coins; s.coins -= it.price; s.owned.push(it.id); if (wear) s.outfit[tab] = it.id; writeSave(s); sfx("level"); shopScene(game, { tab, did: it.id, was, back }); } }, coinTag(it.price));

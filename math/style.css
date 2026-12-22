@@ -417,13 +417,13 @@ canvas.mgmentor { width: 80px; height: 120px; image-rendering: pixelated; }
 .hubworld { position: relative; height: 100%; }
 .hubworld > * { position: absolute; }
 .hubb, .hubp { background: none; border: 0; padding: 0; margin: 0; cursor: pointer; min-height: 0; border-image: none !important; box-shadow: none !important; }
-.hubb img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 3px rgba(20, 14, 40, .35)); transition: filter .15s, transform .15s; }
+.hubb img { width: 100%; height: 100%; display: block; image-rendering: pixelated; filter: drop-shadow(0 4px 3px rgba(20, 14, 40, .35)); transition: filter .15s, transform .15s; }
 /* 建築的動態（hub-live.js）：畫布比按鈕大一圈（煙、火星、閃電會飄出去），靜態圖藏起來只留大小 */
 .hubb.live img { visibility: hidden; }
 .hublive { position: absolute; max-width: none; pointer-events: none; image-rendering: pixelated; transition: filter .15s; }
 .hubb:active img, .hubb:hover img, .hubb:active .hublive, .hubb:hover .hublive { filter: drop-shadow(0 0 6px #fff3b0) brightness(1.06); }
 .hubname { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; padding: 1px 8px; color: #fff3c4; background: rgba(23, 18, 42, .78); border-radius: 8px; pointer-events: none; text-shadow: 0 1px 0 #000; }
-.hubd { pointer-events: none; filter: drop-shadow(0 3px 2px rgba(20, 14, 40, .3)); }
+.hubd { pointer-events: none; image-rendering: pixelated; filter: drop-shadow(0 3px 2px rgba(20, 14, 40, .3)); }
 .hubd.hubtap { pointer-events: auto; cursor: pointer; }
 .hubp canvas, canvas.hubs { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 .hublabel { position: absolute; left: 50%; top: max(62px, calc(env(safe-area-inset-top) + 56px)); transform: translateX(-50%); background: rgba(23,18,42,.82); padding: 3px 12px; border-radius: 10px; font-size: 13px; color: var(--gold); pointer-events: none; z-index: 60; white-space: nowrap; }
@@ -436,7 +436,7 @@ canvas.mgmentor { width: 80px; height: 120px; image-rendering: pixelated; }
 .areabg { z-index: 0; }
 .areastage { position: absolute; inset: 0; z-index: 2; }
 .areaunit { position: absolute; background: none; border: 0; padding: 0; min-height: 0; border-image: none !important; box-shadow: none !important; cursor: pointer; }
-.areaunit canvas { display: block; image-rendering: pixelated; }
+.areaunit canvas, .areaunit.gate img { display: block; image-rendering: pixelated; }
 .areaunit.locked canvas { opacity: .45; filter: grayscale(.6); }
 .areaunit.again canvas { opacity: .55; }
 .areaunit.done { pointer-events: none; }
