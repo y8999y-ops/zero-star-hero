@@ -1,0 +1,789 @@
+## 零件
+@星頂
+.......K.......
+......KyK......
+......KyK......
+.....KyygK.....
+.....KyWgK.....
+..KKKyyWggKKK..
+.KyyyyWWggggjK.
+KyyggyyWgggjjjK
+.KKKgyygggjKKK.
+....KggggjK....
+.....KggjK.....
+......KgK......
+.....KjjjK.....
+....KyyggjK....
+....KggjjjK....
+...KyyygggjK...
+...KggggjjjK...
+...njjjjjjjn...
+@柱球
+..KKK..
+.KygjK.
+KyyggjK
+KyWggjK
+KygggjK
+.KjjjK.
+.KygjK.
+KyyggjK
+KgggjjK
+@柱球高
+..KKK..
+.KygjK.
+KyyggjK
+KyWggjK
+KygggjK
+.KjjjK.
+.KygjK.
+KnnnnnK
+@鼓窗大
+..nnn..
+.nbbbn.
+nbbbbbn
+nbiWibn
+nbiiibn
+niiiiin
+niuuuin
+nuuuuun
+nsssssn
+@鼓窗小
+..nn..
+.nbbn.
+nbbbbn
+nbiibn
+niiiin
+niuuin
+nuuuun
+nssssn
+@金鎖
+.nnnnn.
+nyyygjn
+nywygjn
+nyyggjn
+nygggjn
+.nyggjn
+.nyggjn
+.nyggjn
+.nyggjn
+.nyggjn
+.nyggjn
+.ngggjn
+.nggjjn
+.nnnnnn
+@泡泡窗
+..........nnnnnnn..........
+.......nnnyyyyyggnnn.......
+......nyyyyygggggggjn......
+....nnyyyyvvvvvvvggjjnn....
+...nyyygvvbbbbbbbvvggjjn...
+...nyygvauuuuubbbbbvgjjn...
+..nyygvuWWiiiiuubbbbvgjjn..
+.nyygvuWWWiiiiiiubuubvgjjn.
+.nyyvbuWWiiiiiiiubuWiuvgjn.
+.nyyvbuWiiiiiiiiubuiiuvgjn.
+nyyvbbuiiiibbiiiubbuubbvgjn
+nyyvbbuiiibbbbiiubbbbbbvgjn
+nyyvbbuuibbbbbiuubuuubbvgjn
+nygvbbbuuibbbiuubuWWiubvgjn
+nygvbbbbuuuuuuubuWWiiiuvgjn
+nygvabbbbbbbbbbbuWiiiiuvgjn
+nygvaabbbuuubbbbuiibbiuvjjn
+.nggvaabuWWiubbbuiibiuvjjn.
+.nggvaabuWiiubbbbuuiuuvjjn.
+.nyggvaauiibuaabbbuuuvgjjn.
+..nyggvaauuuaabbbbaavgjjn..
+...nyggvaaaabbbbaaavgjjn...
+...nygggvvaabbbaavvgjjjn...
+....nngggggvvvvvggjjjnn....
+......ngggggggjjjjjjn......
+.......nnnggggjjjnnn.......
+..........nnnnnnn..........
+@圓窗
+......nnnnnnn......
+....nnyyyyygggnn...
+...nyyyyyggggjjn...
+..nyyygvvvvvggjjn..
+.nyygvbbbgbbbvgjjn.
+.nyyvbWiigbiibvgjn.
+nyygvbiiigbibbvgjjn
+nyyvbbiibgbbbbbvgjn
+nyyvbbbbbgbbbbbvgjn
+nygvyyyyyggggggvgjn
+nygvvvvvvgvvvvvvgjn
+nygvbWWibgbWWibvgjn
+nyggvWiibgbWiivgjjn
+.nygvbiibgbiibvgjn.
+.nyggvbbbgbbbvgjjn.
+..nygggvvvvvggjjn..
+...nygggggggjjjn...
+....nngggggjjnn....
+......nnnnnnn......
+@大門
+.......nnnnnnnnnnnnn.......
+.....nnyyyyyygggggggnn.....
+....nyyyygggggggggggjjn....
+...nyyygvvvvvvvvvvvggjjn...
+..nyyggvgggggvgggggvggjjn..
+..nyygvggaaagvgaaaggvgjjn..
+.nyygvgaaaaagvgaaaaajvgjjn.
+.nyygvgaaaaagvgaaaaajvgjjn.
+nyygvgaaaaaagvgaaaaaajvgjjn
+nyygvgaaaaaagvgaaaaaajvgjjn
+nyygvgacccaagvgacccaajvgjjn
+nyygvgacccaagvgacccaajvgjjn
+nyygvgaaaaaagvgaaaaaajvgjjn
+nyygvyyyyyyygvyyyyygggvgjjn
+nyygvgvvvvvvgvgvvvvvvjvgjjn
+nyygvgaaaaaagvgaaaaaajvgjjn
+nyygvgaavvvagvgavvvaajvgjjn
+nyygvgavyygvgvgvyygvajvgjjn
+nyygvgavyggvgvgvyggvajvgjjn
+nyygvgavyggvgvgvyggvajvgjjn
+nyygvgavggjvgvgvggjvajvgjjn
+nyygvgaavvvagvgavvvaajvgjjn
+nyygvgaccaaagvgaccaaajvgjjn
+nyygvgacccaagvgacccaajvgjjn
+nyygvgaaaaaagvgaaaaaajvgjjn
+nyygvyyyyyyygvyyyyygggvgjjn
+nggjvggggggggvgggggjjjvgjjn
+nnnnvvvvvvvvvvvvvvvvvvvnnnn
+@門楣金
+.nnnnn.
+nyyggjn
+nyyggjn
+nygggjn
+nygggjn
+ngggjjn
+@燈
+..nnn..
+..nyn..
+.nyggn.
+.nggjn.
+..nnn..
+.nyggn.
+nyyggjn
+nnnnnnn
+.nyWgn.
+.nyWgn.
+.nyWgn.
+.nygjn.
+.nnnnn.
+..njn..
+...n...
+@水旗
+.nnn.........nnn.
+nygjnnnnnnnnnnygn
+nygjyyyyyggggnygn
+ngjjggggjjjjjnggn
+.nnneaaaaaaaaennn
+...neccccccccen..
+...neccccccccen..
+...neccccccccen..
+...neccccccccen..
+...neccccccccen..
+...necceeeeccen..
+...neceecceecen..
+...neeeccccecen..
+...neeccceeecen..
+...neeccccccccn..
+...neccccccccen..
+...necuuuccccen..
+...neuuuuuucuen..
+...neuuccuuuuen..
+...neccccccuuen..
+...neccccccccen..
+...neeccccccaen..
+...neeecccceeen..
+...nnneecceennn..
+.....nneeeenn....
+......nneenn.....
+........nn.......
+@金環
+nyygggjn
+ngggjjjn
+.nnnnnn.
+@金環大
+.nnnnnnnn.
+nyyyggggjn
+nggggjjjjn
+.nnnnnnnn.
+@藤
+.Krrrz.......
+.Krflrz......
+Kzfllfrz.....
+Kflllfrrz....
+Kfllfrzfrz...
+.Kffrrfllrz..
+.Krrrflllfrz.
+Kflfrfllffrrz
+Kllffrfffrflz
+Kfffrrrrrfllz
+.Kffrzzrflllz
+..Krrrflffffz
+...Krrrllffrz
+...Krflzffrz.
+..Krfllfrrz..
+..Kflfllfrz..
+..Kllffffrz..
+..Kffrrffrz..
+..Kffrzrrz...
+...Krrflrz...
+....Krllfz...
+....Krlffz...
+....Krrfrz...
+....Krrz.....
+....Krfllz...
+....Kfllfz...
+....Kffffz...
+.....Krflz...
+.....Krffz...
+......zzz....
+@中叢
+.....KKKK.
+....KrllfK
+...Krllffz
+..Kllfflfz
+..Kllfrlfz
+.Krlffrffz
+.Kfllfrrrz
+.Kllllfflz
+Krfllfrllz
+Kllfrrrlfz
+Klffrfrffz
+Kffrrfrrz.
+.zzrrrrz..
+...zrrz...
+....zz....
+@下叢
+......zzzz.....
+....zzflllzz...
+...zlllffrflz..
+..zflllfrrfllz.
+..zlffrrrrlllfz
+.zfflrrrrrlffrz
+Kzlffrrrrrrfrrz
+Klllfrrrrrfllfz
+Kfllffrrrfflffz
+Kfffrrfllffrrrz
+Krrrrflllfrrrrz
+.Krfrrfffrrrfrz
+..Krrrrrrrrrrz.
+...Krrrrrrrrz..
+....KKKKKKKK...
+@花台叢
+.............zzz....
+....zzz...zzzllfz...
+...zfllz.zllfllffz..
+..zfffrfzllfflfrrzz.
+.zllfrrrfllffrrflllz
+.zllffrrrfffrrfllffz
+zrfffrrrrrrrfrrfffrz
+zlllrrrfllfrrrrrrrrz
+zllffrrlllfrrrflfrrz
+.zffrflffffrrrllffrz
+..zzrffrzfrzrrffrrrz
+....zzz..zz.zzzzzzzz
+@白花
+.WW.
+WggW
+WggW
+.WW.
+@出水拱
+....nnnnnnnnn....
+..nnwwwwwwwwenn..
+.nwwwweeeeeeemn..
+.nwwwesssssseemn.
+nwwesnnnnnnnsemmn
+nwwsnvvvvvvvnsemn
+nwesnvvvvvvvnsemn
+nwesnavvvvvanssmn
+nwesnaabbbaanwwen
+nwwenabbiibanwwen
+neeenbbiiibbneemn
+nmmnnbiiuuibnnmmn
+.nnnnbiuuuuinnnn.
+@瀑
+nuWuiWuun
+nuuWuWuin
+nuiiuibin
+nuibuibin
+nuibuibin
+nuibuibin
+nuibuiiin
+nuibiibin
+nuibiibin
+nuibuibin
+nuibuibin
+nuiiuibin
+nuibuibin
+nuibuiuin
+nuiuuiuin
+nuWuuWuun
+@水花
+....WWW.WW.WWW...
+..WWWWWWWWWWWWW..
+.WWWuWWWWWuWWWWW.
+.uWWWWWuWWWWWWuu.
+..uuWWu.uWWuuWu..
+@@ 1屋頂
+== 左屋面
+直 16-18 K47 i48 b50 v51 c52 _70
+直 19-27 K48 i49 b51 v52 c53 _72
+直 28-29 K47 i48 b50 v51 c52 _70
+直 30 K46 i47 b49 v50 c51 _70
+直 31 K45 i46 b48 v49 c50 _70
+直 32 K44 i45 b47 v48 c49 _70
+直 33 K43 i44 b46 v47 c48 _70
+直 34 K42 i43 b45 v46 c47 _70
+直 35 K41 i42 b44 v45 c46 _70
+直 36 K40 i41 b43 v44 c45 _70
+直 37-43 v39 c40 _70
+直 44-45 K35 i36 b38 v39 c40 _70
+直 46-54 K36 i37 b39 v40 c41 _70
+直 55 K35 i36 b38 v39 c40 _70
+直 56-57 K34 i35 b37 v38 c39 _68
+直 58-59 K33 i34 b36 v37 c38 _66
+直 60 K32 i33 b35 v36 c37 _66
+直 61-66 K31 i32 b34 v35 c36 _62
+直 67-81 c43 _54
+52-54 c16 _20
+55-57 c15 _20
+58-60 c13 _20
+61-63 c12 _20
+64-65 c10 _20
+66-69 c16 _22
+鏡 右屋面 c=c
+== 左瓦縫*
+52-56 a23 _24
+53-56 a31 _32
+57 a16 _33
+58-60 a17 _19
+48-51 a34 _35
+40-46 a43 _44
+41-44 a50 _51
+47 a43 _49
+45 a49 _58
+46-49 a55 _56
+39-44 a59 _60
+44-46 a63 _64
+41 a59 _66
+60-64 a40 _52
+61-63 c44 _49
+64-65 a37 _47
+65 c44 _50
+66-68 a42 _44
+66-67 a51 _53
+68-69 a19 _30
+70 a21 _24
+37-41 a64 _67
+42-43 a62 _66
+鏡 右瓦縫*
+== 左浪
+直 13 u64 v65 _66
+直 14-15 u64 b65 v66 _67
+直 16 u63 b65 i66 v67 _68
+直 17 u62 b64 i66 v67 _68
+直 18 u61 b63 i66 a67 _69
+直 19 u60 b63 i66 a67 _70
+直 20-21 u60 b63 i67 a68 _70
+直 22-26 u59 b62 i67 a68 _70
+直 27 u60 b63 i67 a68 _70
+直 28-30 W60 u61 b63 i66 a67 _69
+直 31 W60 u61 b63 u65 a66 _68
+直 32 W59 u60 b63 u64 a66 _68
+直 33 W58 u60 b62 u63 a65 _68
+直 34 W56 u58 b61 u62 a64 _67
+直 35 W54 u57 b60 u61 a63 _66
+直 36 W52 u55 b59 u60 a62 _66
+直 37 W51 u53 b57 u59 a61 _65
+直 38 W50 u52 b55 u58 a60 _65
+直 39 W49 u51 b54 u57 a59 _64
+直 40 W48 u49 b52 u56 a58 _63
+直 41 W48 u49 b51 u55 a58 _62
+直 42 W47 u48 b51 u55 a57 _61
+直 43-47 u47 b50 u54 a57 _60
+直 48 u48 b51 u55 a57 _60
+直 49 u48 b51 u56 a58 _61
+直 50 u49 b52 u57 a59 _61
+直 51 u50 b53 u58 a60 _62
+直 52-54 u51 b54 u59 a61 _63
+直 55-56 u52 b55 u59 a61 _64
+直 57 W52 u53 b55 u59 _62
+直 58 W51 u52 b55 u59 _61
+直 59 W50 u51 b54 _62
+直 60 W48 u50 b53 _62
+直 61 W47 u49 b52 _61
+直 62 W45 u48 b51 _60
+直 63 W44 u47 b50 _59
+直 64 W43 u45 b48 _58
+直 65-66 u43 b46 _56
+直 67-70 u43 b45 _54
+直 71 u43 b46 _52
+直 72-73 u44 b47 _52
+直 74-75 u45 b47 _51
+直 76-77 u46 b48 _50
+59 i60 _62
+58 i61 _63
+54 i63 _65
+53 i64 _67
+52 i66 _69
+51 i68 _71
+鏡 右浪 W=u
+@@ 2牆
+== 左牆面
+70-79 m13 e64 _83
+直 57-59 s72 m75 e78 _80
+直 60 s70 m73 e77 _80
+直 61 s69 m72 e76 _80
+直 62 s68 m71 e75 _80
+直 63 s67 m70 e74 _80
+直 64 s65 m69 e73 _80
+直 65 s64 m68 e72 _80
+直 66 s63 m67 e71 _80
+直 67 s62 m66 e70 _80
+直 68 s61 m64 e68 _80
+直 69 s60 m63 e67 _80
+直 70 s59 m62 e66 _80
+直 71-72 s58 m61 e65 _80
+直 73 s57 m60 e64 _80
+直 74-76 s56 m59 e63 _80
+直 77-82 s55 m58 e62 _80
+80-98 e13 _83
+99-104 K11 e12 _83
+105-122 e12 _83
+76 m26 e30 m44 _47
+77-78 m26 e28 w31 e42 m45 _47
+73-75 s27 _46
+79 s26 _47
+80 m26 _47
+81-85 m26 e27 w29 e40 m45 _47
+86 m26 _47
+87-101 e26 m45 _47
+102 m26 _47
+103-107 e26 m32 e33 w34 m41 e42 m45 _47
+108-116 m26 _47
+70-75 m64 _66
+71 m66 _69
+76 m63 _72
+81 m64 w65 m67 _72
+74-81 m68 _69
+82 m64 _74
+80-105 e55 _62
+105-108 s52 m56 _62
+109-111 e55 m59 _62
+112 s55 _62
+113-117 e55 m58 _62
+118 s55 _62
+119-122 m55 _60
+84-91 m16 e17 _18
+92 m13 _18
+95 m14 _18
+99-103 e12 m16 _18
+104 m12 _18
+105 w12 e15 _18
+106 w12 e16 m17 _18
+107 s12 w14 e17 _18
+108 m12 s14 w16 _18
+109-112 m11 _18
+113-122 m11 _18
+鏡 右牆面 w=e,e=e
+== 右牆補
+80-86 e147 m150 _152
+87-104 e137 _151
+105-112 e137 _153
+101 m137 _140
+102-106 w137 e139 _140
+107 m137 _140
+108-114 m137 _140
+102 m149 _152
+103-107 e149 _152
+108 m149 _153
+== 水面
+113 a11 b12 a14 _15
+114 a10 b12 a15 _17
+115-116 a10 b11 a17 _18
+117-120 b10 _18
+121-126 b10 _61
+127 b18 _61
+128 b20 _61
+118 u12 _14
+119 u13 _16
+120 u15 _18
+121 u17 a19 _27
+122 u20 _25
+123 i21 _25 a29 _47
+124 u21 _25
+125 u25 _28 u32 _38 a45 _56
+126 u27 _32 u38 _41
+127 u41 _43 u47 _51
+128 u43 _47 i51 _55
+鏡 右水面
+== 右水補
+114-116 b136 _150
+115 a135 b137 _142
+117-122 b132 _152
+118 a133 _136
+119 u132 _135
+120 a131 b132 _140
+124 u132 _138
+125 u128 _133
+== 左池邊
+110 K2 _6
+111 K1 w2 e5 w7 e9 s11 _12
+112 K1 w2 e4 w6 e9 s10 _12
+113-114 K1 w2 e3 n4 w5 e7 m9 s10 _11
+115 K1 s2 n4 w5 e7 m9 n10 _11
+116-117 K1 w2 e3 n4 w5 e7 m9 n10 _11
+118 K1 e2 n4 s5 _10
+119 K1 e2 m3 w4 e6 m8 n10 _11
+120 K1 m2 w3 e5 m8 _11
+121 K2 w3 m5 _10
+122 K2 m3 _9
+123-125 K3 m4 _9
+鏡 右池邊 w=e,e=m
+== 左前緣
+126 n18 _20
+127 n17 w18 e19 n21 _23
+128 n17 w18 e21 n23 _28
+129 n16 w17 e20 w22 e25 n28 _60
+130 n17 m18 w21 e25 s27 w28 s37 w38 s48 w49 _60
+131 n17 m18 e22 s27 w28 e34 s37 w38 e45 s48 w49 e56 _60
+132 m17 e21 s27 e28 s37 e38 s48 e49 _60
+133 m16 s27 m28 s37 m38 s48 m49 _60
+134 K15 m17 s27 m28 s37 m38 s48 m49 _60
+135 K17 m19 s27 m28 s37 m38 s48 m49 _60
+136 K19 _60
+鏡 右前緣 w=e,e=e
+== 左花台
+113 n26 w27 e30 _47
+114 n26 w27 e30 _47
+115 n26 m27 w28 e31 _47
+116 n27 w28 e32 _46
+117 n27 e28 w31 e40 _46
+118 n27 s28 _46
+119-120 n28 m29 s37 m38 _46
+121 n29 m30 s37 m38 _46
+122 n30 _46
+鏡 右花台 w=e,e=m
+@@ 3石緣圓頂
+== 左石緣
+直 4 w65 e67 K70 _71
+直 5-9 w65 e67 m69 K70 _71
+直 10-11 v64 w65 e67 m70 n71 _72
+直 12 v64 w65 e68 m71 n72 _73
+直 13 v64 w65 e68 m72 n73 _74
+直 14 v65 w66 e69 m73 n74 _75
+直 15 v65 w66 e69 m74 n75 _76
+直 16 v66 w67 e70 m74 n75 _76
+直 17 v67 w68 e71 m74 n75 _76
+直 18 v68 w69 e71 m75 n76 _77
+直 19 v69 w70 e72 m75 n76 _77
+直 20-25 v71 w72 e74 m75 n76 _77
+直 26-27 v70 w71 e73 m74 n75 _76
+直 28-29 v69 w70 e72 m74 n75 _76
+直 30 v68 w69 e72 m74 n75 _76
+直 31 v68 w69 e71 m73 n74 _75
+直 32 v67 w68 e70 m72 n73 _74
+直 33 v66 w67 e70 m72 n73 _74
+直 34 v66 w67 e69 m71 n72 _73
+直 35-39 v65 w66 e69 m70 n71 _72
+直 40-41 v66 w67 e69 m71 n72 _73
+直 42 v66 w67 e70 m72 n73 _74
+直 43-44 v67 w68 e71 m73 n74 _75
+直 45 v68 w69 e72 m74 n75 _76
+直 46-49 v69 w70 e72 m74 n75 _76
+直 50-51 v68 w69 e72 m73 n74 _75
+直 52 v67 w68 e71 m73 n74 _75
+直 53 v66 w67 e70 m72 n73 _74
+直 54 v66 w67 e70 m72 n73 _74
+直 55 v65 w66 e69 m71 n73 _74
+直 56 v64 w65 e68 m71 n72 _73
+直 57 v63 w64 e67 m70 n71 _73
+直 58 v62 w63 e66 m69 n70 _72
+直 59 v61 w62 e65 m68 n69 _71
+直 60 v60 w61 e64 m67 n68 _70
+直 61 v57 w58 e62 m66 n67 _69
+直 62 v56 w57 e61 m65 n66 _68
+直 63 v55 w56 e60 m64 n65 _67
+直 64 v54 w55 e59 m62 n63 _66
+直 65 v53 w54 e58 m61 n62 _64
+直 66 v52 w53 e57 m60 n61 _63
+直 67 v52 w53 e56 m59 n60 _62
+直 68 v51 w52 e55 m58 n59 _61
+直 69 v50 w51 e54 m57 n58 _60
+直 70 v50 w51 e53 m56 n57 _59
+直 71-72 v49 w50 e53 m55 n56 _58
+直 73 v48 w49 e52 m54 n55 _57
+直 74-76 v48 w49 e52 m53 n54 _56
+直 77-82 v47 w48 e51 m52 n53 _55
+51-54 K11 w12 e13 m15 v16 _17
+55-57 K10 w11 e13 m14 v15 _16
+58-59 K9 w10 e12 m13 v14 _15
+60 K8 w9 e11 m12 v13 _14
+61 K7 w8 e11 m12 v13 _14
+62 K6 w7 e10 m11 v12 _13
+63 K5 w6 e10 m11 v12 _13
+64 K4 w5 v10 _12
+65-69 K3 _4
+鏡 右石緣
+== 圓頂
+18 K73 a75 v77 i78 b80 c83 v87 a88 K90 _92
+19 K71 c73 v75 c76 v77 i78 b80 c83 v88 a89 K92 _94
+20 K70 c71 v74 c75 v76 i77 b80 c83 v88 a89 v91 a92 K94 _95
+21 K69 c70 v73 c74 v76 i77 b80 c83 v89 a90 v92 a93 K95 _96
+22 K68 c69 v73 c74 v75 i76 b79 c83 v89 a90 v92 a93 K96 _97
+23 K68 c69 v72 c73 v75 i76 b79 c83 v89 a90 v93 a94 K96 _97
+24 K67 c68 v72 c73 v75 i76 b79 c83 v90 a91 v93 a94 K97 _98
+25 K65 y67 v68 c69 v71 c72 v74 i75 b79 c83 v90 a91 v93 a94 v96 g97 K98 _100
+26 K64 y65 g69 v71 c72 v74 i75 b79 c83 v90 a91 v94 g95 j98 K100 _101
+27 K64 y65 g72 v74 _91 g91 j96 K100 _101
+28 K64 g65 y69 g83 j92 K100 _101
+29 K64 j65 g69 g84 j88 K100 _101
+30 K65 n66 j67 n98 K99 _100
+31 n65 _100
+17 K75 _79 K86 _90
+== 鼓座
+32 n67 m68 s71 m72 s93 m94 n97 _98
+33-36 n67 e68 s71 e72 w78 e87 s93 m94 n97 _98
+37 n65 w66 e70 s71 e72 w78 e87 s93 e94 m97 n99 _100
+38 n65 w66 e71 s72 e79 s86 e93 m96 n99 _100
+39 n65 e66 w68 e80 m95 n99 _100
+40 n65 m66 e67 w71 e88 m95 n99 _100
+41 n66 m67 e70 w74 e88 m93 n98 _99
+42 n67 m69 e72 m88 n95 _98
+43 n69 m73 n92 _96
+44 n73 _92
+貼 鼓窗大 79 32
+貼 鼓窗小 72 33
+貼 鼓窗小鏡 87 33
+== 金件
+貼 柱球 10 40
+貼 柱球高 37 29
+貼 柱球 148 40
+貼 柱球高 121 29
+48 n16 _17 n148 _149
+37 K37 w38 e40 m42 n43 _44 n121 w122 e124 m126 K127 _128
+38 K37 w38 e39 m42 n43 _44 n121 w122 e123 m126 K127 _128
+39 K37 n38 _44 n121 K127 _128
+貼 金鎖 79 42
+貼 星頂 75 0
+49 K10 n11 _17 n148 K154 _155
+50 K10 v11 _17 v148 K154 _155
+@@ 4柱門
+== 左柱上
+76-78 n18 m19 s24 n25 _26
+79 n18 _26
+80-83 n18 e19 w20 e23 m24 n25 _26
+貼 金環 18 84
+鏡 右柱上 w=e,e=m
+== 左柱下
+87-104 n18 e19 w20 e23 m24 n25 _26
+96 n18 m19 n25 _26
+貼 金環 18 105
+108 n17 w18 e24 n26 _27
+109 n17 w18 e21 m24 n26 _27
+110 n17 s18 n26 _27
+111-119 n17 e18 w20 e21 m23 n26 _27
+120 n18 _26
+== 左二柱
+76-78 n46 m47 s50 n51 _52
+79 n46 _52
+80-108 n46 e47 w49 e51 m53 n54 _55
+90 n46 m47 n54 _55
+貼 金環大 46 109
+113 n45 w46 e53 n55 _56
+114 n45 w46 e50 m54 n55 _56
+115 n45 s46 n55 _56
+116-122 n45 e46 w48 e49 m52 n55 _56
+123 n45 m46 n55 _56
+124 n46 _55
+鏡 右二柱 w=e,e=m
+== 左圓窗
+貼 圓窗 27 82
+== 右圓窗
+貼 圓窗 119 82
+== 泡泡窗
+貼 泡泡窗 69 57
+== 門拱
+84 w72 e88 _93
+85 w71 e74 n79 _86 e86 _94
+86 w70 e73 n76 s79 n86 _89 e89 _95
+87 w70 e72 n74 s76 n89 _91 e91 _95
+88 e70 n73 s74 n91 _92 e92 _95
+89 e70 n72 s73 n92 _93 e93 _95
+90-91 e70 n71 s72 n93 _94 e94 _95
+92-95 n70 s71 n94 _95
+83 w74 _91
+== 大門
+貼 大門 69 88
+貼 門楣金 79 85
+== 左門柱
+83 m63 _70
+84 n62 w63 _70
+85 n62 w63 e67 _70
+86 n62 s63 _70
+87-89 n62 e63 m67 s69 _70
+90-109 n62 e63 w65 e67 m68 _69
+110 n62 w63 e67 _70
+111 n61 m62 _71
+112 n61 w62 e68 _71
+113 n60 w61 e67 m70 n71 _72
+114-117 n60 e61 w63 e65 m68 n71 _72
+118 n60 m61 n71 _72
+119 n60 _72
+鏡 右門柱 w=e,e=m
+== 門燈
+貼 燈 63 88
+貼 燈 95 88
+== 旗
+貼 水旗 48 76
+貼 水旗 101 76
+@@ 5台階
+== 階
+116 w72 _93
+117-118 e72 _93
+119 e72 _93
+120 w66 _99
+121-122 m66 s72 m73 s83 m84 s93 m94 _99
+123 e65 _100
+124 w65 _100
+125-126 m65 s76 m77 s89 m90 _100
+127 e64 _101
+128 w64 _101
+129-131 m64 s71 m72 s82 m83 s94 m95 _101
+132 e64 _101
+133 w64 _101
+134-136 m64 s76 m77 s88 m89 _101
+137 K64 _101
+== 左階牆
+120-123 n60 w61 e63 n65 _66
+124 n59 w60 e63 n65 _66
+125-126 n59 w60 e62 n64 _65
+127-128 n58 w59 e62 n64 _65
+129-132 n58 e59 m62 n64 _65
+133-136 n58 e59 m62 n63 _64
+137 K58 m59 K63 _65
+138 K59 _63
+鏡 右階牆 w=e,e=m
+@@ 6花草
+== 左藤
+貼 藤 6 70
+70 m7 _8
+鏡 右藤
+== 左叢
+貼 中叢 2 99
+99-100 z11 _12
+貼 下叢 3 120
+貼 白花 9 124
+鏡 右叢
+== 左花台叢
+貼 花台叢 27 105
+貼 白花 31 108
+貼 白花 39 110
+鏡 右花台叢
+@@ 7出水
+== 出水口
+貼 出水拱 136 87
+貼 瀑 140 100
+貼 水花 136 116
