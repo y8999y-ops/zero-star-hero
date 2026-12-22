@@ -1,0 +1,19 @@
+# 手寫零件：一個字＝一格，. ＝不寫。左上角的位置在圖層檔的「貼」那一行
+@近眼
+.eeeee.
+eeeeWWe
+eeeeWWe
+eeeeeee
+eeeeeee
+eBBeeee
+eeeeeee
+.eeeee.
+@遠眼
+.eeee.
+eeeWWe
+eeeWWe
+eeeeee
+eeeeee
+eBBeee
+eeeeee
+.eeee.
