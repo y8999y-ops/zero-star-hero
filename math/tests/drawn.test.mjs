@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { drawn, Cel } from "../fx/_drawn.js";
 
-const FIGS = { "ink-drop": "ink-drop", "crooked-flower": "ink-flower", "minus-shade": "ink-shade", "scatter-page": "ink-page", "doodle-bat": "ink-bat", "chaos-clock": "ink-clock", "crystal-bug": "ink-bug", "pagepage-0": "pagepage", "pagepage-1": "pagepage-1", "pagepage-2": "pagepage-2", "pagepage-3": "pagepage-3" };
+const FIGS = { "ink-drop": "ink-drop", "crooked-flower": "ink-flower", "minus-shade": "ink-shade", "scatter-page": "ink-page", "doodle-bat": "ink-bat", "chaos-clock": "ink-clock", "crystal-bug": "ink-bug", "pagepage-0": "pagepage", "pagepage-1": "pagepage-1", "pagepage-2": "pagepage-2", "pagepage-3": "pagepage-3", "ink-king-baby": "king-baby", "ink-king-page": "king-page", "ink-king-gear": "king-gear", "ink-king-crystal": "king-crystal", "ink-king-true": "king-true", dean: "dean", "dean-talk": "dean-talk" };
 for (const k of ["fire", "water", "ice", "forest", "thunder"]) for (const s of ["egg", 0, 1, 2]) FIGS[`pet-${k}-${s}`] = `pet-${k}-${s}`;
 
 /** 讀 8 位元 RGBA 的 PNG（通過的成品圖都是這種） */
@@ -70,6 +70,41 @@ test("墨水怪的動作：每一格外框閉合、沒有單獨凸出的格子�
     assert.ok(seen.size >= 10, `${file} 要會動（${seen.size} 種格）`);
     assert.deepEqual(F("idle", 0).px, F("idle", n / 12).px, `${file} 循環接得起來`);
   }
+});
+
+test("墨水大王：五個樣子每一格都乾淨、24 色以內、循環接得起來；被打到會變樣子；齒輪一直在轉", async () => {
+  const B = await import("../fx/ink-king-baby.js"), F = await import("../fx/ink-king-forms.js");
+  for (const fn of [B.inkKingBabyFrame, F.inkKingPageFrame, F.inkKingGearFrame, F.inkKingCrystalFrame, F.inkKingTrueFrame]) {
+    const ref = fn("idle", 0), seen = new Set();
+    for (const [pose, k] of [["idle", 36], ["hurt", 1]]) for (let i = 0; i < k; i++) {
+      const f = fn(pose, (i + 0.01) / 12), what = `${fn.name} ${pose}#${i}`;
+      assert.deepEqual([f.w, f.h, f.ox, f.oy, f.k], [ref.w, ref.h, ref.ox, ref.oy, 0.75], what);
+      assert.ok(f.colors <= 24, `${what} ${f.colors} 色`);
+      clean(f, what);
+      let edge = 0; for (let x = 0; x < f.w; x++) if (f.px[x] || f.px[(f.h - 1) * f.w + x]) edge++; for (let y = 0; y < f.h; y++) if (f.px[y * f.w] || f.px[y * f.w + f.w - 1]) edge++;
+      assert.equal(edge, 0, `${what} 碰到畫布邊緣，會被切掉`);
+      seen.add(f.px.join());
+    }
+    assert.ok(seen.size >= 20, `${fn.name} 要會動（${seen.size} 種格）`);
+    assert.deepEqual(ref.px, fn("idle", 3).px, `${fn.name} 第 3 秒接得起來`);
+    assert.notDeepEqual(fn("hurt", 0).px, ref.px);
+  }
+});
+
+test("院長：站著和說話每一格都乾淨、16 色以內、畫布一樣大；說話嘴巴會開合", async () => {
+  const { deanFrame } = await import("../fx/dean.js"), ref = deanFrame("idle", 0);
+  for (const [pose, n] of [["idle", 36], ["talk", 24]]) {
+    const seen = new Set();
+    for (let i = 0; i < n; i++) {
+      const f = deanFrame(pose, (i + 0.01) / 12), what = `院長 ${pose}#${i}`;
+      assert.deepEqual([f.w, f.h, f.ox, f.oy, f.k], [ref.w, ref.h, ref.ox, ref.oy, 0.5], what);
+      assert.ok(f.colors <= 16, `${what} ${f.colors} 色`);
+      clean(f, what); seen.add(f.px.join());
+    }
+    assert.ok(seen.size >= 5, `院長 ${pose} 要會動`);
+    assert.deepEqual(deanFrame(pose, 0).px, deanFrame(pose, n / 12).px, `院長 ${pose} 循環接得起來`);
+  }
+  assert.notDeepEqual(deanFrame("talk", 0).px, deanFrame("talk", 3.01 / 12).px, "張嘴和閉嘴要不一樣");
 });
 
 test("頁頁：四個樣子 × 四種表情，每一格都乾淨、16 色以內；上下飄 1 秒接得起來", async () => {

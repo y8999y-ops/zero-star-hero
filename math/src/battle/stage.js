@@ -22,16 +22,16 @@ import { minusShadeFrame } from "../../fx/minus-shade.js";
 // 程式畫的角色、怪物：每個姿勢一個循環多長（秒），每秒畫 12 格，畫過就快取
 const SPRITES = {
   ink: { fn: inkDropFrame, loop: 28 / 12 }, page: { fn: pagepageFrame, loop: 3.0 },
-  flower: { fn: crookedFlowerFrame, loop: 28 / 12 }, king: { fn: inkKingBabyFrame, loop: 2.0 },
+  flower: { fn: crookedFlowerFrame, loop: 28 / 12 }, king: { fn: inkKingBabyFrame, loop: 3.0 },
   pages: { fn: scatterPageFrame, loop: 28 / 12 }, bat: { fn: doodleBatFrame, loop: 32 / 12 }, tick: { fn: chaosClockFrame, loop: 28 / 12 },
-  kingPage: { fn: inkKingPageFrame, loop: 2.0 }, kingGear: { fn: inkKingGearFrame, loop: 2.0 },
+  kingPage: { fn: inkKingPageFrame, loop: 3.0 }, kingGear: { fn: inkKingGearFrame, loop: 3.0 },
   bug: { fn: crystalBugFrame, loop: 2.0 }, shade: { fn: minusShadeFrame, loop: 3.0 },
-  kingCrystal: { fn: inkKingCrystalFrame, loop: 2.0 }, kingTrue: { fn: inkKingTrueFrame, loop: 2.0 },
+  kingCrystal: { fn: inkKingCrystalFrame, loop: 3.0 }, kingTrue: { fn: inkKingTrueFrame, loop: 3.0 },
 };
 // 每個區域會出現的雜兵、王（還沒畫的區域先用墨水滴）
 const MINIONS = { g1: ["ink", "flower"], g2: ["pages", "bat"], g34: ["tick", "bat"], g56: ["bug", "flower"], jh: ["shade", "bat"] };
 const BOSS = { g1: "king", g2: "kingPage", g34: "kingGear", g56: "kingCrystal", jh: "kingTrue" };
-const HEAD = { ink: 74, flower: 84, king: 96, slime: 110, pages: 70, bat: 88, tick: 88, kingPage: 104, kingGear: 102, bug: 73, shade: 62, kingCrystal: 100, kingTrue: 104 };   // 頭頂離腳底幾格（題目、答案數字掛在這裡）
+const HEAD = { ink: 74, flower: 84, king: 110, slime: 110, pages: 70, bat: 88, tick: 88, kingPage: 124, kingGear: 127, bug: 73, shade: 62, kingCrystal: 129, kingTrue: 138 };   // 頭頂離腳底幾格（題目、答案數字掛在這裡）
 import { MathMagic, PopNumber } from "./mathmagic.js";
 import { areaArtNow, battleHDNow } from "./areaart.js";
 import { Ambience } from "./ambience.js";
@@ -57,8 +57,7 @@ const REACH = 146;           // 怪物走到這裡＝撞到玩家
 const R = 4, CS = 1.5;
 const DRAWN = 0.75, FINE = new Set(["ink", "flower", "pages", "bat", "tick", "bug", "shade"]);
 const SHADOW = { ink: 17, flower: 11, pages: 17, bat: 16, tick: 17, bug: 32, shade: 26, slime: 20 };   // 腳下影子的半寬
-// 王本來就快 100 格高，放大 1.5 倍頭會超出畫面上緣：王只放大 1.25 倍
-const scaleOf = (kind) => (kind?.startsWith("king") ? 1.25 : FINE.has(kind) ? DRAWN : CS);
+const scaleOf = (kind) => (kind?.startsWith("king") || FINE.has(kind) ? DRAWN : CS);      // 墨水怪和大王都是手畫的細格子
 let START = 356;             // 怪物出現的位置（離右邊 28）
 let WAIT = 262;              // 不限時：怪物停在這裡等（離右邊 122）
 // 數學變魔法的版面原本以 288 寬設計，整塊往右、往上移到畫面中央偏上
@@ -393,7 +392,7 @@ export class Stage {
       if (m.alertT != null && (m.alertT += dt) > ALERT_T) m.alertT = null;
       if (m.state === "bump") {
         // 三拍：往後縮（壓低）→ 衝（拉長）→ 撞到停一格（擠扁）→ 慢慢退回去
-        const home = (m.home ??= m.x), hitX = PX + 32 + (m.kind.startsWith("king") ? 50 : 0), t = m.t, WIND = 0.24, LUNGE = 0.1, HOLD = 0.06, BACK = 0.42;
+        const home = (m.home ??= m.x), hitX = PX + 32 + (m.kind.startsWith("king") ? 40 : 0), t = m.t, WIND = 0.24, LUNGE = 0.1, HOLD = 0.06, BACK = 0.42;
         if (t < WIND) { const u = 1 - (1 - t / WIND) ** 3; m.x = home + 9 * u; m.sqx = 1 + 0.1 * u; m.sqy = 1 - 0.1 * u; }
         else if (t < WIND + LUNGE) { const u = (t - WIND) / LUNGE; m.x = home + 9 + (hitX - home - 9) * u * u; m.sqx = 1.14; m.sqy = 0.9; }
         else if (t < WIND + LUNGE + HOLD) { m.x = hitX; m.sqx = 0.88; m.sqy = 1.1; }

@@ -65,15 +65,16 @@ export class Cel {
 
   /** 放一層（或好幾層）。dx、dy：整塊搬；
    *  row(y) → [這一排往右移幾格, 拿原本的哪一排]；col(x) → [拿原本的哪一欄, 這一欄往下移幾格]（一排、一欄只算一次，比 from 快很多）；
-   *  from(x, y) → [原本的 x, 原本的 y]：兩個方向都要動的才用 */
-  put(names, { dx = 0, dy = 0, row = null, col = null, from = null, only = null } = {}) {
+   *  from(x, y) → [原本的 x, 原本的 y]：兩個方向都要動的才用；
+   *  ink(代號, 原本的 x, 原本的 y) → 新的代號：只換這一層的顏色（水晶閃一下、裂紋一亮一暗） */
+  put(names, { dx = 0, dy = 0, row = null, col = null, from = null, only = null, ink = null } = {}) {
     for (const n of [].concat(names)) {
       const L = this.D.set.get(n);
       if (!L) throw new Error(`沒有圖層 ${n}（有：${this.D.names.join("、")}）`);
       // 只走這一層自己的範圍；會壓扁、搖擺的往外多走 24 格（動作最多移這麼多）
       const { W, H, l, t, g } = this, m = from || row || col ? 24 : 0, X0 = Math.max(-l, L.x + dx - m), X1 = Math.min(W - l, L.x + L.w + dx + m), Y0 = Math.max(-t, L.y + dy - m), Y1 = Math.min(H - t, L.y + L.h + dy + m);
       const { cells, w, h, x: lx, y: ly } = L;
-      const one = (x, y, sx, sy) => { const i = sx - lx, j = sy - ly; if (i < 0 || j < 0 || i >= w || j >= h) return; const c = cells[j * w + i]; if (c && (!only || only(sx, sy))) g[(y + t) * W + x + l] = c; };
+      const one = (x, y, sx, sy) => { const i = sx - lx, j = sy - ly; if (i < 0 || j < 0 || i >= w || j >= h) return; const c = cells[j * w + i]; if (c && (!only || only(sx, sy))) g[(y + t) * W + x + l] = ink ? ink(String.fromCharCode(c), sx, sy).charCodeAt(0) : c; };
       if (from) for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const [sx, sy] = from(x - dx, y - dy); one(x, y, sx, sy); }
       else if (col) for (let x = X0; x < X1; x++) { const [sx, k] = col(x - dx); if (sx >= lx && sx < lx + w) for (let y = Y0; y < Y1; y++) one(x, y, sx, y - dy - k); }
       else for (let y = Y0; y < Y1; y++) { const [k, sy] = row ? row(y - dy) : [0, y - dy]; if (sy >= ly && sy < ly + h) for (let x = X0; x < X1; x++) one(x, y, x - dx - k, sy); }
@@ -99,6 +100,27 @@ export class Cel {
         if (o[i] !== T && n === 3) g[i] = T;
         else if (o[i] === T && n === 1) g[i] = u ? o[i + W] : d ? o[i - W] : l ? o[i + 1] : o[i - 1];
       }
+    }
+    return this;
+  }
+
+  /** 零件轉動、錯開時露出來的小縫（四周都被圍住、不超過 n 格）補成暗色 k，才不會閃出一小點一小點的天空 */
+  plug(n, k = "v") {
+    const { g, W, H } = this, T = CLEAR, seen = new Uint8Array(W * H), code = k.charCodeAt(0);
+    const flood = (from) => { const st = [from], all = [from]; seen[from] = 1; while (st.length) { const i = st.pop(), x = i % W; for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < W * H && !seen[j] && g[j] === T) { seen[j] = 1; st.push(j); all.push(j); } } return all; };
+    for (let x = 0; x < W; x++) for (const i of [x, (H - 1) * W + x]) if (!seen[i] && g[i] === T) flood(i);
+    for (let y = 0; y < H; y++) for (const i of [y * W, y * W + W - 1]) if (!seen[i] && g[i] === T) flood(i);
+    for (let i = 0; i < W * H; i++) if (!seen[i] && g[i] === T) { const a = flood(i); if (a.length <= n) for (const j of a) g[j] = code; }
+    return this;
+  }
+
+  /** 四周 8 格都跟它不同色的單獨一格，改成旁邊最多的顏色 */
+  tidy() {
+    const { W, H } = this, o = this.g.slice(), N = [1, -1, W, -W, W + 1, W - 1, 1 - W, -W - 1];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x, c = o[i]; if (c === CLEAR || N.some((d) => o[i + d] === c)) continue;
+      let best = 0, m = 0; for (const d of N) { const k = o[i + d]; if (k === CLEAR) continue; let s = 0; for (const e of N) if (o[i + e] === k) s++; if (s > m) { m = s; best = k; } }
+      if (best) this.g[i] = best;
     }
     return this;
   }

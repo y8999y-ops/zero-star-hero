@@ -22,7 +22,7 @@ import { petsOf, giveEgg, EGG_NEED, formOf, eggReady, eggNeed } from "../pets.js
 import { petFrame, eggFrame, PET_K } from "../../fx/pets.js";
 import { ACADEMIES } from "../practice.js";
 import { rankExamReady, addExp } from "../growth.js";
-import { deanFrame } from "../../fx/dean.js";
+import { deanFrame, DEAN_K } from "../../fx/dean.js";
 import { pageFrame } from "../../fx/pickups.js";
 import { PAGES, CHESTS, todayQuests, questTick, riddleFor, daily } from "../world/island-life.js";
 import { confirmBox } from "../confirm.js";
@@ -243,7 +243,7 @@ export function hubScene(game, { from } = {}) {
     c.clearRect(0, 0, sp.cv.width, sp.cv.height);
     c.putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0);
   };
-  for (const n of NPCS) sprite(n.fn, n.x, 1, GY + 12, 40, { ...n, kind: "npc" }, n.name);
+  for (const n of NPCS) sprite(n.fn, n.x, DEAN_K, GY + 12, 40, { ...n, kind: "npc" }, n.name);
   s.pages ??= []; s.chests ??= [];
   PAGES.forEach((_, i) => { if (!s.pages.includes(i)) sprite((t) => pageFrame(t + i * 0.13), PAGE_AT[i % PAGE_AT.length] + (i >= PAGE_AT.length ? 30 : 0) + 22, 1, GY + 24, 35, { id: `page_${i}`, name: "發光的書頁" }, "發光的書頁")._gx = PAGE_AT[i % PAGE_AT.length] + (i >= PAGE_AT.length ? 30 : 0) + 22; });
   for (const it of [...items]) if (it.node._gx != null) glow(it.node, it.node._gx, GY + 24, 35, "stele", "#ffa818");      // 書頁：字一筆一筆浮起來

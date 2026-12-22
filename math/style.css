@@ -1648,7 +1648,7 @@ html.reducemo .libpp .libpage { animation: none; }
 .dexcard2.on { border-image-source: var(--f-slip-on); --seam: #fff3b0; }
 .dexcard2:active { filter: brightness(.95); }
 .dexcard2 .dexsp { height: 56px; max-width: 100%; object-fit: contain; image-rendering: pixelated; }
-.dexcard2.boss .dexsp { height: 56px; }
+.dexcard2.boss .dexsp { height: 60px; image-rendering: auto; }      /* 大王的圖 120～148 格高，縮小時用平滑縮，不然會掉格 */
 .dexcard2 .dexname { max-width: 100%; font-size: 13px; font-weight: 800; color: #2a1b10; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dexcard2.unknown .dexname { color: #8a7a5a; }
 .dexright { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 4px; text-align: center; color: #2a1b10; }

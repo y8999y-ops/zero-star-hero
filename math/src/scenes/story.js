@@ -125,7 +125,7 @@ export async function ceremonyStory(game) {
     await plaza(D);
     const st = STUDENTS.slice(0, 3).map((x, i) => D.sprite((t) => heroWalkFrame(x.look, "down", "idle", t + i * 0.3, x.attr, x.hair), { x: [70, 120, 270][i], y: GY + 6, z: 4, px: 1.2 }));
     const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, "#8a7cff"), { x: 150, y: GY + 14, z: 6, px: 1.3 });
-    const dean = D.sprite((t) => deanFrame("idle", t), { x: 420, y: GY + 10, z: 5, px: 1.3 });
+    const dean = D.sprite((t) => deanFrame("idle", t), { x: 420, y: GY + 10, z: 5, px: 0.6 });
     D.caption("春天的共鳴廣場，新生們齊聚一堂。");
     await dean.to({ x: 236 }, 2.2, "out");
     D.caption("");
@@ -159,7 +159,7 @@ export async function afterResonanceStory(game) {
   await playCutscene(async (D) => {
     await plaza(D);
     const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 192, y: GY + 12, z: 6, px: 1.3 });
-    const dean = D.sprite((t) => deanFrame("idle", t), { x: 250, y: GY + 10, z: 5, px: 1.3 });
+    const dean = D.sprite((t) => deanFrame("idle", t), { x: 250, y: GY + 10, z: 5, px: 0.6 });
     D.fx("rise", 192, GY, 40, col);
     D.caption(`井水剛映出${ATTRS[s.attr]?.school ?? ""}的光芒，那一刻——`);
     await D.wait(2.2);
@@ -206,7 +206,7 @@ export async function afterTutorialStory(game, r) {
     await D.say([P_("太棒了！墨水散開，地上的顏色回來一點了！"),
       P_(r?.wrong ? `剛剛那 ${r.wrong} 題我先記進錯題本囉。算不完可以先放著，但一定要回來算完！` : "五題全對！小魔數師，你根本是天生的吧！")]);
     // 院長跑過來（喘氣：一跳一跳）
-    const dean = D.sprite((t) => deanFrame("idle", t), { x: 430, y: GY + 10, z: 5, px: 1.3 });
+    const dean = D.sprite((t) => deanFrame("idle", t), { x: 430, y: GY + 10, z: 5, px: 0.6 });
     for (let i = 0; i < 4; i++) { dean.to({ x: dean.x - 45 }, 0.35, "linear"); await dean.to({ y: GY + 4 }, 0.17, "out"); await dean.to({ y: GY + 10 }, 0.17, "in"); }
     await D.say([D_(`呼、呼……剛才那道${a?.school ?? ""}的光是你放的嗎？學院真的有救了！`),
       D_("墨水四散到學院各處了——先往最右邊的星芽花園出發吧！")]);
@@ -229,7 +229,7 @@ export async function endingStory(game) {
     // ① 禁書庫：真身一圈一圈縮小，變成一滴墨水
     await D.bg("battle-hd/vault/back.jpg", { fade: 1, filter: "grayscale(.6) brightness(.8)" });
     const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 110, y: 170, z: 4, px: 1.3 });
-    const king = D.sprite((t) => inkKingTrueFrame("hurt", t), { x: 270, y: 176, z: 3, px: 1.1 });
+    const king = D.sprite((t) => inkKingTrueFrame("hurt", t), { x: 270, y: 176, z: 3, px: 0.75 });
     D.caption("最後一道算式成立，墨水大王一圈一圈縮小……");
     sfx("restore");
     for (let i = 0; i < 3; i++) { D.fx("ink", 270, 120, 25); await king.to({ scale: 1 - (i + 1) * 0.28 }, 0.8, "inout"); }
@@ -258,7 +258,7 @@ export async function endingStory(game) {
     D.filter("none", 3); D.fx("rise", 192, GY, 70);
     await D.wait(2.2);
     D.caption("");
-    const dean = D.sprite((t) => deanFrame("talk", t), { x: 300, y: GY + 10, z: 6, px: 1.3 });
+    const dean = D.sprite((t) => deanFrame("talk", t), { x: 300, y: GY + 10, z: 6, px: 0.6 });
     const me2 = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 90, y: GY + 12, z: 6, px: 1.3 });
     await D.say([D_("從今天起，學院訂下一條新校規——"), D_("「算不完的題目可以先放著，但一定要有人回來算完。」"), N_("——這便是「錯題本」的由來。")]);
     const page = D.sprite((t) => pagepageFrame("happy", t, 3), { x: 96, y: GY - 44, z: 7, px: 1.35 }).bob(3, 4);

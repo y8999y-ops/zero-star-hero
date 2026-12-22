@@ -101,6 +101,20 @@ export function areaScene(game, { grade = "g1" } = {}) {
     sprites.at(-1).n.classList.add("again");
   }
 
+  // 三隻怪照自己的寬度平均站開，不疊到主角和大王（2026-12-22 換新圖後，有的怪很寬、大王的斗篷也很寬）
+  {
+    const span = (f) => { let a = f.w, b = 0; f.px.forEach((v, i) => { if (v) { const x = i % f.w; if (x < a) a = x; if (x > b) b = x; } }); return [a, b + 1]; };
+    const boss = sprites[4], minis = sprites.slice(1, 4).map((sp) => { const [a, b] = span(sp.f0), k = sp.f0.k ?? 1.5; return { sp, w: (b - a) * k, off: (sp.f0.ox - a) * k }; });
+    let right = BX - 44;                                      // 封印門的左邊
+    if (boss) {                                               // 大王右邊不超出 384 格（斗篷、齒輪很寬）
+      const [a, b] = span(boss.f0), k = boss.f0.k ?? 1.25;
+      boss.x = Math.min(BX, 382 - (b - boss.f0.ox) * k); right = boss.x - (boss.f0.ox - a) * k - 2;
+    }
+    const left = PX + 18;
+    const gap = (right - left - minis.reduce((s2, m) => s2 + m.w, 0)) / 4;
+    let x = left + gap;
+    for (const m of minis) { m.sp.x = x + m.off; x += m.w + gap; }
+  }
   {
     const nextStage = cleared.findIndex((v) => !v);
     hint.textContent = bossDone ? "這一區已經恢復色彩了。想再練習，點任何一隻再打一次。"
@@ -111,7 +125,7 @@ export function areaScene(game, { grade = "g1" } = {}) {
 
   // 版面：跟戰鬥畫面同一套格子（高 216），寬度置中
   function layout() {
-    const h = root.clientHeight, w = root.clientWidth, u = h / 216, ox = (w - 384 * u) / 2;
+    const h = root.clientHeight, w = root.clientWidth, u = h / 216;
     const mid = bg.querySelector(".m"), gr = bg.querySelector(".g"), gf = bg.querySelector(".gf");
     if (mid?.naturalWidth) {
       const mw = (mid.naturalWidth / 3) * u, mh = (mid.naturalHeight / 3) * u;
@@ -123,15 +137,27 @@ export function areaScene(game, { grade = "g1" } = {}) {
       Object.assign(gr.style, { top: `${132 * u}px`, height: `${gh}px`, backgroundSize: `${gw}px ${gh}px`, backgroundPosition: `${(w - gw) / 2}px 0` });
       Object.assign(gf.style, { top: `${132 * u + gh}px`, backgroundSize: `${gw}px ${gh}px`, backgroundPosition: `${(w - gw) / 2}px ${-gh * 0.6}px` });
     }
+    // 平板比較方，384 格寬放不下：人物整排等比縮進來，大王和封印門才不會被切掉
+    const v = Math.min(u, w / 384), vx = (w - 384 * v) / 2;
     for (const sp of sprites) {
-      const sc = u * (sp.f0.k ?? (sp.f0.w > 80 ? 1.25 : 1.5));   // 跟戰鬥一樣：人物 1.5 倍、王 1.25 倍；新的手畫圖自己帶倍率（k）
+      const sc = v * (sp.f0.k ?? (sp.f0.w > 80 ? 1.25 : 1.5));   // 跟戰鬥一樣大：手畫的圖自己帶倍率（k），還沒重畫的人物 1.5 倍
       Object.assign(sp.cv.style, { width: `${sp.f0.w * sc}px`, height: `${sp.f0.h * sc}px` });
-      Object.assign(sp.n.style, { left: `${ox + sp.x * u - sp.f0.ox * sc}px`, top: `${GROUND * u - sp.f0.oy * sc}px` });
+      Object.assign(sp.n.style, { left: `${vx + sp.x * v - sp.f0.ox * sc}px`, top: `${GROUND * u - sp.f0.oy * sc}px` });
+    }
+    // 名牌左右撞到就往上錯開
+    const put = [];
+    for (const sp of sprites) {
+      const tag = sp.n.querySelector(".areatag"); if (!tag) continue;
+      tag.style.marginTop = "";
+      const q = tag.getBoundingClientRect(), box = { l: q.left, r: q.right, t: q.top, b: q.bottom }; let up = 0;
+      for (const o of put) if (box.l < o.r + 2 && box.r > o.l - 2 && box.t < o.b + 2 && box.b > o.t - 2) { const d = box.b + 3 - o.t; up += d; box.t -= d; box.b -= d; }
+      if (up) tag.style.marginTop = `${-up}px`;
+      put.push(box);
     }
     stage.querySelectorAll(".areaunit.done, .areaunit.gate").forEach((n) => {
       const x = Number(n.dataset.x);
-      if (n.classList.contains("gate")) { const gh = 70 * u, im = n.querySelector("img"); im.style.height = `${gh}px`; Object.assign(n.style, { left: `${ox + x * u - gh * 0.6}px`, top: `${GROUND * u - gh + 4 * u}px` }); }
-      else Object.assign(n.style, { left: `${ox + x * u - 30}px`, top: `${(GROUND - 30) * u}px` });
+      if (n.classList.contains("gate")) { const gh = 70 * v, im = n.querySelector("img"); im.style.height = `${gh}px`; Object.assign(n.style, { left: `${vx + x * v - gh * 0.6}px`, top: `${GROUND * u - gh + 4 * v}px` }); }
+      else Object.assign(n.style, { left: `${vx + x * v - 30}px`, top: `${(GROUND - 30) * u}px` });
     });
   }
   root.querySelectorAll("img").forEach((im) => { if (!im.complete) im.addEventListener("load", layout, { once: true }); });
@@ -168,14 +194,14 @@ export function areaScene(game, { grade = "g1" } = {}) {
     s.flags = { ...s.flags, restore: null }; writeSave(s);
     setGray(1);
     // 恢復色彩的演出：王（被打歪的樣子）在原地一抖一抖、縮小、往上飛走 → 到處冒出金色光點往上飄 → 顏色慢慢回來 → 頁頁說話
-    const kingSp = sprites.find((sp) => sp.x === BX);
+    const kingSp = sprites[4];
     if (kingSp) kingSp.n.style.display = "none";
     const ghost = el("canvas.areasp.restoreking");
     const kf = (FRAMES[BOSS[grade]] ?? inkKingBabyFrame)("hurt", 0.3);
     ghost.width = kf.w; ghost.height = kf.h;
     ghost.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(kf.px.buffer.slice(0)), kf.w, kf.h), 0, 0);
-    const h = root.clientHeight, u = h / 216, ox = (root.clientWidth - 384 * u) / 2, sc = u * 1.25;
-    Object.assign(ghost.style, { position: "absolute", left: `${ox + BX * u - kf.ox * sc}px`, top: `${144 * u - kf.oy * sc}px`, width: `${kf.w * sc}px`, height: `${kf.h * sc}px`, zIndex: 3, transformOrigin: "50% 100%" });
+    const h = root.clientHeight, u = h / 216, v = Math.min(u, root.clientWidth / 384), sc = v * (kf.k ?? 1.25);
+    Object.assign(ghost.style, { position: "absolute", left: `${(root.clientWidth - 384 * v) / 2 + (kingSp?.x ?? BX) * v - kf.ox * sc}px`, top: `${144 * u - kf.oy * sc}px`, width: `${kf.w * sc}px`, height: `${kf.h * sc}px`, zIndex: 3, transformOrigin: "50% 100%" });
     stage.append(ghost);
     sfx("boss");
     ghost.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 180, iterations: 4 });

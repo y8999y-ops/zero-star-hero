@@ -70,7 +70,7 @@ math/
     tasks/               動手操作的任務，一塊操作板一個檔；meta.js 是名冊
     world/               大廳的委託、寶箱、對話框
   fx/                  程式畫的像素圖和特效：主角、寵物、怪物、王、NPC；spells/、ui/、loot/、hub/
-    _drawn.js、art/    逐格手畫的墨水怪、頁頁、寵物：art/ 是圖（v4-工具/轉遊戲.py 產生，不要手改），_drawn.js 讓圖層動起來
+    _drawn.js、art/    逐格手畫的墨水怪、墨水大王、頁頁、寵物、院長：art/ 是圖（v4-工具/轉遊戲.py 產生，不要手改），_drawn.js 讓圖層動起來
   assets/              遊戲實際讀的圖（英文檔名）
     title/               標題頁的圖層（title-bg.js 疊起來、照時段換色）
     hub/                 大廳建築、地板；p/ 是小物件
