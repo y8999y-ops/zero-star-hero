@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>標題背景草稿預覽</title><style>body{margin:0;background:#111}canvas{width:100%;display:block;image-rendering:pixelated}#out{display:grid;grid-template-columns:repeat(var(--cols,1),1fr);gap:4px}</style><div id="out"></div>
+<script type="module">
+const q=new URLSearchParams(location.search), old=q.has("old"); const {titleBackground}=await import(old?"../../../../src/scenes/title-bg.js":`./${q.get("v")??"title-bg-草稿"}.js`);
+out.style.setProperty("--cols",q.get("cols")??1);
+for (const h of (q.get("hours")??"12").split(",").map(Number)) { const c=document.createElement("canvas"); c.width=384;c.height=216; out.append(c); await titleBackground(c,q.has("live")?{hour:h}:{freeze:Number(q.get("t")??4.2),hour:h}); }
+// 量整張的平均飽和度、亮度（HSV）
+window.__stat=[...document.querySelectorAll("canvas")].map(c=>{const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;let s=0,v=0,n=0,top=0;for(let i=0;i<d.length;i+=4){const a=Math.max(d[i],d[i+1],d[i+2]),b=Math.min(d[i],d[i+1],d[i+2]);s+=a?(a-b)/a:0;v+=a/255;top+=a>=254?1:0;n++}return [s/n,v/n,top/n].map(x=>+x.toFixed(4))});
+window.__done=true;
+</script></html>

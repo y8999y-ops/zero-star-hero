@@ -162,7 +162,7 @@ export function hubScene(game, { from } = {}) {
   // 遠近：天空（最慢、最淡）→ 遠處的花園樹籬（慢、淡、霧）→ 霧 → 建築和人（正常）→ 石板廣場 → 最前面的草地
   const far = el("div.hubfar", { style: { backgroundImage: `url(${BHD("mid.png")})` } });
   const haze = el("div.hubhaze");
-  const floor = el("div.hubfloor", { style: { backgroundImage: `url(${A("floor.jpg")})` } });
+  const floor = el("div.hubfloor", { style: { backgroundImage: `url(${A("floor.png")})` } });
   const label = el("div.hublabel", { hidden: true });
   // 狀態卡下面：登入的名稱或「未登入」（2026-11-26 使用者）；點了開登入
   const stu = getStudent();
@@ -293,7 +293,7 @@ export function hubScene(game, { from } = {}) {
     Object.assign(far.style, { top: `${(GY - 58) * u}px`, height: `${56 * u}px`, backgroundSize: `auto ${56 * u}px` });
     // 地板是平的（2026-11-25 使用者：3D 透視會讓地板變形）；遠近感改用顏色：後面亮、前面暗一點（樣式在 .hubfloor::after）
     // 2026-12-01 使用者：只要白色地磚、不要草地；建築看起來浮空 → 地板往上移（GY-6 → GY-16），一路鋪到畫面最下面
-    Object.assign(floor.style, { top: `${(GY - 16) * u}px`, height: "auto", bottom: "0", backgroundSize: `auto ${22 * u}px` });
+    Object.assign(floor.style, { top: `${(GY - 16) * u}px`, height: "auto", bottom: "0", backgroundSize: `auto ${72 * u}px` });      // 2026-12-22 石板重畫：一張高 72 格，剛好從這裡鋪到畫面底（U＝270）
     for (const it of items) {
       const n = it.node, im = n.tagName === "IMG" ? n : n.querySelector("img, canvas");
       if (!im) { const w = Number(n.dataset.w) * u, h = it.h * u; Object.assign(n.style, { left: `${it.x * u - w / 2}px`, top: `${it.y * u - h}px`, width: `${w}px`, height: `${h}px` }); continue; }

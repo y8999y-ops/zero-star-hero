@@ -1,6 +1,6 @@
 // 劇情動畫播放器（2026-11-25 使用者：所有的劇情都做動畫演出）。
 // 一段劇情＝一個 async 函式，拿到導演 D，照順序下指令：
-//   D.bg(圖, { filter, fade })             換背景（原圖，鋪滿；可以變灰 filter）
+//   D.bg(圖, { filter, fade, pixel })      換背景（原圖，鋪滿；可以變灰 filter）；像素圖給 pixel＝圖的寬高比：照高度對齊，1 格＝舞台 1 格，畫面比圖還寬才放大
 //   D.img(圖, { x, y, h, z, ... })          放一張原圖（建築、浮空船…）→ 回傳演員
 //   D.sprite(fn, { x, y, scale, z, ... })   放一個像素角色（fn(t) → 畫面，每秒 10 格）→ 回傳演員
 //   演員.to({ x, y, scale, alpha, rot }, 秒數, 緩動)   走位／縮放／淡入淡出（await 等它做完）
@@ -49,6 +49,7 @@ export async function playCutscene(script, { skippable = true, className = "" } 
     u = h / 216; ox = (w - 384 * u) / 2;
     fxc.width = Math.round(w); fxc.height = Math.round(h);
     for (const a of actors) a.place();
+    for (const b of bgs.querySelectorAll(".csbg[data-pixel]")) b.style.backgroundSize = w / h > Number(b.dataset.pixel) ? "cover" : "auto 100%";
     for (const g of grounds) Object.assign(g.style, { top: `${Number(g.dataset.y) * u}px`, backgroundSize: `auto ${Number(g.dataset.tile) * u}px` });
   }
   // ── 演員 ──
@@ -75,9 +76,10 @@ export async function playCutscene(script, { skippable = true, className = "" } 
 
   const D = {
     get t() { return t; }, get skipped() { return skipped; },
-    async bg(src, { filter = "", fade = 0.6, pos = "center" } = {}) {
+    async bg(src, { filter = "", fade = 0.6, pos = "center", pixel = 0 } = {}) {
       const im = el("div.csbg", { style: { backgroundImage: `url(${A(src)})`, filter, opacity: 0, backgroundPosition: pos } });
-      bgs.append(im);
+      if (pixel) { im.dataset.pixel = pixel; im.style.imageRendering = "pixelated"; }
+      bgs.append(im); layout();
       requestAnimationFrame(() => { im.style.transition = `opacity ${fade}s, filter 1.2s`; im.style.opacity = 1; });
       const olds = [...bgs.querySelectorAll(".csbg")].slice(0, -1);
       setTimeout(() => olds.forEach((o) => o.remove()), fade * 1000 + 100);

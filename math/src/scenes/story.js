@@ -27,7 +27,7 @@ const SILHOUETTE = "brightness(0) invert(0.86) sepia(0.25) hue-rotate(200deg)"; 
 export async function plaza(D, { gray = 0 } = {}) {
   const f = gray ? `grayscale(${gray}) brightness(${1 - gray * 0.25})` : "saturate(.75)";
   await D.bg("battle-hd/garden/back.jpg", { fade: 0.8, filter: f });
-  D.ground("hub/floor.jpg", GY - 8, 26);
+  D.ground("hub/floor.png", GY - 6, 72);
   D.img("hub/library.png", { x: 300, y: GY - 6, h: 112, z: 1, tint: true, pixel: true });
   D.img("hub/p/tree.png", { x: 40, y: GY, h: 64, z: 2, tint: true, pixel: true });
   D.img("hub/p/lamp.png", { x: 108, y: GY + 2, h: 48, z: 2, tint: true, pixel: true });
@@ -53,8 +53,8 @@ export async function openingStory(game, { replay = false, back = "title" } = {}
   const shipReady = new Promise((res) => { const im = new Image(); im.src = new URL("../../assets/story/ship.png", import.meta.url).href; im.decode().then(res, res); });
   const boat = (D, docked) => {
     const dx = docked ? 322 : 0;
-    const ship = D.img("story/ship.png", { x: -130 + dx, y: Y, h: H, z: 2 });
-    const front = D.img("story/ship.png", { x: -130 + dx, y: Y, h: H, z: 5, clip: "inset(79% 0 0 0)" });
+    const ship = D.img("story/ship.png", { x: -130 + dx, y: Y, h: H, z: 2, pixel: true });
+    const front = D.img("story/ship.png", { x: -130 + dx, y: Y, h: H, z: 5, clip: "inset(79% 0 0 0)", pixel: true });
     const kids = { girl: D.sprite((t) => heroWalkFrame("girl", "down", "idle", t, "#8a7cff"), { x: docked ? 164 : -158, y: deck, z: 3, px: 1.1 }),
       boy: D.sprite((t) => heroWalkFrame("boy", "down", "idle", t, "#8a7cff"), { x: docked ? 220 : -102, y: deck, z: 3, px: 1.1 }) };
     const all = [ship, front, kids.girl, kids.boy];
@@ -72,7 +72,7 @@ export async function openingStory(game, { replay = false, back = "title" } = {}
     D.fx("sparkle", 192, 90, 40);
     D.caption("在這裡，數學就是真正的魔法。");
     await D.wait(2.6);
-    await D.bg("story/dawn.jpg", { fade: 1.8 });
+    await D.bg("story/dawn.png", { fade: 1.8, pixel: 480 / 216 });
     D.caption("雲海之上，浮著一座齒輪般的島——魔數學院。");
     await D.cam({ zoom: 1.18, x: 250, y: 104 }, 3.2);
     D.cam({ zoom: 1, x: 192, y: 108 }, 1.6);
@@ -87,7 +87,7 @@ export async function openingStory(game, { replay = false, back = "title" } = {}
   if (!skippedAll) await playCutscene(async (D) => {
     root = document.querySelector(".csscr");
     await shipReady;
-    await D.bg("story/dawn.jpg", { fade: 0.01 });
+    await D.bg("story/dawn.png", { fade: 0.01, pixel: 480 / 216 });
     const { ship, front, kids, all } = boat(D, true);
     for (const a of all) a.alpha = 0;
     await Promise.all([ship.node, front.node].map((n) => n.decode?.().catch(() => {})));   // 船的圖畫好了，船和人一起出現
@@ -242,7 +242,7 @@ export async function endingStory(game) {
     me.remove();
     // ② 圖書館大廳前：兩本書合成一本
     await D.bg("battle-hd/garden/back.jpg", { fade: 1.2, filter: "grayscale(.85) brightness(.78)" });
-    D.ground("hub/floor.jpg", GY - 8, 26);
+    D.ground("hub/floor.png", GY - 6, 72);
     D.img("hub/library.png", { x: 192, y: GY - 6, h: 140, z: 1, tint: true, pixel: true });
     D.filter("grayscale(.85) brightness(.78)", 0.01);
     const bookA = D.sprite((t) => pagepageFrame("happy", t, 3), { x: 60, y: 110, z: 5, px: 1.6 }).bob(2, 3);

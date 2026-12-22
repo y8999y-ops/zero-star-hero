@@ -1,0 +1,167 @@
+# 每一列手寫成「顏色+幾格」；x3＝這列連續三次。上緣受光（中間斷一段）、下緣背光一段厚一段薄，角磨圓。甲＝最後排（矮），己＝最前排（高）
+@甲一 24 7
+j1 h17 b4 j2
+h1 b22 j1
+b23 j1 x2
+b22 s1 j1
+j1 b8 s6 b3 s4 j2
+j24
+@甲二 30 7
+j1 h10 b2 h12 b3 j2
+h1 b28 j1
+b29 j1 x2
+b28 s1 j1
+j1 s5 b9 s8 b5 j2
+j30
+@甲三 36 7
+j1 h24 b9 j2
+h2 b33 j1
+h1 b34 j1
+b35 j1
+b34 s1 j1
+j1 b5 s9 b10 s9 j2
+j36
+@乙一 28 9
+j1 h20 b5 j2
+h2 b25 j1
+h1 b26 j1
+b27 j1 x3
+b26 s1 j1
+j1 s6 b7 s12 j2
+j28
+@乙二 36 9
+j1 h12 b3 h14 b4 j2
+h1 b34 j1 x2
+b35 j1 x2
+b34 s1 j1 x2
+j1 b6 s11 b5 s11 j2
+j36
+@乙三 44 9
+j1 h30 b11 j2
+h3 b40 j1
+h1 b42 j1
+b43 j1 x3
+b42 s1 j1
+j1 s8 b13 s14 b6 j2
+j44
+@丙一 32 10
+j1 h22 b7 j2
+h2 b29 j1
+h1 b30 j1 x2
+b31 j1 x2
+b30 s1 j1 x2
+j1 b7 s15 b2 s5 j2
+j32
+@丙二 40 10
+j1 h16 b3 h14 b4 j2
+h3 b36 j1
+h1 b38 j1
+b39 j1 x3
+b38 s1 j1
+b37 s2 j1
+j1 s9 b11 s17 j2
+j40
+@丙三 48 10
+j1 h34 b11 j2
+h2 b45 j1
+h1 b46 j1 x2
+b47 j1 x2
+b46 s1 j1 x2
+j1 b10 s13 b7 s15 j2
+j48
+@丁一 36 12
+j1 h25 b7 s1 j2
+h3 b31 s1 j1
+h1 b33 s1 j1
+h1 b34 j1 x2
+b35 j1 x2
+b34 s1 j1 x2
+b32 s3 j1
+j1 s7 b8 s18 j2
+j36
+@丁二 44 12
+j2 h17 b4 h15 b4 j2
+j1 h3 b39 j1
+h2 b41 j1
+h1 b42 j1 x2
+b43 j1 x2
+b42 s1 j1 x2
+b40 s3 j1
+j1 b8 s16 b4 s13 j2
+j44
+@丁三 56 12
+j1 h38 b14 s1 j2
+h4 b50 s1 j1
+h2 b52 s1 j1
+h1 b54 j1 x2
+b55 j1 x2
+b54 s1 j1 x2
+b52 s3 j1
+j1 s11 b16 s18 b5 s3 j2
+j56
+@戊一 40 13
+j1 h27 b9 s1 j2
+h4 b34 s1 j1
+h2 b36 s1 j1
+h1 b38 j1 x3
+b39 j1 x2
+b38 s1 j1 x2
+b36 s3 j1
+j1 s8 b9 s20 j2
+j40
+@戊二 48 13
+j2 h19 b5 h15 b5 j2
+j1 h3 b42 s1 j1
+h2 b45 j1
+h1 b46 j1 x3
+b47 j1 x2
+b46 s1 j1 x2
+b43 s4 j1
+j1 b9 s17 b5 s14 j2
+j48
+@戊三 56 13
+j1 h37 b15 s1 j2
+h5 b49 s1 j1
+h2 b52 s1 j1
+h1 b54 j1 x3
+b55 j1 x2
+b54 s1 j1 x2
+b52 s3 j1
+j1 s12 b14 s21 b3 s3 j2
+j56
+@己一 48 15
+j2 h31 b12 s1 j2
+j1 h4 b41 s1 j1
+h3 b43 s1 j1
+h2 b45 j1
+h1 b46 j1 x3
+b47 j1 x2
+b46 s1 j1 x2
+b45 s2 j1
+b43 s4 j1
+j1 s10 b11 s24 j2
+j48
+@己二 56 15
+j2 h22 b6 h17 b7 j2
+j1 h5 b48 s1 j1
+h3 b51 s1 j1
+h2 b53 j1
+h1 b54 j1 x3
+b55 j1 x2
+b54 s1 j1 x2
+b53 s2 j1
+b51 s4 j1
+j1 b12 s18 b5 s18 j2
+j56
+@己三 64 15
+j2 h43 b16 s1 j2
+j1 h6 b55 s1 j1
+h3 b59 s1 j1
+h2 b61 j1
+h1 b62 j1 x3
+b63 j1 x2
+b62 s1 j1 x2
+b61 s2 j1
+b58 s5 j1
+j1 s14 b17 s24 b4 s2 j2
+j64
