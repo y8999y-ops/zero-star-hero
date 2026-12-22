@@ -1,0 +1,93 @@
+# 主島：標題頁通過的那座（title-island-v4-look），顏色往天空色退
+== 1岩0
+借 title-island/1岩/岩 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 1岩1
+借 title-island/1岩/岩面的小階和裂縫 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 2草0
+借 title-island/2草/草下影 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 2草1
+借 title-island/2草/草 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 2草2
+借 title-island/2草/草叢 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 2後樹0
+借 title-island/2後樹/左後樹 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 2後樹1
+借 title-island/2後樹/右後樹 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側塔0
+借 title-island/3側塔/左塔星 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側塔1
+借 title-island/3側塔/左塔頂 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側塔2
+借 title-island/3側塔/左塔身 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側塔3
+借 title-island/3側塔/左塔窗 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側塔4
+借 title-island/3側塔/右塔星 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側塔5
+借 title-island/3側塔/右塔頂 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側塔6
+借 title-island/3側塔/右塔身 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側塔7
+借 title-island/3側塔/右塔窗 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側塔8
+借 title-island/3側塔/小塔 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側塔9
+借 title-island/3側塔/拱橋 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側塔10
+借 title-island/3側塔/右小塔 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側屋0
+借 title-island/3側屋/左翼 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側屋1
+借 title-island/3側屋/右屋 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 3側屋2
+借 title-island/3側屋/右脊星 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 4鐘塔0
+借 title-island/4鐘塔/塔頂星 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 4鐘塔1
+借 title-island/4鐘塔/尖頂 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 4鐘塔2
+借 title-island/4鐘塔/左小尖 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 4鐘塔3
+借 title-island/4鐘塔/右小尖 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 4鐘塔4
+借 title-island/4鐘塔/山窗 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 4鐘塔5
+借 title-island/4鐘塔/金簷 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 4鐘塔6
+借 title-island/4鐘塔/塔身 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 4鐘塔7
+借 title-island/4鐘塔/鐘影 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 4鐘塔8
+借 title-island/4鐘塔/鐘面 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 4鐘塔9
+借 title-island/4鐘塔/塔窗 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 4鐘塔10
+借 title-island/4鐘塔/塔的石縫與玻璃反光 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 5左屋0
+借 title-island/5左屋/左脊星 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 5左屋1
+借 title-island/5左屋/左屋頂 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 5左屋2
+借 title-island/5左屋/左屋牆 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 5左屋3
+借 title-island/5左屋/左屋窗 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 6門館0
+借 title-island/6門館/山牆 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 6門館1
+借 title-island/6門館/三扇窗 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 6門館2
+借 title-island/6門館/金帶 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 6門館3
+借 title-island/6門館/門 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 6門館4
+借 title-island/6門館/山牆金邊 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 6門館5
+借 title-island/6門館/門館的石縫與玻璃反光 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 7樹0
+借 title-island/7樹/右樹 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 7樹1
+借 title-island/7樹/左樹 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 7樹2
+借 title-island/7樹/左塔下的樹 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k
+== 7樹3
+借 title-island/7樹/右屋前的樹 191 19 w=1,e=2,m=3,s=n,y=g,g=g,j=j,d=5,c=6,a=k,v=k,l=8,f=9,r=0,z=0,1=l,2=m,3=n,4=k

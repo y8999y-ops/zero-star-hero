@@ -137,11 +137,12 @@ export class Stage {
   /** 原圖背景：在畫布後面放 back／mid／ground 三張圖，版面照像素版的數字（1 格＝畫面高 / 216） */
   mountHD(A) {
     const host = this.cv.parentElement;
-    const box = document.createElement("div"); box.className = "bghd";
+    const box = document.createElement("div"); box.className = A.pixel ? "bghd px" : "bghd";
     // 花園：天空改用程式畫的雲海（2026-12-01 使用者：背景建築取消、雲海要有遠近層次與空氣感）
     const back = A.kind === "garden" ? cloudSeaLayer("canvas.b.sealayer", { sky: true }) : A.back.cloneNode(); back.className = back.className || "b";
     const art = document.createElement("div"); art.className = "art";
-    const mid = A.mid.cloneNode(); mid.className = "m";
+    // 像素圖的中景左右一直接下去（寬螢幕兩邊不會空一段）；AI 原圖只放一張在中間
+    const mid = A.pixel ? document.createElement("div") : A.mid.cloneNode(); mid.className = "m"; if (A.pixel) mid.style.backgroundImage = `url(${A.mid.src})`;
     const gr = document.createElement("div"); gr.className = "g"; gr.style.backgroundImage = `url(${A.ground.src})`;
     const fill = document.createElement("div"); fill.className = "gf"; fill.style.backgroundImage = `url(${A.ground.src})`;
     const tint = document.createElement("div"); tint.className = "tint";
@@ -150,7 +151,7 @@ export class Stage {
     const layout = () => {
       const h = box.clientHeight || 1, w = box.clientWidth, u = h / 216, k = A.k;
       const mw = (A.mid.naturalWidth / k) * u, mh = (A.mid.naturalHeight / k) * u, gw = (A.ground.naturalWidth / k) * u, gh = (A.ground.naturalHeight / k) * u;
-      Object.assign(mid.style, { width: `${mw}px`, height: `${mh}px`, left: `${(w - mw) / 2}px`, top: `${(A.groundTop + A.midSink) * u - mh}px` });
+      Object.assign(mid.style, { height: `${mh}px`, top: `${(A.groundTop + A.midSink) * u - mh}px` }, A.pixel ? { left: "0", right: "0", backgroundSize: `${mw}px ${mh}px`, backgroundPosition: `${(w - mw) / 2}px 0` } : { width: `${mw}px`, left: `${(w - mw) / 2}px` });
       Object.assign(gr.style, { top: `${A.groundTop * u}px`, height: `${gh}px`, backgroundSize: `${gw}px ${gh}px`, backgroundPosition: `${(w - gw) / 2}px 0` });
       Object.assign(fill.style, { top: `${A.groundTop * u + gh}px`, backgroundSize: `${gw}px ${gh}px`, backgroundPosition: `${(w - gw) / 2}px ${-gh * 0.6}px` });
       this.hdU = u;

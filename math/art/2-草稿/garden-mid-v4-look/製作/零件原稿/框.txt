@@ -1,0 +1,24 @@
+# 每個東西最外面一圈都是線：金的用 k、石頭和紫花用 q、藍花用 a、玫瑰用 R、葉和草用 z。讀檔照檔名排，這個檔最後讀
+框 星花大 j=k,y=k,g=k,w=k
+框 星花中 j=k,y=k,g=k,w=k
+框 星花小 j=k,y=k,g=k,w=k
+框 紫花大 3=q,1=q,2=q
+框 紫花小 3=q,1=q,2=q
+框 藍花 d=a,b=a
+外框 白花框 白花 z
+外框 小藍花框 小藍花 z
+框 玫瑰 P=R,Q=R
+框 花盆 s=q,w=q,e=q,m=q,j=k,y=k,g=k
+框 樹球 l=z,f=z,r=z
+框 葉莖大 l=z,f=z,r=z
+框 葉莖大右 l=z,f=z,r=z
+框 葉莖中 l=z,f=z,r=z
+框 葉莖中右 l=z,f=z,r=z
+框 葉莖小 l=z,f=z,r=z
+框 葉莖小右 l=z,f=z,r=z
+框 叢甲 l=z,f=z,r=z
+框 叢乙 l=z,f=z,r=z
+框 叢丙 l=z,f=z,r=z
+框 叢丁 l=z,f=z,r=z
+框 圓叢甲 l=z,f=z,r=z
+框 圓叢乙 l=z,f=z,r=z

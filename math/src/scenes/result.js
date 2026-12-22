@@ -15,6 +15,7 @@ import { AREA_ART } from "./map.js";
 import { icon } from "../ui-icons.js";
 import { explainBox } from "../explain-box.js";
 import { css } from "../inject-css.js";
+import { backStyle } from "../battle/areabg.js";
 // 2026-12-10 介面減字：四格數字下面的「答對、連擊、經驗、晶幣」換成圖示（名字放在提示裡）
 css("result-wrongs-12", `.wcard .wbtns { display: flex; gap: 8px; align-items: center; } .wcard .wbtns .btn { align-self: auto; } .wcard .wlearn { padding: 0 6px; } .wcard .wslot:empty { display: none; }`);
 css("result-icons", `.result2 .resstat { display: flex; flex-direction: column; align-items: center; } .result2 .resstat .uicon { margin-top: 2px; } .restags span { display: inline-flex; align-items: center; gap: 4px; } .restags .uicon { width: 18px; height: 18px; }`);
@@ -64,7 +65,7 @@ export function resultScene(game, r) {
     r.wrongs?.length ? el("button.btn", { onclick: () => { sfx("click"); wrongPanel(game, r); } }, "錯題講解", el("span.cnt", {}, String(r.wrongs.length))) : null,
     ...endButtons(game, r, again));
   const card = el("div.rescard.ui-page", {}, head, stars, statRow, tagRow, btnRow);
-  show(el("div.screen.result.result2", {}, el("div.mbg", { style: { backgroundImage: `url(${A(`battle-hd/${AREA_ART[r.gradeId] ?? "garden"}/back.jpg`)})` } }), card));
+  show(el("div.screen.result.result2", {}, el("div.mbg", { style: backStyle(AREA_ART[r.gradeId] ?? "garden") }), card));
   resultShow(r, { card, head, stars, statEls, tagRow, btnRow });
 }
 

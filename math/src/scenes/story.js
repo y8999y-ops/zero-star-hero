@@ -17,6 +17,7 @@ import { pagepageFrame } from "../../fx/pagepage.js";
 import { inkDropFrame } from "../../fx/ink-drop.js";
 import { STUDENTS } from "../world/island-life.js";
 import { inkKingTrueFrame } from "../../fx/ink-king-forms.js";
+import { areaPath, backRatio } from "../battle/areabg.js";
 
 const D_ = (text) => ({ who: "dean", name: "圓周院長", text });
 const P_ = (text) => ({ who: "page", name: "頁頁", text });
@@ -26,7 +27,7 @@ const SILHOUETTE = "brightness(0) invert(0.86) sepia(0.25) hue-rotate(200deg)"; 
 // 廣場（共鳴之井前）：花園的天空原圖、遠一點的圖書館、井、地板
 export async function plaza(D, { gray = 0 } = {}) {
   const f = gray ? `grayscale(${gray}) brightness(${1 - gray * 0.25})` : "saturate(.75)";
-  await D.bg("battle-hd/garden/back.jpg", { fade: 0.8, filter: f });
+  await D.bg(areaPath("garden", "back"), { fade: 0.8, filter: f, pixel: backRatio("garden") });
   D.ground("hub/floor.png", GY - 6, 72);
   D.img("hub/library.png", { x: 300, y: GY - 6, h: 112, z: 1, tint: true, pixel: true });
   D.img("hub/p/tree.png", { x: 40, y: GY, h: 64, z: 2, tint: true, pixel: true });
@@ -227,7 +228,7 @@ export async function endingStory(game) {
   s.flags = { ...(s.flags ?? {}), ending: true }; writeSave(s);
   await playCutscene(async (D) => {
     // ① 禁書庫：真身一圈一圈縮小，變成一滴墨水
-    await D.bg("battle-hd/vault/back.jpg", { fade: 1, filter: "grayscale(.6) brightness(.8)" });
+    await D.bg(areaPath("vault", "back"), { fade: 1, pixel: backRatio("vault"), filter: "grayscale(.6) brightness(.8)" });
     const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 110, y: 170, z: 4, px: 1.3 });
     const king = D.sprite((t) => inkKingTrueFrame("hurt", t), { x: 270, y: 176, z: 3, px: 0.75 });
     D.caption("最後一道算式成立，墨水大王一圈一圈縮小……");
@@ -241,7 +242,7 @@ export async function endingStory(game) {
     await drop.to({ alpha: 0, y: 150 }, 1);
     me.remove();
     // ② 圖書館大廳前：兩本書合成一本
-    await D.bg("battle-hd/garden/back.jpg", { fade: 1.2, filter: "grayscale(.85) brightness(.78)" });
+    await D.bg(areaPath("garden", "back"), { fade: 1.2, pixel: backRatio("garden"), filter: "grayscale(.85) brightness(.78)" });
     D.ground("hub/floor.png", GY - 6, 72);
     D.img("hub/library.png", { x: 192, y: GY - 6, h: 140, z: 1, tint: true, pixel: true });
     D.filter("grayscale(.85) brightness(.78)", 0.01);

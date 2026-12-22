@@ -11,6 +11,7 @@ import { talk } from "../world/talk.js";
 import { pagepageFrame } from "../../fx/pagepage.js";
 import { icon } from "../ui-icons.js";
 import { css } from "../inject-css.js";
+import { backStyle } from "../battle/areabg.js";
 
 // 2026-12-15 介面第三輪：四張大紙條（2×2）、像素圖示（跟個人資料同一套）；小字改成圖示＋數字
 css("library-3", `
@@ -50,7 +51,7 @@ export function libraryScene(game) {
   const spot = ([ic, variant], name, statNode, label, onclick, on = false) => el(`button.ui-slip.libspot2${on ? ".on" : ""}`, { "aria-label": label, title: label, onclick: () => { sfx("click"); onclick(); } },
     icon(ic, { variant, size: 72, cls: "libic" }), el("span.lname", {}, name), statNode);
   const root = el("div.screen.library.lib2", {},
-    el("div.mbg", { style: { backgroundImage: `url(${new URL("../../assets/battle-hd/library/back.jpg", import.meta.url).href})` } }),
+    el("div.mbg", { style: backStyle("library") }),
     el("button.btn.ui-back", { onclick: () => { sfx("click"); alive = false; game.go("map", { map: "island", from: "library" }); } }, "回大廳"),
     el("div.mtop", {}, el("span.ui-ribbon", {}, "千頁圖書館")),
     el("div.libgrid.lib3", {},

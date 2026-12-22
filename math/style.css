@@ -394,7 +394,8 @@ canvas.mgmentor { width: 80px; height: 120px; image-rendering: pixelated; }
 .bghd .b { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.6) brightness(1.03) contrast(.9); }
 .bghd .art::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(225, 233, 245, .22), rgba(225, 233, 245, .08) 55%, transparent 62%); pointer-events: none; }
 .bghd .art { position: absolute; inset: 0; }
-.bghd .m { position: absolute; filter: brightness(0.9) saturate(0.7); }
+.bghd .m { position: absolute; background-repeat: repeat-x; filter: brightness(0.9) saturate(0.7); }
+.bghd.px :is(.b, .m, .g, .gf) { image-rendering: pixelated; }      /* 逐格重畫的區域（src/battle/areabg.js） */
 .bghd .g { position: absolute; left: 0; right: 0; background-repeat: repeat-x; }
 .bghd .gf { position: absolute; left: 0; right: 0; bottom: 0; background-repeat: repeat; }
 .bghd .tint { position: absolute; inset: 0; background: rgba(70, 50, 130, 0.28); mix-blend-mode: multiply; opacity: 0; pointer-events: none; }

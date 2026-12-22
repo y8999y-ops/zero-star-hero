@@ -12,6 +12,7 @@ import { crystalBugFrame } from "../../fx/crystal-bug.js";
 import { minusShadeFrame } from "../../fx/minus-shade.js";
 import { inkKingBabyFrame } from "../../fx/ink-king-baby.js";
 import { inkKingPageFrame, inkKingGearFrame, inkKingCrystalFrame, inkKingTrueFrame } from "../../fx/ink-king-forms.js";
+import { backStyle } from "../battle/areabg.js";
 
 export const DEX = [
   { id: "ink", fn: inkDropFrame, name: "墨水滴", where: "星芽花園", text: "爆炸後第一隻成形的墨水怪。身上掛的是最簡單的題目。" },
@@ -63,7 +64,7 @@ export function dexScene(game, { pick = null } = {}) {
   }
   draw();
   show(el("div.screen.dex.dex2", {},
-    el("div.mbg", { style: { backgroundImage: `url(${new URL("../../assets/battle-hd/library/back.jpg", import.meta.url).href})` } }),
+    el("div.mbg", { style: backStyle("library") }),
     el("button.btn.ui-back", { onclick: () => { sfx("click"); game.go("library"); } }, "回圖書館"),
     el("div.mtop", {}, el("span.ui-ribbon", {}, "墨水圖鑑"), el("span.acplace", {}, `遇過 ${seen} / ${DEX.length} 種`)),
     el("div.dexbook", {}, el("div.ui-page.dexleft", {}, el("div.dexgrid2", {}, ...cards)), right)));

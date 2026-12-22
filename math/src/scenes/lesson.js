@@ -11,6 +11,7 @@ import { LESSONS, lessonExamples, ACADEMIES, ACADEMY_OF, unitStars } from "../pr
 import { writeSave } from "../save.js";
 import { icon } from "../ui-icons.js";
 import { css } from "../inject-css.js";
+import { backStyle } from "../battle/areabg.js";
 
 // 2026-12-15 介面第三輪：十張紙條各一本魔法書（封面是學院的顏色、上面是單元的符號）＋學院練習拿到的星星；
 //   下面那行學院名字拿掉（封面顏色就看得出來）；「要複習」改成錯題本的小圖示
@@ -24,8 +25,7 @@ css("lessons-3", `
 @media (max-width: 700px) { .les2 .lgrid.l3 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .les2 .l3 .lbtn .ln { font-size: 15px; } }
 `);
 
-const A = (p) => new URL(`../../assets/${p}`, import.meta.url).href;
-const BG = () => el("div.mbg", { style: { backgroundImage: `url(${A("battle-hd/library/back.jpg")})` } });
+const BG = () => el("div.mbg", { style: backStyle("library") });
 const backTo = (game, back) => (back?.scene === "academy" ? game.go("academy", { academy: back.academy }) : game.go("library"));
 
 export function lessonList(game) {

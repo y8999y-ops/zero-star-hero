@@ -283,7 +283,7 @@ autoFullscreen();
 window.__game = game;   // 開發用：在主控台看存檔
 // 先問伺服器（版本、維護、公告、數值）→ 標題頁 → 雲端登入（2026-11-30 第 2 批）
 // 啟動時先載好的圖：標題頁背景（title-bg.js）、學院大廳的地板、花園的戰鬥背景（跑條跟著走）
-const PRELOAD = ["assets/hub/floor.png", "assets/battle-hd/garden/back.jpg", "assets/battle-hd/garden/mid.png", "assets/battle-hd/garden/ground.png"];
+const PRELOAD = ["assets/hub/floor.png", "assets/battle-hd/garden/back.png", "assets/battle-hd/garden/mid.png", "assets/battle-hd/garden/ground.png"];
 const preload = async (onProgress) => {
   let n = 0;
   const one = (src) => new Promise((r) => { const im = new Image(); im.onload = im.onerror = () => { onProgress(++n / (PRELOAD.length + 1)); r(); }; im.src = src; });

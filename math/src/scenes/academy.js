@@ -11,6 +11,7 @@ import { BOARD_META, taskStatus } from "../tasks/meta.js";
 import { css } from "../inject-css.js";
 import { icon } from "../ui-icons.js";
 import { practiceCap } from "../battle/damage.js";
+import { backStyle } from "../battle/areabg.js";
 
 // 2026-12-15 介面第三輪：動手任務只剩名字 → 名字置中、紙條長高到填滿書頁（大螢幕最多 96 點，不會拉得太長）
 css("academy-3", `
@@ -75,7 +76,7 @@ export function academyScene(game, { academy = "fire" } = {}) {
   };
   draw();
   const root = el("div.screen.acscr.ac2", {},
-    el("div.mbg", { style: { backgroundImage: `url(${A(`battle-hd/${AC.area}/back.jpg`)})` } }),
+    el("div.mbg", { style: backStyle(AC.area) }),
     el("button.btn.ui-back", { onclick: () => { sfx("click"); game.go("map", { from: academy }); } }, "回大廳"),
     el("div.mtop", {}, el("span.ui-ribbon", {}, AC.name), el("span.acplace", {}, AC.place)),
     el("img.acbuild", { src: A(`hub/${AC.art}`), alt: AC.name }),

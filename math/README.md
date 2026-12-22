@@ -74,7 +74,7 @@ math/
   assets/              遊戲實際讀的圖（英文檔名）
     title/               標題頁的圖層（title-bg.js 疊起來、照時段換色）
     hub/                 大廳建築、地板；p/ 是小物件
-    battle/、battle-hd/  戰鬥背景 back、mid、ground，依區域分
+    battle/、battle-hd/  戰鬥背景 back、mid、ground，依區域分（哪一區是像素圖看 src/battle/areabg.js）
     story/、app/         劇情圖、App 圖示
   data/                questions/ 題庫（raw 原檔 → work → rewrite 改寫 → built 遊戲讀的）、quiz/ 心理測驗
   worker/、admin/      雲端存檔的伺服器、教師後台

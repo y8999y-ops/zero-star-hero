@@ -22,6 +22,7 @@ import { chaosClockFrame } from "../../fx/chaos-clock.js";
 import { inkKingPageFrame, inkKingGearFrame, inkKingCrystalFrame, inkKingTrueFrame } from "../../fx/ink-king-forms.js";
 import { crystalBugFrame } from "../../fx/crystal-bug.js";
 import { minusShadeFrame } from "../../fx/minus-shade.js";
+import { areaUrl, isPixelArea } from "../battle/areabg.js";
 
 const HD = { g1: "garden", g2: "library", g34: "clock", g56: "greenhouse", jh: "vault" };
 const FRAMES = { ink: inkDropFrame, flower: crookedFlowerFrame, king: inkKingBabyFrame, pages: scatterPageFrame, bat: doodleBatFrame, tick: chaosClockFrame, kingPage: inkKingPageFrame, kingGear: inkKingGearFrame, bug: crystalBugFrame, shade: minusShadeFrame, kingCrystal: inkKingCrystalFrame, kingTrue: inkKingTrueFrame };
@@ -49,13 +50,15 @@ export function areaScene(game, { grade = "g1" } = {}) {
   const restoring = s.flags?.restore === grade;
   const area = HD[grade];
 
-  const bg = el("div.bghd.areabg");
+  const px = !!area && isPixelArea(area), K = px ? 1 : 3;      // 像素圖 1 格＝1 像素、中景左右一直接下去；AI 原圖是 3 倍大
+  const url = (n) => `url(${areaUrl(area, n)})`;
+  const bg = el("div.bghd.areabg" + (px ? ".px" : ""));
   if (area) {
-    bg.append(el("img.b", { src: A(`battle-hd/${area}/back.jpg`), alt: "" }));
+    bg.append(el("img.b", { src: areaUrl(area, "back"), alt: "" }));
     bg.append(el("div.art"));                      // 遠景上的一層霧（樣式在 .bghd .art::before）
-    bg.append(el("img.m", { src: A(`battle-hd/${area}/mid.png`), alt: "" }));
-    bg.append(el("div.g", { style: { backgroundImage: `url(${A(`battle-hd/${area}/ground.png`)})` } }));
-    bg.append(el("div.gf", { style: { backgroundImage: `url(${A(`battle-hd/${area}/ground.png`)})` } }));
+    bg.append(px ? el("div.m", { style: { backgroundImage: url("mid") } }) : el("img.m", { src: areaUrl(area, "mid"), alt: "" }));
+    bg.append(el("div.g", { style: { backgroundImage: url("ground") } }));
+    bg.append(el("div.gf", { style: { backgroundImage: url("ground") } }));
   } else bg.style.background = `linear-gradient(${G.sky[0]}, ${G.sky[1]} 60%, ${G.ground} 61%, ${G.deep})`;
   const tint = el("div.tint"); bg.append(tint);
   const stage = el("div.areastage");
@@ -124,16 +127,16 @@ export function areaScene(game, { grade = "g1" } = {}) {
   }
 
   // 版面：跟戰鬥畫面同一套格子（高 216），寬度置中
+  const mimg = new Image(), gimg = new Image();      // 量中景、地面的大小用
   function layout() {
     const h = root.clientHeight, w = root.clientWidth, u = h / 216;
     const mid = bg.querySelector(".m"), gr = bg.querySelector(".g"), gf = bg.querySelector(".gf");
-    if (mid?.naturalWidth) {
-      const mw = (mid.naturalWidth / 3) * u, mh = (mid.naturalHeight / 3) * u;
-      Object.assign(mid.style, { width: `${mw}px`, height: `${mh}px`, left: `${(w - mw) / 2}px`, top: `${138 * u - mh}px` });
+    if (mid && mimg.naturalWidth) {
+      const mw = (mimg.naturalWidth / K) * u, mh = (mimg.naturalHeight / K) * u;
+      Object.assign(mid.style, { height: `${mh}px`, top: `${138 * u - mh}px` }, px ? { left: "0", right: "0", backgroundSize: `${mw}px ${mh}px`, backgroundPosition: `${(w - mw) / 2}px 0` } : { width: `${mw}px`, left: `${(w - mw) / 2}px` });
     }
-    const gimg = new Image(); gimg.src = gr?.style.backgroundImage.slice(5, -2) ?? "";
     if (gr && gimg.naturalWidth) {
-      const gw = (gimg.naturalWidth / 3) * u, gh = (gimg.naturalHeight / 3) * u;
+      const gw = (gimg.naturalWidth / K) * u, gh = (gimg.naturalHeight / K) * u;
       Object.assign(gr.style, { top: `${132 * u}px`, height: `${gh}px`, backgroundSize: `${gw}px ${gh}px`, backgroundPosition: `${(w - gw) / 2}px 0` });
       Object.assign(gf.style, { top: `${132 * u + gh}px`, backgroundSize: `${gw}px ${gh}px`, backgroundPosition: `${(w - gw) / 2}px ${-gh * 0.6}px` });
     }
@@ -161,7 +164,7 @@ export function areaScene(game, { grade = "g1" } = {}) {
     });
   }
   root.querySelectorAll("img").forEach((im) => { if (!im.complete) im.addEventListener("load", layout, { once: true }); });
-  const gpre = new Image(); if (area) { gpre.onload = layout; gpre.src = A(`battle-hd/${area}/ground.png`); }
+  if (area) { mimg.onload = gimg.onload = layout; mimg.src = areaUrl(area, "mid"); gimg.src = areaUrl(area, "ground"); }
   layout();
   const ro = new ResizeObserver(layout); ro.observe(root);
 

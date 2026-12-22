@@ -16,8 +16,8 @@ import { isTeacher } from "../cloud.js";
 import { confirmBox } from "../confirm.js";
 import { toast } from "../motion.js";
 import { sfx } from "../audio.js";
+import { backStyle } from "../battle/areabg.js";
 
-const A = (p) => new URL(`../../assets/${p}`, import.meta.url).href;
 /** 每一區在大廳是從哪棟建築進去的（guide.js 的小鎖照這個；星芽花園入學後一直開） */
 export const AREA_PLACE = { g1: null, g2: "library", g34: "b_clock", g56: "b_greenhouse", jh: "library" };
 /** 這一區被哪個還沒開的功能鎖住（null＝開著） */
@@ -43,7 +43,7 @@ export function mapScene(game) {
       "aria-label": lock ? `${g.area}：還沒開` : `去${g.area}`,
       onclick: () => { if (lock) { sfx("tick"); toast(lock.when ?? "還沒開放喔。"); return; } sfx("click"); game.go("area", { grade: gid }); },
     },
-      el("div.mart", { style: { backgroundImage: `url(${A(`battle-hd/${AREA_ART[gid]}/back.jpg`)})` } }, lock ? el("i.mink") : null, now ? el("span.mgo", {}, "前往") : null),
+      el("div.mart", { style: backStyle(AREA_ART[gid]) }, lock ? el("i.mink") : null, now ? el("span.mgo", {}, "前往") : null),
       el("div.mname", {}, g.area),
       el("div.mgrade", {}, g.name),
       el("div.mstars", {}, lock ? "還沒開" : done ? "已恢復色彩" : `★ ${n} / 12`));
@@ -60,7 +60,7 @@ export function mapScene(game) {
   const left = el("div.mleft", {}, exam ? el("div.mh", {}, exam) : null, el("div.mplaces", {}, ...GRADE_IDS.map(place)));
 
   show(el("div.screen.map.mapbook", {},
-    el("div.mbg", { style: { backgroundImage: `url(${A(`battle-hd/${AREA_ART[nowId] ?? "garden"}/back.jpg`)})` } }),
+    el("div.mbg", { style: backStyle(AREA_ART[nowId] ?? "garden") }),
     el("button.btn.ui-back", { onclick: () => { sfx("click"); game.go("map", { from: "menu" }); } }, "回大廳"),
     el("div.mtop", {}, el("span.ui-ribbon", {}, "學院島地圖"), el("span.mcoins", {}, coinTag(s.coins))),
     el("div.mbody.mwide", {}, left)));
