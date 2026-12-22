@@ -2,10 +2,21 @@
 
 網頁像素小遊戲，數學學習主題。跟 `game/`、`unity/` 的《轉生成星星碎片的我》是不同的遊戲，素材也不共用。
 
-- 世界觀：[docs/世界觀.md](docs/世界觀.md)（設定以這份為準）
-- 企劃書：[docs/企劃書.md](docs/企劃書.md)
-- 待辦與批次：[docs/待辦與批次.md](docs/待辦與批次.md)（接下來要做什麼、分幾批）
-- 美術提示詞：[docs/美術提示詞.md](docs/美術提示詞.md)
+線上版：https://mosu-academy.y8999y.workers.dev/math/ （推上 `main` 就自動部署）
+
+## 文件看哪一份
+
+| 想知道什麼 | 看這份 |
+|---|---|
+| 世界、角色、用詞（設定以這份為準） | [docs/世界觀.md](docs/世界觀.md) |
+| 玩法、成長、畫面流程 | [docs/企劃書.md](docs/企劃書.md) |
+| 動手操作的任務（操作板） | [docs/四年級素養任務企劃書.md](docs/四年級素養任務企劃書.md) |
+| 介面長什麼樣、改過什麼 | [docs/介面設計規範.md](docs/介面設計規範.md) |
+| 做到第幾批、接下來做什麼 | [docs/待辦與批次.md](docs/待辦與批次.md)、[docs/盤點-2026-12-02.md](docs/盤點-2026-12-02.md) |
+| 生參考圖的提示詞 | [docs/美術提示詞.md](docs/美術提示詞.md) |
+| 逐格重繪的規格和工具 | [art/2-草稿/v4-工具/做法.md](art/2-草稿/v4-工具/做法.md) |
+| 部署、教師後台、資料庫 | [docs/部署指南.md](docs/部署指南.md) |
+| 早期怎麼做出來的（到 2026-11-26） | [docs/開發歷程摘要.md](docs/開發歷程摘要.md) |
 
 ## 怎麼開
 
@@ -17,7 +28,7 @@
 - 開發用：http://localhost:5173/math/dev/transition.html 按鈕播放五個屬性的戰鬥轉場（一般／王戰）；`?attr=ice&t=0.7`（加 `&boss`）停在第 0.7 秒。
 - 主控台的 `__game` 可以看存檔、直接跳畫面，例如 `__game.go("battle", { grade: "jh", mode: "boss" })`。
 
-目前是 M1 原型＋M2 第一批：見習魔數師（fx/hero.js）已換成正式像素圖；怪物還是墨水色的 pixelfx 史萊姆、背景是暫用的色塊，之後一批一批換。美術預覽圖放在 docs/圖/。
+目前做到第 12 批，進度看 docs/待辦與批次.md。
 
 ## 題庫工具
 
@@ -31,7 +42,6 @@
 | `node tools/preview-hero.mjs out.png` | 見習魔數師預覽：女生／男生 × 各姿勢 × 五個屬性色，並檢查色數（上限 16） |
 | `node tools/preview-sprites.mjs fx/ink-drop.js inkDropFrame 12 out.png` | 角色／怪物預覽（姿勢 × 時間），並檢查色數；`POSES=idle,talk` 換姿勢 |
 | `node tools/test-generators.mjs` | 檢查計算題產生器：每個題型產生 2000 題，選項不重複、答案正確 |
-| `npm run check:maps` | 地圖自動檢查：每個門口、事件、NPC、墨水怪都走得到（推上去之前跑） |
 | `npm run sim` | 共鳴儀式模擬：三種作答習慣下五種屬性各出現幾成（目標 15～25%） |
 | `npm run typecheck` | 型別檢查（第一行有 `// @ts-check` 的檔案） |
 | `npm test` | 數值、出題、存檔的自動測試（`tests/*.test.mjs`） |
@@ -51,40 +61,33 @@
 
 ```
 math/
-  README.md          這份說明
-  docs/              世界觀、企劃書、美術提示詞（中文檔名）；圖/ 是給使用者看的預覽圖
-  data/
-    questions/
-      raw/<來源>/    下載的原始題庫，原樣不改，旁邊放 SOURCE.md（網址、授權、下載日期）
-      work/          npm run extract 讀出的原題（統一格式、初步分學年），不進 git，隨時可重產
-      rewrite/       題目情境改寫表（一批一個 json，欄位說明見裡面的 README）
-      built/         合併後給遊戲讀的 json（由 tools/ 產生，不手改）
-    quiz/            共鳴儀式（心理測驗）的題目與計分表
-  tools/             題庫轉換、測驗模擬等 node 腳本
-  src/
-    main.js          入口、切換畫面
-    data.js          屬性、學年、魔法分支、成長數值（數字都在這裡調）
-    save.js          存檔（localStorage）
-    settings.js      設定的預設值與套用（聲音、文字大小、左手模式…）
-    growth.js        經驗、等級、熟練度、數晶、錯題本、成長日記
-    audio.js         音效（瀏覽器合成器做的，不用下載檔案）
-    ui.js            建立元素、對話框、飄字
-    transition.js    戰鬥轉場（墨水→魔法陣→屬性魔法蓋滿→打開）
-    questions/       gen.js 計算題產生器、pool.js 出題與四個選項
-    battle/          battle.js 一關的流程、stage.js 戰鬥畫面、areaart.js 區域背景（拆層、墨水灰）、ambience.js 場景動態（雲、浮空島、花瓣、蝴蝶…）、spells.js 五屬性四級魔法、mathmagic.js 數學變魔法（加減乘除）與答案數字、mathmagic-more.js 其他題型的演出
-    world/           大地圖：maps.js 每張地圖的資料（能走的地方、物件、NPC、觸發點）、world.js 走路／碰撞／鏡頭／找路、talk.js NPC 對話框
-    scenes/          標題與劇情（intro.js）、開場動畫（opening.js）、共鳴儀式、大地圖（world.js）、圖書館大廳（library.js）、學院選單（map.js）、結算、設定
-  dev/               開發用頁面（魔法一覽）
-  fx/                角色與怪物的像素圖（程式畫）：_grid.js 共用畫筆、hero.js 見習魔數師、ink-drop.js 墨水滴、crooked-flower.js 歪瓣花、ink-king-baby.js 墨水大王・幼體、pagepage.js 頁頁、hero-walk.js 地圖用四方向走路圖、dean.js 圓周院長
-  art/
-    1-參考原圖/      AI 參考圖（提示詞在 docs/美術提示詞.md），依 map、battle/<區域>、chars 分
-    2-草稿/          pixel-redraw 重畫中的稿
-    3-已通過/        使用者確認過的成品（存檔紀錄）
-  assets/            遊戲實際讀的圖（英文路徑）：使用者說「接進遊戲」時，從 art/3-已通過/ 複製過來
-    battle/<區域>/   戰鬥背景 back、mid、ground（garden 星芽花園…）
-    map/island/      學院島地面、共鳴之井、碼頭、圖書館、小物件、layout.json（由 art/2-草稿/island-look/build_island.py 拼出來）
-    map/garden/      星芽花園區域地圖（由 art/2-草稿/garden-map/build_garden.py 拼出來）
-  audio/             音效與音樂
+  index.html、style.css、manifest.json、privacy.html   遊戲入口、樣式、隱私權政策
+  src/                 遊戲程式
+    main.js              入口、切換畫面；balance.js、data.js 數值；save.js 存檔；changelog.js 給玩家看的更新內容
+    scenes/              一個畫面一個檔（標題、大廳、學院、圖書館、商店、宿舍、結算…）
+    battle/              戰鬥：流程、背景、魔法、數學變魔法、傷害
+    questions/           出題（mid.js 中年級十個單元）；practice.js 是出題的總表
+    tasks/               動手操作的任務，一塊操作板一個檔；meta.js 是名冊
+    world/               大廳的委託、寶箱、對話框
+  fx/                  程式畫的像素圖和特效：主角、寵物、怪物、王、NPC；spells/、ui/、loot/、hub/
+  assets/              遊戲實際讀的圖（英文檔名）
+    hub/                 大廳建築、地板；p/ 是小物件
+    battle/、battle-hd/  戰鬥背景 back、mid、ground，依區域分
+    story/、app/         劇情圖、App 圖示
+  data/                questions/ 題庫（raw 原檔 → work → rewrite 改寫 → built 遊戲讀的）、quiz/ 心理測驗
+  worker/、admin/      雲端存檔的伺服器、教師後台
+  app/                 Android、Windows 版的打包設定（node_modules、dist 不進 git）
+  tests/、tools/、dev/ 自動測試、打包和題庫工具、開發用的檢查頁面
+  art/                 美術的製作過程，遊戲不會讀
+    1-參考原圖/          AI 產的參考圖，依 map、battle/<區域>、chars、opening 分
+    2-草稿/              正在畫、等使用者看、或通過了還沒接進遊戲的稿；<名稱>-v4-look/ 一件一個
+    3-已通過/            接進遊戲那一版的存檔
+    封存/                不再用的舊稿和舊圖，資料夾名稱前面加年月
+  docs/                文件
+    圖/<年-月>/          截圖和預覽圖，依年月放
+    封存/                停用的文件
+    教案參考/            別人的教案 PDF，只放在這台電腦
+  dist/、offline/      打包的結果，隨時可重產，不進 git
 ```
 
 ## 放檔案的規則
@@ -93,4 +96,7 @@ math/
 2. `data/questions/raw/` 只放下載的原檔，不改內容。要修題目就寫在轉換腳本或修正表裡，這樣重新下載也不會弄丟修改。
 3. `data/questions/built/` 一律由 `tools/` 產生，不手改；改完腳本就重跑一次。
 4. 每個外部來源（題庫、字型、音效）都要有 SOURCE.md，寫清楚網址、授權和下載日期。MIT 授權要保留原作者的版權聲明。
-5. 美術流程照專案根目錄的規則：參考 → 草稿 → 使用者通過，才放進 `math/art/`。
+5. 美術流程：參考原圖 → `art/2-草稿/` → 使用者看過說通過 → 說「接進遊戲」才複製到 `assets/`，同時存一份到 `art/3-已通過/`。
+6. 逐格重繪的資料夾只有手寫原稿和成品進 git；格線圖、對照圖、檢查結果能用 `v4-工具/` 重新產生，`art/2-草稿/.gitignore` 已經排除。
+7. 不再用的圖搬到 `art/封存/`，停用的文件搬到 `docs/封存/`，不要留在原地。
+8. 新的截圖、預覽圖放 `docs/圖/<年-月>/`，檔名後面加日期。
