@@ -92,6 +92,7 @@ export async function playCutscene(script, { skippable = true, className = "" } 
     img(src, o = {}) {
       const im = el("img.csimg", { src: A(src), alt: "", draggable: false });
       if (o.clip) im.style.clipPath = o.clip;
+      if (o.pixel) im.style.imageRendering = "pixelated";      // 像素圖放大不糊
       const a = actor(im, o, () => [im.naturalWidth || 100, im.naturalHeight || 100]);
       if (!im.complete) im.onload = () => a.place();
       a.tint = o.tint;

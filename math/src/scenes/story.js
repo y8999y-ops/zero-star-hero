@@ -28,11 +28,11 @@ export async function plaza(D, { gray = 0 } = {}) {
   const f = gray ? `grayscale(${gray}) brightness(${1 - gray * 0.25})` : "saturate(.75)";
   await D.bg("battle-hd/garden/back.jpg", { fade: 0.8, filter: f });
   D.ground("hub/floor.jpg", GY - 8, 26);
-  D.img("hub/library.png", { x: 300, y: GY - 6, h: 112, z: 1, tint: true });
+  D.img("hub/library.png", { x: 300, y: GY - 6, h: 112, z: 1, tint: true, pixel: true });
   D.img("hub/p/tree.png", { x: 40, y: GY, h: 64, z: 2, tint: true });
   D.img("hub/p/lamp.png", { x: 108, y: GY + 2, h: 46, z: 2, tint: true });
   if (gray) D.filter(f, 0.01);
-  return D.img("hub/well.png", { x: 192, y: GY + 8, h: 84, z: 3, tint: true });
+  return D.img("hub/well.png", { x: 192, y: GY + 8, h: 84, z: 3, tint: true, pixel: true });
 }
 export const GY = 150;   // 廣場的地面線（對話框在下面，人要站在它上面）
 
@@ -243,7 +243,7 @@ export async function endingStory(game) {
     // ② 圖書館大廳前：兩本書合成一本
     await D.bg("battle-hd/garden/back.jpg", { fade: 1.2, filter: "grayscale(.85) brightness(.78)" });
     D.ground("hub/floor.jpg", GY - 8, 26);
-    D.img("hub/library.png", { x: 192, y: GY - 6, h: 140, z: 1, tint: true });
+    D.img("hub/library.png", { x: 192, y: GY - 6, h: 140, z: 1, tint: true, pixel: true });
     D.filter("grayscale(.85) brightness(.78)", 0.01);
     const bookA = D.sprite((t) => pagepageFrame("happy", t, 3), { x: 60, y: 110, z: 5, px: 2 }).bob(2, 3);
     const bookB = D.sprite((t) => pagepageFrame("idle", t, 3), { x: 324, y: 110, z: 5, px: 2 }).bob(2, 3);

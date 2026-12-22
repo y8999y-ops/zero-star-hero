@@ -1,9 +1,10 @@
 // 學院全景（使用者 2026-11-25：改成 2D 橫版、不要大地圖、點選就好；背景、建築、小物件用 AI 原圖）。
 // 一張可以左右滑的學院橫幅：天空（會比前景慢一點，有遠近感）→ 樹籬 → 建築一排 → 石板路。
 // 點建築、點人、點地上的東西就觸發：許願、院長、書頁、寶箱、墨水小點、布告欄、溫室盆栽；五座學院點了直接進去練數學（scenes/academy.js）。
-// 版面單位：畫面高 270 格（跟以前的地圖畫面一樣），1 格＝畫面高 / 270。建築和小物件是原圖平滑縮小；人物、怪物是程式畫的像素（放大、方方的）。
+// 版面單位：畫面高 270 格（跟以前的地圖畫面一樣），1 格＝畫面高 / 270。建築是逐格重畫的像素（2026-12-22，1 個像素＝1 格，會動，見 hub-live.js）；小物件是原圖平滑縮小；人物、怪物是程式畫的像素（放大、方方的）。
 
 import { cloudSeaLayer } from "../cloudsea.js";
+import { hubLive } from "../hub-live.js";
 import { countUp, celebrate } from "../motion.js";
 import { uiFx, sparkAt, chestAt, ramp8 } from "../ui-fx.js";
 import { drawObjGlow } from "../objglow.js";
@@ -48,30 +49,30 @@ export { mainQuest };
 const U = 270;                 // 畫面高幾格
 const GY = 214;                // 建築站的線（石板廣場的後緣）；下面一直到畫面底都是地面（石板廣場→草地），不會空
 // 2026-11-26 使用者：建築往下 15%（192 → 232），建築之間的間隔加 15%（所有東西的 x 乘 SP）
-// 2026-12-01 使用者：鏡頭往下移一點、建築在畫面中間（232 → 214）；建築放大 20%（BS）、間隔也放大 20%（SP 1.15 → 1.38）
-const SP = 1.38, BS = 1.2;
+// 2026-12-01 使用者：鏡頭往下移一點、建築在畫面中間（232 → 214）；建築放大 20%、間隔也放大 20%（SP 1.15 → 1.38）
+const SP = 1.38;
 const A = (n) => new URL(`../../assets/hub/${n}`, import.meta.url).href;
 const BHD = (n) => new URL(`../../assets/battle-hd/garden/${n}`, import.meta.url).href;
 
 // 建築：由左到右（浮空船碼頭上岸 → 生活區 → 廣場 → 千頁圖書館 → 五座學院 → 溫室 → 鐘塔 → 花園入口）
 // 2026-11-25 使用者：太擠 → 建築之間留 60～110 格的空地，小物件減少，只放有理由的
-// x：建築中心；h：高幾格；dy：往下沉幾格（圖的底部有地基、草地）
+// x：建築中心；w、h：寬高幾格（＝圖的像素，照放大 20% 後的大小重畫的）；dy：往下沉幾格（圖的底部有地基、草地）
 // 建築大小分三級（2026-12-01 使用者：大小沒有平衡）：地標（圖書館、鐘塔）約 160～170；五座學院約 112～128（細高的塔高一點、寬的矮一點，看起來一樣大）；
-//   小建築（宿舍、商店、井、溫室、碼頭）約 98～104
+//   小建築（宿舍、商店、井、溫室、碼頭）約 98～104（以上是放大 20% 前的高度）
 const BUILDINGS = [
-  { id: "ship", art: "dock.png", name: "浮空船碼頭", x: 100, h: 104, dy: 14 },
-  { id: "b_dorm", art: "dorm.png", name: "宿舍", x: 257, h: 100, dy: 8 },
-  { id: "b_shop", art: "shop.png", name: "學院商店", x: 385, h: 100, dy: 8 },
-  { id: "well", art: "well.png", name: "共鳴之井", x: 520, h: 98, dy: 16 },
-  { id: "library", art: "library.png", name: "千頁圖書館", x: 750, h: 160, dy: 10 },
-  { id: "b_fire", art: "fire.png", name: "大數運算", x: 935, h: 128, dy: 8 },
-  { id: "b_water", art: "water.png", name: "分數與小數", x: 1070, h: 116, dy: 10 },
-  { id: "b_ice", art: "ice.png", name: "除法與四則", x: 1222, h: 116, dy: 10 },
-  { id: "b_forest", art: "forest.png", name: "圖形與測量", x: 1380, h: 112, dy: 10 },
-  { id: "b_thunder", art: "thunder.png", name: "估算與規律", x: 1530, h: 126, dy: 8 },
-  { id: "b_greenhouse", art: "greenhouse.png", name: "分晶溫室", x: 1670, h: 98, dy: 10 },
-  { id: "b_clock", art: "clock.png", name: "刻度鐘塔", x: 1810, h: 168, dy: 8 },
-  { id: "toGarden", art: "p/rosearch.png", name: "星芽花園", x: 1930, h: 80, dy: 4 },
+  { id: "ship", art: "dock.png", name: "浮空船碼頭", x: 100, w: 157, h: 125, dy: 14 },
+  { id: "b_dorm", art: "dorm.png", name: "宿舍", x: 257, w: 111, h: 120, dy: 8 },
+  { id: "b_shop", art: "shop.png", name: "學院商店", x: 385, w: 110, h: 120, dy: 8 },
+  { id: "well", art: "well.png", name: "共鳴之井", x: 520, w: 99, h: 118, dy: 16 },
+  { id: "library", art: "library.png", name: "千頁圖書館", x: 750, w: 229, h: 192, dy: 10 },
+  { id: "b_fire", art: "fire.png", name: "大數運算", x: 935, w: 94, h: 154, dy: 8 },
+  { id: "b_water", art: "water.png", name: "分數與小數", x: 1070, w: 165, h: 139, dy: 10 },
+  { id: "b_ice", art: "ice.png", name: "除法與四則", x: 1222, w: 146, h: 139, dy: 10 },
+  { id: "b_forest", art: "forest.png", name: "圖形與測量", x: 1380, w: 165, h: 134, dy: 10 },
+  { id: "b_thunder", art: "thunder.png", name: "估算與規律", x: 1530, w: 103, h: 151, dy: 8 },
+  { id: "b_greenhouse", art: "greenhouse.png", name: "分晶溫室", x: 1670, w: 140, h: 118, dy: 10 },
+  { id: "b_clock", art: "clock.png", name: "刻度鐘塔", x: 1810, w: 94, h: 202, dy: 8 },
+  { id: "toGarden", art: "p/rosearch.png", name: "星芽花園", x: 1930, h: 96, dy: 4 },
 ];
 const PW = 2010;               // 橫幅全長（格）。2026-11-25 使用者：房子靠近一點、無關的小裝飾拿掉
 const DECOR = [];
@@ -126,7 +127,8 @@ canvas.glock { width: 14px; height: 20px; image-rendering: pixelated; flex: none
 html:not(.reducemo) .gnew { animation: gnewpop 1.1s ease-in-out infinite alternate; }
 @keyframes gnewpop { to { transform: scale(1.15); } }
 .hubb.glocked img { filter: saturate(.5) brightness(.9) drop-shadow(0 4px 3px rgba(20, 14, 40, .35)); }
-.hubb.glocked:hover img, .hubb.glocked:active img { filter: saturate(.6) brightness(.95) drop-shadow(0 0 4px #c9bdf0); }
+.hubb.glocked .hublive { filter: saturate(.5) brightness(.9); }
+.hubb.glocked:hover img, .hubb.glocked:active img, .hubb.glocked:hover .hublive, .hubb.glocked:active .hublive { filter: saturate(.6) brightness(.95) drop-shadow(0 0 4px #c9bdf0); }
 .hubb.glocked .hubname { color: #c9bdf0; }
 /* 點建築時上方的名字：窄畫面「下一步」在第二排，名字往下放，不疊到提示列（審查 2026-12-02，667 寬長句會疊到） */
 @media (max-width: 780px) { .hubscr .hublabel { top: max(108px, calc(env(safe-area-inset-top) + 102px)); } }
@@ -140,9 +142,9 @@ button.questbar:not(:disabled):active { filter: brightness(.9); }
 .questbar .qchev { flex: none; color: #f2c24a; font-size: 13px; padding: 0 4px 0 2px; }
 html:not(.reducemo) .questbar .qchev { animation: qchev 1s ease-in-out infinite alternate; }
 @keyframes qchev { to { transform: translateX(3px); } }
-html:not(.reducemo) .hubb.gflash img { animation: gflash .5s ease-in-out 3; }
+html:not(.reducemo) .hubb.gflash img, html:not(.reducemo) .hubb.gflash .hublive { animation: gflash .5s ease-in-out 3; }
 @keyframes gflash { 50% { filter: drop-shadow(0 0 14px #fff3b0) drop-shadow(0 0 6px #f2c24a) brightness(1.2); } }
-html.reducemo .hubb.qtarget img { animation: none; filter: drop-shadow(0 0 8px #fff3b0) drop-shadow(0 0 3px #f2c24a); }
+html.reducemo .hubb.qtarget img, html.reducemo .hubb.qtarget .hublive { animation: none; filter: drop-shadow(0 0 8px #fff3b0) drop-shadow(0 0 3px #f2c24a); }
 html.reducemo .qarrow { animation: none; }
 `);
 
@@ -221,8 +223,7 @@ export function hubScene(game, { from } = {}) {
   for (const b of BUILDINGS) {
     const n = el("button.hubb", { "aria-label": b.name, "data-id": b.id }, img(b.art), el("span.hubname.gname", {}, b.name));
     n.addEventListener("click", (e) => tap(e, b));
-    put(n, b.x, b.h * BS, GY + b.dy, 10);
-    if (b.id === "well") glow(n, b.x, GY + b.dy, 10, "altarOn", "#ffb428");      // 共鳴之井：光點從井邊往上流
+    put(n, b.x, b.h, GY + b.dy, 10); b.node = n;
   }
   for (const [src, x, h, front] of DECOR) put(img(src, ".hubd"), x, h, GY + (front ? 16 : 2), front ? 30 : 5);
 
@@ -349,7 +350,7 @@ export function hubScene(game, { from } = {}) {
     qbar.disabled = !Q.target;
     world.querySelectorAll(".qtarget").forEach((n) => n.classList.remove("qtarget"));
     const tb = BUILDINGS.find((x) => x.id === Q.target);
-    if (tb) { arrowIt.x = tb.x * SP; arrowIt.y = GY + tb.dy - tb.h * BS - 2; bNode(tb.id)?.classList.add("qtarget"); }
+    if (tb) { arrowIt.x = tb.x * SP; arrowIt.y = GY + tb.dy - tb.h - 2; bNode(tb.id)?.classList.add("qtarget"); }
     else if (Q.target === "quest") { arrowIt.x = BOARD_X * SP; arrowIt.y = GY + 4 - 44 - 2; boardImg.classList.add("qtarget"); }
     else if (Q.target === "pets" && petSp) { arrowIt.x = PET_X * SP; arrowIt.y = GY + 22 - petSp.top - 8; petSp.n.classList.add("qtarget"); }
     arrow.hidden = !(tb || Q.target === "quest" || (Q.target === "pets" && petSp));
@@ -381,10 +382,13 @@ export function hubScene(game, { from } = {}) {
   function frame(now) {
     if (!running || !root.isConnected) { stop(); return; }
     const dt = Math.min(0.1, (now - last) / 1000); last = now; t += dt; acc += dt;
+    live(t);
     if (acc > 1 / 8) { acc = 0; for (const sp of sprites) drawSprite(sp, t); drawGlows(t); }
     requestAnimationFrame(frame);
   }
   for (const sp of sprites) drawSprite(sp, 0);
+  // 十二棟建築的動態：各走各的時間、輪流做大動作（hub-live.js）
+  const live = hubLive(BUILDINGS.filter((b) => b.w).map((b) => ({ node: b.node, art: b.art.slice(0, -4), x: b.x * SP, w: b.w })), { view: () => [pan.scrollLeft / u, (pan.scrollLeft + app.clientWidth) / u], still: reduced() });
   requestAnimationFrame(frame);
   function stop() { running = false; window.removeEventListener("resize", onResize); window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); if (current === api) current = null; }
   const api = { stop };

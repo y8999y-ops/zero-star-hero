@@ -418,7 +418,10 @@ canvas.mgmentor { width: 80px; height: 120px; image-rendering: pixelated; }
 .hubworld > * { position: absolute; }
 .hubb, .hubp { background: none; border: 0; padding: 0; margin: 0; cursor: pointer; min-height: 0; border-image: none !important; box-shadow: none !important; }
 .hubb img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 3px rgba(20, 14, 40, .35)); transition: filter .15s, transform .15s; }
-.hubb:active img, .hubb:hover img { filter: drop-shadow(0 0 6px #fff3b0) brightness(1.06); }
+/* 建築的動態（hub-live.js）：畫布比按鈕大一圈（煙、火星、閃電會飄出去），靜態圖藏起來只留大小 */
+.hubb.live img { visibility: hidden; }
+.hublive { position: absolute; max-width: none; pointer-events: none; image-rendering: pixelated; transition: filter .15s; }
+.hubb:active img, .hubb:hover img, .hubb:active .hublive, .hubb:hover .hublive { filter: drop-shadow(0 0 6px #fff3b0) brightness(1.06); }
 .hubname { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; padding: 1px 8px; color: #fff3c4; background: rgba(23, 18, 42, .78); border-radius: 8px; pointer-events: none; text-shadow: 0 1px 0 #000; }
 .hubd { pointer-events: none; filter: drop-shadow(0 3px 2px rgba(20, 14, 40, .3)); }
 .hubd.hubtap { pointer-events: auto; cursor: pointer; }
@@ -449,7 +452,7 @@ canvas.mgmentor { width: 80px; height: 120px; image-rendering: pixelated; }
 #app:has(.acscr) { padding: 0; }
 .screen.acscr { position: relative; height: 100%; overflow: hidden; padding: 0; }
 .acbg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: saturate(.5) brightness(.75) blur(2px); transform: scale(1.04); }
-.acbuild { position: absolute; left: 2%; bottom: 4%; height: 82%; max-width: 44%; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(10, 6, 24, .5)); }
+.acbuild { position: absolute; left: 2%; bottom: 4%; height: 82%; max-width: 44%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 6px 6px rgba(10, 6, 24, .5)); }
 .acpanel { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 10px; bottom: 10px; width: min(54%, 560px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--panel); border-radius: 10px; }
 .acname { margin: 0; display: flex; align-items: baseline; gap: 10px; }
 .acschool { font-size: 13px; color: var(--gold); }
@@ -579,7 +582,7 @@ canvas.mgmentor { width: 80px; height: 120px; image-rendering: pixelated; }
 .questbar .qgo { flex: none; white-space: nowrap; }
 .qarrow { color: #f2c24a; font-size: 26px; line-height: 1; text-align: center; text-shadow: 0 2px 0 #120d22, 0 0 8px #fff3b0; pointer-events: none; animation: qbob 1s ease-in-out infinite; }
 @keyframes qbob { 50% { transform: translateY(8px); } }
-.hubb.qtarget img { animation: qglow 1.6s ease-in-out infinite; }
+.hubb.qtarget img, .hubb.qtarget .hublive { animation: qglow 1.6s ease-in-out infinite; }
 @keyframes qglow { 50% { filter: drop-shadow(0 0 10px #fff3b0) drop-shadow(0 0 4px #f2c24a) brightness(1.08); } }
 .hubpan.locked { overflow-x: hidden; touch-action: none; }
 /* 怪物個性：選項換位置、被塗黑 */
@@ -1427,7 +1430,7 @@ html:not(.reducemo) .areaunit.next .areatag { animation: atagbob .8s ease-in-out
 
 /* ── 商店：背景是商店的圖、店名緞帶、左邊書頁放試穿的主角、右邊書頁＋索引標籤、每一樣東西是一張紙條 ── */
 .screen.shop.shop2 { position: relative; display: block; padding: 0; height: 100%; overflow: hidden; }
-.shopbg { position: absolute; inset: 0; background: #2a2244 center 30% / cover no-repeat; image-rendering: pixelated; filter: brightness(.38) saturate(.8); }
+.shopbg { position: absolute; inset: 0; background: #2a2244 center 30% / cover no-repeat; filter: brightness(.38) saturate(.8); }
 .shop2 .shophead { position: absolute; left: 0; right: 0; top: 8px; z-index: 2; display: block; text-align: center; pointer-events: none; }
 .shop2 .shophead .stitle { color: #fff; }
 .shop2 .shopr { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 0; display: flex; align-items: center; gap: 8px; pointer-events: auto; }
@@ -1528,7 +1531,7 @@ button.shopleft2:active { filter: brightness(.95); }
 /* ── 介面重新設計第 3 批（2026-12-03）：學院、任務練習、魔法教室 ── */
 .acplace { display: inline-block; vertical-align: top; margin: 6px 0 0 8px; padding: 2px 10px; background: #120d22cc; border: 2px solid #f2c24a; border-radius: 999px; color: #fff3b0; font-weight: 700; font-size: 13px; }
 /* 學院：左邊建築、右邊一張書頁 */
-.ac2 .acbuild { left: 2%; bottom: 3%; height: 76%; max-width: 40%; z-index: 1; }
+.ac2 .acbuild { left: 2%; bottom: 3%; height: 76%; max-width: 36%; object-position: 50% 100%; z-index: 1; }
 .ac2 .acpanel { right: max(12px, env(safe-area-inset-right)); top: 58px; bottom: max(10px, env(safe-area-inset-bottom)); width: min(56%, 600px); background: none; border-radius: 0; padding: 0 2px; gap: 8px; overflow-y: auto; z-index: 1; color: #2a1b10; scrollbar-width: thin; }
 .acsec { display: flex; flex-direction: column; gap: 6px; }
 .ach { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; color: #2a1b10; }
