@@ -1,0 +1,4 @@
+interface:
+  display_name: "像素重繪 V3 · 立體光影與材質"
+  short_description: "依生成原圖重建體積、材質與自然過渡，保留有限色盤與清晰的像素輪廓"
+  default_prompt: "請用 $pixel-redraw-v3 依原圖和遊戲格重繪，逐次確認形體、光照、材質與空間，並排比較上一稿和新稿。"

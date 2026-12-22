@@ -1,0 +1,4 @@
+interface:
+  display_name: "像素重繪 V4 · 明暗二分與視覺主次"
+  short_description: "從原圖建立明暗二分稿，用完整大色塊表現體積與材質，控制細節密度"
+  default_prompt: "請用 $pixel-redraw-v4 依原圖逐構件重繪，先建立視覺主次和明暗二分，保留可檢視的二分稿，再用有限色盤完成像素稿。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "像素素材重繪 v2"
+  short_description: "從原圖讀回像素，依構件重排內外輪廓，精簡材質色階並比較前後版本"
+  default_prompt: "用 $pixel-redraw-v2 依生成原圖重新判讀輪廓、接縫與材質，做有限色盤試稿，和上一版並排。"
