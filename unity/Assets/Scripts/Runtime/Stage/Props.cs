@@ -294,7 +294,7 @@ namespace ZeroStar
             var c = t.GetPixels32(); int W = t.width, H = t.height; var list = new List<(int, int, int[])>();
             for (int cell = 0; cell + 24 <= W; cell += 24)
             {
-                int xa = 99, xb = -1, ya = 99, yb = -1;
+                int xa = int.MaxValue, xb = -1, ya = int.MaxValue, yb = -1;   // 2026-12-22：原本從 99 開始，第 100 格以後的草會連隔壁的一起切進來，浮在平台外面
                 for (int y = 0; y < H; y++) for (int x = cell; x < cell + 24; x++) if (c[(H - 1 - y) * W + x].a > 0) { xa = Math.Min(xa, x); xb = Math.Max(xb, x); ya = Math.Min(ya, y); yb = Math.Max(yb, y); }
                 if (xb < 0 || yb - ya + 1 > 14) continue;
                 int w = xb - xa + 1, h = yb - ya + 1; var lum = new List<int>();
