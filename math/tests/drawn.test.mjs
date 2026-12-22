@@ -6,6 +6,7 @@ import { inflateSync } from "node:zlib";
 import { drawn, Cel } from "../fx/_drawn.js";
 
 const FIGS = { "ink-drop": "ink-drop", "crooked-flower": "ink-flower", "minus-shade": "ink-shade", "scatter-page": "ink-page", "doodle-bat": "ink-bat", "chaos-clock": "ink-clock", "crystal-bug": "ink-bug", "pagepage-0": "pagepage", "pagepage-1": "pagepage-1", "pagepage-2": "pagepage-2", "pagepage-3": "pagepage-3" };
+for (const k of ["fire", "water", "ice", "forest", "thunder"]) for (const s of ["egg", 0, 1, 2]) FIGS[`pet-${k}-${s}`] = `pet-${k}-${s}`;
 
 /** 讀 8 位元 RGBA 的 PNG（通過的成品圖都是這種） */
 function readPng(file) {

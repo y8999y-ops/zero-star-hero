@@ -147,20 +147,20 @@ export function profilePanel(game, tab = "me", onClose) {
 // 點一下圖示說它是什麼（不在畫面上放字標籤）
 const tip = (node, text) => { node.title = text; node.setAttribute("role", "img"); node.setAttribute("aria-label", text); node.addEventListener("click", (e) => { e.stopPropagation(); toast(text, { ms: 1800 }); }); return node; };
 
-// 主角＋帶出門的寵物（跟換裝室同一套：腳底同一條線、整數倍放大）；點主角轉一圈、點寵物開心
+// 主角＋帶出門的寵物（跟換裝室同一套：腳底同一條線、整數倍放大；寵物的圖比主角細一倍，所以畫布 1 格＝寵物 1 格、主角 1 格畫 2×2）；點主角轉一圈、點寵物開心
 function heroStage(s) {
   const P = petsOf(s), petId = P.active && P.have[P.active] ? P.active : null, petLv = petId ? P.have[petId].lv : 1;
-  const GW = petId ? 92 : 44, GH = 60, FOOT = 57, HERO_X = petId ? 72 : 22, PET_X = 30;
+  const GW = petId ? 176 : 88, GH = 120, FOOT = 114, HERO_X = petId ? 142 : 44, PET_X = 56;
   const cv = el("canvas.pstagecv", { width: GW, height: GH });
   const g = cv.getContext("2d"), img = g.createImageData(GW, GH), u32 = new Uint32Array(img.data.buffer);
-  const blit = (f, fx, fy) => { for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const v = f.px[y * f.w + x]; if (!v) continue; const X = fx - f.ox + x, Y = fy - f.oy + y; if (X >= 0 && Y >= 0 && X < GW && Y < GH) u32[Y * GW + X] = v; } };
+  const blit = (f, fx, fy, k = 1) => { for (let y = 0; y < f.h * k; y++) for (let x = 0; x < f.w * k; x++) { const v = f.px[Math.floor(y / k) * f.w + Math.floor(x / k)]; if (!v) continue; const X = fx - f.ox * k + x, Y = fy - f.oy * k + y; if (X >= 0 && Y >= 0 && X < GW && Y < GH) u32[Y * GW + X] = v; } };
   const DIRS = ["down", "right", "up", "left"];
   let dir = 0, happyAt = -9, now = 0;
   const draw = (t) => {
     u32.fill(0);
-    for (const [cx, rx] of [[HERO_X, 9], ...(petId ? [[PET_X, 13]] : [])]) for (let x = -rx; x <= rx; x++) for (const dy of [0, 1]) { if (dy && Math.abs(x) > rx - 3) continue; u32[(FOOT + dy) * GW + cx + x] = 0x40000000; }
+    for (const [cx, rx] of [[HERO_X, 18], ...(petId ? [[PET_X, 26]] : [])]) for (let x = -rx; x <= rx; x++) for (const dy of [0, 1, 2, 3]) { if (dy > 1 && Math.abs(x) > rx - 6) continue; u32[(FOOT + dy) * GW + cx + x] = 0x40000000; }
     if (petId) { const h = t - happyAt < 0.8; blit(petFrame(petId, formOf(petLv), h ? "happy" : "idle", h ? t - happyAt : t), PET_X, FOOT + 1); }
-    blit(heroWalkFrame(s.look ?? "girl", DIRS[dir], "idle", t, ATTRS[s.attr]?.color ?? "#8a7cff"), HERO_X, FOOT + 1);
+    blit(heroWalkFrame(s.look ?? "girl", DIRS[dir], "idle", t, ATTRS[s.attr]?.color ?? "#8a7cff"), HERO_X, FOOT + 2, 2);
     g.putImageData(img, 0, 0);
   };
   const box = el("div.pstage", {}, cv);

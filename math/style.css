@@ -1336,7 +1336,7 @@ html:not(.reducemo) .petheart { animation: petheart 1.4s ease-out both; }
 .petstage.flash::before { content: ""; position: absolute; inset: 0; background: #fff; pointer-events: none; opacity: 0; }
 html:not(.reducemo) .petstage.flash::before { animation: petflash .7s ease-out; }
 @keyframes petflash { 0% { opacity: .9; } 100% { opacity: 0; } }
-@media (max-height: 420px) { .petstage { width: 160px; height: 136px; } .petstage .pxcv.big { zoom: .8; } .petslot { height: 72px; } .petslot .pxcv.small { zoom: .85; } }
+@media (max-height: 420px) { .petstage { width: 160px; height: 136px; } .petslot { height: 72px; } .petslot .pxcv.small { zoom: .85; } }
 
 /* ══ 介面重新設計（2026-12-03 第 1 批；規範在 docs/介面設計規範.md；圖在 src/ui-art.js） ══ */
 /* 一般按鈕改成羊皮紙標籤：字是深咖啡色。深色底上的小鈕（戰鬥裡的選項、喇叭）用 .dark */

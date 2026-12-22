@@ -19,7 +19,7 @@ import { uiZoom } from "../ui-scale.js";
 import { css } from "../inject-css.js";
 import { heroWalkFrame } from "../../fx/hero-walk.js";
 import { pagepageFrame } from "../../fx/pagepage.js";
-import { petFrame } from "../../fx/pets.js";
+import { petFrame, petBox } from "../../fx/pets.js";
 import { ATTRS } from "../data.js";
 import { pagePageLevel, addExp } from "../growth.js";
 import { petsOf, formOf, feed, FOODS, petName, PET } from "../pets.js";
@@ -37,7 +37,7 @@ const TROPHY = ["g1", "g2", "g34", "g56", "jh"];
 // 家具在房間裡畫多高（房間座標）＝圖的格數，1 個像素＝房間 1 格；寬度照原圖比例，最寬 46
 const FURN_H = { f_books: 34, f_urn: 38, f_crystal: 42, f_scope: 40, f_lamp: 48, f_planter: 32 };
 // 陽台：木頭地板 8×2 格（給寵物走），盆栽在左下、食盆在右下
-const BAL = { cols: 8, rows: 2, x0: 40, y0: 106, cw: 34, rh: 36, pot: { x: 0, y: 1 }, bowl: { x: 6, y: 1 } };
+const BAL = { cols: 8, rows: 2, x0: 40, y0: 106, cw: 34, rh: 36, pot: { x: 0, y: 1 }, bowl: { x: 7, y: 1 } };       // 食盆在最右邊：寵物不會站到它後面擋住
 const DOOR = { x: 264, y: 18, w: 32, h: 56 };         // 房間右邊牆上的陽台門
 const BDOOR = { x: 4, y: 48, w: 32, h: 56 };          // 陽台左邊回房間的門
 
@@ -170,7 +170,7 @@ export async function dormScene(game) {
       const p = mkPet(P.active, "room", cell); place(p); pets.room.push(p);
     }
     ids.filter((id) => id !== P.active).forEach((id, i) => {
-      const want = { x: 1 + ((i * 2) % 6), y: i % 2 ? 1 : 0 };
+      const want = { x: 1 + ((i * 2) % 8), y: i % 2 ? 1 : 0 };
       const p = mkPet(id, "balcony", balCellNear(want.x, want.y) ?? want);
       place(p); pets.balcony.push(p);
     });
@@ -201,7 +201,7 @@ export async function dormScene(game) {
     for (let k = 0; k < 8; k++) {
       const t = { x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * rows) };
       if ((t.x === p.cell.x && t.y === p.cell.y) || !stand(t.x, t.y)) continue;
-      if (pets[p.where].some((q) => q !== p && ((q.cell.x === t.x && q.cell.y === t.y) || (q.path.at(-1)?.x === t.x && q.path.at(-1)?.y === t.y)))) continue;   // 不跟別隻擠同一格
+      if (pets[p.where].some((q) => q !== p && (q.cell.x === t.x || q.path.at(-1)?.x === t.x))) continue;   // 不跟別隻站同一直行（前後排會疊在一起）
       const path = findPath(cols, rows, free, p.cell, t);
       if (path && path.length > 1) { p.path = path.slice(1); p.state = "walk"; return; }
     }
@@ -213,7 +213,7 @@ export async function dormScene(game) {
       const n = p.path[0];
       if (!n) { p.state = "idle"; p.until = now + 1500 + Math.random() * 2500; p.rush = false; const f = p.onArrive; p.onArrive = null; f?.(); return; }
       const room = p.where === "room", tx = room ? cellX(n.x) : bx(n.x), ty = room ? cellFoot(n.y) : bfoot(n.y);
-      const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = (p.rush ? 64 : 22) * dt;   // 跑去吃東西比較快
+      const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = (p.rush ? 64 : 16) * dt;   // 跑去吃東西比較快
       if (Math.abs(dx) > 0.5) p.flip = dx < 0;
       if (d <= v) { p.x = tx; p.y = ty; p.cell = n; p.path.shift(); } else { p.x += (dx / d) * v; p.y += (dy / d) * v; }
       return;
@@ -281,18 +281,20 @@ export async function dormScene(game) {
     c.drawImage(im, b.x, b.y, b.w, b.h);
     c.restore();
   }
+  // 寵物的圖比房間細一倍：1 格大約房間的半格。取「畫布像素」的整數倍，眼睛才不會一格寬一格窄
+  const petScale = () => Math.max(1, Math.round(K * 0.55)) / K;
   function drawPet(p, now) {
-    const e = petSprite(p, now), f = e.f;
+    const e = petSprite(p, now), f = e.f, q = petScale();
     c.fillStyle = "#00000040"; c.fillRect(Math.round(p.x) - 9, Math.round(p.y) - 1, 18, 3); c.fillRect(Math.round(p.x) - 6, Math.round(p.y) + 2, 12, 1);
     c.save();
     const X = Math.round(p.x), Y = Math.round(p.y);
     if (p.flip) { c.translate(X * 2, 0); c.scale(-1, 1); }
-    c.drawImage(e.cv, X - f.ox, Y - f.oy);
+    c.drawImage(e.cv, X - f.ox * q, Y + 1 - f.oy * q, f.w * q, f.h * q);
     c.restore();
   }
   // 睡覺的 z、開心的愛心：所有寵物、家具畫完才畫（才不會被後面走過來的寵物蓋住）
   function drawPetFx(p, now) {
-    const f = petSprite(p, now).f, X = Math.round(p.x), Y = Math.round(p.y), top = Y - f.oy + 6;
+    const X = Math.round(p.x), Y = Math.round(p.y), top = Y - Math.round(petBox(p.id, petForm(p.id)).top * petScale()) + 2;
     // 睡覺的 z、開心的愛心（整格往上飄、最後閃一閃）
     if (petPose(p, now) === "sleep") {
       const z = zArt(), k = Math.floor(now / 700) % 3;
@@ -308,8 +310,8 @@ export async function dormScene(game) {
   }
   function petHit(list, lx, ly, now) {
     for (const p of [...list].sort((a, b) => b.y - a.y)) {
-      const f = petSprite(p, now).f, x0 = p.flip ? p.x + f.ox - f.w : p.x - f.ox;   // 左右翻的圖，框也要翻
-      if (lx > x0 - 2 && lx < x0 + f.w + 2 && ly > p.y - f.oy + 4 && ly < p.y + 3) return p;
+      const f = petSprite(p, now).f, q = petScale(), x0 = p.x - (p.flip ? f.w - f.ox : f.ox) * q;   // 左右翻的圖，框也要翻
+      if (lx > x0 + 2 && lx < x0 + f.w * q - 2 && ly > p.y - (petBox(p.id, petForm(p.id)).top + 4) * q && ly < p.y + 3) return p;
     }
     return null;
   }

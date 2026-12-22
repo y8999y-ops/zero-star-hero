@@ -7,7 +7,7 @@ import { createFrame, clearFrame, createFx, composite, painterFor, hex as pfHex 
 import { pickSpell, ATTR_HIT, UNIT_SPELL, ULT, REACT, FX, INK, INK_POOF, crystalLight } from "./spells.js";
 import { GRADES, ATTRS } from "../data.js";
 import { heroFrame } from "../../fx/hero.js";
-import { petFrame, petBox, PET_LOOP } from "../../fx/pets.js";
+import { petFrame, petBox, PET_LOOP, PET_K } from "../../fx/pets.js";
 import { inkDropFrame } from "../../fx/ink-drop.js";
 import { pagepageFrame } from "../../fx/pagepage.js";
 import { crookedFlowerFrame } from "../../fx/crooked-flower.js";
@@ -48,7 +48,8 @@ export let W = 384;
 export const H = 216, GROUND = 144;
 const ART_W = 384;
 const PX = 76;               // 玩家腳下 x
-const PET_X = 40;           // 寵物腳下 x（主角左後方）
+const PET_X = 40;           // 寵物腳下 x（主角左後方）；進化的比較大隻，再往左讓，頭才不會被主角擋住
+const petX = (pet) => Math.min(PET_X, Math.round(56 - (pet.bw - (pet.ox - 9)) * PET_K));
 const REACH = 146;           // 怪物走到這裡＝撞到玩家
 // 人物放大 1.5 倍（使用者 2026-11-25）：畫布內部解析度是 R 倍，人物畫成 1.5 × R 倍，像素還是整整齊齊的方塊。
 // 其他東西（特效、背景、數字）照原本 384×216 的格子畫，只是整個放大 2 倍。
@@ -488,7 +489,7 @@ export class Stage {
     if (this.hero) shadow(PX, 12);
     // 寵物（企劃書 8b.1）：站在主角左後方、比主角遠一點（小一號），放魔法時跳一下
     const pet = this.extra.pet ? this.petSprite() : null;
-    if (pet) { const rx = Math.min(14, Math.round(pet.bw * 0.32)); shadow(PET_X, rx); }
+    if (pet) { const rx = Math.min(14, Math.round(pet.bw * PET_K * 0.32)); shadow(petX(pet), rx); }
     if (m && m.alpha > 0 && !(m.rise < 0.3) && !(m.state === "die" && m.t > (m.dieAt ?? 0)) && !m.kind.startsWith("king")) shadow(m.x, SHADOW[m.kind] ?? 13);
     if (m && m.kind === "slime" && m.alpha > 0) {
       clearFrame(this.bossFrame);
@@ -501,11 +502,11 @@ export class Stage {
       ctx.globalAlpha = 1;
     }
     const big = (c, x, y, ox, oy, k = CS) => ctx.drawImage(c, x - ox * k + sx, y - oy * k + sy, c.width * k, c.height * k);
-    if (pet) big(pet.canvas, PET_X, GROUND, pet.ox, pet.oy, 1);
+    if (pet) big(pet.canvas, petX(pet), GROUND, pet.ox, pet.oy, PET_K);
     if (this.hero) big(this.hero.canvas, PX + (this.heroDx ?? 0), GROUND, this.hero.ox, this.hero.oy);
     // 頁頁：浮在主角左上方，表情跟著戰鬥變（有寵物時飄高一點，不疊到寵物）
     const pg = this.sprite("page", this.t > this.pageUntil ? "idle" : this.pagePose, this.t);
-    big(pg.canvas, PX - 42, GROUND - 38 - (pet ? Math.max(0, pet.top - 18) : 0), pg.ox, pg.oy, pg.k);
+    big(pg.canvas, PX - 42, GROUND - 38 - (pet ? Math.max(0, pet.top * PET_K - 18) : 0), pg.ox, pg.oy, pg.k);
     // 程式畫的怪物（墨水滴、歪瓣花、墨水大王）：被淨化、被打中時是 hurt 姿勢
     if (m && SPRITES[m.kind] && m.alpha > 0 && !(m.rise <= 0)) {
       const sp = this.sprite(m.kind, m.state === "die" || m.flinch > 0 ? "hurt" : "idle", m.t + m.phase);

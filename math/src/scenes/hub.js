@@ -19,7 +19,7 @@ import { ATTRS, RANKS, GRADES, MAX_LV, expToNext } from "../data.js";
 import { profilePanel } from "./profile.js";
 import { petPanel, petNotice } from "./pet-panel.js";
 import { petsOf, giveEgg, EGG_NEED, formOf, eggReady, eggNeed } from "../pets.js";
-import { petFrame, eggFrame } from "../../fx/pets.js";
+import { petFrame, eggFrame, PET_K } from "../../fx/pets.js";
 import { ACADEMIES } from "../practice.js";
 import { rankExamReady, addExp } from "../growth.js";
 import { deanFrame } from "../../fx/dean.js";
@@ -266,10 +266,10 @@ export function hubScene(game, { from } = {}) {
     const fn = have ? (t) => petFrame(id, formOf(have.lv), "idle", t)
       : (t) => eggFrame(id, t, { shake: eggReady(s, id) ? (Math.floor(t * 1.2) % 2 ? 1 : 0) : 0, crack: Math.min(3, Math.floor((Math.min(eggNeed(s, id), P.eggs[id]) / eggNeed(s, id)) * 4)) });
     const n0 = items.length;
-    const n = sprite(fn, PET_X, 1, GY + 22, 41, { id: "pets", name: "寵物" }, "寵物");
+    const n = sprite(fn, PET_X, PET_K, GY + 22, 41, { id: "pets", name: "寵物" }, "寵物");
     n.classList.add("hubpet");
     const tag = el("span.hubname.gname"); n.append(tag);
-    petSp = { sp: sprites.at(-1), nodes: items.slice(n0).map((it) => it.node), n, tag, top: sprites.at(-1).f0.h };
+    petSp = { sp: sprites.at(-1), nodes: items.slice(n0).map((it) => it.node), n, tag, top: (sprites.at(-1).f0.h - (have ? 20 : 6)) * PET_K };      // 頭頂高度（扣掉上面留給跳躍的空格）
     drawSprite(petSp.sp, 0);
   }
   placePet();

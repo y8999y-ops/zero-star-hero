@@ -6,11 +6,27 @@ import { sfx } from "../audio.js";
 import { writeSave } from "../save.js";
 import { reduced, toast } from "../motion.js";
 import { icon } from "../ui-icons.js";
-import { petFrame, eggFrame, PET_IDS } from "../../fx/pets.js";
+import { petFrame, petBox, eggFrame, PET_IDS } from "../../fx/pets.js";
 import { ACADEMIES } from "../practice.js";
 import { UNIT_NAME } from "../data.js";
 import { css } from "../inject-css.js";
+import { uiZoom } from "../ui-scale.js";
 import { PET, FOODS, petsOf, formOf, petName, petExpNext, moodOf, HAPPY, eggNeed, eggReady, hatch, feed, petSkills, skillName, skillDesc, MAX_PET_LV } from "../pets.js";
+
+// 1 格放多大（CSS 像素）：取螢幕實際像素的整數倍，眼睛才不會一格寬一格窄；最小 1 個實際像素
+const snapPx = (want) => { const r = (window.devicePixelRatio || 1) * uiZoom(); return Math.max(1, Math.floor(want * r + 0.01)) / r; };
+// 大圖的倍率：跳起來（12 格）也要放得下；幼年、成長最多 1.5 倍，進化的比較大隻就小一點
+const bigK = (top, bw) => { const low = matchMedia("(max-height: 420px)").matches; return snapPx(Math.min(1.5, ((low ? 136 : 170) - 14) / (top + 12), ((low ? 160 : 190) - 8) / bw)); };
+const EGG_K = () => bigK(48, 60) * 1.25;
+/** 縮圖：把四周留給特效的空白去掉，縮進一格裡（縮小要平滑，不然會掉格子） */
+function thumb(f, cls, max = 46) {
+  let x0 = f.w, x1 = 0, y0 = f.h, y1 = 0;
+  f.px.forEach((v, i) => { if (!v) return; const x = i % f.w, y = (i / f.w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(1.25, max / h, 62 / w), cv = el(`canvas.pxcv${cls}`, { width: w, height: h });
+  cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), -x0, -y0);
+  Object.assign(cv.style, { width: `${w * k}px`, height: `${h * k}px`, imageRendering: "auto" });
+  return cv;
+}
 
 /** 會動的像素圖：fn(t) 回傳一格（petFrame / eggFrame 的格式），每秒 12 格 */
 function pixelCanvas(fn, cls = "", k = 3) {
@@ -85,8 +101,8 @@ export function petPanel(s, onClose) {
   function drawMain() {
     const p = P.have[sel], egg = P.eggs[sel] != null;
     if (p) {
-      const form = formOf(p.lv), m = moodOf(p), active = P.active === sel;
-      const cv = pixelCanvas((t) => petFrame(sel, form, performance.now() < modeUntil ? "happy" : "idle", t), ".big");
+      const form = formOf(p.lv), m = moodOf(p), active = P.active === sel, box = petBox(sel, form);
+      const cv = pixelCanvas((t) => petFrame(sel, form, performance.now() < modeUntil ? "happy" : "idle", t), ".big", bigK(box.top, box.bw));
       // 2026-12-03 簡化：「餵食」鈕拿掉，三種食物直接排出來，點了就餵；點寵物＝摸摸牠
       cv.classList.add("tapme");
       cv.addEventListener("click", () => { sfx("click"); modeUntil = performance.now() + 1400; floatHearts(); });
@@ -120,7 +136,7 @@ export function petPanel(s, onClose) {
 
     } else if (egg) {
       const need = eggNeed(s, sel), n = Math.min(need, P.eggs[sel]), ready = eggReady(s, sel);
-      const cv = pixelCanvas((t) => eggFrame(sel, t, { shake: ready ? (Math.floor(t * 1.2) % 2 ? 1 : 0) : 0, crack: Math.min(3, Math.floor((n / need) * 4)) }), ".big.egg", 3.4);
+      const cv = pixelCanvas((t) => eggFrame(sel, t, { shake: ready ? (Math.floor(t * 1.2) % 2 ? 1 : 0) : 0, crack: Math.min(3, Math.floor((n / need) * 4)) }), ".big.egg", EGG_K());
       main.replaceChildren(
         el("div.petstage", {}, cv),
         el("div.petinfo", {},
@@ -132,7 +148,7 @@ export function petPanel(s, onClose) {
       if (ready) { cv.classList.add("tapme"); let once = false; cv.addEventListener("click", () => { if (once) return; once = true; doHatch(cv); }); }
     } else {
       main.replaceChildren(
-        el("div.petstage.none", {}, (() => { const f = eggFrame(sel, 0, {}), cv = el("canvas.pxcv.big.shadow"); cv.width = f.w; cv.height = f.h; cv.style.width = `${f.w * 3.4}px`; cv.style.height = `${f.h * 3.4}px`; cv.style.filter = "brightness(0) invert(.42)"; cv.style.opacity = ".8"; cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0); return cv; })()),
+        el("div.petstage.none", {}, (() => { const f = eggFrame(sel, 0, {}), cv = el("canvas.pxcv.big.shadow"); cv.width = f.w; cv.height = f.h; cv.style.width = `${f.w * EGG_K()}px`; cv.style.height = `${f.h * EGG_K()}px`; cv.style.filter = "brightness(0) invert(.42)"; cv.style.opacity = ".8"; cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0); return cv; })()),
         el("div.petinfo", {},
           el("div.pname", {}, `${place(sel)}的寵物`),
           el("div.petline", {}, `到${place(sel)}練習一次拿蛋`)));
@@ -148,7 +164,7 @@ export function petPanel(s, onClose) {
     await new Promise((res) => {
       const step = (now) => {
         const k = Math.min(1, (now - t0) / Math.max(1, D)), f = eggFrame(id, (now - t0) / 1000, { shake: 0.5 + k * 1.5, crack: 1 + Math.floor(k * 2.99) });
-        if (cv.width !== f.w) { cv.width = f.w; cv.height = f.h; cv.style.width = `${f.w * 3.4}px`; cv.style.height = `${f.h * 3.4}px`; }
+        if (cv.width !== f.w) { cv.width = f.w; cv.height = f.h; cv.style.width = `${f.w * EGG_K()}px`; cv.style.height = `${f.h * EGG_K()}px`; }
         g.putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0);
         if (k < 1) requestAnimationFrame(step); else res();
       };
@@ -166,9 +182,7 @@ export function petPanel(s, onClose) {
     slots.replaceChildren(...PET_IDS.map((id) => {
       const p = P.have[id], egg = P.eggs[id] != null;
       const f = p ? petFrame(id, formOf(p.lv), "idle", 0) : eggFrame(id, 0, {});
-      const cv = el(`canvas.pxcv.small${!p && !egg ? ".shadow" : ""}`);
-      // 寵物畫布上面多留了特效的空間（比原本高 2 格），扣掉後縮圖跟原本一樣大
-      if (f) { const k = p ? Math.min(1.5, 46 / (f.h - 2)) : 1.8; cv.width = f.w; cv.height = f.h; cv.style.width = `${f.w * k}px`; cv.style.height = `${f.h * k}px`; cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0); }
+      const cv = f ? thumb(f, `.small${!p && !egg ? ".shadow" : ""}`) : null;
       return el(`button.petslot${id === sel ? ".on" : ""}${!p && !egg ? ".none" : ""}${egg && eggReady(s, id) ? ".ready" : ""}`, { "aria-label": p ? petName(id, p.lv) : egg ? `${place(id)}的蛋` : `${place(id)}的寵物`, title: p || egg ? "" : place(id), onclick: () => { if (id !== sel) { sfx("click"); sel = id; drawMain(); drawSlots(); } } },
         f ? cv : el("span.petq", {}, "？"),
         p || egg ? el("span.psn", {}, p ? petName(id, p.lv) : "蛋") : null,

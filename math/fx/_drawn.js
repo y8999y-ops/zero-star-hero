@@ -16,8 +16,9 @@ export function drawn(art, k = 0.75) {
   const layers = new Map();
   for (const l of art.layers) {
     const w = l.rows[0].length, h = l.rows.length;
-    // 同名的構件分兩次畫：後面那次疊在前面那次上面，前後順序照原稿
-    const key = layers.has(l.n) ? `${l.n}2` : l.n;
+    // 同名的構件分幾次畫：後面那次疊在前面那次上面，前後順序照原稿；第二個叫「名字2」、第三個「名字3」…（四條尾巴）
+    let key = l.n;
+    for (let i = 2; layers.has(key); i++) key = `${l.n}${i}`;
     const cells = new Uint8Array(w * h);
     l.rows.forEach((r, j) => { for (let i = 0; i < w; i++) cells[j * w + i] = r[i] === "_" ? 0 : r.charCodeAt(i); });     // 0＝不畫
     layers.set(key, { n: key, x: l.x, y: l.y, w, h, cells, at: (x, y) => l.rows[y - l.y]?.[x - l.x] ?? "_" });
@@ -82,6 +83,12 @@ export class Cel {
   /** 直接蓋一小塊手寫的字元格（閉眼、嘴型、墨滴）：_ 或空白不畫 */
   stamp(x, y, rows) { rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== " " && c !== "_") this.set(x + i, y + j, c); })); return this; }
 
+  /** 換色：fn(x, y, 代號) 回傳新的代號（不換就回傳 null）；y0～y1 之間才看（冰冠的亮光、閃電閃一下） */
+  paint(fn, y0 = 0, y1 = this.D.h - 1) {
+    for (let y = Math.max(-this.t, y0); y <= Math.min(this.H - this.t - 1, y1); y++) for (let x = -this.l; x < this.W - this.l; x++) { const i = (y + this.t) * this.W + x + this.l, c = this.g[i]; if (c !== CLEAR) { const n = fn(x, y, String.fromCharCode(c)); if (n) this.g[i] = n.charCodeAt(0); } }
+    return this;
+  }
+
   /** 到目前為止畫上去的東西：把邊緣單獨凸出來的一格拿掉、單獨凹進去的一格補上（一欄一欄錯開時會出現的鋸齒） */
   smooth(rounds = 2) {
     const { g, W, H } = this, T = CLEAR;
@@ -96,8 +103,8 @@ export class Cel {
     return this;
   }
 
-  /** 收線：外圈、內線、轉角（跟 補線.py 同一套規則） */
-  finish(ox, oy) {
+  /** 收線：外圈、內線、轉角（跟 補線.py 同一套規則）。nip：收完之後，把單獨多突一格的外框往內收（動作多的寵物用；不動的原圖不用） */
+  finish(ox, oy, nip = false) {
     const { g, W, H, D } = this, T = CLEAR, K = 75, E = D.edge ??= edgeRules(D);
     // 四周多一圈透明，掃描時不用一直檢查邊界（邊界外一律當透明）
     const w = W + 2, h = H + 2, a = new Uint8Array(w * h).fill(T);
@@ -129,6 +136,17 @@ export class Cel {
       each((i) => { if (a[i] === T) for (const d of N4) { const c = a[i + d]; if (c !== T && c !== K) { a[i] = K; ch++; return; } } });
       if (!ch) break;
     }
+    for (let round = 0; nip && round < 6; round++) {
+      let ch = 0;
+      each((i) => {
+        if (a[i] !== K) return;
+        const o = N4.filter((d) => a[i + d] !== T);
+        if (o.length > 1) return;
+        a[i] = T; ch++;
+        for (const d of o) if (a[i + d] !== K) a[i + d] = K;
+      });
+      if (!ch) break;
+    }
     const px = new Uint32Array(W * H), used = new Set();
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = a[(y + 1) * w + x + 1]; if (c !== T) { px[y * W + x] = E.rgb[c]; used.add(c); } }
     return { w: W, h: H, ox: ox + this.l, oy: oy + this.t, px, colors: used.size, k: D.k };
@@ -141,12 +159,27 @@ function edgeRules(D) {
   line[code("s")] = 1;
   for (const [k, v] of Object.entries(D.fam)) if (inner[code(v)]) fam[code(k)] = code(v);
   for (const [k, v] of Object.entries(D.u32)) rgb[code(k)] = v;
-  return { inner, line, all, fam, rgb, spare: code([..."vxzTVa"].find((c) => inner[code(c)]) ?? D.lines.replace("K", "")[0]) };
+  return { inner, line, all, fam, rgb, spare: code([..."vxzTVa"].find((c) => inner[code(c)]) ?? (D.lines.replace("K", "")[0] || "K")) };
 }
 
 /** 循環時間 → 第幾格（每秒 12 格） */
 export const tick = (t, frames) => ((Math.floor(t * 12 + 1e-6) % frames) + frames) % frames;
 /** 每一格都算過就記起來（同一隻、同一個姿勢、同一格只算一次） */
+/** 跟 memo 一樣，但一格只記「哪一格是第幾色」（1 格 1 位元組）：寵物的格數多，記整張圖手機記憶體會不夠 */
+export function memoSmall(fn) {
+  const m = new Map();
+  return (key, ...a) => {
+    let e = m.get(key);
+    if (!e) {
+      const f = fn(...a), cols = [0], at = new Map([[0, 0]]), ix = new Uint8Array(f.px.length);
+      f.px.forEach((v, i) => { let n = at.get(v); if (n === undefined) { n = cols.length; cols.push(v); at.set(v, n); } ix[i] = n; });
+      m.set(key, (e = { f, cols: Uint32Array.from(cols), ix })); f.px = null;
+    }
+    const px = new Uint32Array(e.ix.length);
+    for (let i = 0; i < px.length; i++) px[i] = e.cols[e.ix[i]];
+    return { ...e.f, px };
+  };
+}
 export function memo(fn) {
   const m = new Map();
   return (key, ...a) => { let f = m.get(key); if (!f) m.set(key, (f = fn(...a))); return f; };
