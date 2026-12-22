@@ -29,9 +29,13 @@ export const DEX = [
 ];
 
 function canvasOf(fn, dark) {
-  const f = fn("idle", 0.3), c = el("canvas.dexsp", { width: f.w, height: f.h }), g = c.getContext("2d");
-  g.putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0);
-  if (dark) { g.globalCompositeOperation = "source-in"; g.fillStyle = "#1c1533"; g.fillRect(0, 0, f.w, f.h); }
+  const f = fn("idle", 0);
+  // 剪掉四周的空白（圖裡留給跳躍、飛行的空間），牠才不會看起來很小
+  let x0 = f.w, x1 = 0, y0 = f.h, y1 = 0;
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (f.px[y * f.w + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+  const w = x1 - x0, h = y1 - y0, c = el("canvas.dexsp", { width: w, height: h }), g = c.getContext("2d");
+  g.putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), -x0, -y0);
+  if (dark) { g.globalCompositeOperation = "source-in"; g.fillStyle = "#1c1533"; g.fillRect(0, 0, w, h); }
   return c;
 }
 

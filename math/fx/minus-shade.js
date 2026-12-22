@@ -1,57 +1,27 @@
-// 負號影（地下禁書庫的墨水怪）：一條「−」形狀的影子，從禁書裡爬出來，總是倒著走。
-// 身體是一根橫的圓角長條（像負號），深墨紫、邊緣一圈紫光；下面拖著一排飄動的影子鬚。
-// 「倒著走」：牠往左邊（玩家）移動，可是眼睛看著右邊，偶爾回頭偷看一下玩家。
-// 動作：idle＝飄浮上下、影子鬚波動、每隔一段時間回頭看；hurt＝長條彎掉、＞＜眼。
-// 雜兵 12 色以內。
-//
-// minusShadeFrame(pose, t) → { w, h, ox, oy, px, colors }（原點＝影子的位置，地上）
+// 負號影（地下禁書庫雜兵）。2026-12-22 換成逐格手畫的圖（fx/art/minus-shade.js，使用者通過），動作是把手畫圖層搬位置：
+//   整條像水草一樣緩緩起伏、上下飄，下面五根鬚各自晃（越下面晃越多）；偶爾眨眼。
+// 姿勢：idle 飄、hurt 中間往下凹（負號彎掉）＋＞＜。原點＝腳下地面（牠浮在空中）。
+import { drawn, Cel, eye, tick, memo } from "./_drawn.js";
+import art from "./art/minus-shade.js";
 
-import { Grid } from "./_grid.js";
+const D = drawn(art), FR = 36, OX = 49, OY = 60, TAU = Math.PI * 2;
 
-export const W = 56, H = 44, OX = 28, OY = 41;
-const C = {
-  ink0: "#0b0816", ink1: "#16112b", ink2: "#251c45", ink3: "#3a2e6b", ink4: "#584a9a",
-  glow: "#b483ff", glowL: "#e2d0ff", white: "#ffffff", eye: "#ffe27a", eyeD: "#d7a43b",
-};
+const frame = memo((pose, f) => {
+  const hurt = pose === "hurt", a = (f / FR) * TAU, bob = hurt ? 2 : Math.round(3 * Math.sin(a));
+  const wave = (x) => bob + (hurt ? Math.round((1 - ((x - 49) / 47) ** 2) * 7) : Math.round(1.6 * Math.sin(a * 2 - x * 0.075)));
+  const c = new Cel(D, { l: 4, r: 4, t: 7, b: 12 });
+  c.put("觸手", { from: (x, y) => {
+    const k = Math.max(0, y - bob - 36), i = Math.floor(x / 16);
+    const dx = Math.round(Math.sin(a * 2 - k * 0.28 - i * 1.3) * Math.min(3, k * 0.24) * (hurt ? 1.4 : 1));
+    return [x - dx, y - wave(16 * i + 8)];
+  } });
+  c.put("身體", { col: (x) => [x, wave(x)] }).smooth(1);
+  const fy = wave(69);
+  if (hurt) c.stamp(57, 15 + fy, eye("gt", "y")).stamp(73, 15 + fy, eye("lt", "y"));
+  else if (f === 20 || f === 21) c.stamp(56, 19 + fy, eye("shut", "y")).stamp(73, 19 + fy, eye("shut", "y"));
+  else c.put("眼", { dy: fy });
+  c.put("嘴", { dy: fy });
+  return c.smooth().finish(OX, OY);
+});
 
-function poseOf(pose, t) {
-  const D = 1.6, ph = (t % D) / D;
-  if (pose === "hurt") return { ph, hurt: true, bob: 0, look: 0 };
-  return { ph, hurt: false, bob: Math.round(Math.sin(ph * Math.PI * 2) * 2), look: ph > 0.62 && ph < 0.82 ? -1 : 1, blink: ph > 0.92 };
-}
-
-export function minusShadeFrame(pose = "idle", t = 0) {
-  const q = poseOf(pose, t);
-  const g = new Grid(W, H, OX, OY);
-  const cy = -20 + q.bob, half = 18, th = 6;
-  // 影子鬚：長條下面一排往下飄的鬚（波動）
-  for (let x = -half + 2; x <= half - 2; x += 3) {
-    const len = 4 + Math.round((Math.sin(q.ph * Math.PI * 4 + x * 0.5) + 1) * 2);
-    for (let k = 0; k < len; k++) g.set(x + Math.round(Math.sin(q.ph * Math.PI * 2 + k * 0.6) * 0.8), cy + th + k, k < len - 2 ? C.ink2 : C.ink3);
-  }
-  // 身體：「−」形狀的圓角長條；受傷時中間凹下去（彎掉）
-  for (let x = -half; x <= half; x++) {
-    const bend = q.hurt ? Math.round((1 - (x / half) ** 2) * 4) : 0;
-    const end = Math.abs(x) > half - 3 ? (half - Math.abs(x)) : 3;         // 兩端收圓
-    for (let y = -th + (3 - Math.min(3, end)); y <= th - (3 - Math.min(3, end)); y++) {
-      const edge = Math.abs(y) >= th - 1 - (3 - Math.min(3, end)) || Math.abs(x) >= half - 1;
-      const lit = -0.4 * (x / half) - (y / th);
-      g.set(x, cy + y + bend, edge ? (y < 0 ? C.glowL : C.glow) : lit > 0.6 ? C.ink4 : lit > 0 ? C.ink3 : C.ink2);
-    }
-  }
-  // 眼睛：平常看右邊（倒著走），偶爾回頭看左邊的玩家
-  const ex = q.look > 0 ? 6 : -12, ey = cy - 2 + (q.hurt ? 3 : 0);
-  if (q.hurt) {
-    for (const [x, k] of [[ex, 0], [ex + 6, 1]]) { const m = (d) => (k === 0 ? x + d : x + 2 - d); g.set(m(0), ey - 1, C.white); g.set(m(1), ey, C.white); g.set(m(2), ey + 1, C.white); g.set(m(1), ey + 2, C.white); g.set(m(0), ey + 3, C.white); }
-  } else if (q.blink) {
-    g.rect(ex, ey + 1, 3, 1, C.eye); g.rect(ex + 6, ey + 1, 3, 1, C.eye);
-  } else {
-    for (const x of [ex, ex + 6]) { g.rect(x, ey - 1, 3, 4, C.eye); g.rect(x + (q.look > 0 ? 2 : 0), ey, 1, 2, C.ink0); g.set(x + (q.look > 0 ? 0 : 2), ey - 1, C.white); }
-  }
-  // 身邊飄的紫色小光點（禁書的魔力）
-  const u = q.ph;
-  for (let i = 0; i < 3; i++) { const a = u * Math.PI * 2 + i * 2.1; g.set(Math.round(Math.cos(a) * (half + 4)), cy - 10 + Math.round(Math.sin(a) * 4), i % 2 ? C.glow : C.glowL); }
-
-  g.outline();
-  return g.pixels();
-}
+export function minusShadeFrame(pose = "idle", t = 0) { const f = pose === "hurt" ? 0 : tick(t, FR); return frame(`${pose}${f}`, pose, f); }

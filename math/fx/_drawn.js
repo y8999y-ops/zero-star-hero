@@ -1,0 +1,153 @@
+// 手畫圖層的組圖器（2026-12-22 起，新的人物、墨水怪、頁頁都用這個；舊的程式畫法是 _grid.js）。
+//
+// fx/art/*.js 是一格一格手寫的圖層（身體、眼睛、翅膀…），這裡只做兩件事：
+//   1. 把圖層搬到這一格動作該在的位置（整塊平移、一排一排或一欄一欄錯開、抽掉或重複幾排＝壓扁拉長），不縮放、不模糊。
+//   2. 搬完照畫圖時的同一套規則收線：最外圈一律深藍黑、裡面的線用自己材質的暗色、線的轉角不多一格。
+//      （規則跟 art/2-草稿/v4-工具/補線.py 一模一樣，所以完全不動的時候跟通過的那張圖一格不差——tests/drawn.test.mjs 有檢查。）
+//
+// 眼睛優先（使用者 2026-12-22）：眼睛、嘴巴永遠整塊搬，不跟著壓扁或扭曲。
+
+const CLEAR = 46;        // "."＝透明
+const u32 = (hex) => { const n = parseInt(hex.slice(1), 16); return ((0xff << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; };
+
+/** 讀進一張圖（只做一次）：每層變成 (x, y) → 顏色代號。k＝顯示倍率：1 格在 384×216 的畫面上佔幾格（墨水怪 0.75、頁頁 1.25）；
+ *  每一格圖都會帶著 k 出去，戰鬥、關卡選單照它放大 */
+export function drawn(art, k = 0.75) {
+  const layers = new Map();
+  for (const l of art.layers) {
+    const w = l.rows[0].length, h = l.rows.length;
+    // 同名的構件分兩次畫：後面那次疊在前面那次上面，前後順序照原稿
+    const key = layers.has(l.n) ? `${l.n}2` : l.n;
+    const cells = new Uint8Array(w * h);
+    l.rows.forEach((r, j) => { for (let i = 0; i < w; i++) cells[j * w + i] = r[i] === "_" ? 0 : r.charCodeAt(i); });     // 0＝不畫
+    layers.set(key, { n: key, x: l.x, y: l.y, w, h, cells, at: (x, y) => l.rows[y - l.y]?.[x - l.x] ?? "_" });
+  }
+  return { ...art, k, set: layers, names: [...layers.keys()], u32: Object.fromEntries(Object.entries(art.pal).map(([k, v]) => [k, u32(v)])) };
+}
+
+/** 抽掉或重複幾排：回傳「目標列 → 原本的列」。cut：抽掉哪幾排（變矮）；dup：重複哪幾排（變高）；腳底那一排不動。 */
+export function rowMap(h, { cut = [], dup = [] } = {}) {
+  const src = [];
+  for (let y = 0; y < h; y++) { if (cut.includes(y)) continue; src.push(y); for (const d of dup) if (d === y) src.push(y); }
+  const off = h - src.length;                    // 底對齊：少幾排，上面就往下移幾格
+  const f = (y) => (y - off < 0 ? y - off : y - off >= src.length ? h + (y - off - src.length) : src[y - off]);
+  f.top = off;                                    // 原本的第 0 排現在在第幾排
+  f.move = (y) => { const i = src.indexOf(y); return i < 0 ? off : i + off - y; };   // 原本第 y 排的東西要往下移幾格（眼睛整塊搬用）
+  return f;
+}
+
+/** 左右各加寬（n > 0，重複 xl、xr 那一欄）或縮窄（n < 0，抽掉那幾欄），中間不動：回傳「目標欄 → 原本的欄」 */
+export const colMap = (xl, xr, n) => (x) => (n >= 0
+  ? (x > xr + n ? x - n : x > xr ? xr : x < xl - n ? x + n : x < xl ? xl : x)
+  : (x > xr + n ? x - n : x < xl - n ? x + n : x));
+
+// 閉眼、被打到的眼睛（＞＜）：手寫的字元格，c 換成那隻的顏色
+const EYE = {
+  shut: ["cc.....cc", "ccc...ccc", ".ccccccc.", "..ccccc.."],
+  shutS: ["cc...cc", "ccc.ccc", ".ccccc.", "..ccc.."],
+  gt: ["ccc....", "cccc...", ".cccc..", "...cccc", "....ccc", "...cccc", ".cccc..", "cccc...", "ccc...."],
+  lt: ["....ccc", "...cccc", "..cccc.", "cccc...", "ccc....", "cccc...", "..cccc.", "...cccc", "....ccc"],
+};
+export const eye = (kind, c) => EYE[kind].map((r) => r.replaceAll(".", "_").replaceAll("c", c));
+/** 往下滴的墨滴（圓頭） */
+export const DROP = ["_ii_", "iiii", "iiii", "_ii_"];
+
+/** 一格動作的畫布：四邊可以多留空位（pad）給跳躍、搖擺用 */
+export class Cel {
+  constructor(D, { l = 1, t = 1, r = 1, b = 1 } = {}) {
+    this.D = D; this.l = l; this.t = t;
+    this.W = D.w + l + r; this.H = D.h + t + b;
+    this.g = new Uint8Array(this.W * this.H).fill(CLEAR);
+  }
+  get(x, y) { x += this.l; y += this.t; return x >= 0 && y >= 0 && x < this.W && y < this.H ? String.fromCharCode(this.g[y * this.W + x]) : "."; }
+  set(x, y, c) { x += this.l; y += this.t; if (c !== "_" && x >= 0 && y >= 0 && x < this.W && y < this.H) this.g[y * this.W + x] = c.charCodeAt(0); }
+
+  /** 放一層（或好幾層）。dx、dy：整塊搬；
+   *  row(y) → [這一排往右移幾格, 拿原本的哪一排]；col(x) → [拿原本的哪一欄, 這一欄往下移幾格]（一排、一欄只算一次，比 from 快很多）；
+   *  from(x, y) → [原本的 x, 原本的 y]：兩個方向都要動的才用 */
+  put(names, { dx = 0, dy = 0, row = null, col = null, from = null, only = null } = {}) {
+    for (const n of [].concat(names)) {
+      const L = this.D.set.get(n);
+      if (!L) throw new Error(`沒有圖層 ${n}（有：${this.D.names.join("、")}）`);
+      // 只走這一層自己的範圍；會壓扁、搖擺的往外多走 24 格（動作最多移這麼多）
+      const { W, H, l, t, g } = this, m = from || row || col ? 24 : 0, X0 = Math.max(-l, L.x + dx - m), X1 = Math.min(W - l, L.x + L.w + dx + m), Y0 = Math.max(-t, L.y + dy - m), Y1 = Math.min(H - t, L.y + L.h + dy + m);
+      const { cells, w, h, x: lx, y: ly } = L;
+      const one = (x, y, sx, sy) => { const i = sx - lx, j = sy - ly; if (i < 0 || j < 0 || i >= w || j >= h) return; const c = cells[j * w + i]; if (c && (!only || only(sx, sy))) g[(y + t) * W + x + l] = c; };
+      if (from) for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const [sx, sy] = from(x - dx, y - dy); one(x, y, sx, sy); }
+      else if (col) for (let x = X0; x < X1; x++) { const [sx, k] = col(x - dx); if (sx >= lx && sx < lx + w) for (let y = Y0; y < Y1; y++) one(x, y, sx, y - dy - k); }
+      else for (let y = Y0; y < Y1; y++) { const [k, sy] = row ? row(y - dy) : [0, y - dy]; if (sy >= ly && sy < ly + h) for (let x = X0; x < X1; x++) one(x, y, x - dx - k, sy); }
+    }
+    return this;
+  }
+  /** 直接蓋一小塊手寫的字元格（閉眼、嘴型、墨滴）：_ 或空白不畫 */
+  stamp(x, y, rows) { rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== " " && c !== "_") this.set(x + i, y + j, c); })); return this; }
+
+  /** 到目前為止畫上去的東西：把邊緣單獨凸出來的一格拿掉、單獨凹進去的一格補上（一欄一欄錯開時會出現的鋸齒） */
+  smooth(rounds = 2) {
+    const { g, W, H } = this, T = CLEAR;
+    for (let r = 0; r < rounds; r++) {
+      const o = g.slice();
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x, l = o[i - 1] === T, q = o[i + 1] === T, u = o[i - W] === T, d = o[i + W] === T, n = l + q + u + d;
+        if (o[i] !== T && n === 3) g[i] = T;
+        else if (o[i] === T && n === 1) g[i] = u ? o[i + W] : d ? o[i - W] : l ? o[i + 1] : o[i - 1];
+      }
+    }
+    return this;
+  }
+
+  /** 收線：外圈、內線、轉角（跟 補線.py 同一套規則） */
+  finish(ox, oy) {
+    const { g, W, H, D } = this, T = CLEAR, K = 75, E = D.edge ??= edgeRules(D);
+    // 四周多一圈透明，掃描時不用一直檢查邊界（邊界外一律當透明）
+    const w = W + 2, h = H + 2, a = new Uint8Array(w * h).fill(T);
+    for (let y = 0; y < H; y++) a.set(g.subarray(y * W, y * W + W), (y + 1) * w + 1);
+    const N4 = [1, -1, w, -w], N8 = [...N4, w + 1, 1 - w, w - 1, -w - 1], cnt = new Uint8Array(256);
+    const each = (fn) => { for (let y = 1; y <= H; y++) for (let x = 1; x <= W; x++) fn(y * w + x, x, y); };
+    const line = (i) => {
+      let seen = [];
+      for (const d of N8) { const c = a[i + d]; if (E.inner[c]) { if (!cnt[c]++) seen.push(c); } }
+      if (!seen.length) for (const d of N8) { const c = E.fam[a[i + d]]; if (c) { if (!cnt[c]++) seen.push(c); } }
+      let best = 0, m = 0;
+      for (const c of seen) { if (cnt[c] > m) { m = cnt[c]; best = c; } cnt[c] = 0; }
+      return best || E.spare;
+    };
+    for (let round = 0; round < 12; round++) {
+      let ch = 0;
+      each((i) => { if (E.line[a[i]] && (a[i + 1] === T || a[i - 1] === T || a[i + w] === T || a[i - w] === T)) { a[i] = K; ch++; } });
+      each((i) => { if (a[i] === K) { for (const d of N8) if (a[i + d] === T) return; a[i] = line(i); ch++; } });
+      each((i) => {
+        if (a[i] !== K) return;
+        const r = a[i + 1] === K, l = a[i - 1] === K, d = a[i + w] === K, u = a[i - w] === K;
+        if (r === l || d === u) return;
+        const hx = r ? 1 : -1, vy = d ? w : -w, inn = a[i + hx + vy];
+        if (inn === K) return;
+        const p = a[i - hx], q = a[i - vy];
+        if (p === T && q === T && inn !== T) { a[i] = T; ch++; }
+        else if (inn === T && p !== T && q !== T) { a[i] = E.all[p] ? p : E.all[q] ? q : p; ch++; }
+      });
+      each((i) => { if (a[i] === T) for (const d of N4) { const c = a[i + d]; if (c !== T && c !== K) { a[i] = K; ch++; return; } } });
+      if (!ch) break;
+    }
+    const px = new Uint32Array(W * H), used = new Set();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = a[(y + 1) * w + x + 1]; if (c !== T) { px[y * W + x] = E.rgb[c]; used.add(c); } }
+    return { w: W, h: H, ox: ox + this.l, oy: oy + this.t, px, colors: used.size, k: D.k };
+  }
+}
+/** 收線要查的表：哪些代號是線、每種面色配哪一色的內線、代號 → 顏色（算一次） */
+function edgeRules(D) {
+  const code = (c) => c.charCodeAt(0), inner = new Uint8Array(256), line = new Uint8Array(256), all = new Uint8Array(256), fam = new Uint8Array(256), rgb = new Uint32Array(256);
+  for (const c of D.lines) { all[code(c)] = 1; if (c !== "K") inner[code(c)] = line[code(c)] = 1; }
+  line[code("s")] = 1;
+  for (const [k, v] of Object.entries(D.fam)) if (inner[code(v)]) fam[code(k)] = code(v);
+  for (const [k, v] of Object.entries(D.u32)) rgb[code(k)] = v;
+  return { inner, line, all, fam, rgb, spare: code([..."vxzTVa"].find((c) => inner[code(c)]) ?? D.lines.replace("K", "")[0]) };
+}
+
+/** 循環時間 → 第幾格（每秒 12 格） */
+export const tick = (t, frames) => ((Math.floor(t * 12 + 1e-6) % frames) + frames) % frames;
+/** 每一格都算過就記起來（同一隻、同一個姿勢、同一格只算一次） */
+export function memo(fn) {
+  const m = new Map();
+  return (key, ...a) => { let f = m.get(key); if (!f) m.set(key, (f = fn(...a))); return f; };
+}

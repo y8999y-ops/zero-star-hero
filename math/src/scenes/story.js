@@ -174,7 +174,7 @@ export async function afterResonanceStory(game) {
     await dean.to({ x: 300, rot: -10 }, 0.6, "out");          // 院長嚇一跳往後退
     await D.wait(1.8);
     // 頁頁從圖書館飛出來
-    const page = D.sprite((t) => pagepageFrame("worried", t), { x: 300, y: GY - 60, z: 7, px: 1.6, scale: 0.4 });
+    const page = D.sprite((t) => pagepageFrame("worried", t), { x: 300, y: GY - 60, z: 7, px: 1.35, scale: 0.4 });
     sfx("whoosh");
     await page.to({ x: 150, y: GY - 30, scale: 1, rot: 20 }, 1.2, "out");
     await page.to({ rot: 0 }, 0.3);
@@ -182,7 +182,7 @@ export async function afterResonanceStory(game) {
     D.caption("");
     await D.say([P_("嗚哇——還好趕上了！我是從《萬題之書》逃出來的一頁，叫我頁頁！"), P_("墨水怪身上都掛著沒算完的題目。老師魔力太強只會炸碎它——只有親手算完，墨水才會真正散開！")]);
     // 井邊的墨水聚成一團，冒出眼睛
-    const ink = D.sprite((t) => inkDropFrame("idle", t), { x: 262, y: GY + 14, z: 6, px: 1.5, scale: 0.1 });
+    const ink = D.sprite((t) => inkDropFrame("idle", t), { x: 262, y: GY + 14, z: 6, px: 0.75, scale: 0.1 });
     sfx("tick"); D.fx("ink", 262, GY + 6, 14);
     await ink.to({ scale: 1 }, 0.8, "back");
     await D.say([P_("第一隻墨水怪冒出來了！別怕，我陪你用剛亮起的數晶算完它！")]);
@@ -199,7 +199,7 @@ export async function afterTutorialStory(game, r) {
   await playCutscene(async (D) => {
     await plaza(D, { gray: 0.85 });
     const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 170, y: GY + 12, z: 6, px: 1.3 });
-    const page = D.sprite((t) => pagepageFrame("happy", t), { x: 140, y: GY - 30, z: 7, px: 1.6 }).bob(3, 4);
+    const page = D.sprite((t) => pagepageFrame("happy", t), { x: 140, y: GY - 30, z: 7, px: 1.35 }).bob(3, 4);
     // 墨水散開：井邊那一塊的顏色先回來一點
     sfx("restore"); D.fx("burst", 262, GY, 30, col); D.fx("rise", 262, GY + 10, 30);
     D.filter("grayscale(.55) brightness(.88)", 1.6);
@@ -234,7 +234,7 @@ export async function endingStory(game) {
     sfx("restore");
     for (let i = 0; i < 3; i++) { D.fx("ink", 270, 120, 25); await king.to({ scale: 1 - (i + 1) * 0.28 }, 0.8, "inout"); }
     king.remove();
-    const drop = D.sprite((t) => inkDropFrame("idle", t), { x: 270, y: 176, z: 3, px: 1, scale: 0.6 });
+    const drop = D.sprite((t) => inkDropFrame("idle", t), { x: 270, y: 176, z: 3, px: 0.5, scale: 0.6 });
     await D.wait(0.6);
     D.caption("");
     await D.say([N_("那滴小小的墨水輕聲說：「原來……真的有人會回來，把我算完。」"), P_("只要還有一題沒算完，我們都會回來的！")]);
@@ -245,8 +245,8 @@ export async function endingStory(game) {
     D.ground("hub/floor.jpg", GY - 8, 26);
     D.img("hub/library.png", { x: 192, y: GY - 6, h: 140, z: 1, tint: true, pixel: true });
     D.filter("grayscale(.85) brightness(.78)", 0.01);
-    const bookA = D.sprite((t) => pagepageFrame("happy", t, 3), { x: 60, y: 110, z: 5, px: 2 }).bob(2, 3);
-    const bookB = D.sprite((t) => pagepageFrame("idle", t, 3), { x: 324, y: 110, z: 5, px: 2 }).bob(2, 3);
+    const bookA = D.sprite((t) => pagepageFrame("happy", t, 3), { x: 60, y: 110, z: 5, px: 1.6 }).bob(2, 3);
+    const bookB = D.sprite((t) => pagepageFrame("idle", t, 3), { x: 324, y: 110, z: 5, px: 1.6 }).bob(2, 3);
     bookB.node.style.filter = "grayscale(1) brightness(.55) sepia(.3) hue-rotate(220deg)";   // 剛變乾淨的《無解之書》還是暗暗的
     D.caption("《無解之書》洗淨了最後一滴墨色，緩緩飛向千頁圖書館——");
     await Promise.all([bookA.to({ x: 176, rot: 10 }, 2.4, "inout"), bookB.to({ x: 208, rot: -10 }, 2.4, "inout")]);
@@ -261,7 +261,7 @@ export async function endingStory(game) {
     const dean = D.sprite((t) => deanFrame("talk", t), { x: 300, y: GY + 10, z: 6, px: 1.3 });
     const me2 = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 90, y: GY + 12, z: 6, px: 1.3 });
     await D.say([D_("從今天起，學院訂下一條新校規——"), D_("「算不完的題目可以先放著，但一定要有人回來算完。」"), N_("——這便是「錯題本」的由來。")]);
-    const page = D.sprite((t) => pagepageFrame("happy", t, 3), { x: 130, y: GY - 40, z: 7, px: 1.6 }).bob(3, 4);
+    const page = D.sprite((t) => pagepageFrame("happy", t, 3), { x: 96, y: GY - 44, z: 7, px: 1.35 }).bob(3, 4);
     await D.say([P_("花開對了瓣數，鐘塔走對了時間，學院的色彩全回來了！"), P_("謝謝你，小魔數師！以後也要常回學院一起練魔法喔。")]);
     // ④ 完
     await D.cam({ zoom: 1.15, x: 192, y: 100 }, 2);

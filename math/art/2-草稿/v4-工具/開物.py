@@ -1,12 +1,12 @@
-# 開物.py 名稱 原圖(map/ 裡的檔名) x0 y0 x1 y1 高 現版名：小物件用。從一張多件的原圖切一件（框不含地上的影子），做 依據/格線-*.png（每 5 格一線）、縮到遊戲格.png（只拿來對位置）、現版縮到同大.png
+# 開物.py 名稱 原圖(map/ 裡的檔名) x0 y0 x1 y1 高 現版名：小物件、人物用（人物：原圖寫 chars/檔名、現版寫完整路徑）。從一張多件的原圖切一件（框不含地上的影子），做 依據/格線-*.png（每 5 格一線）、縮到遊戲格.png（只拿來對位置）、現版縮到同大.png
 import sys, os, json, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 n, src = sys.argv[1:3]; box = tuple(map(int, sys.argv[3:7])); H = int(sys.argv[7]); M = 'C:/Users/USER/Desktop/像素小遊戲/math/'; O = M+f'art/2-草稿/{n}-v4-look/'
 for d in ('製作', '檢查', '對照', '依據'): os.makedirs(O+d, exist_ok=True)
-i = Image.open(M+f'art/1-參考原圖/map/{src}.png').convert('RGBA').crop(box); W = round(i.width*H/i.height); print(n, (W, H), '一格', round(i.height/H, 2), '像素'); i.save(O+'依據/原圖裁切.png')
+i = Image.open(M+f'art/1-參考原圖/{src if "/" in src else "map/"+src}.png').convert('RGBA').crop(box); W = round(i.width*H/i.height); print(n, (W, H), '一格', round(i.height/H, 2), '像素'); i.save(O+'依據/原圖裁切.png')
 q = np.array(i.resize((W*12, H*12), Image.LANCZOS)).astype(float); al = q[..., 3:]/255; pm = np.concatenate([q[..., :3]*al, al], -1).reshape(H, 12, W, 12, 4).mean((1, 3)); r = np.concatenate([pm[..., :3]/np.maximum(pm[..., 3:], 1e-6), (pm[..., 3:] > .5)*255], -1)
 Image.fromarray(r.clip(0, 255).astype('uint8')).save(O+'依據/縮到遊戲格.png')
-h = Image.open(M+f'assets/hub/p/{sys.argv[8]}.png').convert('RGBA'); h.resize((round(h.width*H/h.height), H), Image.LANCZOS).save(O+'依據/現版縮到同大.png')
+h = Image.open(sys.argv[8] if '/' in sys.argv[8] else M+f'assets/hub/p/{sys.argv[8]}.png').convert('RGBA'); h.resize((round(h.width*H/h.height), H), Image.LANCZOS).save(O+'依據/現版縮到同大.png')
 F = ImageFont.truetype('C:/Windows/Fonts/msjh.ttc', 14); k = 24; b = Image.new('RGBA', (W*k, H*k), (120, 140, 175, 255)); b.alpha_composite(i.resize((W*k, H*k), Image.LANCZOS)); d = ImageDraw.Draw(b, 'RGBA')
 for x in range(W): d.line((x*k, 0, x*k, H*k), fill=(255, 255, 255, 190 if x % 10 == 0 else 90 if x % 5 == 0 else 28))
 for y in range(H): d.line((0, y*k, W*k, y*k), fill=(255, 255, 255, 190 if y % 10 == 0 else 90 if y % 5 == 0 else 28))

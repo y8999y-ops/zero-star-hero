@@ -25,13 +25,14 @@ css("library-3", `
 
 export function libraryScene(game) {
   const s = game.save;
-  const page = el("canvas.libpage", { width: 32, height: 40 });
+  const page = el("canvas.libpage", { width: 54, height: 50 });
   const ctx = page.getContext("2d");
   let t = 0, alive = true;
   const tick = () => {
     if (!alive || !page.isConnected && t > 0.2) return;
-    const f = pagepageFrame("idle", t % 1, pagePageLevel(s));
-    ctx.clearRect(0, 0, 32, 40);
+    const f = pagepageFrame("idle", t, pagePageLevel(s));
+    if (page.width !== f.w || page.height !== f.h) { page.width = f.w; page.height = f.h; }      // 頁頁每個樣子大小不一樣
+    ctx.clearRect(0, 0, f.w, f.h);
     ctx.putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0);
     t += 1 / 12; setTimeout(tick, 1000 / 12);
   };

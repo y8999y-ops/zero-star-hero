@@ -19,7 +19,7 @@ import { reduced } from "./motion.js";
 css("explain-box", `
 .xbox { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .xhead { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
-.xpp { flex: none; width: 48px; height: 60px; image-rendering: pixelated; }
+.xpp { flex: none; width: 60px; height: 60px; object-fit: contain; image-rendering: pixelated; }
 .xbubble { position: relative; flex: 1; min-width: 0; background: #fff8e6; color: #2a1b10; border: 2px solid #2a1b10; border-radius: 10px; padding: 6px 10px 6px 8px; font-size: 15px; line-height: 1.55; }
 .xbubble::before { content: ""; position: absolute; left: -9px; top: 16px; border: 8px solid transparent; border-right-color: #2a1b10; border-left: 0; }
 .xbubble::after { content: ""; position: absolute; left: -6px; top: 18px; border: 6px solid transparent; border-right-color: #fff8e6; border-left: 0; }

@@ -21,17 +21,17 @@ import { minusShadeFrame } from "../../fx/minus-shade.js";
 
 // 程式畫的角色、怪物：每個姿勢一個循環多長（秒），每秒畫 12 格，畫過就快取
 const SPRITES = {
-  ink: { fn: inkDropFrame, loop: 1.2 }, page: { fn: pagepageFrame, loop: 1.0 },
-  flower: { fn: crookedFlowerFrame, loop: 1.2 }, king: { fn: inkKingBabyFrame, loop: 2.0 },
-  pages: { fn: scatterPageFrame, loop: 1.2 }, bat: { fn: doodleBatFrame, loop: 1.0 }, tick: { fn: chaosClockFrame, loop: 1.2 },
+  ink: { fn: inkDropFrame, loop: 28 / 12 }, page: { fn: pagepageFrame, loop: 3.0 },
+  flower: { fn: crookedFlowerFrame, loop: 28 / 12 }, king: { fn: inkKingBabyFrame, loop: 2.0 },
+  pages: { fn: scatterPageFrame, loop: 28 / 12 }, bat: { fn: doodleBatFrame, loop: 32 / 12 }, tick: { fn: chaosClockFrame, loop: 28 / 12 },
   kingPage: { fn: inkKingPageFrame, loop: 2.0 }, kingGear: { fn: inkKingGearFrame, loop: 2.0 },
-  bug: { fn: crystalBugFrame, loop: 1.2 }, shade: { fn: minusShadeFrame, loop: 1.6 },
+  bug: { fn: crystalBugFrame, loop: 2.0 }, shade: { fn: minusShadeFrame, loop: 3.0 },
   kingCrystal: { fn: inkKingCrystalFrame, loop: 2.0 }, kingTrue: { fn: inkKingTrueFrame, loop: 2.0 },
 };
 // 每個區域會出現的雜兵、王（還沒畫的區域先用墨水滴）
 const MINIONS = { g1: ["ink", "flower"], g2: ["pages", "bat"], g34: ["tick", "bat"], g56: ["bug", "flower"], jh: ["shade", "bat"] };
 const BOSS = { g1: "king", g2: "kingPage", g34: "kingGear", g56: "kingCrystal", jh: "kingTrue" };
-const HEAD = { ink: 42, flower: 50, king: 96, slime: 110, pages: 34, bat: 48, tick: 44, kingPage: 104, kingGear: 102, bug: 36, shade: 36, kingCrystal: 100, kingTrue: 104 };   // 頭頂離腳底幾格（題目、答案數字掛在這裡）
+const HEAD = { ink: 74, flower: 84, king: 96, slime: 110, pages: 70, bat: 88, tick: 88, kingPage: 104, kingGear: 102, bug: 73, shade: 62, kingCrystal: 100, kingTrue: 104 };   // 頭頂離腳底幾格（題目、答案數字掛在這裡）
 import { MathMagic, PopNumber } from "./mathmagic.js";
 import { areaArtNow, battleHDNow } from "./areaart.js";
 import { Ambience } from "./ambience.js";
@@ -50,11 +50,14 @@ const ART_W = 384;
 const PX = 76;               // 玩家腳下 x
 const PET_X = 40;           // 寵物腳下 x（主角左後方）
 const REACH = 146;           // 怪物走到這裡＝撞到玩家
-// 人物放大 1.5 倍（使用者 2026-11-25）：畫布內部解析度是 2 倍（R），人物畫成 3 倍＝看起來 1.5 倍，像素還是整整齊齊的方塊。
+// 人物放大 1.5 倍（使用者 2026-11-25）：畫布內部解析度是 R 倍，人物畫成 1.5 × R 倍，像素還是整整齊齊的方塊。
 // 其他東西（特效、背景、數字）照原本 384×216 的格子畫，只是整個放大 2 倍。
-const R = 2, CS = 1.5;
+// 2026-12-22 新的手畫墨水怪格子比較細（一格＝0.75，跟原本看起來一樣大），內部解析度改成 4 倍才放得整齊：0.75→3、1.25→5、1.5→6。
+const R = 4, CS = 1.5;
+const DRAWN = 0.75, FINE = new Set(["ink", "flower", "pages", "bat", "tick", "bug", "shade"]);
+const SHADOW = { ink: 17, flower: 11, pages: 17, bat: 16, tick: 17, bug: 32, shade: 26, slime: 20 };   // 腳下影子的半寬
 // 王本來就快 100 格高，放大 1.5 倍頭會超出畫面上緣：王只放大 1.25 倍
-const scaleOf = (kind) => (kind?.startsWith("king") ? 1.25 : CS);
+const scaleOf = (kind) => (kind?.startsWith("king") ? 1.25 : FINE.has(kind) ? DRAWN : CS);
 let START = 356;             // 怪物出現的位置（離右邊 28）
 let WAIT = 262;              // 不限時：怪物停在這裡等（離右邊 122）
 // 數學變魔法的版面原本以 288 寬設計，整塊往右、往上移到畫面中央偏上
@@ -486,7 +489,7 @@ export class Stage {
     // 寵物（企劃書 8b.1）：站在主角左後方、比主角遠一點（小一號），放魔法時跳一下
     const pet = this.extra.pet ? this.petSprite() : null;
     if (pet) { const rx = Math.min(14, Math.round(pet.bw * 0.32)); shadow(PET_X, rx); }
-    if (m && m.alpha > 0 && !(m.rise < 0.3) && !(m.state === "die" && m.t > (m.dieAt ?? 0)) && !m.kind.startsWith("king")) shadow(m.x, m.kind === "slime" ? 20 : 13);
+    if (m && m.alpha > 0 && !(m.rise < 0.3) && !(m.state === "die" && m.t > (m.dieAt ?? 0)) && !m.kind.startsWith("king")) shadow(m.x, SHADOW[m.kind] ?? 13);
     if (m && m.kind === "slime" && m.alpha > 0) {
       clearFrame(this.bossFrame);
       m.inst.options.x = 56; m.inst.options.y = 72; m.inst.options.flip = true;
@@ -502,7 +505,7 @@ export class Stage {
     if (this.hero) big(this.hero.canvas, PX + (this.heroDx ?? 0), GROUND, this.hero.ox, this.hero.oy);
     // 頁頁：浮在主角左上方，表情跟著戰鬥變（有寵物時飄高一點，不疊到寵物）
     const pg = this.sprite("page", this.t > this.pageUntil ? "idle" : this.pagePose, this.t);
-    big(pg.canvas, PX - 42, GROUND - 38 - (pet ? Math.max(0, pet.top - 18) : 0), pg.ox, pg.oy);
+    big(pg.canvas, PX - 42, GROUND - 38 - (pet ? Math.max(0, pet.top - 18) : 0), pg.ox, pg.oy, pg.k);
     // 程式畫的怪物（墨水滴、歪瓣花、墨水大王）：被淨化、被打中時是 hurt 姿勢
     if (m && SPRITES[m.kind] && m.alpha > 0 && !(m.rise <= 0)) {
       const sp = this.sprite(m.kind, m.state === "die" || m.flinch > 0 ? "hurt" : "idle", m.t + m.phase);
@@ -642,7 +645,7 @@ export class Stage {
       const canvas = document.createElement("canvas");
       canvas.width = f.w; canvas.height = f.h;
       canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0);
-      c = { canvas, ox: f.ox, oy: f.oy };
+      c = { canvas, ox: f.ox, oy: f.oy, k: f.k ?? CS };
       this.heroCache.set(key, c);
     }
     return c;

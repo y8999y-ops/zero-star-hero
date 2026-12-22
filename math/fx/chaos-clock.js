@@ -1,85 +1,43 @@
-// 亂針鐘（刻度鐘塔的墨水怪）：鐘塔裡的小懷錶被墨水弄壞了，指針亂轉、時間亂跳。
-// 圓圓的金色懷錶（上面有轉鈕和吊環），錶面只有刻度沒有數字（鐘塔的設定），一道墨水裂痕從錶面流下來。
-// 錶面上半是一雙大眼睛（看向左邊），兩根指針從中心亂轉（長針快、短針倒著轉），兩隻小腳蹦蹦跳。
-// 動作：idle＝蹦蹦跳＋指針亂轉＋吊環晃；hurt＝指針垂下、＞＜眼、彈簧從頂上跳出來。
-// 雜兵 12 色以內。
-//
-// chaosClockFrame(pose, t) → { w, h, ox, oy, px, colors }（原點＝腳底中央）
+// 亂針鐘（刻度鐘塔雜兵）。2026-12-22 換成逐格手畫的圖（fx/art/chaos-clock.js，使用者通過），動作是把手畫圖層搬位置：
+//   兩隻腳輪流踏、整顆鐘左右搖、頂上的環慢半拍甩；指針一格一格亂跳（不會遮到眼睛），錶面上的墨水慢慢往下流。
+// 姿勢：idle 走路、hurt 錶冠的彈簧彈出來、指針亂指＋＞＜。原點＝腳底中央。
+import { drawn, Cel, eye, tick, memo } from "./_drawn.js";
+import art from "./art/chaos-clock.js";
 
-import { Grid } from "./_grid.js";
+const D = drawn(art), FR = 28, OX = 33, OY = 89, CX = 37, CY = 54;
+const STEP = [0, 2, 4, 4, 3, 1, 0], TILT = [0, 1, 2, 2, 2, 1, 0];
+// 指針的角度（0＝往上，順時針，度）：[長針, 短針]。第一組是原圖自己的指針，其他是同一支針轉到別的方向（只在右半邊和上下，不碰眼睛）
+const HANDS = [null, null, [18, 170], [62, 150], [40, 196], [118, 20], [150, 60], null, null, [84, 176], [30, 120], [170, 84], [100, 12], [14, 200]];
 
-export const W = 40, H = 46, OX = 20, OY = 43;
-const C = {
-  goldL: "#ffe9a0", gold: "#e8b04a", goldD: "#a8761c",
-  face: "#f6ecd6", faceD: "#c8bfd8", tick: "#545a75",
-  ink1: "#1c1533", ink2: "#2d2350", ink3: "#55479a", white: "#ffffff", blue: "#35c3da",
-};
-
-function poseOf(pose, t) {
-  const D = 1.2, ph = (t % D) / D;
-  if (pose === "hurt") return { hop: 0, long: Math.PI * 0.55, short: Math.PI * 0.45, step: 0, hurt: true, ph };
-  const k = Math.floor(ph * 4);
-  return {
-    hop: k % 2 ? -2 : 0, step: k % 2,
-    long: ph * Math.PI * 2 * 3 + (k === 2 ? 0.8 : 0),          // 長針一圈轉三次，還會突然跳一格
-    short: -ph * Math.PI * 2,                                   // 短針倒著轉
-    swing: Math.round(Math.sin(ph * Math.PI * 2) * 1.5),
-    hurt: false, blink: ph > 0.9, ph,
-  };
+/** 一支針：根部粗、中間彎一下、尖端一個小三角（形狀照原圖的針量的），轉到 deg 度 */
+function hand(c, deg, len, dx, dy) {
+  const a = (deg * Math.PI) / 180, s = Math.sin(a), k = Math.cos(a), at = (u, v) => [CX + dx + u * k + v * s, CY + dy + u * s - v * k];
+  const seg = (p, q, w) => { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) * 2); for (let i = 0; i <= n; i++) { const x = Math.round(p[0] + ((q[0] - p[0]) * i) / n - w / 2 + 0.5), y = Math.round(p[1] + ((q[1] - p[1]) * i) / n - w / 2 + 0.5); for (let m = 0; m < w; m++) for (let l = 0; l < w; l++) c.set(x + m, y + l, "v"); } };
+  seg(at(0, 0), at(-1, len * 0.55), 2); seg(at(-1, len * 0.55), at(2, len * 0.72), 3); seg(at(2, len * 0.72), at(0, len), 2);
 }
 
-export function chaosClockFrame(pose = "idle", t = 0) {
-  const q = poseOf(pose, t);
-  const g = new Grid(W, H, OX, OY);
-  const cx = 0, cy = -17 + q.hop, R = 12;
+const frame = memo((pose, f) => {
+  const hurt = pose === "hurt", k = f % 7, side = Math.floor(f / 7) % 2 ? 1 : -1;
+  const up = hurt ? 0 : STEP[k], T = hurt ? 3 : TILT[k] * side, dy = hurt ? 1 : up >= 4 ? -1 : 0;
+  const lean = (y) => Math.round((T * (86 - y)) / 60), row = (y) => [lean(y), y];
+  const c = new Cel(D, { l: 7, r: 7, t: 14, b: 1 });
+  // 環：比身體多甩一點（慢兩格）；受傷時被彈簧頂上去
+  const ring = hurt ? 0 : TILT[(f + 5) % 7] * (Math.floor(((f + 26) % 28) / 7) % 2 ? 1 : -1);
+  if (hurt) c.put(["環", "錶冠"], { dx: lean(20) + 2, dy: -9 }).stamp(34 + lean(20), 18, ["yyyyyyyy", "yyyyyyyy", "_gggggg_", "_gggggg_", "yyyyyyyy", "yyyyyyyy", "_gggggg_", "_gggggg_", "yyyyyyyy"]);   // 錶冠彈起來，露出彈簧
+  else c.put("環", { dy, row: (y) => [lean(y) + Math.round((ring * (20 - y)) / 12), y] });
+  c.put("腳", { dy: side < 0 ? -up : 0, only: (x) => x < 32 }).put("腳", { dy: side > 0 ? -up : 0, only: (x) => x >= 32 });
+  c.put(hurt ? "錶殼" : ["錶殼", "錶冠"], { dy, row }).put(["錶面", "上刻度", "右刻度", "下刻度"], { dy, row });
+  const H = hurt ? [150, 24] : HANDS[Math.floor(f / 2) % HANDS.length], hx = lean(CY);
+  // 墨水在指針下面：從錶面流下來，一點一點變長，流到底再重來
+  const flow = hurt ? 99 : f < 20 ? 66 + f : 86;
+  c.put("墨", { dy, row, only: (x, y) => y <= flow });
+  if (H) { hand(c, H[0], 18, hx, dy); hand(c, H[1], 14, hx, dy); c.put("指針", { dy, dx: hx, only: (x, y) => x >= 34 && x <= 39 && y >= 52 && y <= 57 && "ygo".includes(D.set.get("指針").at(x, y)) }); }
+  else c.put("指針", { dy, dx: hx });
+  if (hurt) c.stamp(11 + hx, 49 + dy, eye("gt", "n")).stamp(22 + hx, 49 + dy, eye("lt", "n"));
+  else if (f === 12 || f === 13) c.stamp(10 + hx, 53 + dy, eye("shut", "n")).stamp(21 + hx, 53 + dy, eye("shut", "n"));
+  else c.put("眼", { dx: hx, dy });
+  c.put(["嘴", "腮紅"], { dx: hx, dy });
+  return c.smooth().finish(OX, OY);
+});
 
-  // 小腳（交替）
-  const lf = q.step ? 1 : 0;
-  g.rect(-5, -4 - lf, 2, 4 + lf, C.goldD); g.rect(-7, -1, 4, 1, C.goldD);
-  g.rect(3, -4 - (1 - lf), 2, 4 + (1 - lf), C.goldD); g.rect(3, -1, 4, 1, C.goldD);
-
-  // 頂上的轉鈕＋吊環（跟著晃）
-  g.rect(cx - 2, cy - R - 3, 4, 3, C.gold); g.rect(cx - 2, cy - R - 3, 1, 3, C.goldL);
-  g.ellipse(cx + (q.swing ?? 0), cy - R - 7, 3.5, 3, (nx, ny) => (nx * nx + ny * ny < 0.35 ? null : ny < 0 ? C.goldL : C.gold));
-  // 受傷時彈簧跳出來
-  if (q.hurt) for (let i = 0; i < 4; i++) g.rect(cx + 2 + (i % 2) * 2, cy - R - 4 - i * 2, 3, 1, C.goldL);
-
-  // 錶殼：金色一圈（左上亮、右下暗）
-  g.ellipse(cx, cy, R, R, (nx, ny) => (-0.6 * nx - 0.7 * ny > 0.45 ? C.goldL : -0.6 * nx - 0.7 * ny > -0.35 ? C.gold : C.goldD));
-  // 錶面
-  g.ellipse(cx, cy, R - 3, R - 3, (nx, ny) => (nx + ny > 0.95 ? C.faceD : C.face));
-  // 刻度（12 個，沒有數字；3、6、9、12 長一點）
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2, r0 = R - 4, long = i % 3 === 0;
-    g.set(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, C.tick);
-    if (long) g.set(cx + Math.cos(a) * (r0 - 1), cy + Math.sin(a) * (r0 - 1), C.tick);
-  }
-  // 墨水裂痕：從右上往下流到錶殼外
-  g.line(cx + 5, cy + 2, cx + 7, cy + 5, C.ink2); g.line(cx + 7, cy + 5, cx + 7, cy + 8, C.ink2);
-  g.set(cx + 6, cy + 5, C.ink3);
-  const u = (q.ph * 1.5) % 1;
-  g.rect(cx + 8, cy + 5, 1, 1 + Math.floor(u * 4), C.ink2);
-  if (u > 0.75) g.set(cx + 8, cy + 10, C.ink3);
-
-  // 指針（中心往外）：長針、短針
-  const hand = (a, len, col) => { for (let r = 1; r <= len; r++) g.set(cx + Math.cos(a - Math.PI / 2) * r, cy + 3 + Math.sin(a - Math.PI / 2) * r, col); };
-  hand(q.short, 3, C.ink2);
-  hand(q.long, 5, C.ink3);
-  g.rect(cx, cy + 3, 1, 1, C.blue);                                    // 中心的藍寶石
-
-  // 眼睛（錶面上半，靠左看玩家）
-  const ey = cy - 5;
-  if (q.hurt) {
-    for (const [x, k] of [[-6, 0], [1, 1]]) {
-      const m = (d) => (k === 0 ? x + d : x + 2 - d);
-      g.set(m(0), ey - 1, C.ink1); g.set(m(1), ey, C.ink1); g.set(m(2), ey + 1, C.ink1); g.set(m(1), ey + 2, C.ink1); g.set(m(0), ey + 3, C.ink1);
-    }
-  } else if (q.blink) {
-    g.rect(-6, ey + 1, 3, 1, C.ink1); g.rect(1, ey + 1, 3, 1, C.ink1);
-  } else {
-    for (const x of [-6, 1]) { g.rect(x, ey - 1, 3, 4, C.ink1); g.set(x, ey - 1, C.white); }
-  }
-
-  g.outline();
-  return g.pixels();
-}
+export function chaosClockFrame(pose = "idle", t = 0) { const f = pose === "hurt" ? 0 : tick(t, FR); return frame(`${pose}${f}`, pose, f); }

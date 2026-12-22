@@ -1,95 +1,41 @@
-// 歪瓣花（星芽花園的墨水怪）：被墨水染到的花，「瓣數不對」——正下方少一瓣、兩瓣被墨水染黑還在滴、兩瓣歪掉。
-// 花心是臉（看向左邊的玩家），下面一根莖、兩片葉子，用兩隻小根腳搖搖擺擺地走。
-// 動作：idle＝走路（莖左右晃、花瓣慢半拍、根腳交替）；hurt＝花瓣垂下、＞＜眼。
-// 雜兵 12 色以內。
-//
-// crookedFlowerFrame(pose, t) → { w, h, ox, oy, px, colors }（原點＝腳底中央）
+// 歪瓣花（第 1 章雜兵）。2026-12-22 換成逐格手畫的圖（fx/art/crooked-flower.js，使用者通過），動作是把手畫圖層搬位置：
+//   兩隻腳輪流抬起來走、莖像鞭子一樣左右彎、頭慢半拍跟著搖、葉子上下搧、花瓣一片一片輕輕晃、染到墨水的兩瓣一直滴。
+// 姿勢：idle 走路、hurt 頭往下垂＋＞＜。原點＝腳底中央。
+import { drawn, Cel, eye, DROP, tick, memo } from "./_drawn.js";
+import art from "./art/crooked-flower.js";
 
-import { Grid } from "./_grid.js";
+const D = drawn(art), FR = 28, OX = 29, OY = 84, TAU = Math.PI * 2;
+const STEP = [0, 2, 4, 4, 2, 0, 0];                    // 抬腳的高度（7 格一步）
 
-export const W = 44, H = 52, OX = 22, OY = 48;
-const C = {
-  pinkL: "#ffc2d4", pink: "#f27fa3", pinkD: "#b8456f",
-  ink1: "#1c1533", ink2: "#2d2350", ink3: "#55479a",
-  face: "#ffe27a", faceD: "#d7a43b", white: "#ffffff",
-  leaf: "#6fbf4a", leafD: "#3d7a35",
-};
+const frame = memo((pose, f) => {
+  const hurt = pose === "hurt", a = (f / FR) * TAU;
+  const S = hurt ? 4 : Math.round(3 * Math.sin(a));                 // 頭往左右偏幾格
+  const step = Math.floor(f / 7) % 2, up = hurt ? 0 : STEP[f % 7], bob = hurt ? 5 : up >= 4 ? -1 : 0;
+  const bend = (y) => Math.round(S * Math.max(0, (78 - y) / 32) ** 2);
+  const c = new Cel(D, { l: 8, r: 12, t: 5, b: 4 });
+  c.put("左腳", { dx: step ? 0 : -Math.round(up / 2), dy: step ? 0 : -up }).put("右腳", { dx: step ? Math.round(up / 2) : 0, dy: step ? -up : 0 });
+  c.put("莖", { row: (y) => [bend(y), y < 74 ? y - bob : y] });
+  const leaf = hurt ? 2 : Math.round(1.4 * Math.sin(a * 2 - 1)), ld = bend(66);
+  // 葉子：根部不動、葉尖上下搧
+  c.put("左葉", { col: (x) => [x - ld, Math.round((leaf * Math.max(0, 24 - x + ld)) / 12) + Math.min(0, bob)] });
+  c.put("右葉", { col: (x) => [x - ld, Math.round((leaf * Math.max(0, x - ld - 34)) / 12) + Math.min(0, bob)] });
+  const petal = (i) => (hurt ? 1 : Math.round(0.5 + 0.5 * Math.sin(a * 2 - i * 1.25)));       // 花瓣往外 0～1 格，一片接一片
+  c.put("上瓣", { dx: S, dy: bob - petal(0) + (hurt ? 3 : 0) }).put("左瓣", { dx: S - petal(1), dy: bob + (hurt ? 2 : 0) });
+  c.put("左下瓣", { dx: S - petal(2), dy: bob + petal(2) }).put("右下瓣", { dx: S + petal(3), dy: bob + petal(3) });
+  // 染到墨水的兩瓣：下緣那條墨水慢慢變長（重複同一排），長到底就掉一滴
+  const u = (f % 14) / 14, v = ((f + 6) % 14) / 14, la = hurt ? 2 : Math.min(3, Math.floor(u * 5)), lb = hurt ? 2 : Math.min(3, Math.floor(v * 5));
+  const longer = (y0, n) => (y) => [0, y > y0 + n ? y - n : y > y0 ? y0 : y];
+  const [ax, ay, bx, by] = [S + petal(4), bob + (hurt ? 2 : 0), S + petal(3), bob + (hurt ? 1 : 0)];
+  c.put("右上瓣", { dx: ax, dy: ay, row: longer(27, la) }).put("右下墨", { dx: bx, dy: by, row: longer(55, lb) });
+  c.put("反光", { dx: ax, dy: ay, only: (x, y) => y < 34 }).put("反光", { dx: bx, dy: by, only: (x, y) => y >= 34 });
+  if (!hurt && u > 0.64) c.stamp(51 + ax, 35 + Math.round((u - 0.64) * 50), DROP);
+  if (!hurt && v > 0.64) c.stamp(54 + bx, 63 + Math.round((v - 0.64) * 40), DROP);
+  c.put("花心", { dx: S, dy: bob });
+  if (hurt) c.stamp(18 + S, 26 + bob, eye("gt", "n")).stamp(28 + S, 26 + bob, eye("lt", "n"));
+  else if (f === 10 || f === 11) c.stamp(19 + S, 29 + bob, eye("shutS", "n")).stamp(28 + S, 29 + bob, eye("shutS", "n"));
+  else c.put("眼", { dx: S, dy: bob });
+  c.put("嘴", { dx: S, dy: bob });
+  return c.smooth().finish(OX, OY);
+});
 
-function poseOf(pose, t) {
-  const D = 1.2, ph = (t % D) / D;
-  if (pose === "hurt") return { sway: -2, step: 0, droop: 1, hurt: true, ph };
-  return {
-    sway: Math.round(Math.sin(ph * Math.PI * 2) * 3),          // 莖左右晃
-    step: Math.floor(ph * 4) % 2,                               // 根腳交替
-    bounce: Math.floor(ph * 4) % 2 ? 0 : -1,
-    droop: 0, hurt: false, blink: ph > 0.88, ph,
-  };
-}
-
-// 花瓣：從花心往 ang 方向長出去的長橢圓；ink＝被墨水染到。回傳花瓣尖端的位置
-function petal(g, cx, cy, ang, len, wid, inked, droop) {
-  const a = ang + droop * 0.45 * (Math.cos(ang) >= 0 ? 1 : -1);
-  const mx = cx + Math.cos(a) * len * 0.55, my = cy + Math.sin(a) * len * 0.55;
-  g.oval(mx, my, len * 0.5, wid, a, (u, v, dx, dy) => {
-    const lit = -0.6 * (dx / len) - 0.75 * (dy / len) + (1 - Math.abs(v)) * 0.25;   // 左上亮、中間脊亮一點
-    if (inked) return lit > 0.25 ? C.ink3 : C.ink2;
-    return lit > 0.3 ? C.pinkL : lit > -0.15 ? C.pink : C.pinkD;
-  });
-  return [cx + Math.cos(a) * len, cy + Math.sin(a) * len];
-}
-
-export function crookedFlowerFrame(pose = "idle", t = 0) {
-  const q = poseOf(pose, t);
-  const g = new Grid(W, H, OX, OY);
-  const fx = q.sway, fy = -30 + (q.bounce ?? 0);          // 花心位置
-
-  // 根腳（兩隻，交替往前）
-  const lf = q.step ? -1 : 1;
-  g.rect(-4 + lf, -3, 3, 3, C.leafD); g.rect(-5 + lf, -1, 2, 1, C.leafD);
-  g.rect(2 - lf, -3, 3, 3, C.leafD); g.rect(4 - lf, -1, 2, 1, C.leafD);
-  // 莖（從腳到花心，隨 sway 彎）
-  for (let y = -3; y >= fy + 6; y--) {
-    const k = (y + 3) / (fy + 9), x = Math.round(fx * k * k);
-    g.set(x, y, C.leaf); g.set(x + 1, y, C.leafD);
-  }
-  // 兩片葉子：斜斜往上翹的長橢圓，上半亮、下半暗，中間一條葉脈
-  const leafy = (x, y, ang) => g.oval(x, y, 4, 1.8, ang, (u, v) => (Math.abs(v) < 0.25 && Math.abs(u) < 0.8 ? C.leafD : v < 0 ? C.leaf : C.leafD));
-  leafy(-4 + Math.round(fx * 0.3), -12, Math.PI + 0.5);
-  leafy(5 + Math.round(fx * 0.45), -17, -0.45);
-
-  const droop = q.droop + (q.hurt ? 0 : Math.sin(q.ph * Math.PI * 2 - 1) * 0.15);
-  // 花瓣：本來 6 瓣，少了正下方那一瓣（瓣數不對，莖從缺口露出來）；右上、左下兩瓣被墨水染到，還有兩瓣歪掉（角度偏了）
-  const T = Math.PI * 2 / 6;
-  const dirs = [-Math.PI / 2, -Math.PI / 2 + T + 0.2, -Math.PI / 2 + 2 * T, -Math.PI / 2 + 4 * T, -Math.PI / 2 + 5 * T - 0.25];
-  const inked = [false, true, false, true, false];
-  const tips = dirs.map((a, i) => petal(g, fx, fy, a, 13, 3.3, inked[i], droop));
-
-  // 花心＝臉（大一點）
-  g.ellipse(fx, fy, 6, 5.5, (nx, ny) => (-0.6 * nx - 0.7 * ny > -0.3 ? C.face : C.faceD));
-  const ex = fx - 4, ey = fy - 1;
-  if (q.hurt) {
-    for (const [x, k] of [[ex, 0], [ex + 4, 1]]) {
-      const m = (d) => (k === 0 ? x + d : x + 1 - d);
-      g.set(m(0), ey - 1, C.ink1); g.set(m(1), ey, C.ink1); g.set(m(0), ey + 1, C.ink1);
-    }
-    g.rect(ex + 1, ey + 3, 2, 1, C.ink1);
-  } else if (q.blink) {
-    g.rect(ex, ey + 1, 2, 1, C.ink1); g.rect(ex + 4, ey + 1, 2, 1, C.ink1);
-    g.set(ex + 2, ey + 3, C.ink1);
-  } else {
-    for (const x of [ex, ex + 5]) { g.rect(x, ey - 1, 2, 3, C.ink1); g.set(x, ey - 1, C.white); }
-    g.set(ex + 3, ey + 3, C.ink1); g.set(ex + 4, ey + 3, C.ink1);
-  }
-  g.set(ex - 1, ey + 2, C.pink); g.set(ex + 7, ey + 2, C.pink);
-
-  // 被染黑的花瓣在滴墨水
-  // 從染黑那瓣的下緣往下滴（慢慢拉長再斷掉）
-  [1, 3].forEach((i, k) => {
-    const [px, py] = tips[i], u = (q.ph * 2 + k * 0.5) % 1, len = 1 + Math.floor(u * 3);
-    g.rect(Math.round(px), Math.round(py) + 1, 1, len, C.ink2);
-    if (u > 0.75) g.set(Math.round(px), Math.round(py) + len + 3, C.ink3);
-  });
-
-  g.outline();
-  return g.pixels();
-}
+export function crookedFlowerFrame(pose = "idle", t = 0) { const f = pose === "hurt" ? 0 : tick(t, FR); return frame(`${pose}${f}`, pose, f); }

@@ -1,77 +1,32 @@
-// 碎晶蟲（分晶溫室的墨水怪）：溫室裡的數晶果實碎片被墨水黏成一條毛毛蟲。
-// 五節身體一節一節是切面的水晶（青綠色，左上亮、右下暗、中間一道亮的切面），其中兩節被墨水染成深紫；
-// 頭在左邊（朝玩家），大眼睛、一對小觸角上掛著小水晶。每節下面兩隻小腳。
-// 動作：idle＝一拱一拱往前爬（身體波浪、腳交替、觸角晃）；hurt＝縮成一團、＞＜眼、碎晶噴出來。
-// 雜兵 12 色以內。
-//
-// crystalBugFrame(pose, t) → { w, h, ox, oy, px, colors }（原點＝腳底中央）
+// 碎晶蟲（分晶溫室雜兵）。2026-12-22 換成逐格手畫的圖（fx/art/crystal-bug.js，使用者通過），動作是把手畫圖層搬位置：
+//   一節一節拱起來往前爬（波浪從尾巴傳到頭），拱起來的那一節腳離地；觸角前後擺、兩顆晶球慢半拍。
+// 姿勢：idle 爬、hurt 縮成一團往後彈＋＞。原點＝腳底中央。
+import { drawn, Cel, eye, tick, memo } from "./_drawn.js";
+import art from "./art/crystal-bug.js";
 
-import { Grid } from "./_grid.js";
+const D = drawn(art), FR = 24, OX = 52, OY = 72, TAU = Math.PI * 2;
+// 每一節：圖層、腳在哪幾欄（從頭到尾）
+const SEG = [[["頭"], 10, 25], [["第二節", "小墨"], 26, 41], [["第三節"], 45, 60], [["第四節", "大墨"], 64, 80], [["尾節"], 83, 98]];
 
-export const W = 76, H = 46, OX = 34, OY = 43;
-const C = {
-  crysL: "#d4fff6", crys: "#5fe0d0", crysD: "#2f8f9a", crysDD: "#1f5e6e",
-  ink2: "#2d2350", ink3: "#55479a", ink1: "#1c1533", white: "#ffffff", leg: "#1f5e6e", blush: "#f7a8c0",
-};
+const frame = memo((pose, f) => {
+  const hurt = pose === "hurt", a = (f / FR) * TAU;
+  // 波浪：尾巴先拱、傳到頭。拱起來往上 0～5 格、同時往前擠 1 格
+  const at = (i) => { if (hurt) return [i * -4 + 6, i === 0 ? 1 : -3 - (i % 2) * 2]; const s = Math.sin(a - (4 - i) * 0.95); return [Math.round(-1.2 * Math.cos(a - (4 - i) * 0.95)), -Math.max(0, Math.round(5 * s))]; };
+  const c = new Cel(D, { l: 6, r: 6, t: 9, b: 1 });
+  for (let i = 4; i >= 1; i--) { const [dx, dy] = at(i); c.put(SEG[i][0][0], { dx, dy }); }
+  for (let i = 4; i >= 1; i--) { const [dx, dy] = at(i); if (SEG[i][0][1]) c.put(SEG[i][0][1], { dx, dy }); }
+  const [hx, hy0] = at(0), hy = Math.round(hy0 * 0.6), sway = hurt ? 4 : Math.round(2 * Math.sin(a - 0.6)), late = hurt ? 5 : Math.round(2 * Math.sin(a - 1.3));
+  c.put("觸角", { dx: hx, dy: hy, row: (y) => [Math.round((sway * Math.max(0, 27 - y)) / 17), y] });
+  // 晶球跟著觸角的尖端：左邊那顆低、右邊那顆高
+  c.put("晶球", { dx: hx + late, dy: hy, only: (x, y) => x < 16 }).put("晶球", { dx: hx + late, dy: hy, only: (x, y) => x >= 16 });
+  c.put(["頭", "觸角根"], { dx: hx, dy: hy });
+  if (hurt) c.stamp(14 + hx, 37 + hy, eye("gt", "n"));
+  else if (f === 15 || f === 16) c.stamp(13 + hx, 41 + hy, eye("shut", "n"));
+  else c.put("眼", { dx: hx, dy: hy });
+  c.put("嘴", { dx: hx, dy: hy });
+  // 腳：拱起來的那一節，腳跟著離地
+  SEG.forEach(([, x0, x1], i) => { const [dx, dy] = i ? at(i) : [hx, hy]; c.put("腳", { dx, dy, only: (x) => x >= x0 && x <= x1 }); });
+  return c.smooth().finish(OX, OY);
+});
 
-function poseOf(pose, t) {
-  const D = 1.2, ph = (t % D) / D;
-  if (pose === "hurt") return { ph, hurt: true };
-  return { ph, hurt: false, blink: ph > 0.9 };
-}
-
-// 一節水晶身體：切面的圓（八邊形），左上亮、右下暗，中間一道亮切面
-function segment(g, cx, cy, r, inked) {
-  const pts = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.95]; });
-  g.poly(pts, (x, y) => {
-    const dx = (x - cx) / r, dy = (y - cy) / r, lit = -0.6 * dx - 0.75 * dy;
-    if (inked) return lit > 0.35 ? C.ink3 : C.ink2;
-    if (Math.abs(dx + dy * 0.3) < 0.14 && dy < 0.3) return C.crysL;           // 亮的切面
-    return lit > 0.45 ? C.crysL : lit > -0.1 ? C.crys : lit > -0.6 ? C.crysD : C.crysDD;
-  });
-}
-
-export function crystalBugFrame(pose = "idle", t = 0) {
-  const q = poseOf(pose, t);
-  const g = new Grid(W, H, OX, OY);
-  const N = 5, inked = [false, true, false, false, true];
-  const segs = [];
-  for (let i = N - 1; i >= 0; i--) {
-    // 一拱一拱：波浪從尾巴傳到頭；受傷時縮成一團
-    const wave = q.hurt ? 0 : Math.sin(q.ph * Math.PI * 2 - i * 0.9);
-    const x = q.hurt ? -8 + i * 6 : -18 + i * 11 + Math.round(wave * 1.5), y = -11 - Math.max(0, Math.round(wave * 5)) + (q.hurt ? -2 : 0);
-    const r = i === 0 ? 10 : 9 - i * 0.5;
-    segs.unshift([x, y, r]);
-    // 腳：每節兩隻，交替
-    if (!q.hurt) { const k = (Math.floor(q.ph * 6) + i) % 2, top = Math.round(y + r * 0.7); g.rect(x - 3 + k, top, 1, -top, C.leg); g.rect(x + 2 - k, top, 1, -top, C.leg); g.set(x - 4 + k, -1, C.leg); g.set(x + 3 - k, -1, C.leg); }
-    segment(g, x, y, r, i > 0 && inked[i]);
-  }
-  // 頭（第 0 節，最上層）：再畫一次蓋在前面
-  const [hx, hy] = segs[0];
-  segment(g, hx, hy, 10, false);
-  // 觸角＋小水晶
-  const sway = q.hurt ? 2 : Math.round(Math.sin(q.ph * Math.PI * 2) * 1.5);
-  for (const [dx, k] of [[-3, -1], [2, 1]]) {
-    g.line(hx + dx, hy - 9, hx + dx + k * 2 + sway, hy - 15, C.crysDD);
-    g.rect(hx + dx + k * 2 + sway - 1, hy - 17, 3, 3, C.crysL);
-  }
-  // 臉：看左邊
-  const ey = hy - 1;
-  if (q.hurt) {
-    for (const [x, k] of [[hx - 6, 0], [hx - 1, 1]]) { const m = (d) => (k === 0 ? x + d : x + 2 - d); g.set(m(0), ey - 1, C.ink1); g.set(m(1), ey, C.ink1); g.set(m(2), ey + 1, C.ink1); g.set(m(1), ey + 2, C.ink1); g.set(m(0), ey + 3, C.ink1); }
-    // 碎晶噴出來
-    for (let i = 0; i < 4; i++) g.rect(hx + 10 + i * 5, hy - 12 + (i % 2) * 4, 2, 2, i % 2 ? C.crysL : C.crys);
-  } else if (q.blink) {
-    g.rect(hx - 6, ey + 1, 3, 1, C.ink1); g.rect(hx - 1, ey + 1, 3, 1, C.ink1);
-  } else {
-    for (const x of [hx - 6, hx - 1]) { g.rect(x, ey - 1, 3, 4, C.ink1); g.set(x, ey - 1, C.white); }
-  }
-  g.rect(hx - 4, ey + 4, 3, 1, C.ink1);
-  g.set(hx - 7, ey + 3, C.blush); g.set(hx + 3, ey + 3, C.blush);
-  // 被墨水染到的那幾節在滴墨
-  const u = (q.ph * 2) % 1;
-  for (const i of [1, 4]) { const [x, y, r] = segs[i]; g.rect(Math.round(x + 1), Math.round(y + r - 1), 1, 1 + Math.floor(u * 3), C.ink2); }
-
-  g.outline();
-  return g.pixels();
-}
+export function crystalBugFrame(pose = "idle", t = 0) { const f = pose === "hurt" ? 0 : tick(t, FR); return frame(`${pose}${f}`, pose, f); }

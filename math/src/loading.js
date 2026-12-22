@@ -109,7 +109,7 @@ export function loadingBar({ label = "載入中…", tips = true, firstTip = nul
   let k = 0, target = 0, autoT = null, raf = 0, tipT = null, fin = 0, finT = null, pageCv = null, pageN = -1;
   const t0 = performance.now();
   const pageAt = (t) => {                                          // 頁頁每秒 12 格，換格才重畫
-    const n = Math.floor((t % 1) * 12);
+    const n = Math.floor((t % 3) * 12);
     if (n !== pageN) { pageN = n; const f = pagepageFrame("idle", n / 12, 0); pageCv ??= document.createElement("canvas"); pageCv.width = f.w; pageCv.height = f.h; pageCv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0); }
     return pageCv;
   };
