@@ -60,3 +60,15 @@ test("雲端同步：50 題分批、同時只跑一個、送出後新增的不�
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
   assert.match(r.stdout, /CLOUD SYNC OK/);
 });
+
+for (const [k, name] of Object.entries({
+  slow: "連不上就自己再連：第一次等太久 → 幾秒後再試、這次等久一點 → 連上、標題頁更新",
+  static: "本來就沒有後台的網站（404）：不會一直重試",
+  code: "掃 QR Code 進來但還沒連上就先玩：不會玩到一半登入，回到標題頁才登入",
+  playing: "重新連上時，等雲端存檔的時候又打完一場：留著這台的新進度",
+  unsent: "重新連上時，離線的進度沒傳成功：不會被舊的雲端存檔蓋掉",
+})) test(name, () => {
+  const r = spawnSync(process.execPath, ["--import", pathToFileURL(path.join(dir, "fixtures", "cloud-hooks.mjs")).href, path.join(dir, "fixtures", "cloud-retry-check.mjs"), k], { encoding: "utf8", timeout: 20_000 });
+  assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assert.match(r.stdout, /CLOUD RETRY OK/);
+});

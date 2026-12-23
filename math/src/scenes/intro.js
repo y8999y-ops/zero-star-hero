@@ -3,7 +3,7 @@
 import { el, show, dialog } from "../ui.js";
 import { sfx } from "../audio.js";
 import { resetSave, writeSave } from "../save.js";
-import { getStudent, isCloudAvailable, isTeacher, openLoginModal, flushCloud, logoutCloud, logoutTeacher, onAuthChange } from "../cloud.js";
+import { getStudent, isCloudAvailable, isConnecting, isTeacher, openLoginModal, flushCloud, logoutCloud, logoutTeacher, onAuthChange } from "../cloud.js";
 import { qrSvg } from "../../admin/qr.js";
 import { isApp, GAME_URL, quitGame } from "../platform.js";
 import { onlineInfo, noticeUnseen, openNotice, isOffline, PAGE_VERSION } from "../online.js";
@@ -103,7 +103,7 @@ export function titleScene(game) {
     const st = getStudent(), teacher = isTeacher(), can = isCloudAvailable();
     startBtn.textContent = game.save.attr ? "繼續冒險" : "開始入學";
     acct.replaceChildren(...(st ? ["歡迎回來，", el("b", {}, st.name)] : teacher ? [el("b", {}, "老師"), "試玩中"]
-      : ["未登入", can ? el("span.go", {}, "登入") : isOffline() ? el("small", {}, "離線中") : null].filter(Boolean)));
+      : ["未登入", can ? el("span.go", {}, "登入") : isOffline() ? el("small", {}, "離線中") : isConnecting() ? el("small", {}, "連線中…") : null].filter(Boolean)));
     acct.classList.toggle("need", needLogin());
     acct.disabled = !!st || teacher || !can;      // 登入後這一行只是字，不能點（登出一律用右下角的「登出」）
     outBtn.hidden = !st && !teacher;

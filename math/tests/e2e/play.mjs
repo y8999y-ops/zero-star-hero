@@ -314,6 +314,23 @@ await check("斷網：很快進標題、能打完一場；離線玩的進度在�
   await A("DELETE", `/api/admin/classes/${c.id}`);
 });
 
+await check("連線慢：打開時連不上，登入鈕會自己恢復（不用重新整理）、登入視窗不會被關掉", async () => {
+  await send("Network.enable");
+  await send("Network.setBlockedURLs", { urls: ["*/api/health*"] });
+  try {
+    await open();
+    await waitFor("document.querySelector('.titleacct')?.textContent.includes('連線中')", 10);
+    assert(await js("document.querySelector('.titleacct').disabled"), "還沒連上，登入鈕應該不能按");
+    await js("window.__samePage = 1");
+  } finally { await send("Network.setBlockedURLs", { urls: [] }); }
+  await tapLogin();
+  await waitFor("!!document.querySelector('.cloudinput')", 5);
+  assert(await js("window.__samePage === 1"), "頁面被重新整理了");
+  await sleep(1500);
+  assert(await js("!!document.querySelector('.cloudinput')"), "登入視窗自己不見了");
+  await js("document.querySelector('.cloudback').remove()");
+});
+
 // 版本更新：用打包好的 dist（跟 Cloudflare 一樣）→ 先開一次（裝好更新程式）→ 伺服器換成新版本 → 再開，應該自動更新到新版本
 await check("版本更新：伺服器有新版本 → 下載更新 → 換成新版本", async () => {
   const { execFileSync } = await import("node:child_process");

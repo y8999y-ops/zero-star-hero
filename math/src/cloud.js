@@ -230,32 +230,51 @@ export async function initCloud(game) {
   addEventListener("pagehide", () => { if (auth) flushCloud(true); });
 
   // 斷網後網路回來：自動重新連線、把離線時的進度傳上去（2026-11-30 斷網測試）
-  addEventListener("online", () => reconnect(game));
-  setInterval(() => { if (!available && (auth || isApp)) reconnect(game); }, 60_000);
-  await connect(game);
+  addEventListener("online", () => { tries = 0; reconnect(game); });
+  await reconnect(game);
 }
 
-let connecting = null;
+// 連不上就自己再連（2026-12-23）：原本網頁版沒登入的人只試一次、最多等 4 秒，網路慢就永遠按不到「登入」，要重新整理。
+//   第一次等 4 秒，之後每次等 10 秒（一直很慢的網路也連得上）；間隔越來越長，每台錯開一點，整班不會同時擠進來
+export const RETRY_SEC = [3, 5, 10, 20, 30];
+let connecting = null, retryTimer = null, tries = 0;
+let noServer = false;          // 這個網站本來就沒有後台（GitHub Pages、離線版 html）：不用再試
+/** 還在想辦法連上伺服器（標題頁顯示「連線中…」） */
+export const isConnecting = () => !available && !noServer;
+const onTitle = () => !!document.querySelector("#app > .screen.title");
+const hasUrlCode = () => new URL(location.href).searchParams.has("code");
+
 function reconnect(game) {
-  if (available || connecting) return;
-  connecting = connect(game).finally(() => { connecting = null; });
-  connecting.then(() => { if (available && document.querySelector("#app > .screen.title")) game.show("title"); });
+  if (available || connecting) return connecting;
+  clearTimeout(retryTimer);
+  // 掃 QR Code 進來、還沒連上就先開始玩：等回到標題頁再登入，不要玩到一半換掉存檔
+  if (hasUrlCode() && !onTitle()) return retryLater(game);
+  connecting = connect(game).finally(() => { connecting = null; tries++; });
+  return connecting.then(() => {
+    if (!available) return retryLater(game);
+    if (onTitle()) game.show("title");
+  });
+}
+function retryLater(game) {
+  if (noServer) return;
+  const sec = RETRY_SEC[Math.min(Math.max(tries - 1, 0), RETRY_SEC.length - 1)];
+  retryTimer = setTimeout(() => reconnect(game), sec * 1000 * (0.8 + Math.random() * 0.4));
 }
 
 /** 偵測後端（純靜態環境、沒網路就安靜退回本機存檔）→ 處理掃碼登入、記住的登入 */
 async function connect(game) {
   if (navigator.onLine === false) { available = false; return; }
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), tries ? 10_000 : 4000);
   try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
     const res = await fetch(api("/api/health"), { cache: "no-store", signal: ctl.signal });
-    clearTimeout(t);
     if (res.ok) {
       const data = await res.json();
       available = !!data?.ok;
-    }
+    } else if (res.status === 404 && !isApp && !auth) noServer = true;
   } catch {
     available = false;
-  }
+    if (location.protocol === "file:") noServer = true;
+  } finally { clearTimeout(t); }
   if (!available) return;
 
   // 1. 檢查 QR Code 網址 ?code=
@@ -278,13 +297,15 @@ async function connect(game) {
     if (!auth) return;                 // 傳的時候發現已經在別台登入（被登出）
   }
   if (auth?.token) {
+    const seq = saveSeq;
     try {
       const res = await fetch(api("/api/student/me"), { headers: { authorization: `Bearer ${auth.token}` }, cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         saveAuth({ token: auth.token, student: data.student });
         // 這台的存檔比雲端的版本新（雲端是舊版程式傳的）：留著這台的
-        if (data.save && !(isTooNew(game.save) && (Number(data.save.ver) || 1) < Number(game.save.ver))) applyLoadedSave(game, data.save);
+        // 這台還有沒傳上去的進度（剛剛沒傳成功、或等回覆的時候又打完一場）：也留著這台的，等一下再傳（2026-12-23）
+        if (data.save && !unsynced() && seq === saveSeq && !(isTooNew(game.save) && (Number(data.save.ver) || 1) < Number(game.save.ver))) applyLoadedSave(game, data.save);
         else latestSave = game.save;
         startSession();
         flushCloud(false);
