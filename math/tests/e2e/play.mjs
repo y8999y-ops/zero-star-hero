@@ -4,6 +4,7 @@
 // 戰鬥畫面有兩種畫法：平常這個測試關掉顯示卡，測的是備用畫法；GPU=1 npm run test:e2e 用顯示卡跑，測的是新特效那張畫布（src/battle/glview.js，2026-12-23）。
 // ATTR=water 用別的屬性打（新特效每做好一個屬性都跑一次）。
 // REDUCE=1 當作手機開了「減少動態效果」跑一遍（2026-12-23 起遊戲會照著少動，兩種都要能玩）。
+// NEWFX=1 連還沒給使用者看過的新特效也打開（網址加 newfx），打一場看會不會壞。
 // ONLY=王戰,主線 只跑名字裡有這些字的項目。不要同時跑兩份完整的：「版本更新」那項會打包到同一個 dist/，兩份會互搶。
 // 需要電腦上有 Chrome 或 Edge（GitHub 的測試機有 Chrome）。找不到時設環境變數 CHROME=瀏覽器路徑。
 
@@ -89,7 +90,7 @@ async function check(name, fn) {
 const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
 // 剛換網頁時畫面還沒長出來，讀不到東西會丟錯：當作「還沒好」繼續等，最後真的等不到再把錯誤寫出來（2026-12-23）
 const waitFor = async (expr, sec = 30) => { let err = ""; for (let i = 0; i < sec * 5; i++) { try { if (await js(expr)) return true; err = ""; } catch (e) { err = `（${e.message.split("\n")[0]}）`; } await sleep(200); } throw new Error(`等不到：${expr}${err}`); };
-const open = async (q = "") => { await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/math/?mute${q}` }); await waitFor("!!window.__game && !!document.querySelector('#app > .screen:not(.boot)')", 20); };
+const open = async (q = "") => { await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/math/?mute${process.env.NEWFX ? "&newfx" : ""}${q}` }); await waitFor("!!window.__game && !!document.querySelector('#app > .screen:not(.boot)')", 20); };
 // 按標題頁的「登入」：還沒連上伺服器時這顆鈕是停用的，要等到能按（GitHub 的測試機慢的時候，太早按會沒有反應，2026-12-23）
 const tapLogin = async () => { await waitFor("!!document.querySelector('.titleacct:not(:disabled)')", 20); await js("document.querySelector('.titleacct').click()"); };
 // 打完整場：點掉對話、按第一個能按的答案，直到出現結算畫面

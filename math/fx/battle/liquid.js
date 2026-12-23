@@ -30,9 +30,10 @@ export class Liquid {
 
   /**
    * 上色，畫進 Layer，然後清空。P＝九階色盤（深→白）、T＝水面的門檻
-   * 薄薄的地方（水量剛過門檻、又不是邊）用半透明的水膜，看得到後面
+   * 薄薄的地方（水量剛過門檻、又不是邊）用半透明的水膜（film），看得到後面
+   * edge 最外圈、inner 往裡一圈 [迎光, 背光, 其他] 用第幾階：水的外圈有亮有暗，墨水的外圈全黑（跟墨水怪一樣）
    */
-  draw(L, P, { T = WET, film = true, t = 0 } = {}) {
+  draw(L, P, { T = WET, film = true, t = 0, edge = [7, 1, 5], inner = [6, 2, 4] } = {}) {
     const { w, f, g, x0, x1, y0, y1 } = this; if (y1 < y0) return; L.row(y0, y1); const b = L.b;
     // 邊緣不規則：剛好在門檻附近的格子，水量加一點會流動的雜訊（邊會自己抖、破小洞）
     for (let y = y0; y <= y1; y++) for (let x = x0, o = y * w + x0; x <= x1; x++, o++) { const v = f[o]; if (v > T - 0.12 && v < T + 0.24) f[o] = v - (noise(x * 0.19 + 7, y * 0.19 - t * 2.6, 4) - 0.46) * 0.34; }
@@ -40,8 +41,8 @@ export class Liquid {
     for (let y = y0; y <= y1; y++) for (let x = x0, o = y * w + x0; x <= x1; x++, o++) {
       const v = f[o]; if (v < T) continue;
       const l = f[o - 1], r = f[o + 1], u = f[o - w], d = f[o + w], gx = r - l, gy = d - u, m = Math.sqrt(gx * gx + gy * gy) + 1e-4, face = (gx * 0.52 + gy * 0.85) / m, q = g[o] / v; let k;
-      if (l < T || r < T || u < T || d < T) k = face > 0.2 ? 7 : face < -0.4 ? 1 : 5;
-      else if (v < T + 0.2) k = face > 0.35 ? 6 : face < -0.35 ? 2 : 4;
+      if (l < T || r < T || u < T || d < T) k = face > 0.2 ? edge[0] : face < -0.4 ? edge[1] : edge[2];
+      else if (v < T + 0.2) k = face > 0.35 ? inner[0] : face < -0.35 ? inner[1] : inner[2];
       else {
         // 體積：看遠一點（三格外）的水量往哪邊變多，左上亮、右下暗
         const a = y > top && y < bot ? (Math.min(2.4, f[o + 3]) - Math.min(2.4, f[o - 3])) * 0.52 + (Math.min(2.4, f[o + w3]) - Math.min(2.4, f[o - w3])) * 0.85 : 0;

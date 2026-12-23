@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>戰鬥特效（新）</title>
-<!-- 開發用：新的戰鬥特效放在真的戰鬥畫面裡看。?attr=fire&tier=1&area=garden&kind=ink&auto（自動重播）
+<!-- 開發用：新的戰鬥特效放在真的戰鬥畫面裡看。?attr=fire&tier=1&area=garden&kind=ink&auto（自動重播）；attr=mon＝怪物自己的特效（散開、攻擊、出場…），tier 是第幾個
      給工具用：reset(tier) 重來、step(秒) 往前走並畫一格、crop(x0,y0,x1,y1) 拿圖；工具是 tools/battle-fx.mjs -->
 <style>body{margin:0;background:#111}canvas{display:block;max-width:100%}</style><canvas id="c"></canvas>
 <script type="module">
-import { SPELLS, ULTS, defOf, Light, warm, prime, MARK } from "../fx/battle/index.js"; import { clamp, smooth, S as CELL } from "../fx/battle/core.js";
-import { heroFrame, HERO_K } from "../fx/hero.js"; import { inkDropFrame } from "../fx/ink-drop.js"; import { doodleBatFrame } from "../fx/doodle-bat.js"; import { chaosClockFrame } from "../fx/chaos-clock.js";
+import { SPELLS, ULTS, defOf, Light, warm, prime, MARK } from "../fx/battle/index.js"; import { clamp, smooth, S as CELL } from "../fx/battle/core.js"; import { MONSTER, MON_TIME, bumpPose, bumpTo, risePose, sinkPose } from "../fx/battle/monster.js";
+import { heroFrame, HERO_K } from "../fx/hero.js"; import { inkDropFrame } from "../fx/ink-drop.js"; import { doodleBatFrame } from "../fx/doodle-bat.js"; import { chaosClockFrame } from "../fx/chaos-clock.js"; import { crookedFlowerFrame } from "../fx/crooked-flower.js"; import { inkKingPageFrame } from "../fx/ink-king-forms.js";
 const q = new URLSearchParams(location.search), W = 384, H = 216, R = 4, GROUND = 144, PX = 76, MX = 250, area = q.get("area") ?? "garden", kind = q.get("kind") ?? "ink";
 const MON = { ink: [inkDropFrame, 38, 47], bat: [doodleBatFrame, 40, 50], tick: [chaosClockFrame, 36, 56] }[kind], COLS = { fire: "#ff7a2f", water: "#3fa7ff", ice: "#9be3ff", forest: "#6fd46a", thunder: "#b483ff" }; let attr = q.get("attr") ?? "fire"; window.setAttr = (a) => { attr = a; };
 /*圖*/const img = (n) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = `../assets/battle-hd/${area}/${n}.png`; }), [back, mid, gr] = await Promise.all(["back", "mid", "ground"].map(img)), sheet = (f) => { const c = document.createElement("canvas"); c.width = W; c.height = H; f(c.getContext("2d")); return c; };
@@ -14,31 +14,42 @@ const far = sheet((g) => g.drawImage(back, (W - back.width) / 2, 0)), near = she
 const cv = document.getElementById("c"), L = new Light(cv, W, H, R); L.scene(far, near, ["library", "clock", "vault"].includes(area) ? 0.4 : 0.14); warm();
 /*角色*/const cache = new Map(), spr = (k, f) => { let c = cache.get(k); if (!c) cache.set(k, (c = { px: f().px.slice(), ...(({ w, h, ox, oy }) => ({ w, h, ox, oy }))(f()) })); return c; };
 /*完*/
-let fx, real, n, tier = Number(q.get("tier") ?? 1), monX = MX; const START = 0.12;
-window.info = (a = attr) => [...SPELLS[a], ULTS[a]].map((s) => ({ name: s.name, hit: s.hit, life: s.life }));
+let fx, real, n, tier = Number(q.get("tier") ?? 1), monX = MX, cur = null, home = MX; const START = 0.12;
+// 怪物自己的特效：[哪一種, 哪隻怪物, 名字]；大小跟 stage.js 的 body() 一樣
+const KIND = { ink: [inkDropFrame, 31, 40], flower: [crookedFlowerFrame, 35, 45], bat: [doodleBatFrame, 37, 48], kingPage: [inkKingPageFrame, 52, 67] };
+const MONS = [["melt", "ink", "散開：墨水滴"], ["melt", "flower", "散開：歪瓣花"], ["melt", "bat", "散開：塗鴉蝙蝠"], ["meltBoss", "kingPage", "王散開"], ["hurt", "ink", "攻擊"], ["hurt", "kingPage", "王的攻擊"], ["rise", "ink", "出場"], ["sink", "flower", "縮回墨水"]].map(([key, kind, name]) => ({ ...MONSTER[key], key, kind, name, boss: kind.startsWith("king") }));
+const defs = (a) => (a === "mon" ? MONS : [...SPELLS[a], ULTS[a]]), monSpr = (hurt, f) => spr(`m-${cur.kind}-${hurt}${f}`, () => KIND[cur.kind][0](hurt ? "hurt" : "idle", f / 12));
+window.info = (a = attr) => defs(a).map((s) => ({ name: s.name, hit: s.hit, life: s.life }));
 const PLACE = { W, H, px: PX, ground: GROUND, tipA: [PX + 15, GROUND - 57], tipB: [PX + 33, GROUND - 34], hit: [MX - 1, GROUND - 23], mon: () => ({ x: monX, w: MON[1], h: MON[2] }) };
-window.reset = (t = tier) => { tier = t; real = 0; n = 0; monX = MX; fx = defOf(attr, tier).make(PLACE); }; reset();
+window.reset = (t = tier) => { tier = Math.min(t, defs(attr).length); real = 0; n = 0; cur = defs(attr)[tier - 1]; home = monX = cur.boss ? W - 70 : MX; fx = attr !== "mon" ? cur.make(PLACE) : cur.make({ ...PLACE, hit: [home - 1, GROUND - 23], mon: () => ({ x: monX, w: KIND[cur.kind][1], h: KIND[cur.kind][2] }), sp: monSpr(true, 0) }); }; reset();
+/** 怪物特效的人物：怪物照 monster.js 的動作走，被撞到的主角縮一下、沾到墨水 */
+const monActors = (t, f, on) => {
+  const D = cur, u = t - fx.hit, hit = D.key === "hurt" && on && u >= 0 && u < 0.62; let one = { s: monSpr(D.key.startsWith("melt"), D.key.startsWith("melt") ? 0 : f), x: home, y: GROUND, k: 0.75, kx: 1, ky: 1 };
+  if (on && D.key.startsWith("melt")) { const s = fx.c.shell.sprite(); one = s && { ...one, s, x: home + (t < fx.hit ? (Math.floor(t * 40) % 2 ? 0.75 : -0.75) : 0) }; } else if (on && D.key === "hurt") { const p = bumpPose(t, home, bumpTo(PX, D.boss)); monX = p.x; one = { ...one, x: p.x, kx: p.kx, ky: p.ky }; }
+  else if (D.key === "rise") one = on && u > 0 ? { ...one, ...risePose(u / MON_TIME.up) } : null; else if (on && D.key === "sink") one = t < MON_TIME.sink ? { ...one, ...sinkPose(t) } : null;
+  return [{ s: spr(`h-mon-${hit ? "hurt" : "idle"}${f}`, () => heroFrame("girl", hit ? "hurt" : "idle", f / 12, COLS.fire)), x: PX + (hit ? (u < 0.1 ? -4 : -2) : 0), y: GROUND, k: HERO_K, tint: D.key === "hurt" && u >= 0 ? [0.2, 0.14, 0.42, 0.6 * (1 - smooth(0.3, 1.1, u))] : null }, ...(one ? [one] : [])];
+};
 window.step = (dt = 0.04) => {
-  const c = fx.c, REL = fx.hit - 0.3; for (let i = 0; i < 8; i++) { real += dt / 8; if (real < START) continue; const u = c.t - fx.hit; fx.update((dt / 8) * (u > 0.012 && u < 0.03 ? 0.14 : 1)); }      // 打中那一下時間變慢＝定格
+  const c = fx.c, REL = fx.hit - 0.3; for (let i = 0; i < 8; i++) { real += dt / 8; if (real < START) continue; const u = c.t - fx.hit; fx.update((dt / 8) * (u > 0.012 && u < 0.03 && (attr !== "mon" || ["hurt", "meltBoss"].includes(cur.key)) ? 0.14 : 1)); }      // 打中那一下時間變慢＝定格
   const on = real >= START, t = c.t, u = t - fx.hit; fx.draw(); const [sx, sy] = c.shaking(real); n++;
-  const f = Math.floor(real * 12), pose = !on ? "idle" : !c.released ? "charge" : t < (tier === 5 ? fx.hit : REL) + 0.35 ? "cast" : t < (tier === 5 ? fx.hit : REL) + 0.8 ? "recover" : "idle", hurt = u >= 0 && u < 1.15, sq = u >= 0 && u < 0.32 ? Math.sin(clamp(u / 0.32) * Math.PI) * 0.24 : 0; monX = MX + (u < 0 ? 0 : 16 * smooth(0.02, 0.12, u) * Math.exp(-Math.max(0, u - 0.1) * 2.6)); const soot = u > 0.05 ? MARK[attr].a * (1 - smooth(0.7, 1.7, u)) : 0;
-  L.render({ amb: c.amb, lights: c.lights, back: c.back, front: c.front, waves: c.waves, look: c.look, tint: c.tint, shake: [sx, sy], actors: [
+  const f = Math.floor(real * 12) % 36, pose = !on ? "idle" : !c.released ? "charge" : t < (tier === 5 ? fx.hit : REL) + 0.35 ? "cast" : t < (tier === 5 ? fx.hit : REL) + 0.8 ? "recover" : "idle", hurt = u >= 0 && u < 1.15, sq = u >= 0 && u < 0.32 ? Math.sin(clamp(u / 0.32) * Math.PI) * 0.24 : 0; if (attr !== "mon") monX = MX + (u < 0 ? 0 : 16 * smooth(0.02, 0.12, u) * Math.exp(-Math.max(0, u - 0.1) * 2.6)); const soot = u > 0.05 && attr !== "mon" ? MARK[attr].a * (1 - smooth(0.7, 1.7, u)) : 0;
+  L.render({ amb: c.amb, lights: c.lights, back: c.back, front: c.front, waves: c.waves, look: c.look, tint: c.tint, shake: [sx, sy], actors: attr === "mon" ? monActors(t, f, on) : [
     { s: spr(`h-${attr}-${pose}${f}`, () => heroFrame("girl", pose, f / 12, COLS[attr])), x: PX + (pose === "charge" ? -1 : pose === "cast" ? 3 : 0), y: GROUND, k: HERO_K },
     { s: spr(`m${hurt}${f}`, () => MON[0](hurt ? "hurt" : "idle", f / 12)), x: monX, y: GROUND, k: 0.75, kx: 1 + sq, ky: 1 - sq, tint: [...MARK[attr].c, soot] }] });
   return t;
 };
 window.crop = (x0, y0, x1, y1, type = "image/png", z) => { const c = document.createElement("canvas"); c.width = (x1 - x0) * R; c.height = (y1 - y0) * R; c.getContext("2d").drawImage(cv, -x0 * R, -y0 * R); return c.toDataURL(type, z); };
-window.perf = []; if (!q.has("cold")) await prime(L, attr, PLACE, [{ s: spr("hidle0", () => heroFrame("girl", "idle", 0, COLS[attr])), x: PX, y: GROUND, k: HERO_K }]);      // ?cold：不暖機，用來量差多少
+window.perf = []; if (!q.has("cold")) await prime(L, attr === "mon" ? "fire" : attr, PLACE, [{ s: spr("hidle0", () => heroFrame("girl", "idle", 0, COLS[attr])), x: PX, y: GROUND, k: HERO_K }]);      // ?cold：不暖機，用來量差多少
 if (q.has("auto")) { let last = 0; requestAnimationFrame(function loop(now) { const gap = now - last, dt = Math.min(0.05, gap / 1000 || 0), a = performance.now(); last = now; step(dt); perf.push([gap, performance.now() - a]); if (real > fx.life + 0.7) reset(); requestAnimationFrame(loop); }); }
 // 給試看頁打包用：每一級都跑一遍，把用到的角色圖和背景交出去
-window.pack = (list = [attr]) => { for (const a of list) { setAttr(a); for (let i = 1; i <= 5; i++) { reset(i); while (real < fx.life + 0.8) step(0.04); } } const url = (v) => { const c = document.createElement("canvas"); c.width = v.w; c.height = v.h; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(v.px.buffer.slice(0)), v.w, v.h), 0, 0); return c.toDataURL(); }; return { bg: [far.toDataURL(), near.toDataURL()], spr: Object.fromEntries([...cache].map(([k, v]) => [k, [url(v), v.ox, v.oy]])) }; };
+window.pack = (list = [attr]) => { for (const a of list) { setAttr(a); for (let i = 1; i <= defs(a).length; i++) { reset(i); while (real < fx.life + 0.8) step(0.04); } } const url = (v) => { const c = document.createElement("canvas"); c.width = v.w; c.height = v.h; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(v.px.buffer.slice(0)), v.w, v.h), 0, 0); return c.toDataURL(); }; return { bg: [far.toDataURL(), near.toDataURL()], spr: Object.fromEntries([...cache].map(([k, v]) => [k, [url(v), v.ox, v.oy]])) }; };
 // 自動檢查：每一級從頭跑到尾，看曝光、閃爍、主角的臉、怪物多久露出來、結束有沒有清乾淨
-window.check = (only = 0) => [...SPELLS[attr], ULTS[attr]].map((S0, i) => { if (only && i !== only - 1) return null;
+window.check = (only = 0) => defs(attr).map((S0, i) => { if (only && i !== only - 1) return null;
   const small = document.createElement("canvas"); small.width = 192; small.height = 108; const g = small.getContext("2d", { willReadFrequently: true }), read = (x = 0, y = 0, w = 192, h = 108) => { g.drawImage(cv, 0, 0, 192, 108); return g.getImageData(x, y, w, h).data; };
   reset(i + 1); step(0.04); let last = null, white = 0, jump = 0, face = 0, seen = null, ms = [], lights = 0, flips = 0, dir = 0, sunk = 0; const deep = (L) => { let k = 0; for (let y = Math.round((GROUND + 11) * CELL); y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.b[(y * L.w + x) * 4]) k++; return k; }, cov = (L, x0, y0, x1, y1) => { let k = 0, n = 0; for (let y = Math.round(y0 * CELL); y < y1 * CELL; y++) for (let x = Math.round(x0 * CELL); x < x1 * CELL; x++) { const o = (y * L.w + x) * 4; n++; if (L.b[o] || (L.b[o + 1] & 7) > 2) k++; } return k / n; };
   while (real < S0.life + 0.12) { const a = performance.now(); step(1 / 30); ms.push(performance.now() - a); const c = fx.c, u = c.t - fx.hit, d = read(); let m = 0, w = 0; for (let k = 0; k < d.length; k += 4) { m += d[k] * 0.2126 + d[k + 1] * 0.7152 + d[k + 2] * 0.0722; if (d[k] > 248 && d[k + 1] > 248 && d[k + 2] > 248) w++; } m /= d.length / 4; white = Math.max(white, w / (d.length / 4)); if (last != null) { const q = m - last; jump = Math.max(jump, Math.abs(q)); if (Math.abs(q) > 20 && Math.sign(q) !== dir) { flips++; dir = Math.sign(q); } } last = m; if (u < 0) face = Math.max(face, cov(c.front, PX - 9, GROUND - 57, PX + 7, GROUND - 40)); lights = Math.max(lights, c.lights.length); sunk = Math.max(sunk, deep(c.front) + deep(c.back)); if (u > 0.25 && seen == null && cov(c.front, monX - 13, GROUND - 36, monX + 13, GROUND - 4) < 0.45) seen = u; }
-  for (let k = 0; k < 14; k++) step(1 / 30); const rest = fx.c.ps.length; ms.sort((a, b) => a - b); const cap = [0.95, 1.15, 1.1, 1.6, 2.4][i];
-  return { tier: i + 1, name: S0.name, hit: S0.hit, life: S0.life, list: [[white < 0.05, `死白最多 ${(white * 100).toFixed(1)}%（要 5% 以下）`], [jump < 46 && flips <= 3, `一格之間亮度最多變 ${jump.toFixed(0)}（要 46 以下），大起伏 ${flips} 次（要 3 次以下）`], [face < 0.18, `蓄力時蓋到主角的臉 ${(face * 100).toFixed(0)}%（要 18% 以下）`], [seen != null && seen < cap, `怪物打中後 ${seen?.toFixed(2) ?? "一直沒有"} 秒露出來（要 ${cap} 秒內）`], [lights <= 4, `光最多同時 ${lights} 個（要 4 個以下）`], [sunk < 12, `掉到地底下的有 ${sunk} 格（要 12 格以下）`], [rest === 0, `結束後還剩 ${rest} 個零件（要 0）`], [ms[ms.length >> 1] < 9, `每格程式 中位 ${ms[ms.length >> 1].toFixed(1)}、95% ${ms[Math.floor(ms.length * 0.95)].toFixed(1)} 毫秒`]] };
+  for (let k = 0; k < 14; k++) step(1 / 30); const rest = fx.c.ps.length; ms.sort((a, b) => a - b); const cap = [0.95, 1.15, 1.1, 1.6, 2.4][i], mon = attr === "mon";
+  return { tier: i + 1, name: S0.name, hit: S0.hit, life: S0.life, list: [[white < 0.05, `死白最多 ${(white * 100).toFixed(1)}%（要 5% 以下）`], [jump < 46 && flips <= 3, `一格之間亮度最多變 ${jump.toFixed(0)}（要 46 以下），大起伏 ${flips} 次（要 3 次以下）`], [mon || face < 0.18, `蓄力時蓋到主角的臉 ${(face * 100).toFixed(0)}%（要 18% 以下）`], [mon || (seen != null && seen < cap), `怪物打中後 ${seen?.toFixed(2) ?? "一直沒有"} 秒露出來（要 ${cap} 秒內）`], [lights <= 4, `光最多同時 ${lights} 個（要 4 個以下）`], [sunk < 12, `掉到地底下的有 ${sunk} 格（要 12 格以下）`], [rest === 0, `結束後還剩 ${rest} 個零件（要 0）`], [ms[ms.length >> 1] < 9, `每格程式 中位 ${ms[ms.length >> 1].toFixed(1)}、95% ${ms[Math.floor(ms.length * 0.95)].toFixed(1)} 毫秒`]] };
 }).filter(Boolean);
 window.CELL = CELL; window.ready = true;
 </script></html>

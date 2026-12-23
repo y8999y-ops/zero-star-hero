@@ -5,6 +5,7 @@ import { ICE } from "./ice.js";
 import { FOREST } from "./forest.js";
 import { THUNDER } from "./thunder.js";
 import { ULTS } from "./ult.js";
+export { MONSTER, MON_TIME, bumpPose, bumpTo, sinkPose } from "./monster.js";
 export { Light, TINT, ELEMENTS } from "./light.js";
 export { warm } from "./core.js";
 export const SPELLS = { fire: FIRE, water: WATER, ice: ICE, forest: FOREST, thunder: THUNDER };

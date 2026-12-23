@@ -4,7 +4,7 @@
 //   怪物的血條也在這張：平常在特效下面，開始扣血時提到最上面（lift）
 //   傷害數字、算式光球、還沒換新的舊特效：照舊畫在上面那張 2D 畫布（數字等特效散開才出來，不會蓋住特效）
 // 裝置不能用 WebGL、或顯示卡半路斷線：openView 回傳 null／ok 變 false，stage.js 用原本的 2D 畫法和舊特效，照樣能玩。
-import { Light, SPELLS, ULTS, defOf, MARK, primeSteps, warm } from "../../fx/battle/index.js";
+import { Light, SPELLS, ULTS, MONSTER, defOf, MARK, primeSteps, warm } from "../../fx/battle/index.js";
 import { Layer, S as CELL } from "../../fx/battle/core.js";
 
 // 使用者看過、說可以的屬性才放進來；做好但還沒看過的，網址加 ?newfx 才會用（tools/battle-live.mjs 會自己加）
@@ -13,6 +13,10 @@ const READY = new Set(["fire", "water", "ice", "forest", "thunder"]), TRY = new 
 export const hasNew = (attr) => !!SPELLS[attr] && (TRY || READY.has(attr));
 /** 這個屬性的大招換成新的了嗎（五個都換了，2026-12-23 使用者：「可以了推上吧」） */
 export const hasNewUlt = (attr) => !!ULTS[attr] && hasNew(attr);
+
+/** 怪物自己的特效（散開、攻擊、出場…，fx/battle/monster.js）換新的了嗎：使用者看過說可以就改成 true，之前網址加 ?newfx 才看得到 */
+const MON_READY = false;
+export const hasMon = () => TRY || MON_READY;
 
 // 遠景受光多少：花園的天空很遠；室內是牆，照得到
 const WALL = { garden: 0.14, greenhouse: 0.26, library: 0.4, clock: 0.4, vault: 0.4 };
@@ -80,7 +84,12 @@ class View {
    *  wait 幾秒後才開始；minor＝組合技的副屬性，畫面的氣氛聽主招的 */
   cast(attr, tier, place, { wait = 0, minor = false } = {}) {
     const fx = defOf(attr, Math.max(1, Math.min(5, tier))).make({ W: this.W, H: this.H, ...place, back: this.back, front: this.front });
-    const q = { fx, attr, wait, minor, hit: fx.hit, onRelease: null, onHit: null }; this.casts.push(q); if (this.casts.length > 3) this.casts.shift(); return q;
+    const q = { fx, attr, wait, minor, stop: true, hit: fx.hit, onRelease: null, onHit: null }; this.casts.push(q); if (this.casts.length > 3) this.casts.shift(); return q;
+  }
+  /** 怪物自己的特效：melt 散開、meltBoss 王散開、hurt 攻擊、rise 出場、sink 縮回。place 多給 sp 怪物的圖、sk 一格多大 */
+  play(kind, place) {
+    const fx = MONSTER[kind].make({ W: this.W, H: this.H, ...place, back: this.back, front: this.front }), q = { fx, attr: null, wait: 0, minor: false, small: kind !== "meltBoss", stop: kind === "hurt" || kind === "meltBoss", hit: fx.hit, onRelease: null, onHit: null };
+    this.casts.push(q); if (this.casts.length > 5) this.casts.shift(); return q;
   }
   /** 某一招第幾秒打中 */
   hitOf(attr, tier) { return defOf(attr, tier)?.hit; }
@@ -88,6 +97,8 @@ class View {
   get main() { for (let i = this.casts.length - 1; i >= 0; i--) if (!this.casts[i].minor) return this.casts[i]; return this.casts[this.casts.length - 1]; }
   /** 正在放招（或煙還沒散） */
   get busy() { return this.casts.length > 0; }
+  /** 正在放大場面的招式（這時候天空的雲停一下，省力氣）；怪物出場、攻擊這種小的不算 */
+  get heavy() { return this.casts.some((q) => !q.small); }
   /** 最新的那一招；打中之後幾秒（還沒打中是負的，沒有招式回傳 null） */
   get since() { const q = this.main; return q ? q.fx.c.t - q.hit : null; }
 
@@ -104,7 +115,7 @@ class View {
       if (q.wait > 0) { q.wait -= dt; continue; }
       const { fx } = q, c = fx.c, n = Math.max(1, Math.ceil(dt / (Math.abs(c.t + dt - q.hit) < 0.07 ? 0.005 : 0.012)));
       // 一小步一小步走（打中前後走細一點）；打中那一下時間變慢＝定格（使用者看過的試看頁就是這樣）
-      for (let i = 0; i < n; i++) { const u = c.t - q.hit; fx.update((dt / n) * (u > 0.012 && u < 0.03 ? 0.14 : 1)); if (c.released && !q.out) { q.out = true; q.onRelease?.(); } if (c.t >= q.hit && !q.done) { q.done = true; q.onHit?.(); } }
+      for (let i = 0; i < n; i++) { const u = c.t - q.hit; fx.update((dt / n) * (q.stop && u > 0.012 && u < 0.03 ? 0.14 : 1)); if (c.released && !q.out) { q.out = true; q.onRelease?.(); } if (c.t >= q.hit && !q.done) { q.done = true; q.onHit?.(); } }
     }
     this.casts = this.casts.filter((q) => q.fx.c.t < q.fx.life + 0.03);
   }

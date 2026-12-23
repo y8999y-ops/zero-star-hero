@@ -36,6 +36,14 @@ export function tones(list, emit = null) {
   return Uint8Array.from(list, (h, i) => { const e = emit?.[i] ?? 0, key = `${h}/${e}`; let n = seen.get(key); if (n == null) { if (used > 255) throw new Error("特效色盤滿了（255 色）"); n = used++; seen.set(key, n); const v = parseInt(h.slice(1), 16); PAL.set([(v >> 16) & 255, (v >> 8) & 255, v & 255, 255], n * 4); EMIT[n] = e; } return n; });
 }
 
+/** 色盤裡最接近的顏色（只挑幾乎不發光的）。怪物的碎塊用：不用再多佔顏色。v＝圖的一個像素 */
+const NEAR = new Map();
+export function nearest(v) {
+  v &= 0xffffff; let n = NEAR.get(v); if (n) return n; const r = v & 255, g = (v >> 8) & 255, b = v >> 16; let far = 1e9; n = 1;
+  for (let i = 1; i < used; i++) { if (EMIT[i] > 10) continue; const x = PAL[i * 4] - r, y = PAL[i * 4 + 1] - g, z = PAL[i * 4 + 2] - b, d = 2 * x * x + 4 * y * y + 3 * z * z; if (d < far) { far = d; n = i; } }
+  NEAR.set(v, n); return n;
+}
+
 // ── 火團、煙團：每種大小各算一張（不縮放，像素才乾淨）。好幾顆球疊成一團，有亮面、暗面，球和球的縫裡透火光 ──
 const FIELD = new Map(), MAXR = 26;
 function field(r, v) {

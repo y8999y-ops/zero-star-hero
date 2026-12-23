@@ -11,6 +11,7 @@ import { talk } from "../world/talk.js";
 import { speak, stopSpeak, canSpeak } from "../speak.js";
 import { petMagic, petAnswer, petsOf, formOf, giveEgg, PET } from "../pets.js";
 import { createAutoMagic } from "./auto-magic.js";
+import { heartArt } from "./heart-art.js";
 import { monsterHp, monsterDamage, bossDamage, segmentsFor, perfectSecFor, starsFor, practiceStars, coinsFor } from "./damage.js";
 import { TUT_Q, tutorialQuestions, comboName, skillPop, visLen, hintOf } from "./battle-data.js";
 import { BALANCE as B } from "../balance.js";
@@ -163,11 +164,12 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   // 魔力愛心掉一顆：碎成左右兩半往兩邊掉，噴出幾顆小碎片（2026-12-01 使用者：補上扣血的特效）
   //   碎片另外疊一層（#app 最上面、對準那顆愛心），下一題重畫狀態列也不會被切掉
   const heartSlot = (i) => el(`span.hslot${i >= hp && i < lastHp ? ".lost" : ""}`, {}, el(`span.heart${i < hp ? "" : ".empty"}`));
+  heartArt();      // 開戰時先畫好，第一次掉心才不會頓
   const breakHearts = () => {
     if (document.documentElement.classList.contains("reducemo")) return;
-    hud.querySelectorAll(".hslot.lost").forEach((h) => {
+    const art = heartArt(); hud.querySelectorAll(".hslot.lost").forEach((h) => {
       const r = h.getBoundingClientRect(), app = document.querySelector("#app"), a = app.getBoundingClientRect(), z = a.width / (app.offsetWidth || a.width);
-      const fx = el("div.hbreak", { style: { left: `${(r.left - a.left) / z}px`, top: `${(r.top - a.top) / z}px` } }, el("i.hhalf.l"), el("i.hhalf.r"),
+      const fx = el("div.hbreak", { style: { left: `${(r.left - a.left) / z}px`, top: `${(r.top - a.top) / z}px` } }, el("i.hhalf.l", { style: { backgroundImage: art.left } }), el("i.hhalf.r", { style: { backgroundImage: art.right } }), el("i.hhalf.w", { style: { backgroundImage: art.white } }),
         ...[[-16, -14], [14, -18], [-8, 10], [12, 8], [0, -22], [20, -4]].map(([dx, dy], j) => el("i.hchip", { style: { "--dx": `${dx}px`, "--dy": `${dy}px`, "--d": `${j * 20}ms` } })));
       app.append(fx);
       setTimeout(() => fx.remove(), 1000);
@@ -374,7 +376,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       }
       if (stage.monster && stage.monster.state === "die" && (!boss || shieldLeft <= 0)) { const k = stage.monster.kind; s.dex = { ...(s.dex ?? {}), [k]: (s.dex?.[k] ?? 0) + 1 }; }   // 墨水圖鑑
       await settled();        // 特效散開、血條扣完（打倒的：散開了）才往下走
-      if (restore) { restore = false; stage.restoreColor(); setTimeout(() => sfx("restore"), 400); }
+      if (restore) { restore = false; stage.restoreColor(() => setTimeout(() => sfx("restore"), 400)); }
       if (boss && shieldLeft <= 0) await wait(2300);        // 打倒王：等淨化演完
     } else {
       wrong++; combo = 0; q.missed = true;

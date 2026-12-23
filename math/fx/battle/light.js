@@ -8,14 +8,18 @@ import { PAL, palUsed, clamp } from "./core.js";
 
 /** 每個屬性亮線的七階（暗→亮）[顏色, 不透明] 和光的顏色。順序＝Layer.ramp / 8 */
 export const ELEMENTS = ["fire", "water", "ice", "forest", "thunder"];
+/** 亮線色階表的順序：五個屬性，再加怪物的墨水、淨化的金光（monster.js） */
+export const RAMPS = [...ELEMENTS, "ink", "gold"];
 export const RAMP = {
   fire: [["#ffd8b0", 0.2], ["#ff5a1c", 0.36], ["#ff6412", 0.78], ["#ff9424", 1], ["#ffc94a", 1], ["#fff0b0", 1], ["#ffffff", 1]],
   water: [["#5aa0ff", 0.14], ["#2a78ff", 0.36], ["#1f86ff", 0.74], ["#2fb4ff", 1], ["#6fe0ff", 1], ["#c4f8ff", 1], ["#ffffff", 1]],
   ice: [["#9ac8ff", 0.14], ["#62a4ff", 0.36], ["#62b4ff", 0.72], ["#8ad4ff", 1], ["#b8ecff", 1], ["#e2faff", 1], ["#ffffff", 1]],
   forest: [["#7ae06a", 0.13], ["#34b84a", 0.36], ["#38b83a", 0.74], ["#74d83c", 1], ["#b4f05a", 1], ["#ecffb0", 1], ["#ffffff", 1]],
   thunder: [["#a884ff", 0.15], ["#8a4cff", 0.38], ["#9a50ff", 0.74], ["#c084ff", 1], ["#ffd84a", 1], ["#fff2a8", 1], ["#ffffff", 1]],
+  ink: [["#8a7ad8", 0.16], ["#5a49c0", 0.4], ["#6a59dd", 0.78], ["#8f7cff", 1], ["#b9a4ff", 1], ["#e2d8ff", 1], ["#ffffff", 1]],
+  gold: [["#ffe2a0", 0.18], ["#ffa92e", 0.4], ["#ffb73c", 0.8], ["#ffd052", 1], ["#ffe487", 1], ["#fff5c8", 1], ["#ffffff", 1]],
 };
-export const TINT = { fire: [255, 160, 88], water: [96, 170, 255], ice: [150, 212, 255], forest: [132, 232, 108], thunder: [186, 128, 255] };
+export const TINT = { fire: [255, 160, 88], water: [96, 170, 255], ice: [150, 212, 255], forest: [132, 232, 108], thunder: [186, 128, 255], ink: [132, 112, 255], gold: [255, 206, 122] };
 const LINE = [0, 0, 4, 18, 40, 70, 108, 150];          // 亮線每一階發多少光
 const MAXL = 4, MAXW = 3;
 
@@ -87,7 +91,7 @@ export class Light {
     this.P = {}; for (const k in FS) { const p = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS[k])); gl.bindAttribLocation(p, 0, "a"); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name.replace("[0]", ""); u[n] = gl.getUniformLocation(p, n); } gl.useProgram(p); for (let i = 0; i < 4; i++) if (u[`t${i}`]) gl.uniform1i(u[`t${i}`], i); this.P[k] = { p, u }; }
     for (const k of ["far", "near", "liv", "pal", "rmp"]) this[k] = this.tex(gl.NEAREST); this.lay = [this.tex(gl.NEAREST), this.tex(gl.NEAREST)]; for (const t of [this.far, this.liv]) this.put(t, 1, 1, new Uint8Array(4)); this.D = this.target(64, 36, gl.NEAREST);
     // 亮線色階表：一列一個屬性，最後一列是「每一階發多少光」
-    const r = new Uint8Array(8 * 8 * 4); ELEMENTS.forEach((e, j) => RAMP[e].forEach(([c, a], i) => { const n = parseInt(c.slice(1), 16); r.set([(n >> 16) & 255, (n >> 8) & 255, n & 255, Math.round(a * 255)], (j * 8 + i + 1) * 4); })); LINE.forEach((v, i) => r.set([v, v, v, 255], (56 + i) * 4)); this.put(this.rmp, 8, 8, r);
+    const r = new Uint8Array(8 * 8 * 4); RAMPS.forEach((e, j) => RAMP[e].forEach(([c, a], i) => { const n = parseInt(c.slice(1), 16); r.set([(n >> 16) & 255, (n >> 8) & 255, n & 255, Math.round(a * 255)], (j * 8 + i + 1) * 4); })); LINE.forEach((v, i) => r.set([v, v, v, 255], (56 + i) * 4)); this.put(this.rmp, 8, 8, r);
     this.spr = new Map(); this.dyn = {}; this.palN = -1; this.resize(W, H);
   }
   /** 舞台大小變了（每場戰鬥照螢幕比例）：跟大小有關的貼圖重開 */

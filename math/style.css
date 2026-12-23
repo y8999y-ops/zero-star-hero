@@ -140,17 +140,19 @@ canvas.stage.small { width: min(100%, 480px); aspect-ratio: 16 / 9; height: auto
 /* 掉一顆魔力：愛心碎成兩半往兩邊掉、噴小碎片（2026-12-01） */
 .hslot { position: relative; display: block; width: 27px; height: 24px; }
 .hslot > .heart { display: block; }
-.hhalf { position: absolute; inset: 0; background: radial-gradient(circle at 32% 30%, #ffd0da 0 14%, #ff5a7a 15% 62%, #d8304f 63%); pointer-events: none; }
-.hhalf.l { clip-path: polygon(50% 100%, 0 40%, 15% 5%, 50% 25%, 56% 45%, 44% 62%, 54% 80%); --rx: -9px; --rr: -28deg; }
-.hhalf.r { clip-path: polygon(50% 100%, 100% 40%, 85% 5%, 50% 25%, 56% 45%, 44% 62%, 54% 80%); --rx: 9px; --rr: 28deg; }
+.hhalf { position: absolute; inset: -3px; background: 0 0 / 100% 100% no-repeat; pointer-events: none; }      /* 圖在 src/battle/heart-art.js：不要用 clip-path、filter，第一次播放會卡半秒 */
+.hhalf.l { --rx: -9px; --rr: -28deg; }
+.hhalf.r { --rx: 9px; --rr: 28deg; }
 .hchip { position: absolute; left: 11px; top: 9px; width: 4px; height: 4px; background: #ff8aa0; box-shadow: 0 0 0 1px #11102e; opacity: 0; pointer-events: none; }
 .hchip:nth-of-type(2n) { background: #ffd0da; width: 3px; height: 3px; }
 html:not(.reducemo) .hslot.lost { animation: hslotpop .5s ease-out; }
-.hbreak { position: absolute; width: 27px; height: 24px; z-index: 40; pointer-events: none; filter: drop-shadow(0 2px 0 #11102e) drop-shadow(0 0 1px #11102e); }
+.hbreak { position: absolute; width: 27px; height: 24px; z-index: 40; pointer-events: none; }
 .hbreak .hhalf { animation: hhalf .8s cubic-bezier(.3, .6, .6, 1) forwards; }
+.hbreak .hhalf.w { animation: hwhite .16s ease-out forwards; }
+@keyframes hwhite { 0% { transform: scale(1.25); opacity: .85; } 100% { transform: scale(1.25); opacity: 0; } }
 .hbreak .hchip { animation: hchip .6s ease-out var(--d) forwards; }
 @keyframes hslotpop { 0% { transform: none; } 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 100% { transform: none; } }
-@keyframes hhalf { 0% { transform: scale(1.25); filter: brightness(2); } 18% { transform: scale(1.25); filter: none; } 100% { transform: translate(var(--rx), 22px) rotate(var(--rr)); opacity: 0; } }
+@keyframes hhalf { 0%, 18% { transform: scale(1.25); } 100% { transform: translate(var(--rx), 22px) rotate(var(--rr)); opacity: 0; } }
 @keyframes hchip { 0% { opacity: 1; transform: none; } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 26px)); } }
 /* 王的血條：右上角一條（不寫數字） */
 .bossbar { display: flex; align-items: center; gap: 6px; margin-right: 74px; font-size: 13px; color: #e9ddff; }

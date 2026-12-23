@@ -4,7 +4,7 @@
 import { S, TAU, clamp, lerp, smooth, out2, out3, in2, noise, Rng, Layer, RUNES, tones } from "./core.js";
 import { magicCircle, helix } from "./circle.js";
 import { pool } from "./liquid.js";
-import { ELEMENTS, TINT } from "./light.js";
+import { RAMPS, TINT } from "./light.js";
 
 const INK = tones(["#11102e", "#4a378c", "#b7a4f4"]);
 /** 煙的三套顏色：暗處、一般、被光照到（照到的顏色跟著屬性）。暗處和一般給 cold 就是藍灰色的霧（水、冰），不給就是暖灰色的煙塵；也可以直接給兩套自己的顏色 */
@@ -18,7 +18,7 @@ export class Cast {
   /**
    * g 舞台的數字：{ W, H, px 主角腳下 x, ground 地面 y, tipA 蓄力時的杖頭, tipB 出手時的杖頭, hit 打中的點 [x,y], mon() 怪物現在 {x,w,h}（不在了回傳 null）；back、front 要共用的畫布（不給就自己開），quiet 組合技的副屬性：不放蓄力和法陣 }
    * theme 屬性：{ elem, body 冷→熱的色盤編號, smoke 三套煙, light 光的顏色 { warm 平常, hot 打中那一下, deep 餘韻, floor 法陣, k 幾倍亮（冷色光容易把東西照成死白，調低） },
-   *   water 水的九階色盤（有給才會畫水）, tip(c,k,dt) 蓄力時杖頭放什麼, orb(c,k,size) 杖頭那一團（不給就是火）, web 水光晃動多強, steady 光不閃 }　seed 亂數種子
+   *   water 水的九階色盤（有給才會畫水）, liquid 水的畫法（墨水＝黑外框，見 liquid.js 的 draw）, tip(c,k,dt) 蓄力時杖頭放什麼, orb(c,k,size) 杖頭那一團（不給就是火）, web 水光晃動多強, steady 光不閃 }　seed 亂數種子
    */
   constructor(g, theme, seed = 21) { Object.assign(this, { back: null, front: null }, g, { theme, G: new Rng(seed), t: 0, ps: [], lights: [], waves: [], amb: [1, 1, 1], look: {}, shake: 0 }); this.shared = !!this.back; this.back ??= new Layer(Math.ceil(g.W * S), Math.ceil(g.H * S)); this.front ??= new Layer(Math.ceil(g.W * S), Math.ceil(g.H * S)); this.tint = TINT[theme.elem]; this.fl = 1; }
   on(p) { return p.back ? this.back : this.front; }
@@ -35,13 +35,13 @@ export class Cast {
   /** 這一格往哪裡晃幾格 [x, y]。clock＝真的過了幾秒（打中定格時也照晃；用時間算，螢幕一秒更新幾次都一樣快） */
   shaking(clock) { const s = this.shake * SHAKE; if (s < 0.5) return [0, 0]; const n = Math.floor(clock * 30); return [Math.round((n % 2 ? 1 : -1) * s * 0.42), Math.round((n % 3 ? -1 : 1) * s * 0.24)]; }
   /** 畫之前：清掉上一格（好幾招一起活著時，畫布是共用的，由外面清一次）；這一招的亮線用自己屬性的顏色 */
-  begin() { if (!this.shared) { this.front.clear(); this.back.clear(); } this.front.ramp = this.back.ramp = ELEMENTS.indexOf(this.theme.elem) * 8; this.waves = []; }
+  begin() { if (!this.shared) { this.front.clear(); this.back.clear(); } this.front.ramp = this.back.ramp = RAMPS.indexOf(this.theme.elem) * 8; this.waves = []; }
   /** 畫零件；top＝疊在水上面的那些（泡沫、水滴）最後才畫 */
   drawParts(top = false) { for (const p of this.ps) if (p.t >= 0 && !!p.top === top) p.draw(p, p.t / p.life); }
   /** 這一格的水量圖（liquid.js）；back＝在人物後面 */
   wet(back) { return pool(this.front.w, this.front.h, !!back); }
   /** 把水量圖上色、畫進前後兩層（只有水屬性要） */
-  flush() { const P = this.theme.water; if (!P) return; this.wet(true).draw(this.back, P, { t: this.t }); this.wet(false).draw(this.front, P, { t: this.t }); }
+  flush() { const P = this.theme.water; if (!P) return; const o = { t: this.t, ...this.theme.liquid }; this.wet(true).draw(this.back, P, o); this.wet(false).draw(this.front, P, o); }
 
   // ── 零件 ──
   /** 火團：先變大、由燙變冷；turn＝到第幾成翻成煙；shrink＝到第幾成開始縮小；back＝在人物後面 */

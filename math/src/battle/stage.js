@@ -40,7 +40,8 @@ import { Ambience } from "./ambience.js";
 import { flashCap } from "../fx-prefs.js";
 import { drawAlert, ALERT_T } from "./alertfx.js";
 import { lowHpLayer, beat } from "./lowhpfx.js";
-import { openView, hasNew, hasNewUlt, MARK } from "./glview.js";
+import { openView, hasNew, hasNewUlt, hasMon, MARK } from "./glview.js";
+import { MON_TIME, bumpPose, bumpTo, sinkPose } from "../../fx/battle/index.js";
 
 // 施法的節奏（2026-11-30 特效優化第 1 批）：蓄力 LEAD 秒 → 出手那一格維持 RELEASE 秒 → 收招 RECOVER 秒。
 // 招式的特效在「出手」那一刻才出現，所以 spells.js 裡的 delay、hit 都是從出手開始算。
@@ -181,9 +182,17 @@ export class Stage {
     const kind = force ?? (boss ? BOSS[id] ?? "slime" : pool[Math.floor(Math.random() * pool.length)]);
     this.monster = kind === "slime"
       ? { boss, kind, x: START, hp: 1, state: "walk", t: 0, alpha: 1, inst: createFx(FX.slime, { palette: INK, seed: 1 + Math.floor(Math.random() * 50), hop: 14 }) }
-      : { boss, kind, x: boss ? W - 70 : WAIT, hp: 1, state: "walk", t: 0, alpha: 1, phase: Math.random() * 2, flinch: 0, rise: -0.3 };
+      : { boss, kind, x: boss ? W - 70 : WAIT, hp: 1, state: "walk", t: 0, alpha: 1, phase: Math.random() * 2, flinch: 0, rise: this.newMon ? -MON_TIME.bulge / MON_TIME.up : -0.3 };
     // 出場（2026-12-01 第 4 批）：地上先冒出一灘墨水，怪物從裡面浮出來（先扁扁的、彈高一點再回到原本的樣子）
-    if (kind !== "slime") this.addFx(FX.inkPuddle, { x: this.monster.x, y: GROUND, opts: this.body(this.monster) });
+    if (kind !== "slime" && !this.newMon) this.addFx(FX.inkPuddle, { x: this.monster.x, y: GROUND, opts: this.body(this.monster) });
+  }
+
+  /** 怪物自己的特效用新的嗎（fx/battle/monster.js） */
+  get newMon() { return !!this.view?.ok && hasMon(); }
+  /** 放一個怪物的特效；怪物不見之後特效用最後看到的位置 */
+  playMon(kind, m) {
+    const b = this.body(m), sp = this.sprite(m.kind, kind.startsWith("melt") ? "hurt" : "idle", m.t + (m.phase ?? 0));
+    return this.view.play(kind, { ...this.place(m.x, b.h, () => (this.monster === m ? { x: m.x + (m.kb ?? 0), w: b.w, h: b.h } : null)), sp, sk: scaleOf(m.kind) * (m.phase2 ? 1.12 : 1) });
   }
 
   /** 怪物在畫面上大概多寬多高（格）：怪物用的特效照這個大小長 */
@@ -350,12 +359,14 @@ export class Stage {
     const m = this.monster;
     if (!m || m.state === "die") return;
     const b = this.body(m); m.state = "die"; m.t = 0; m.retreat = retreat; m.sqx = m.sqy = 1;
-    if (retreat) { m.barOut = 0.2; this.addFx(FX.inkPuddle, { x: m.x, y: GROUND, opts: b }); return; }
+    if (retreat) { m.barOut = 0.2; if (this.newMon) m.fx = this.playMon("sink", m); else this.addFx(FX.inkPuddle, { x: m.x, y: GROUND, opts: b }); return; }
     if (this.drain?.m === m && !this.drain.done) { m.held = true; return; }      // 血條還沒扣完：先撐著，扣完才散開（damage 的 onEnd）
     this.dissolve(m);
   }
   dissolve(m) {
-    const b = this.body(m); m.held = false; m.t = 0; m.barOut = 0.2; m.whiteT = 0.16;
+    const b = this.body(m); m.held = false; m.t = 0; m.barOut = 0.2;
+    if (this.newMon && m.kind !== "slime") { m.fx = m.melt = this.playMon(m.boss ? "meltBoss" : "melt", m); m.dieAt = m.boss ? MON_TIME.meltBoss : MON_TIME.melt; return; }
+    m.whiteT = 0.16;
     if (!this.view?.busy) this.freezeT = Math.max(this.freezeT ?? 0, 0.12);      // 新招式的煙還在飄：不要整個畫面停住
     m.dieAt = m.boss ? 1.0 : 0.1;                 // 第幾秒開始散開
     if (m.boss) {
@@ -376,11 +387,11 @@ export class Stage {
 
   /** 答錯：怪物三拍攻擊——往後縮蓄力（身前聚一團墨）→ 衝過來 → 撞到主角那一格停頓、墨水潑開。onHit：撞到的那一刻（音效、扣心） */
   hurt(onHit = null) {
-    const m = this.monster, WIND = 0.24, LUNGE = 0.1;
-    if (m && m.state !== "die") {
-      m.state = "bump"; m.t = 0;
-    }
-    this.at(m ? WIND + LUNGE : 0.1, () => {
+    const m = this.monster, go = !!m && m.state !== "die", q = go && this.newMon && m.kind !== "slime" ? this.playMon("hurt", m) : null;
+    if (go) { m.state = "bump"; m.t = 0; m.fx = q; }
+    // 新的：撞到那一刻由特效說了算（潑墨、晃動、光、定格都在特效裡），主角身上留一層墨水慢慢退掉
+    if (q) { q.onHit = () => { this.hurtT = 0.6; this.inkT = 1.1; onHit?.(); }; return; }
+    this.at(m ? MON_TIME.wind + MON_TIME.lunge : 0.1, () => {
       this.hurtT = 0.6; this.shake = 5; this.freezeT = 0.09;
       this.addFx(FX.inkSplat, { x: PX + 13, y: GROUND, opts: { h: 34 } });
       this.flash("#7a6cb0", 0.14, 0.14);
@@ -400,7 +411,7 @@ export class Stage {
       if (due.length) { this.events = this.events.filter((e) => e.t > 0); for (const e of due) e.fn(); }
     }
     if (this.castT >= 0 && !this.magic?.active) { this.castT += dt; if (this.castT > this.castLead + this.castRel + RECOVER) { this.castT = -1; this.castLead = LEAD; this.castRel = RELEASE; } }
-    this.hurtT = Math.max(0, this.hurtT - dt);
+    this.hurtT = Math.max(0, this.hurtT - dt); this.inkT = Math.max(0, (this.inkT ?? 0) - dt);
     this.view?.update(dt);
     if (this.drain && !this.drain.done) this.drain.update(dt, this.drain.on ? 0 : this.covered(this.drain.m));
     this.ambience?.update(dt);
@@ -429,18 +440,16 @@ export class Stage {
       if (m.chips) { for (const c of m.chips) { c.t += dt; c.vy += 150 * dt; c.x += c.vx * dt; c.y += c.vy * dt; } m.chips = m.chips.filter((c) => c.t < c.life); }
       if (m.barOut > 0) m.barOut -= dt;
       if (m.state === "walk" && m.target != null) m.x += (m.target - m.x) * Math.min(1, dt * 3);
-      if (m.rise != null && m.rise < 1) { m.rise = Math.min(1, m.rise + dt / 0.34); if (m.rise >= 1) m.alertT = 0; }      // 站好的那一刻頭旁邊冒出「!」（王是紅色「!!」）
+      if (this.newMon && m.rise < 0 && !m.fx && m.alpha > 0) m.fx = this.playMon("rise", m);      // 出場的墨水；最終王是慢慢浮現的（alpha 0 開始），不放
+      if (m.rise != null && m.rise < 1) { m.rise = Math.min(1, m.rise + dt / MON_TIME.up); if (m.rise >= 1) m.alertT = 0; }      // 站好的那一刻頭旁邊冒出「!」（王是紅色「!!」）
       if (m.alertT != null && (m.alertT += dt) > ALERT_T) m.alertT = null;
       if (m.state === "bump") {
-        // 三拍：往後縮（壓低）→ 衝（拉長）→ 撞到停一格（擠扁）→ 慢慢退回去
-        const home = (m.home ??= m.x), hitX = PX + 32 + (m.kind.startsWith("king") ? 40 : 0), t = m.t, WIND = 0.24, LUNGE = 0.1, HOLD = 0.06, BACK = 0.42;
-        if (t < WIND) { const u = 1 - (1 - t / WIND) ** 3; m.x = home + 9 * u; m.sqx = 1 + 0.1 * u; m.sqy = 1 - 0.1 * u; }
-        else if (t < WIND + LUNGE) { const u = (t - WIND) / LUNGE; m.x = home + 9 + (hitX - home - 9) * u * u; m.sqx = 1.14; m.sqy = 0.9; }
-        else if (t < WIND + LUNGE + HOLD) { m.x = hitX; m.sqx = 0.88; m.sqy = 1.1; }
-        else { const u = Math.min(1, (t - WIND - LUNGE - HOLD) / BACK); m.x = hitX + (home - hitX) * (1 - (1 - u) ** 3); m.sqx = m.sqy = 1; if (u >= 1) { m.state = "walk"; m.home = undefined; } }
+        // 三拍：往後縮（壓低）→ 衝（拉長）→ 撞到停一格（擠扁）→ 慢慢退回去；動作寫在 fx/battle/monster.js，跟潑墨對得準（照特效的時鐘走，定格時一起停）
+        const home = (m.home ??= m.x), p = bumpPose(m.fx ? m.fx.fx.c.t : m.t, home, bumpTo(PX, m.kind.startsWith("king"))); m.x = p.x; m.sqx = p.kx; m.sqy = p.ky; if (p.done) { m.state = "walk"; m.x = home; m.home = undefined; m.fx = null; }
       }
       if (m.state === "die") {
-        if (m.retreat) { const u = Math.min(1, m.t / 0.3); m.sqx = 1 + 0.4 * u; m.sqy = 1 - u; if (u >= 1) this.monster = null; }
+        if (m.retreat) { const p = sinkPose(m.t); m.sqx = p.kx; m.sqy = p.ky; if (m.t >= MON_TIME.sink) this.monster = null; }
+        else if (m.melt) { if (m.melt.fx.c.t >= (m.boss ? MON_TIME.goneBoss : MON_TIME.gone)) this.monster = null; }
         else if (!m.held) { const u = Math.max(0, Math.min(1, (m.t - m.dieAt) / 0.28)); m.sqx = 1 - 0.75 * u; m.sqy = 1 + 0.5 * u; m.alpha = 1 - u; if (m.t > m.dieAt + 0.3) this.monster = null; }
       }
     }
@@ -540,7 +549,8 @@ export class Stage {
   monsterLook() {
     const m = this.monster;
     if (!m || !SPRITES[m.kind] || !(m.alpha > 0) || m.rise <= 0) return null;
-    const sp = this.sprite(m.kind, m.state === "die" || m.flinch > 0 ? "hurt" : "idle", m.t + m.phase);
+    // 新的散開：身體一格一格不見，圖由特效給；全部不見了就沒有怪物
+    const sp = m.melt ? m.melt.fx.c.shell.sprite() : this.sprite(m.kind, m.state === "die" || m.flinch > 0 ? "hurt" : "idle", m.t + m.phase); if (!sp) return null;
     const x = Math.round(m.x + (m.kb ?? 0) + (m.jitter > 0 ? (Math.random() - 0.5) * 4 : 0));
     const k = scaleOf(m.kind) * (m.phase2 ? 1.12 : 1);      // 王變身（第二階段）：身體變大一點
     // 被打中：先壓扁再彈回（腳下不動）
@@ -548,7 +558,7 @@ export class Stage {
     // 出場：從墨水坑浮出來（由扁到高，彈過頭一點再回來）；攻擊、被淨化時的拉長壓扁（sqx、sqy）
     let kx = (1 + sq) * (m.sqx ?? 1), ky = (1 - sq) * (m.sqy ?? 1);
     if (m.rise < 1) { const u = m.rise - 1, e = 1 + 2.70158 * u * u * u + 1.70158 * u * u; ky *= e; kx *= 1 + (1 - Math.min(1, e)) * 0.4; }
-    const gone = m.state === "die" && !m.retreat && m.t > m.dieAt;      // 散開：整個是白色剪影（alpha 一路降到 0）
+    const gone = m.state === "die" && !m.retreat && !m.melt && m.t > m.dieAt;      // 散開：整個是白色剪影（alpha 一路降到 0）
     return { m, sp, x, k, kx, ky, white: gone ? 1 : m.whiteT > 0 ? Math.min(1, m.whiteT / 0.14) * 0.85 : 0, tint: !gone && !(m.whiteT > 0) && m.tintT > 0 && m.tintC ? [m.tintC, Math.min(1, m.tintT / 0.55) * 0.5] : null };
   }
   /** 腳下要有影子的：[x, 半寬] */
@@ -563,9 +573,9 @@ export class Stage {
   /** 用顯示卡畫：近景、人物、新的魔法、光（glview.js） */
   drawView(gl, L, pet, bar, sx, sy, lift) {
     this.syncSky(0, 0);      // 天空很遠，不跟著晃（跟著晃邊緣會露出空的）
-    const [pg, px, py] = this.pageLook(pet), actors = [], sky = this.hdBox.firstChild; sky.hold = gl.busy;
+    const [pg, px, py] = this.pageLook(pet), actors = [], sky = this.hdBox.firstChild; sky.hold = gl.heavy;
     if (pet) actors.push({ s: pet, x: petX(pet), y: GROUND, k: PET_K });
-    if (this.hero) actors.push({ s: this.hero, x: PX + (this.heroDx ?? 0), y: GROUND, k: HK });
+    if (this.hero) actors.push({ s: this.hero, x: PX + (this.heroDx ?? 0), y: GROUND, k: HK, tint: this.inkT > 0 ? [0.2, 0.14, 0.42, 0.6 * Math.min(1, this.inkT / 0.8)] : null });      // 被潑到墨水：染紫，慢慢退掉
     actors.push({ s: pg, x: px, y: py, k: pg.k, shadow: false });
     if (L) {
       const { m, sp, x, k, kx, ky } = L, one = { s: sp, x, y: GROUND, k, kx, ky };
@@ -692,10 +702,10 @@ export class Stage {
   }
   /** 扣血演完（沒打倒：數字跳完；打倒：散開了；王：開始散開）才 resolve */
   settled() { return new Promise((res) => this.waiters.push(res)); }
-  get calm() { const D = this.drain, m = this.monster; if (D && !D.free) return false; if (m?.held) return false; return !(m && D?.m === m && m.state === "die" && !m.boss) || m.t > m.dieAt + 0.24; }
+  get calm() { const D = this.drain, m = this.monster; if (D && !D.free) return false; if (m?.held) return false; return !(m && D?.m === m && m.state === "die" && !m.boss) || (m.melt ? m.melt.fx.c.t > MON_TIME.gone - 0.08 : m.t > m.dieAt + 0.24); }
 
-  /** 恢復色彩：灰色慢慢退掉（打倒王時） */
-  restoreColor() { this.grayTo = 0; }
+  /** 恢復色彩：灰色慢慢退掉（打倒王時）；新的散開等王炸開那一刻才開始。then：開始的時候叫一次（音效） */
+  restoreColor(then = null) { const go = () => { this.grayTo = 0; then?.(); }; if (this.monster?.melt) this.at(MON_TIME.meltBoss, go); else go(); }
 
   /** 數學變魔法：算式變成光球、光球飛向怪物。回傳 Promise（光球出手時 resolve） */
   mathMagic(math) {
