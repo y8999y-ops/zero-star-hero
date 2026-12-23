@@ -38,7 +38,7 @@ import { Ambience } from "./ambience.js";
 import { flashCap } from "../fx-prefs.js";
 import { drawAlert, ALERT_T } from "./alertfx.js";
 import { lowHpLayer, beat } from "./lowhpfx.js";
-import { openView, hasNew } from "./glview.js";
+import { openView, hasNew, MARK } from "./glview.js";
 
 // 施法的節奏（2026-11-30 特效優化第 1 批）：蓄力 LEAD 秒 → 出手那一格維持 RELEASE 秒 → 收招 RECOVER 秒。
 // 招式的特效在「出手」那一刻才出現，所以 spells.js 裡的 delay、hit 都是從出手開始算。
@@ -560,7 +560,7 @@ export class Stage {
     if (L) {
       const { m, sp, x, k, kx, ky } = L, one = { s: sp, x, y: GROUND, k, kx, ky };
       if (m.phase2) for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) actors.push({ ...one, x: x + dx, y: GROUND + dy, alpha: (0.35 + 0.25 * Math.sin(this.t * 6)) * m.alpha, tint: [0.706, 0.514, 1, 1], shadow: false });      // 外面一圈一閃一閃的紫光
-      const mark = m.markT != null && ATTR_MARK[this.attr];      // 被新招式打中留下的痕跡：燒黑、濕掉、結霜…
+      const mark = m.markT != null && MARK[this.attr];      // 被新招式打中留下的痕跡：燒黑、濕掉、結霜…
       actors.push({ ...one, alpha: m.alpha, white: L.white, tint: L.tint ? [...hex(L.tint[0]).map((v) => v / 255), L.tint[1]] : mark && m.markT > 0.05 ? [...mark.c, mark.a * (1 - Math.min(1, Math.max(0, (m.markT - 0.7) / 1)))] : null });
     }
     const g = this.hero?.glow;
@@ -778,8 +778,6 @@ export class Stage {
   }
 }
 
-// 被新招式打中後身上的痕跡：顏色 0～1、多濃；0.7 秒後慢慢退掉（燒黑、濕掉、結霜、沾孢子、焦電）
-const ATTR_MARK = { fire: { c: [0.16, 0.08, 0.1], a: 0.42 } };
 function hex(c) { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 export function mix(a, b, k) {
   const A = hex(a), B = hex(b);

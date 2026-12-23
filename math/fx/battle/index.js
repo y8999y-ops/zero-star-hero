@@ -1,8 +1,11 @@
 // 戰鬥特效的總表：SPELLS[屬性][級數 0～3] ＝ { name, hit 第幾秒打中, life 全部多久, make(舞台的數字) }
 import { FIRE } from "./fire.js";
+import { WATER } from "./water.js";
 export { Light, TINT, ELEMENTS } from "./light.js";
 export { warm } from "./core.js";
-export const SPELLS = { fire: FIRE };
+export const SPELLS = { fire: FIRE, water: WATER };
+/** 被打中後身上的痕跡：c 顏色 0～1、a 多濃；0.7 秒後慢慢退掉（燒黑、濕掉、結霜、沾孢子、焦電） */
+export const MARK = { fire: { c: [0.16, 0.08, 0.1], a: 0.42 }, water: { c: [0.13, 0.32, 0.74], a: 0.36 } };
 
 /**
  * 暖機：第一次放招會頓一下（顯示卡和程式都還沒熱）。先偷偷跑最小和最大的一招，畫到看不見的地方，之後就不會頓。

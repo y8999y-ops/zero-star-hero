@@ -36,23 +36,26 @@ const LIGHT = `uniform vec4 uL[${MAXL}];uniform vec4 uC[${MAXL}];uniform vec3 uA
 const FS = {
   // ① 背景：照背景自己的像素格算光，亮度一格一格的
   //   遠景有圖＝不透明；沒有圖（花園的天空是另一張會動的畫布，疊在下面）＝只輸出「壓暗多少」和「加多少光」
+  //   web：水屬性的光會晃，照在牆上、地上變成一張網（分幾階，不漸層）；天空太遠，不照
   //   ink：被墨水弄灰（跟 stage.js 原本的 CSS 濾鏡算法一樣）；t2：花瓣、光點這些會動的小東西
-  bg: `precision highp float;varying vec2 p;uniform sampler2D t0,t1,t2;uniform vec2 uW;uniform vec2 uF;uniform float uG;uniform vec4 uK2;${LIGHT}
+  bg: `precision highp float;varying vec2 p;uniform sampler2D t0,t1,t2;uniform vec2 uW;uniform vec2 uF;uniform float uG;uniform vec4 uK2;uniform vec2 uWb;${LIGHT}
+    float web(vec2 p,float t){p*=.1;float a=sin(p.x+1.5*sin(p.y*.9+t*1.5))+sin(p.y*1.25+1.5*sin(p.x*.8-t*1.2)),b=sin(p.x*1.9-p.y*.7+1.3*sin(p.y*1.6-t*1.4))+sin(p.y*1.7+p.x*.6+1.3*sin(p.x*1.5+t));return pow(1.-min(1.,abs(a)*.62),3.)+.55*pow(1.-min(1.,abs(b)*.7),3.);}
     vec3 ink(vec3 c){c*=1.-.28*uG*vec3(.7255,.8039,.4902);return mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),.85*uG)*(1.-.22*uG);}
     void main(){vec2 w=floor(p)+.5;vec3 l=vec3(0.);for(int i=0;i<${MAXL};i++){vec2 d=w-uL[i].xy;d.y*=uC[i].w;l+=uC[i].rgb*fall(length(d)/uL[i].w);}
+      vec3 fl=l;if(uWb.x>0.){l*=1.+uWb.x*(floor(web(w,uWb.y)*4.+.5)*.4-.38);if(uF.x>.2)fl=l;}
       vec4 b=texture2D(t1,w/uW),e=texture2D(t2,w/uW);float h=max(b.a,e.a);vec3 n=mix(ink(b.rgb),e.rgb,e.a)*(uA+l*uF.y);
-      if(uK2.a>.5){gl_FragColor=vec4(mix(ink(texture2D(t0,w/uW).rgb)*(uA+l*uF.x),n,h),1.);return;}
-      float m=min(uA.r,min(uA.g,uA.b));gl_FragColor=vec4(mix(ink(uK2.rgb)*(uA-m+l*uF.x),n,h),mix(1.-m,1.,h));}`,
+      if(uK2.a>.5){gl_FragColor=vec4(mix(ink(texture2D(t0,w/uW).rgb)*(uA+fl*uF.x),n,h),1.);return;}
+      float m=min(uA.r,min(uA.g,uA.b));gl_FragColor=vec4(mix(ink(uK2.rgb)*(uA-m+fl*uF.x),n,h),mix(1.-m,1.,h));}`,
   // 背景照完光是一張小圖（一格一點），這裡放大到螢幕；晃動時邊緣照鏡子補滿。
   // 衝擊波在這裡推：只推背景、一次推整格（像素不會被拉糊），經過的地方被照亮一下。火、法陣、人物不推
   big: `precision highp float;varying vec2 p;uniform sampler2D t0;uniform vec2 uW,uS;uniform vec4 uQ[${MAXW}];uniform vec4 uU[${MAXW}];uniform vec3 uN;
     void main(){vec2 m=abs(p-uS);m=uW-abs(uW-m);vec2 w=floor(min(m,uW-.01))+.5,o=vec2(0.);float g=0.;for(int i=0;i<${MAXW};i++){if(uQ[i].z<1.)continue;vec2 d=(w-uQ[i].xy)/uQ[i].zw;float q=length(d),t=(1.-q)/uU[i].x;if(t>0.&&t<1.){float s=sin(3.14159*t);o+=d/max(q,.01)*vec2(1.,min(1.,uQ[i].w/uQ[i].z*1.6))*s*uU[i].y;g+=uU[i].z*s*s;}}
       w=clamp(w-floor(o+.5),vec2(.5),uW-.5);vec4 c=texture2D(t0,vec2(w.x/uW.x,1.-w.y/uW.y));gl_FragColor=vec4(c.rgb*(1.+mix(vec3(1.),uN,.4)*g*.42),c.a);}`,
   // ②⑥ 特效層：編號 → 顏色；亮線疊在上面；uE＝1 時改輸出「發多少光」
-  fx: `precision highp float;varying vec2 v;uniform sampler2D t0,t1,t2;uniform float uE;uniform vec4 uD1,uD2;
+  fx: `precision highp float;varying vec2 v;uniform sampler2D t0,t1,t2;uniform float uE;uniform vec4 uD1,uD2,uD3;
     void main(){vec4 q=floor(texture2D(t0,v)*255.+.5);float lv=mod(q.g,8.),el=floor(q.g/8.);bool has=q.r>0.;vec3 c=texture2D(t1,vec2((q.r+.5)/256.,.5)).rgb;vec4 r=texture2D(t2,vec2((lv+.5)/8.,(el+.5)/8.)),g=texture2D(t2,vec2((lv+.5)/8.,.9375));
       if(uE>.5){if(lv>0.)gl_FragColor=vec4(r.rgb*g.r,1.);else if(has)gl_FragColor=vec4(c*q.b/255.,1.);else discard;return;}
-      vec4 b=has?vec4(c,1.):q.a>1.5?uD2:q.a>.5?uD1:vec4(0.);if(lv>0.){float a=r.a*(has&&r.a<1.?.8:1.),o=a+b.a*(1.-a);b=vec4((r.rgb*a+b.rgb*b.a*(1.-a))/max(o,.001),o);}if(b.a<.004)discard;gl_FragColor=b;}`,
+      vec4 b=has?vec4(c,1.):q.a>2.5?uD3:q.a>1.5?uD2:q.a>.5?uD1:vec4(0.);if(lv>0.){float a=r.a*(has&&r.a<1.?.8:1.),o=a+b.a*(1.-a);b=vec4((r.rgb*a+b.rgb*b.a*(1.-a))/max(o,.001),o);}if(b.a<.004)discard;gl_FragColor=b;}`,
   // ④⑤ 人物和影子：uM 0 人物、1 影子、2 擋光（發光圖裡塗黑）
   act: `precision highp float;varying vec2 v;uniform sampler2D t0,t1;uniform vec2 uZ;uniform vec4 uP;uniform float uM,uO,uWh;uniform vec4 uT;${LIGHT}
     void main(){vec2 f=(floor(v*uZ)+.5)/uZ;vec4 c=texture2D(t0,f);if(c.a<.5)discard;if(uM>1.5){gl_FragColor=vec4(0.,0.,0.,uO);return;}if(uM>.5){gl_FragColor=vec4(.1,.06,.14,uO);return;}
@@ -116,16 +119,16 @@ export class Light {
    * 畫一格。amb 環境光 [r,g,b]、who 人物的環境光（不給＝跟背景一樣）、lights 光源 [{ x, y, z, r, ry, i, c, cast }]（最多 4 個）、back／front 特效層（Layer）
    * actors 由後到前 [{ s 圖, x, y, k 一格多大, kx, ky, alpha, white 閃白, tint [r,g,b,a], shadow }]、shades 腳下的影子 [{ x, y, r }]
    * rects 最上面的平塗小方塊（血條，見 bars）
-   * waves 衝擊波 [{ x, y, rx, ry, th, push, i }]、look { bloom, shafts, wide, cx, cy, rise, riseY }、tint 光的顏色、shake [x, y]、hidden 畫到看不見的地方（暖機）
+   * waves 衝擊波 [{ x, y, rx, ry, th, push, i }]、look { bloom, shafts, wide, cx, cy, rise, riseY, web 水光晃動 0～1, t 秒 }、tint 光的顏色、shake [x, y]、hidden 畫到看不見的地方（暖機）
    * 沒有特效層時不算暈開和收尾，直接畫到螢幕（平常站著的時候很省）
    */
   render({ amb = [1, 1, 1], who = null, lights = [], back, front, actors = [], shades = [], waves = [], look = {}, tint = TINT.fire, shake = [0, 0], rects = [], hidden = false }) {
     const { gl, W, H, E, full } = this, fx = !!(back || front), out = hidden ? this.D : null, S = fx ? this.S : out, Q = lights.filter((q) => q.i > 0.01), [sx, sy] = shake, moved = [full[0] + sx, full[1] + sy, full[2], full[3]]; this.amb = amb; this.cur = null; this.to = undefined;
     if (this.palN !== palUsed()) { this.put(this.pal, 256, 1, PAL); this.palN = palUsed(); } if (back) this.upload(0, back); if (front) this.upload(1, front);
-    this.blend("none"); let u = this.use("bg", this.B, [this.far, this.near, this.liv]); gl.uniform2f(u.uW, W, H); gl.uniform2f(u.uF, this.kf, this.kn); gl.uniform1f(u.uG, this.gray); gl.uniform4fv(u.uK2, this.sky); this.lights(u, Q); this.quad(u);
+    this.blend("none"); let u = this.use("bg", this.B, [this.far, this.near, this.liv]); gl.uniform2f(u.uW, W, H); gl.uniform2f(u.uF, this.kf, this.kn); gl.uniform1f(u.uG, this.gray); gl.uniform4fv(u.uK2, this.sky); gl.uniform2f(u.uWb, look.web ?? 0, look.t ?? 0); this.lights(u, Q); this.quad(u);
     u = this.use("big", S, [this.B.t]); gl.uniform2f(u.uW, W, H); gl.uniform2f(u.uS, sx, sy); const wa = new Float32Array(MAXW * 4), wb = new Float32Array(MAXW * 4); waves.slice(0, MAXW).forEach((q, i) => { wa.set([q.x, q.y, q.rx, q.ry], i * 4); wb.set([q.th, q.push, q.i ?? 0, 0], i * 4); }); gl.uniform4fv(u.uQ, wa); gl.uniform4fv(u.uU, wb); gl.uniform3f(u.uN, tint[0] / 255, tint[1] / 255, tint[2] / 255); this.quad(u);
     if (fx) { this.use("fx", E); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-    const layer = (i) => { this.blend("over"); const a = this.use("fx", S, [this.lay[i], this.pal, this.rmp]); gl.uniform1f(a.uE, 0); gl.uniform4f(a.uD1, 0.11, 0.03, 0.15, 0.6); gl.uniform4f(a.uD2, 0.14, 0.06, 0.09, 0.6); this.quad(a, moved); this.blend("none"); const b = this.use("fx", E, [this.lay[i], this.pal, this.rmp]); gl.uniform1f(b.uE, 1); this.quad(b, moved); };
+    const layer = (i) => { this.blend("over"); const a = this.use("fx", S, [this.lay[i], this.pal, this.rmp]); gl.uniform1f(a.uE, 0); gl.uniform4f(a.uD1, 0.11, 0.03, 0.15, 0.6); gl.uniform4f(a.uD2, 0.14, 0.06, 0.09, 0.6); gl.uniform4f(a.uD3, 0.13, 0.4, 0.86, 0.5); this.quad(a, moved); this.blend("none"); const b = this.use("fx", E, [this.lay[i], this.pal, this.rmp]); gl.uniform1f(b.uE, 1); this.quad(b, moved); };
     if (back) layer(0);
     if (fx && look.rise > 0.01) { this.blend("none"); u = this.use("rise", this.up, [E.t]); const y = (v) => 1 - v / H; gl.uniform2f(u.uY, y(look.riseY[1] + sy), y(look.riseY[0] + sy)); gl.uniform2f(u.uX, 1 / E.w, 1 / E.h); this.screenQuad(u); this.blend("screen"); u = this.use("glow", S, [this.up.t]); gl.uniform4f(u.uK4, (tint[0] / 255) * look.rise, (tint[1] / 255) * look.rise, (tint[2] / 255) * look.rise, 1); this.screenQuad(u); }
     // 影子：腳下的一小塊、照光的方向倒的；然後人物

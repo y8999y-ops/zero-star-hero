@@ -3,11 +3,13 @@
 //   遠景牆面（其他區）整張搬進來畫，光才照得到書架、齒輪
 //   血條、數字、算式光球、還沒換新的舊特效：照舊畫在上面那張 2D 畫布
 // 裝置不能用 WebGL、或顯示卡半路斷線：openView 回傳 null／ok 變 false，stage.js 用原本的 2D 畫法和舊特效，照樣能玩。
-import { Light, SPELLS, TINT, primeSteps, warm } from "../../fx/battle/index.js";
+import { Light, SPELLS, MARK, primeSteps, warm } from "../../fx/battle/index.js";
 import { Layer } from "../../fx/battle/core.js";
 
-/** 這個屬性的招式換成新的了嗎 */
-export const hasNew = (attr) => !!SPELLS[attr];
+// 使用者看過、說可以的屬性才放進來；做好但還沒看過的，網址加 ?newfx 才會用（tools/battle-live.mjs 會自己加）
+const READY = new Set(["fire"]), TRY = new URLSearchParams(location.search).has("newfx");
+/** 這個屬性的招式換成新的了嗎（沒有就用 spells.js 的舊特效） */
+export const hasNew = (attr) => !!SPELLS[attr] && (TRY || READY.has(attr));
 
 // 遠景受光多少：花園的天空很遠；室內是牆，照得到
 const WALL = { garden: 0.14, greenhouse: 0.26, library: 0.4, clock: 0.4, vault: 0.4 };
@@ -69,7 +71,7 @@ class View {
   close() { const left = this.casts.filter((q) => !q.done); this.box.classList.remove("gl", "glall"); this.cv.remove(); this.casts = []; for (const q of left) { q.onRelease?.(); q.onHit?.(); } }
 
   /** 開打前的暖機：站著等答案的時候每一格做一小步，同一個屬性整個遊戲只做一次 */
-  warmUp(attr, place) { if (!SPELLS[attr] || this.G.hot.has(attr)) return; this.G.hot.add(attr); warm(); this.heat = primeSteps(this.L, attr, { W: this.W, H: this.H, ...place, back: new Layer(this.L.w, this.L.h), front: new Layer(this.L.w, this.L.h) }); }
+  warmUp(attr, place) { if (!hasNew(attr) || this.G.hot.has(attr)) return; this.G.hot.add(attr); warm(); this.heat = primeSteps(this.L, attr, { W: this.W, H: this.H, ...place, back: new Layer(this.L.w, this.L.h), front: new Layer(this.L.w, this.L.h) }); }
 
   /** 放一招。place＝舞台的數字（fx/battle/parts.js 的 Cast）。回傳的物件：hit 第幾秒打中、onRelease 出手、onHit 打中 */
   cast(attr, tier, place) {
@@ -110,4 +112,4 @@ class View {
     L.render({ ...base, amb, who, lights, back, front, waves: waves.slice(-3), look, tint: top.tint });
   }
 }
-export { TINT };
+export { MARK };

@@ -5,13 +5,13 @@
 //   第 4 級 隕石　　天上開大陣、天色暗下來 → 隕石直直砸下 → 全場爆炸、地裂、餘火
 import { S, TAU, clamp, lerp, smooth, out3, noise, tones, RUNES } from "./core.js";
 import { magicCircle } from "./circle.js";
-import { Cast, smoke } from "./parts.js";
+import { smoke, spellOf } from "./parts.js";
 
 const EMIT = [0, 0, 0, 0, 0, 6, 14, 26, 42, 62, 88, 120];
-const THEME = { elem: "fire", body: tones(["#3a2440", "#4e2846", "#6a2844", "#8c2236", "#b4222a", "#d8361c", "#f25a14", "#ff8420", "#ffa830", "#ffcc50", "#ffe88c", "#fff8d0"], EMIT), smoke: smoke(["#a2483a", "#cc6a3c", "#ee9348", "#ffba62", "#ffdb92", "#fff2cc"]) };
+const THEME = { elem: "fire", light: { warm: [255, 176, 92], hot: [255, 214, 150], deep: [255, 128, 48], floor: [255, 132, 52] }, body: tones(["#3a2440", "#4e2846", "#6a2844", "#8c2236", "#b4222a", "#d8361c", "#f25a14", "#ff8420", "#ffa830", "#ffcc50", "#ffe88c", "#fff8d0"], EMIT), smoke: smoke(["#a2483a", "#cc6a3c", "#ee9348", "#ffba62", "#ffdb92", "#fff2cc"]) };
 // 隕石的石頭：暗紫色的岩塊，縫裡是熔岩
 const ROCK = tones(["#1a1220", "#281a2c", "#3a2838", "#503846", "#6c4c54", "#94605a", "#ff6a18", "#ffae3c", "#ffdc80", "#fff0b0"], [0, 0, 0, 0, 0, 4, 40, 70, 100, 120]);
-const WARM = [255, 176, 92], HOT = [255, 214, 150], DEEP = [255, 128, 48];
+const { warm: WARM, hot: HOT } = THEME.light;
 
 /** 飛行中的火球頭：一團白熱的火，外面幾團在滾；k 大小 */
 function head(c, x, y, k = 1) { const n = Math.floor(c.t * 24), L = c.front, X = x * S, Y = y * S; for (let i = 0; i < 6; i++) { const a = i * 1.05 + n * 0.9, q = 6 * k; L.puff(X - 3 * k + Math.cos(a) * q, Y + Math.sin(a) * q * 0.9, (i < 3 ? 6.5 : 7.5) * k, i < 3 ? 7 : 9, i + n, i & 1, 0, THEME.body); } L.puff(X + 2 * k, Y, 7.5 * k, 10, n, n & 1, 0, THEME.body); L.puff(X + 4 * k, Y, 4.5 * k, 11, n + 2, n & 1, 0, THEME.body); }
@@ -43,15 +43,7 @@ function burn(c, u, dt, { long = 1, wide = 1 } = {}) {
 }
 
 /** 一招：name 名字、hit 第幾秒打中、life 全部多久、R 腳下法陣多大；run(c) 回傳 { step(t,dt), light(t), draw(t) } */
-const spell = (name, { hit, life, R = 55, seed = 21 }, run) => ({ name, hit, life, make: (g) => { const c = new Cast({ ...g, R, end: life }, THEME, seed), s = run(c); return { c, name, hit, life, update(dt) { s.step(c.t, dt); c.move(dt); c.lights = []; s.light(c.t); }, draw() { c.begin(); s.under?.(c.t); c.drawParts(); s.over?.(c.t); } }; } });
-/** 每一招共用的光：腳下法陣、蓄力的杖頭 */
-function castLight(c, t, REL, off) { const k = clamp(t / REL), [x, y] = c.tipA; if (t < REL) c.lights.push({ x, y, z: 12, r: 60 + 80 * k, i: (0.1 + 0.8 * k * k) * c.fl, c: WARM, cast: true }); if (off < 1) c.lights.push({ x: c.px, y: c.ground + 4, z: 15, r: 82, ry: 46, i: 0.62 * smooth(0.05, 0.45, t) * (1 - off) * c.fl, c: [255, 132, 52] }); }
-/** 出手前的氣氛：暈開、光線、法陣往上升的光 */
-const castLook = (c, t, REL, off) => ({ bloom: 0.5 + 0.25 * clamp(t / REL), shafts: 0.4 * clamp(t / REL), wide: 0, cx: c.tipA[0], cy: c.tipA[1], rise: 1.15 * smooth(0.12, REL, t) * (1 - off), riseY: [c.ground + 2 - c.R * 0.3 - 2, c.ground + 2 + c.R * 0.3 + 2] });
-/** 打中的光：先在怪物背後（剪影）、再繞到前面；k 多強 */
-function hitLight(c, u, x, y, k = 1) { const hot = u < 0.045; c.lights.push({ x: x - (hot ? 6 : 0), y: y - 8 * clamp(u * 3), z: hot ? -15 : 17, r: (hot ? 250 : lerp(235, 150, clamp(u))) * Math.min(1.35, k), i: (hot ? 1.7 : 1.4 * (1 - smooth(0.08, 0.95 * k, u)) * c.fl) * Math.min(1.25, k), c: u < 0.16 ? HOT : WARM, cast: true }); if (u > 0.1) c.lights.push({ x: x + 2, y: c.ground - 4, z: 14, r: 95 * k, ry: 50, i: 0.75 * smooth(0.1, 0.3, u) * (1 - smooth(0.6 * k, 1.35 * k, u)) * c.fl, c: DEEP }); }
-const hitLook = (c, u, x, y, k = 1) => ({ bloom: 0.66 + 0.12 * (1 - smooth(0, 0.3, u)) - 0.3 * smooth(0.6, 1.2, u), shafts: 1.7 * (1 - smooth(0.06, 0.6 * k, u)), wide: 0.9 * (1 - smooth(0.02, 0.24, u)), cx: x, cy: y, rise: 0 });
-
+const spell = spellOf(THEME);
 // ── 第 1 級 火球 ──
 const fireball = spell("火球", { hit: 0.8, life: 2.4 }, (c) => {
   const REL = 0.5, HIT = 0.8, [hx, hy] = c.hit; let boomed = false;
@@ -62,8 +54,8 @@ const fireball = spell("火球", { hit: 0.8, life: 2.4 }, (c) => {
       if (t >= REL && t < HIT) { const [x, y] = at(t); trail(c, x, y, dx, dy, V, dt); c.emit(22, dt, () => c.rune({ x: x - 6, y: y + c.G.range(-7, 7), vx: V * 0.1, vy: -c.G.range(8, 30), life: c.G.range(0.4, 0.7) })); c.emit(55, dt, () => c.puff({ smoke: true, x: x - c.G.range(0, 14), y: c.ground + 1, vx: -c.G.range(10, 60), vy: -c.G.range(8, 34), drag: 3, r0: 1.4, r1: c.G.range(2.4, 4.2), h0: 3, h1: 4, life: c.G.range(0.25, 0.45) })); }
       if (t >= HIT && !boomed) { boomed = true; c.shake = 15; boom(c, hx, hy); } if (t >= HIT) burn(c, t - HIT, dt);
     },
-    light(t) { const u = t - HIT, off = c.released ? clamp((t - REL) / 0.5) : 0; castLight(c, t, REL, off); if (t >= REL && u < 0) { const [x, y] = at(t); c.lights.push({ x, y, z: 9, r: 165, i: c.fl, c: WARM, cast: true }); c.look = { ...castLook(c, t, REL, off), bloom: 0.8, shafts: 0.42, wide: t < REL + 0.08 ? 0.3 : 0, cx: x, cy: y }; } else c.look = castLook(c, t, REL, off); if (u >= 0) { hitLight(c, u, hx, hy); c.look = { ...hitLook(c, u, hx, hy), rise: c.look.rise, riseY: c.look.riseY }; } c.dusk(t < HIT ? smooth(0, 0.34, t) : u < 0.045 ? 1.5 : 1.12 * (1 - smooth(0.4, 1.15, u))); },
-    under(t) { const off = c.released ? clamp((t - REL) / 0.62) : 0; c.floorCircle(clamp(t / 0.42), off); gate(c, t, REL); if (t < REL) c.orb(t / REL); if (t >= REL && t < HIT) ribbons(c, t, at(t), c.tipB); },
+    light(t) { const u = t - HIT, off = c.released ? clamp((t - REL) / 0.5) : 0; c.castLight(t, REL, off); if (t >= REL && u < 0) { const [x, y] = at(t); c.lights.push({ x, y, z: 9, r: 165, i: c.fl, c: WARM, cast: true }); c.look = { ...c.castLook(t, REL, off), bloom: 0.8, shafts: 0.42, wide: t < REL + 0.08 ? 0.3 : 0, cx: x, cy: y }; } else c.look = c.castLook(t, REL, off); if (u >= 0) { c.hitLight(u, hx, hy); c.look = { ...c.hitLook(u, hx, hy), rise: c.look.rise, riseY: c.look.riseY }; } c.dusk(t < HIT ? smooth(0, 0.34, t) : u < 0.045 ? 1.5 : 1.12 * (1 - smooth(0.4, 1.15, u))); },
+    under(t) { const off = c.released ? clamp((t - REL) / 0.62) : 0; c.floorCircle(clamp(t / 0.42), off); c.gate(t, REL); if (t < REL) c.orb(t / REL); if (t >= REL && t < HIT) ribbons(c, t, at(t), c.tipB); },
     over(t) { if (t >= REL && t < HIT) { const [x, y] = at(t); head(c, x, y); } },
   };
 });
@@ -74,8 +66,6 @@ function release(c, k = 1) {
   for (let i = 0; i < 12 * k; i++) { const a = Math.PI + G.range(-1.1, 1.1), v = G.range(30, 90); c.puff({ x: x - 3, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 6, r0: 3, r1: 6, h0: 9, h1: 3, life: G.range(0.2, 0.36), grow: 2, shrink: 0.4 }); }
   for (let i = 0; i < 26; i++) { const b = G.range(0, TAU); c.ember({ x: c.px + Math.cos(b) * c.R, y: c.ground + 2 + Math.sin(b) * c.R * 0.3, vx: Math.cos(b) * 60, vy: -G.range(20, 90), life: G.range(0.5, 1), s: G.pick([1, 2]), back: Math.sin(b) < 0 }); }
 }
-/** 杖前立起來的陣：出手前張開，火球從中間衝出去 */
-function gate(c, t, REL) { const k = clamp((t - REL + 0.24) / 0.22), o = clamp((t - REL) / 0.34); if (k > 0 && o < 1) magicCircle(c.back, Math.round((c.tipB[0] + 13) * S), Math.round(c.tipB[1] * S), 35 * (0.55 + 0.45 * out3(k)) * (1 + 0.35 * out3(o)), 1, t * 1.6 + 2, { k, off: o * 0.8, elem: "fire", xs: 0.42, spin: -1.4, digits: false }); }
 /** 兩條繞著直線轉的火帶（像素線） */
 function ribbons(c, t, [x, y], from) { const bx = x * S, by = y * S, seen = Math.min(98, bx - from[0] * S + 10); for (const ph of [0, Math.PI]) for (let i = 0; i < 90; i++) { const s = i / 90; if (s > 0.75 && i % 3 === 0) continue; const w = ph + t * 40 - s * 8.5, A = (5 + 13 * Math.sin(Math.min(1, s * 1.6) * Math.PI * 0.62)) * (1 - s * 0.25), X = Math.round(bx + 5 - s * seen), Y = Math.round(by + Math.sin(w) * A), z = Math.cos(w), L = z > 0 ? c.front : c.back, v = s < 0.3 ? 7 : s < 0.55 ? 6 : s < 0.8 ? 5 : 4; L.px(X, Y, v); L.px(X, Y + 1, v - (z > 0 ? 0 : 2)); if (s < 0.5 && z > 0.3) L.px(X, Y - 1, v - 2); } }
 
@@ -101,9 +91,9 @@ const pillar = spell("烈焰柱", { hit: 0.86, life: 2.7, seed: 8 }, (c) => {
         c.emit(44 * pow, dt, () => { const s = G.chance(0.5) ? 1 : -1; c.puff({ smoke: true, x: hx + s * 14, y: c.ground - 1, vx: s * G.range(90, 210), vy: -G.range(4, 22), drag: 4, r0: 2.4, r1: G.range(4.5, 8), h0: 2, h1: 4, life: G.range(0.4, 0.7) }); }); }
       if (u >= 0) burn(c, u - 0.45, dt, { long: 0.9 });
     },
-    light(t) { const u = t - HIT, off = c.released ? clamp((t - REL) / 0.5) : 0, open = smooth(0.34, HIT, t); castLight(c, t, REL, off); c.look = castLook(c, t, REL, off);
+    light(t) { const u = t - HIT, off = c.released ? clamp((t - REL) / 0.5) : 0, open = smooth(0.34, HIT, t); c.castLight(t, REL, off); c.look = c.castLook(t, REL, off);
       if (t > 0.34 && u < 0) c.lights.push({ x: hx, y: c.ground + 4, z: 14, r: 95, ry: 52, i: 1.05 * open * c.fl, c: [255, 132, 52] });
-      if (u >= 0) { const p = 1 - smooth(0.45, 1.15, u), hot = u < 0.045; c.lights.push({ x: hx, y: c.ground - 26, z: hot ? -16 : 16, r: hot ? 260 : 235, i: (hot ? 1.8 : 1.5 * p) * c.fl, c: u < 0.2 ? HOT : WARM, cast: true }, { x: hx, y: c.ground - 100, z: 10, r: 170, i: 0.95 * p * smooth(0.03, 0.12, u) * c.fl, c: WARM }); c.look = { ...hitLook(c, u, hx, c.ground - 30, 1.2), bloom: 0.62 - 0.2 * smooth(0.7, 1.2, u), rise: 0.9 * p, riseY: [c.ground - 12, c.ground + 16] }; }
+      if (u >= 0) { const p = 1 - smooth(0.45, 1.15, u), hot = u < 0.045; c.lights.push({ x: hx, y: c.ground - 26, z: hot ? -16 : 16, r: hot ? 260 : 235, i: (hot ? 1.8 : 1.5 * p) * c.fl, c: u < 0.2 ? HOT : WARM, cast: true }, { x: hx, y: c.ground - 100, z: 10, r: 170, i: 0.95 * p * smooth(0.03, 0.12, u) * c.fl, c: WARM }); c.look = { ...c.hitLook(u, hx, c.ground - 30, 1.2), bloom: 0.62 - 0.2 * smooth(0.7, 1.2, u), rise: 0.9 * p, riseY: [c.ground - 12, c.ground + 16] }; }
       c.dusk(t < HIT ? 1.1 * smooth(0, 0.4, t) : u < 0.045 ? 1.5 : 1.16 * (1 - smooth(0.6, 1.4, u))); },
     under(t) { const off = c.released ? clamp((t - REL) / 0.62) : 0; c.floorCircle(clamp(t / 0.42), off); if (t < REL) c.orb(t / REL); const k = clamp((t - 0.3) / 0.42), o = clamp((t - HIT - 0.5) / 0.5); if (k > 0) magicCircle(c.back, Math.round(hx * S), Math.round((c.ground + 2) * S), Math.round(46 * S * (1 + 0.1 * o)), 0.3, t * 2.2, { k, off: o, elem: "fire", spin: -1.3, pulse: t > HIT ? 1 : 0 });
       if (t >= HIT && t < END + 0.12) coil(c, hx, 4, 19, t, smooth(0, 0.16, t - HIT) * (1 - smooth(END - 0.2, END + 0.12, t)));
@@ -123,10 +113,10 @@ const chain = spell("連環爆", { hit: 0.96, life: 2.6, seed: 13 }, (c) => {
       pops.forEach((p, i) => { if (t >= p.t && !done[i]) { done[i] = true; c.shake = Math.max(c.shake, 6 + i * 2); boom(c, p.x, c.ground - 14 - i * 3, p.k, { ink: false, crack: 26, count: 15, runes: 2, wave: 0.6, spray: 0.6 }); for (let j = 0; j < 13; j++) c.puff({ t: -j * 0.012, x: p.x + G.range(-5, 5), y: c.ground - 2, vx: G.range(-16, 16), vy: -G.range(230, 330) * (0.8 + i * 0.22), drag: 3.2, r0: G.range(4.5, 7), r1: G.range(6, 9) * (0.8 + i * 0.15), h0: 10.4, h1: 2, cool: 0.8, life: G.range(0.32, 0.5), grow: 1.6, ex: 0.6, turn: 0.72, back: j % 3 === 0 }); } });
       if (t >= HIT && !boomed) { boomed = true; c.shake = 19; boom(c, hx, hy, 1.22, { count: 52, crack: 72, runes: 15, wave: 1.2 }); } if (t >= HIT) burn(c, t - HIT, dt, { long: 1.15, wide: 1.3 });
     },
-    light(t) { const u = t - HIT, off = c.released ? clamp((t - REL) / 0.5) : 0; castLight(c, t, REL, off); c.look = castLook(c, t, REL, off); let near = null; for (const p of pops) { const q = t - p.t; if (q >= 0 && q < 0.34) near = { ...p, q }; }
+    light(t) { const u = t - HIT, off = c.released ? clamp((t - REL) / 0.5) : 0; c.castLight(t, REL, off); c.look = c.castLook(t, REL, off); let near = null; for (const p of pops) { const q = t - p.t; if (q >= 0 && q < 0.34) near = { ...p, q }; }
       if (t >= REL && u < 0) { const x = front(t); if (near) c.lights.push({ x: near.x, y: c.ground - 20, z: near.q < 0.03 ? -12 : 14, r: 170, i: 1.25 * (1 - near.q / 0.34) * c.fl, c: HOT, cast: true }); c.lights.push({ x, y: c.ground - 6, z: 14, r: 110, ry: 70, i: 0.8 * c.fl, c: WARM, cast: !near }); c.look = { ...c.look, bloom: 0.7, shafts: near ? 1.1 * (1 - near.q / 0.34) : 0.3, wide: near ? 0.5 * (1 - near.q / 0.2) : 0, cx: near?.x ?? x, cy: c.ground - 18 }; }
-      if (u >= 0) { hitLight(c, u, hx, hy, 1.18); c.look = hitLook(c, u, hx, hy, 1.15); } c.dusk(t < HIT ? 1.05 * smooth(0, 0.36, t) : u < 0.045 ? 1.5 : 1.14 * (1 - smooth(0.5, 1.3, u))); },
-    under(t) { const off = c.released ? clamp((t - REL) / 0.62) : 0; c.floorCircle(clamp(t / 0.42), off); gate(c, t, REL); if (t < REL) c.orb(t / REL);
+      if (u >= 0) { c.hitLight(u, hx, hy, 1.18); c.look = c.hitLook(u, hx, hy, 1.15); } c.dusk(t < HIT ? 1.05 * smooth(0, 0.36, t) : u < 0.045 ? 1.5 : 1.14 * (1 - smooth(0.5, 1.3, u))); },
+    under(t) { const off = c.released ? clamp((t - REL) / 0.62) : 0; c.floorCircle(clamp(t / 0.42), off); c.gate(t, REL); if (t < REL) c.orb(t / REL);
       // 地上那條火線（像素線，直的）：燒過的地方慢慢暗下去
       if (t >= REL && t < HIT + 0.7) { const X0 = (x0 - 14) * S, X1 = front(t) * S, y = Math.round((c.ground + 2) * S); for (let x = Math.round(X0); x <= X1; x++) { const age = t - REL - ((x - X0) / Math.max(1, hx * S - X0)) * (HIT - REL), v = age < 0.05 ? 7 : age < 0.14 ? 6 : age < 0.3 ? 5 : age < 0.5 ? 4 : age < 0.8 ? 3 : 0; if (!v) continue; const j = Math.round((noise(x * 0.16, 3, 4) - 0.5) * 5); c.back.px(x, y + j, v); c.back.px(x, y + j + 1, v - 1); } } },
   };
@@ -148,9 +138,9 @@ const meteor = spell("隕石", { hit: 1.34, life: 3.6, seed: 5 }, (c) => {
       }
       if (t >= HIT) burn(c, t - HIT, dt, { long: 1.7, wide: 2.2 });
     },
-    light(t) { const u = t - HIT, off = c.released ? clamp((t - REL) / 0.6) : 0, open = smooth(0.35, 0.85, t); castLight(c, t, REL, off); c.look = castLook(c, t, REL, off); if (t > 0.35 && u < 0.3) c.lights.push({ x: sky[0], y: sky[1] + 6, z: 16, r: 190, ry: 150, i: 0.75 * open * (1 - smooth(-0.1, 0.3, u)) * c.fl, c: [255, 132, 60], cast: t > REL && t < FALL });
+    light(t) { const u = t - HIT, off = c.released ? clamp((t - REL) / 0.6) : 0, open = smooth(0.35, 0.85, t); c.castLight(t, REL, off); c.look = c.castLook(t, REL, off); if (t > 0.35 && u < 0.3) c.lights.push({ x: sky[0], y: sky[1] + 6, z: 16, r: 190, ry: 150, i: 0.75 * open * (1 - smooth(-0.1, 0.3, u)) * c.fl, c: [255, 132, 60], cast: t > REL && t < FALL });
       if (t >= FALL && u < 0) { const [x, y] = at(t), k = (t - FALL) / (HIT - FALL); c.lights.push({ x, y, z: 10, r: 210 + 60 * k, i: (0.8 + 0.7 * k) * c.fl, c: WARM, cast: true }); c.look = { ...c.look, bloom: 0.8, shafts: 0.8, wide: 0, cx: x, cy: y, rise: 0 }; } else if (t >= REL && u < 0) c.look = { ...c.look, bloom: 0.75, shafts: 0.5, cx: sky[0], cy: sky[1] };
-      if (u >= 0) { hitLight(c, u, hx, hy - 10, 1.6); c.look = { ...hitLook(c, u, hx, hy - 10, 1.7), wide: 1.3 * (1 - smooth(0.02, 0.34, u)) }; } c.dusk(t < HIT ? 1.32 * smooth(0, 0.7, t) : u < 0.05 ? 1.5 : 1.3 * (1 - smooth(0.9, 2, u))); },
+      if (u >= 0) { c.hitLight(u, hx, hy - 10, 1.6); c.look = { ...c.hitLook(u, hx, hy - 10, 1.7), wide: 1.3 * (1 - smooth(0.02, 0.34, u)) }; } c.dusk(t < HIT ? 1.32 * smooth(0, 0.7, t) : u < 0.05 ? 1.5 : 1.3 * (1 - smooth(0.9, 2, u))); },
     under(t) { const off = c.released ? clamp((t - REL) / 0.7) : 0; c.floorCircle(clamp(t / 0.46), off); if (t < REL) c.orb(t / REL, 10); const k = clamp((t - 0.32) / 0.5), o = clamp((t - HIT + 0.12) / 0.4); if (k > 0 && o < 1) magicCircle(c.back, Math.round(sky[0] * S), Math.round(sky[1] * S), Math.round(80 * S), 0.31, t * 1.3, { k, off: o, elem: "fire", spin: 1.2, pulse: t > REL ? 1 : 0, base: false }); },
     over(t) { if (t >= FALL && t < HIT) { const [x, y] = at(t), n = Math.floor(t * 24), L = c.front, X = x * S, Y = y * S; for (let i = 0; i < 9; i++) { const a = Math.atan2(dy, dx) + (i - 4) * 0.42; L.puff(X + Math.cos(a) * 15 + (n % 2), Y + Math.sin(a) * 15, 10, 8 + ((i + n) % 3), i + n, i & 1, 0, THEME.body); } L.puff(X - dx * 3, Y - dy * 3, 20, 3, 2, 0, 0, ROCK); for (let i = 0; i < 5; i++) { const a = Math.atan2(dy, dx) + (i - 2) * 0.4; L.puff(X + Math.cos(a) * 20, Y + Math.sin(a) * 20, 5.5, 11, i + n, i & 1, 0, THEME.body); } } },
   };

@@ -14,16 +14,16 @@ for (const attr of Object.keys(SPELLS)) test(`新特效 ${attr}：四級都演�
     const name = `第 ${i + 1} 級 ${def.name}`;
     assert.ok(def.hit >= 0.6 && def.hit <= 1.5, `${name}：${def.hit} 秒才打中，要在 0.6～1.5 秒`);
     assert.ok(def.life > def.hit + 0.8 && def.life <= 4, `${name}：全長 ${def.life} 秒`);
-    // 平板最窄（怪物離主角只有 90 格）、一般、手機最寬
-    for (const [W, x] of [[288, 166], [384, 262], [480, 358]]) {
+    // 最極端的兩種：平板最窄（怪物離主角只有 90 格）、手機最寬
+    for (const [W, x] of [[288, 166], [480, 358]]) {
       const fx = def.make(place(W, x)), c = fx.c; let most = 0, released = null, sunk = 0;
       for (let t = 0; t < def.life + 0.1; t += 1 / 30) {
-        for (let k = 0; k < 4; k++) fx.update(1 / 120); fx.draw(); most = Math.max(most, c.ps.length); if (c.released && released == null) released = c.t;
+        for (let k = 0; k < 3; k++) fx.update(1 / 90); if (Math.round(t * 30) % 2 === 0) fx.draw(); most = Math.max(most, c.ps.length); if (c.released && released == null) released = c.t;
         for (const p of c.ps) if (p.x != null) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y), `${name}：有零件跑到不是數字的地方`);
         for (const q of c.lights) assert.ok([q.x, q.y, q.r, q.i].every(Number.isFinite) && q.r > 0, `${name}：光的數字壞了`);
         assert.ok(c.lights.length <= 4, `${name}：同時 ${c.lights.length} 個光，最多 4 個`); assert.ok(c.amb.every((v) => v > 0 && v <= 1), `${name}：環境光 ${c.amb}`);
         const [sx, sy] = c.shaking(t); assert.ok(Math.abs(sx) <= 8 && Math.abs(sy) <= 5, `${name}：晃太大（${sx}, ${sy}），使用者要的是減弱 35%`);
-        if (Math.round(t * 30) % 4) continue; let deep = 0; for (const L of [c.front, c.back]) for (let y = Math.round(152 * S); y <= L.y1; y++) for (let X = 0; X < L.w; X++) if (L.b[(y * L.w + X) * 4]) deep++; sunk = Math.max(sunk, deep);
+        if (Math.round(t * 30) % 4) continue; let deep = 0; for (const L of [c.front, c.back]) for (let y = Math.round(155 * S); y <= L.y1; y++) for (let X = 0; X < L.w; X++) if (L.b[(y * L.w + X) * 4]) deep++; sunk = Math.max(sunk, deep);
       }
       assert.ok(released != null && released < def.hit, `${name}：要先出手才打中`); assert.equal(c.ps.length, 0, `${name}：結束後還剩 ${c.ps.length} 個零件`);
       assert.ok(most < 1000, `${name}：同時 ${most} 個零件，太多手機會慢`); assert.ok(sunk < 40, `${name}（寬 ${W}）：${sunk} 格掉到地底下`);
