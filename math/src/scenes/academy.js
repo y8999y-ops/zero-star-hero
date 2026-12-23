@@ -1,6 +1,6 @@
 // 學院裡面（企劃書 v1.2）：每座學院教中年級的兩個單元，每個單元有簡單、困難兩種模式。點模式＝進去練習（打那座學院的墨水怪）；
 // 「學一學」＝去圖書館的魔法教室看重點和例題。
-// 背景：那座學院的原圖放大在左邊，右邊是練習清單。學院內部還沒有專用的美術，先用戰鬥背景原圖（調淡）當底。
+// 背景：左邊是那座學院的室內（academy-room.js，2026-12-23 重畫），右邊是練習清單。
 
 import { el, show } from "../ui.js";
 import { sfx } from "../audio.js";
@@ -12,6 +12,7 @@ import { css } from "../inject-css.js";
 import { icon } from "../ui-icons.js";
 import { practiceCap } from "../battle/damage.js";
 import { backStyle } from "../battle/areabg.js";
+import { academyRoom } from "../academy-room.js";
 
 // 2026-12-15 介面第三輪：動手任務只剩名字 → 名字置中、紙條長高到填滿書頁（大螢幕最多 96 點，不會拉得太長）
 css("academy-3", `
@@ -82,4 +83,5 @@ export function academyScene(game, { academy = "fire" } = {}) {
     el("img.acbuild", { src: A(`hub/${AC.art}`), alt: AC.name }),
     el("div.acpanel.acpanel3", {}, tabs, page));
   show(root);
+  academyRoom(root, academy, { look: s.look ?? "girl", attr: s.attr });          // 2026-12-23：左邊是學院裡面，主角站在教具旁邊（academy-room.js）；圖載不到才用原本的建築外觀
 }
