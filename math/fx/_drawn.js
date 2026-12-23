@@ -125,8 +125,9 @@ export class Cel {
     return this;
   }
 
-  /** 收線：外圈、內線、轉角（跟 補線.py 同一套規則）。nip：收完之後，把單獨多突一格的外框往內收（動作多的寵物用；不動的原圖不用） */
-  finish(ox, oy, nip = false) {
+  /** 收線：外圈、內線、轉角（跟 補線.py 同一套規則）。nip：收完之後，把單獨多突一格的外框往內收（動作多的寵物用；不動的原圖不用）；
+   *  over：{ 代號: "#rrggbb" }，這一格改用別的顏色（主角跟著屬性換色） */
+  finish(ox, oy, nip = false, over = null) {
     const { g, W, H, D } = this, T = CLEAR, K = 75, E = D.edge ??= edgeRules(D);
     // 四周多一圈透明，掃描時不用一直檢查邊界（邊界外一律當透明）
     const w = W + 2, h = H + 2, a = new Uint8Array(w * h).fill(T);
@@ -136,7 +137,7 @@ export class Cel {
     const line = (i) => {
       let seen = [];
       for (const d of N8) { const c = a[i + d]; if (E.inner[c]) { if (!cnt[c]++) seen.push(c); } }
-      if (!seen.length) for (const d of N8) { const c = E.fam[a[i + d]]; if (c) { if (!cnt[c]++) seen.push(c); } }
+      if (!seen.length && D.h < 100) for (const d of N8)      /* 補線.py 也是只有小張的才看旁邊的材質 */ { const c = E.fam[a[i + d]]; if (c) { if (!cnt[c]++) seen.push(c); } }
       let best = 0, m = 0;
       for (const c of seen) { if (cnt[c] > m) { m = cnt[c]; best = c; } cnt[c] = 0; }
       return best || E.spare;
@@ -169,8 +170,9 @@ export class Cel {
       });
       if (!ch) break;
     }
-    const px = new Uint32Array(W * H), used = new Set();
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = a[(y + 1) * w + x + 1]; if (c !== T) { px[y * W + x] = E.rgb[c]; used.add(c); } }
+    const px = new Uint32Array(W * H), used = new Set(), rgb = over ? E.rgb.slice() : E.rgb;
+    if (over) for (const [k, v] of Object.entries(over)) rgb[k.charCodeAt(0)] = u32(v);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = a[(y + 1) * w + x + 1]; if (c !== T) { px[y * W + x] = rgb[c]; used.add(c); } }
     return { w: W, h: H, ox: ox + this.l, oy: oy + this.t, px, colors: used.size, k: D.k };
   }
 }

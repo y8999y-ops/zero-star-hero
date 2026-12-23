@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { drawn, Cel } from "../fx/_drawn.js";
 
-const FIGS = { "ink-drop": "ink-drop", "crooked-flower": "ink-flower", "minus-shade": "ink-shade", "scatter-page": "ink-page", "doodle-bat": "ink-bat", "chaos-clock": "ink-clock", "crystal-bug": "ink-bug", "pagepage-0": "pagepage", "pagepage-1": "pagepage-1", "pagepage-2": "pagepage-2", "pagepage-3": "pagepage-3", "ink-king-baby": "king-baby", "ink-king-page": "king-page", "ink-king-gear": "king-gear", "ink-king-crystal": "king-crystal", "ink-king-true": "king-true", dean: "dean", "dean-talk": "dean-talk" };
+const FIGS = { "ink-drop": "ink-drop", "crooked-flower": "ink-flower", "minus-shade": "ink-shade", "scatter-page": "ink-page", "doodle-bat": "ink-bat", "chaos-clock": "ink-clock", "crystal-bug": "ink-bug", "pagepage-0": "pagepage", "pagepage-1": "pagepage-1", "pagepage-2": "pagepage-2", "pagepage-3": "pagepage-3", "ink-king-baby": "king-baby", "ink-king-page": "king-page", "ink-king-gear": "king-gear", "ink-king-crystal": "king-crystal", "ink-king-true": "king-true", dean: "dean", "dean-talk": "dean-talk", ...Object.fromEntries(["girl", "boy"].flatMap((g) => ["", "-side", "-back"].map((v) => [`hero-${g}${v}`, `hero-${g}${v}`]))) };
 for (const k of ["fire", "water", "ice", "forest", "thunder"]) for (const s of ["egg", 0, 1, 2]) FIGS[`pet-${k}-${s}`] = `pet-${k}-${s}`;
 
 /** 讀 8 位元 RGBA 的 PNG（通過的成品圖都是這種） */
@@ -105,6 +105,27 @@ test("院長：站著和說話每一格都乾淨、16 色以內、畫布一樣�
     assert.deepEqual(deanFrame(pose, 0).px, deanFrame(pose, n / 12).px, `院長 ${pose} 循環接得起來`);
   }
   assert.notDeepEqual(deanFrame("talk", 0).px, deanFrame("talk", 3.01 / 12).px, "張嘴和閉嘴要不一樣");
+});
+
+test("主角的新動作（還沒接進遊戲）：每一格都乾淨、16 色以內、畫布一樣大、循環接得起來；五種屬性都換得了色", async () => {
+  const { heroCel, LOOP } = await import("../fx/hero-cel.js"), { ATTRS } = await import("../src/data.js");
+  for (const look of ["girl", "boy"]) for (const view of ["side", "front", "back"]) {
+    const ref = heroCel(look, view, "idle", 0), looks = new Set();
+    for (const pose of view === "side" ? Object.keys(LOOP) : ["idle", "walk"]) {
+      for (let i = 0; i < LOOP[pose]; i++) {
+        const f = heroCel(look, view, pose, (i + 0.01) / 12), what = `${look} ${view} ${pose}#${i}`;
+        assert.deepEqual([f.w, f.h, f.ox, f.oy, f.k], [ref.w, ref.h, ref.ox, ref.oy, 0.5], what);
+        assert.ok(f.colors <= 16, `${what} ${f.colors} 色`);
+        clean(f, what);
+        if (view === "side") { const [x, y] = f.glow; assert.ok(f.px[y * f.w + x], `${what} 杖頭的光要在水晶上`); }
+      }
+      assert.deepEqual(heroCel(look, view, pose, 0).px, heroCel(look, view, pose, LOOP[pose] / 12).px, `${look} ${view} ${pose} 循環`);
+      looks.add(heroCel(look, view, pose, 0.01).px.join());
+    }
+    assert.equal(looks.size, view === "side" ? 7 : 2, `${look} ${view} 每種動作要不一樣`);
+    const cols = new Set(Object.values(ATTRS).map((a) => heroCel(look, view, "idle", 0, a.color).px.join()));
+    assert.equal(cols.size, 5, `${look} ${view} 五種屬性要不同色`);
+  }
 });
 
 test("頁頁：四個樣子 × 四種表情，每一格都乾淨、16 色以內；上下飄 1 秒接得起來", async () => {
