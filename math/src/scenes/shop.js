@@ -96,6 +96,8 @@ css("shop-wear", `
   .shop2 .shopitem .fstat { gap: 6px; font-size: 13px; }
 }
 /* 小手機：「櫻花貝雷帽」五個字放得下 */
+/* 小手機：寵物食物的「經驗、心情」排成上下兩行，數字才不會被切掉（2026-12-23） */
+@media (max-width: 700px) { .shop2 .shopitem .fstat { flex-direction: column; gap: 0; margin-top: 0; font-size: 13px; line-height: 1.3; } }
 @media (max-width: 700px) { .shop2 .shopitem .iname { font-size: 13px; } .shop2 .shopitem .sstate:not(.on) { min-width: 0; font-size: 12px; } }
 @media (max-width: 760px) { .shoptabs { gap: 4px; } .shoptabs .btn.small { padding-left: 3px; padding-right: 3px; } }
 `);
