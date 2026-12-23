@@ -48,7 +48,7 @@ css("profile-v2", `.uicon { image-rendering: pixelated; image-rendering: crisp-e
 .pstagecv { image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; display: block; }
 .pside { display: flex; flex-direction: column; gap: 10px; min-width: 0; justify-content: center; }
 .pidrow { display: flex; align-items: center; gap: 10px; }
-.pidrow .pbadge { cursor: pointer; }
+.pidrow .pbadge, .pidrow .pattr { cursor: pointer; }
 .pidtxt { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
 .prank { font-size: 14px; color: var(--gold); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plv2 { font-size: 24px; color: #fff; }
@@ -194,7 +194,7 @@ function meBody(s) {
     heroStage(s),
     el("div.pside", {},
       el("div.pidrow", {},
-        tip(el("div.pbadge", { style: { "--c": a?.color ?? "#ccc" } }, a?.name ?? "？"), a ? `${a.school}・${a.type}` : "還沒共鳴"),
+        tip(a ? icon("attr", { variant: s.attr, size: 54, cls: "pattr", alt: `${a.name}屬性` }) : el("div.pbadge", { style: { "--c": "#ccc" } }, "？"), a ? `${a.school}・${a.type}` : "還沒共鳴"),
         el("div.pidtxt", {}, el("span.prank", {}, rank.name), el("b.plv2", {}, `Lv ${s.lv}`)),
         md ? tip(icon(md[0], { variant: md[1], size: 36, cls: "pmedal" }), rank.name) : null),
       tip(el("div.pexp", {}, el("i", { style: { width: max ? "100%" : `${(100 * s.exp) / need}%` } })), max ? "經驗已經滿了" : `經驗 ${s.exp} / ${need}`),

@@ -763,7 +763,7 @@ export function iconPixels(name, variant = null) {
 
 /** 細緻版的像素（36×36，含外框）：沒有這一張就回傳 null。variant 跟 iconPixels 一樣 */
 export function hdPixels(name, variant = null) {
-  const off = name === "area" && !!variant?.endsWith?.("-off"), key = name === "area" || name === "unit" ? `${name}-${off ? variant.slice(0, -4) : variant}` : name, rows = HD[key];
+  const off = name === "area" && !!variant?.endsWith?.("-off"), key = name === "area" || name === "unit" || name === "attr" ? `${name}-${off ? variant.slice(0, -4) : variant}` : name, rows = HD[key];
   if (!rows) return null;
   let pal = { ...HD_PAL, ...HD_SUB[key] };
   if (name === "medal" || name === "medalStar") { const m = METAL[variant ?? "gold"] ?? METAL.gold; if (variant && variant !== "gold") Object.assign(pal, { 7: m.h, 8: m.m, 9: m.d }); }
@@ -814,7 +814,7 @@ export function tabFace(ic, name, size = 36) {
 /** <img class="uicon">：size＝顯示幾點（18 的倍數）。36 點以上用細緻版（icons-hd.js），比較小的用 16 格版，縮小了才看得清楚 */
 export function icon(name, { variant = null, size = 36, alt = "", cls = "" } = {}) {
   const im = document.createElement("img");
-  const hd = size >= 36;
+  const hd = size >= 36 || name === "attr";      // attr＝五種屬性（fire、water、ice、forest、thunder），只有細緻版
   im.className = `uicon${hd ? " hd" : ""}${cls ? " " + cls : ""}`;
   im.src = iconURL(name, variant, hd);
   im.alt = alt; if (!alt) im.setAttribute("aria-hidden", "true");

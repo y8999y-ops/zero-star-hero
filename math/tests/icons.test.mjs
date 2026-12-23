@@ -13,11 +13,12 @@ test("細緻版圖示：34×34、顏色都有定義、最多 14 色（含外框�
     assert.ok(new Set([...used].map((c) => pal[c])).size + 1 <= 14, `${n} 太多色`);
   }
 });
-test("每個圖示都有細緻版，含徽章、五區圓章（亮、暗）、十本魔法書、男女頭像", () => {
+test("每個圖示都有細緻版，含徽章、五區圓章（亮、暗）、十本魔法書、男女頭像、五種屬性", () => {
   const all = [...Object.keys(ICONS).filter((n) => !n.endsWith("Base")).map((n) => [n, null]), ["me-boy", null],
     ...["bronze", "silver", "gold", "star"].flatMap((v) => [["medal", v], ["medalStar", v]]),
     ...["g1", "g2", "g34", "g56", "jh"].flatMap((v) => [["area", v], ["area", `${v}-off`]]),
-    ...["big", "mul", "div", "mix", "frac", "dec", "shape", "measure", "round", "seq"].map((v) => ["unit", v]), ["star", "gray"]];
+    ...["big", "mul", "div", "mix", "frac", "dec", "shape", "measure", "round", "seq"].map((v) => ["unit", v]), ["star", "gray"],
+    ...["fire", "water", "ice", "forest", "thunder"].map((v) => ["attr", v])];
   for (const [n, v] of all) { const p = hdPixels(n, v); assert.ok(p && p.w === 36 && p.h === 36, `${n} ${v}`); assert.ok(p.px.some(Boolean)); }
   assert.notDeepEqual(hdPixels("area", "g1").px, hdPixels("area", "g1-off").px);
   assert.notDeepEqual(hdPixels("medal", "bronze").px, hdPixels("medal", "gold").px);

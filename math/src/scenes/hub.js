@@ -186,7 +186,7 @@ export function hubScene(game, { from } = {}) {
     el("div.wpcol", {},
     // 個人卡（2026-11-26 使用者：看不清楚 → 字放大、底色實一點；點了打開個人資料，錯題本也在裡面）
     el("button.wprof", { "aria-label": "個人資料", onclick: () => { if (busy) return; busy = true; sfx("click"); profilePanel(game, "me", (left) => { if (left) leave(); busy = false; }); } },
-      el("span.wpbadge", { style: { "--c": ATTRS[s.attr]?.color ?? "#ccc" } }, ATTRS[s.attr]?.name ?? "？"),
+      ATTRS[s.attr] ? icon("attr", { variant: s.attr, size: 36, cls: "wpattr", alt: `${ATTRS[s.attr].name}屬性` }) : el("span.wpbadge", { style: { "--c": "#ccc" } }, "？"),
       el("span.wpmain", {},
         el("span.wpname", {}, rank.name, el("b", {}, ` Lv${s.lv}`)),
         el("span.wpexp", {}, el("i", { style: { width: s.lv >= MAX_LV ? "100%" : `${(100 * s.exp) / expToNext(s.lv)}%` } }))),
