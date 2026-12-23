@@ -1,0 +1,16 @@
+# 手寫零件：一個字＝一格，. ＝不寫。左上角的位置在圖層檔的「貼」那一行
+@小球
+.ggg.
+gyygj
+gyggj
+ggggj
+.gjj.
+@雲
+........WWWWW.........
+......WWWWWWWWW.......
+..WWW.WWWWWWWWWWW.....
+.WWWWWWWWWWWWWWWWWWW..
+WWWWWWWWWWWWWWWWWWWWW.
+WWWWWWWWWWWWWWWWWWWWWW
+.WWWiiWWWWWiiiWWWWiiW.
+..iiiiiiiiiiiiiiiiii..

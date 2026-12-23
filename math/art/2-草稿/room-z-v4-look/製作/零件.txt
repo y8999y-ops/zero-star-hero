@@ -1,0 +1,10 @@
+# 手寫零件：一個字＝一格，. ＝不寫。左上角的位置在圖層檔的「貼」那一行
+@z
+WWWWWWWW
+WWWWWWWW
+....WWW.
+...WWW..
+..WWW...
+.WWW....
+WWWWWWWW
+iiiiiiii
