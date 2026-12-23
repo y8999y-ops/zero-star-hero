@@ -2,6 +2,7 @@
 //   npm run test:e2e
 // 會測：標題頁、開場動畫按跳過到選人、主線第 1 關打完到結算、學院訓練打完、王戰打完、QR Code、登入彈窗。
 // 戰鬥畫面有兩種畫法：平常這個測試關掉顯示卡，測的是備用畫法；GPU=1 npm run test:e2e 用顯示卡跑，測的是新特效那張畫布（src/battle/glview.js，2026-12-23）。
+// ATTR=water 用別的屬性打（新特效每做好一個屬性都跑一次）。
 // ONLY=王戰,主線 只跑名字裡有這些字的項目。不要同時跑兩份完整的：「版本更新」那項會打包到同一個 dist/，兩份會互搶。
 // 需要電腦上有 Chrome 或 Edge（GitHub 的測試機有 Chrome）。找不到時設環境變數 CHROME=瀏覽器路徑。
 
@@ -98,7 +99,7 @@ const PLAY = `(async () => {
   }
   return 'timeout';
 })()`;
-const SAVE = (extra = "") => `(() => { localStorage.clear(); const g = window.__game; Object.assign(g.save, { look: 'girl', attr: 'fire', seenIntro: true ${extra} }); return 1; })()`;
+const SAVE = (extra = "") => `(() => { localStorage.clear(); const g = window.__game; Object.assign(g.save, { look: 'girl', attr: '${process.env.ATTR ?? "fire"}', seenIntro: true ${extra} }); return 1; })()`;
 
 await check("第一次使用：要讀完隱私權政策才能按同意", async () => {
   await open("&gate");
@@ -311,7 +312,7 @@ await check("斷網：很快進標題、能打完一場；離線玩的進度在�
   const took = Date.now() - t0;
   assert(took < 5000, `斷網時進標題太慢（${took} ms）`);
   // 離線玩：打完一場、晶幣變多
-  await js(`(() => { Object.assign(window.__game.save, { look: 'girl', attr: 'fire', seenIntro: true }); window.__game.go('battle', { grade: 'g1', mode: 'stage', stage: 0 }); return 1; })()`);
+  await js(`(() => { Object.assign(window.__game.save, { look: 'girl', attr: '${process.env.ATTR ?? "fire"}', seenIntro: true }); window.__game.go('battle', { grade: 'g1', mode: 'stage', stage: 0 }); return 1; })()`);
   await waitFor("!!document.querySelector('.battle')", 15);
   assert((await js(PLAY)) === "result", "斷網時打不完一場");
   coins = await js("window.__game.save.coins");

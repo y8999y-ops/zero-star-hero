@@ -7,7 +7,7 @@ import { Light, SPELLS, MARK, primeSteps, warm } from "../../fx/battle/index.js"
 import { Layer } from "../../fx/battle/core.js";
 
 // 使用者看過、說可以的屬性才放進來；做好但還沒看過的，網址加 ?newfx 才會用（tools/battle-live.mjs 會自己加）
-const READY = new Set(["fire"]), TRY = new URLSearchParams(location.search).has("newfx");
+const READY = new Set(["fire", "water"]), TRY = new URLSearchParams(location.search).has("newfx");
 /** 這個屬性的招式換成新的了嗎（沒有就用 spells.js 的舊特效） */
 export const hasNew = (attr) => !!SPELLS[attr] && (TRY || READY.has(attr));
 
