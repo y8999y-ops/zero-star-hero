@@ -73,9 +73,17 @@ export class Layer {
   dot(x, y, c) { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = (y * this.w + x) * 4; this.b[i] = c; this.b[i + 2] = EMIT[c]; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y; }
   /** 一格寬的曲線：把點連起來，轉角多出來的那一格拿掉；v 可以是函式 (0～1) */
   path(pts, v) {
-    const Q = [], add = (x, y, k) => { const m = Q.length; if (m && Q[m - 1][0] === x && Q[m - 1][1] === y) return; if (m > 1) { const [ax, ay] = Q[m - 2], [bx, by] = Q[m - 1]; if (Math.abs(ax - x) === 1 && Math.abs(ay - y) === 1 && (bx === ax || by === ay) && (bx === x || by === y)) Q.pop(); } Q.push([x, y, k]); };
-    for (let i = 0; i + 1 < pts.length; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let j = 0; j <= n; j++) add(Math.round(lerp(x0, x1, j / n)), Math.round(lerp(y0, y1, j / n)), (i + j / n) / (pts.length - 1)); }
-    for (const [x, y, k] of Q) { const q = typeof v === "function" ? v(k) : v; if (q > 0) this.px(x, y, q); }
+    const m = pts.length - 1, fn = typeof v === "function"; let ax = NaN, ay = 0, bx = NaN, by = 0, bk = 0;      // a 已經確定的那一格、b 還可能被拿掉的最後一格
+    const put = () => { const q = fn ? v(bk) : v; if (q > 0) this.px(bx, by, q); };
+    for (let i = 0; i < m; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+      for (let j = 0; j <= n; j++) {
+        const u = j / n, x = Math.round(x0 + (x1 - x0) * u), y = Math.round(y0 + (y1 - y0) * u); if (x === bx && y === by) continue;
+        if (!(Math.abs(ax - x) === 1 && Math.abs(ay - y) === 1 && (bx === ax || by === ay) && (bx === x || by === y))) { if (bx === bx) put(); ax = bx; ay = by; }
+        bx = x; by = y; bk = (i + u) / m;
+      }
+    }
+    if (bx === bx) put();
   }
   /** 壓暗的底：1 法陣下面、2 焦痕 */
   dark(cx, cy, rx, ry, v = 1) { if (rx < 1 || ry < 1) return; this.row(Math.ceil(cy - ry), Math.ceil(cy + ry)); for (let y = Math.max(0, Math.ceil(cy - ry)); y <= Math.min(this.h - 1, cy + ry); y++) { const s = rx * Math.sqrt(Math.max(0, 1 - ((y - cy) / ry) ** 2)); for (let x = Math.max(0, Math.round(cx - s)); x <= Math.min(this.w - 1, cx + s); x++) this.b[(y * this.w + x) * 4 + 3] = v; } }

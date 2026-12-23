@@ -1,6 +1,8 @@
 // 整場遊戲的自動測試（2026-11-30 工程整理）：開本地雲端版伺服器 → 用無頭 Chrome 真的玩一遍 → 有錯就失敗。
 //   npm run test:e2e
 // 會測：標題頁、開場動畫按跳過到選人、主線第 1 關打完到結算、學院訓練打完、王戰打完、QR Code、登入彈窗。
+// 戰鬥畫面有兩種畫法：平常這個測試關掉顯示卡，測的是備用畫法；GPU=1 npm run test:e2e 用顯示卡跑，測的是新特效那張畫布（src/battle/glview.js，2026-12-23）。
+// ONLY=王戰,主線 只跑名字裡有這些字的項目。不要同時跑兩份完整的：「版本更新」那項會打包到同一個 dist/，兩份會互搶。
 // 需要電腦上有 Chrome 或 Edge（GitHub 的測試機有 Chrome）。找不到時設環境變數 CHROME=瀏覽器路徑。
 
 import { spawn } from "node:child_process";
@@ -42,7 +44,7 @@ const ops = (port, body) => fetch(`http://127.0.0.1:${port}/api/admin/ops`, { me
 const chromePath = findChrome();
 if (!chromePath) { console.error("找不到 Chrome／Edge，請設 CHROME 環境變數"); process.exit(1); }
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "mosu-e2e-"));
-const chrome = spawn(chromePath, ["--headless=new", "--disable-gpu", "--no-sandbox", "--mute-audio", `--remote-debugging-port=${CDP}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+const chrome = spawn(chromePath, ["--headless=new", ...(process.env.GPU ? [] : ["--disable-gpu"]), "--no-sandbox", "--mute-audio", `--remote-debugging-port=${CDP}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
 procs.push(chrome);
 let ws;
 for (let i = 0; i < 100 && !ws; i++) {
@@ -70,7 +72,9 @@ await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, devi
 
 // 3. 測試
 let failed = 0;
+const ONLY = process.env.ONLY?.split(",");
 async function check(name, fn) {
+  if (ONLY && !ONLY.some((k) => name.includes(k))) return;
   const before = errors.length;
   try {
     await fn();

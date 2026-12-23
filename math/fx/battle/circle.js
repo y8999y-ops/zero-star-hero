@@ -14,7 +14,7 @@ export function magicCircle(L, cx, cy, R, ys, t, { k = 1, off = 0, elem = "fire"
   if (base && off < 0.5) { const q = K(0, 0.3) * (1 - smooth(0.12, 0.5, off)); L.dark(cx, cy, R * xs * 1.02 * q, R * ys * 1.05 * q); }
   // 亮度：前面亮、後面暗一階；掃過去的那道光最亮；收掉的時候降階、斷開
   const lv = (v, b, seed = 0) => { if (off > 0 && noise(b * 4 + 30, seed) < off * 1.05) return 0; const d = Math.abs((((b - sweep) % TAU) + TAU * 1.5) % TAU - Math.PI); return clamp(v - (dep(b) < -0.15 ? 1 : 0) + (d < 0.35 ? 2 : d < 0.7 ? 1 : 0) + pulse - fall, 0, 7); };
-  const arc = (r, b0, b1, v, sd = 0) => { const n = Math.max(8, Math.ceil(Math.abs(b1 - b0) * R * 0.5)), Q = []; for (let i = 0; i <= n; i++) Q.push(P(r, lerp(b0, b1, i / n))); L.path(Q, (u) => lv(v, lerp(b0, b1, u), sd)); };
+  const arc = (r, b0, b1, v, sd = 0) => { const n = Math.max(8, Math.ceil(Math.abs(b1 - b0) * R * 0.28)), Q = []; for (let i = 0; i <= n; i++) Q.push(P(r, lerp(b0, b1, i / n))); L.path(Q, (u) => lv(v, lerp(b0, b1, u), sd)); };
   const seg = (r0, b0, r1, b1, v, kk = 1) => { const A = P(r0, b0), B = P(r1, b1); L.path([A, [lerp(A[0], B[0], kk), lerp(A[1], B[1], kk)]], (u) => lv(v, Math.atan2((lerp(A[1], B[1], u * kk) - cy) / ys, (lerp(A[0], B[0], u * kk) - cx) / xs), 5)); };
   const o1 = K(0, 0.5), s0 = -Math.PI / 2 + t * 0.5 * spin, rot = t * 0.8 * spin, in1 = 1 - 1.6 / (R * Math.min(xs, ys));
   // 外圈：像圓規從一點往兩邊畫；前半圈下面多一格暗的，看起來有厚度

@@ -400,6 +400,9 @@ canvas.mgmentor { width: 80px; height: 120px; image-rendering: pixelated; }
 .bghd .gf { position: absolute; left: 0; right: 0; bottom: 0; background-repeat: repeat; }
 .bghd .tint { position: absolute; inset: 0; background: rgba(70, 50, 130, 0.28); mix-blend-mode: multiply; opacity: 0; pointer-events: none; }
 .view canvas.stage { position: relative; }
+/* 2026-12-23：近景、人物、新的魔法和光改用顯示卡畫（src/battle/glview.js），夾在天空和戰鬥畫布中間；原本的中景、地面就不用畫了。glall＝遠景也搬進去了 */
+.view canvas.stage.gl { position: absolute; inset: 0; pointer-events: none; }
+.bghd.gl :is(.m, .g, .gf), .bghd.glall :is(.b, .art) { display: none; }
 
 /* 學院全景（2026-11-25 起取代大地圖）：左右滑的橫幅 */
 #app:has(.hubscr, .areascr) { padding: 0; }

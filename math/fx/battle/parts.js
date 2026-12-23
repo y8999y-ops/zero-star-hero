@@ -9,12 +9,15 @@ const INK = tones(["#11102e", "#4a378c", "#b7a4f4"]);
 /** 煙的三套顏色：暗處、一般、被光照到（照到的顏色跟著屬性） */
 export const smoke = (lit) => [["#3e3450", "#54465e", "#6e5c6c", "#8a767c", "#a8948e", "#c6b2a2"], ["#6a5464", "#8a6f74", "#ab8c84", "#c8aa98", "#e2c8ae", "#f6e6ca"], lit].map((l) => tones(l));
 
+/** 畫面震動的強度。使用者 2026-12-23 看過試看頁後說「震動減弱 35%」→ 0.65。全部招式都吃這個數字，不要在招式裡另外乘 */
+export const SHAKE = 0.65;
+
 export class Cast {
   /**
-   * g 舞台的數字：{ W, H, px 主角腳下 x, ground 地面 y, tipA 蓄力時的杖頭, tipB 出手時的杖頭, hit 打中的點 [x,y] }
+   * g 舞台的數字：{ W, H, px 主角腳下 x, ground 地面 y, tipA 蓄力時的杖頭, tipB 出手時的杖頭, hit 打中的點 [x,y], mon() 怪物現在 {x,w,h}（不在了回傳 null）；back、front 要共用的畫布（不給就自己開） }
    * theme 屬性：{ elem, body 冷→熱的色盤編號, smoke 三套煙 }　seed 亂數種子
    */
-  constructor(g, theme, seed = 21) { Object.assign(this, g, { theme, G: new Rng(seed), t: 0, ps: [], lights: [], waves: [], amb: [1, 1, 1], look: {}, shake: 0, back: new Layer(Math.ceil(g.W * S), Math.ceil(g.H * S)), front: new Layer(Math.ceil(g.W * S), Math.ceil(g.H * S)) }); this.back.ramp = this.front.ramp = ELEMENTS.indexOf(theme.elem) * 8; this.tint = TINT[theme.elem]; this.fl = 1; }
+  constructor(g, theme, seed = 21) { Object.assign(this, { back: null, front: null }, g, { theme, G: new Rng(seed), t: 0, ps: [], lights: [], waves: [], amb: [1, 1, 1], look: {}, shake: 0 }); this.shared = !!this.back; this.back ??= new Layer(Math.ceil(g.W * S), Math.ceil(g.H * S)); this.front ??= new Layer(Math.ceil(g.W * S), Math.ceil(g.H * S)); this.tint = TINT[theme.elem]; this.fl = 1; }
   on(p) { return p.back ? this.back : this.front; }
   /** 放一個零件；壽命不會超過招式結束的時間，結束時畫面一定是乾淨的 */
   add(p) { p.t ??= 0; p.life = Math.min(p.life, (this.end ?? 99) - this.t + p.t); if (p.life > 0.03) this.ps.push(p); return p; }
@@ -26,7 +29,10 @@ export class Cast {
     for (const p of this.ps) { p.t += dt; if (p.t < 0) continue; if (p.vx != null) { const k = Math.exp(-(p.drag ?? 0) * dt); p.vx *= k; p.vy = p.vy * k + (p.g ?? 0) * dt; if (p.swirl) p.vx += Math.sin(p.t * p.swirl + p.ph) * p.sw * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.floor != null && p.y > p.floor) { p.y = p.floor; p.vy *= -0.35; p.vx *= 0.6; } } p.tick?.(p, dt); }
     this.ps = this.ps.filter((p) => p.t < p.life);
   }
-  begin() { this.front.clear(); this.back.clear(); this.waves = []; }
+  /** 這一格往哪裡晃幾格 [x, y]。clock＝真的過了幾秒（打中定格時也照晃；用時間算，螢幕一秒更新幾次都一樣快） */
+  shaking(clock) { const s = this.shake * SHAKE; if (s < 0.5) return [0, 0]; const n = Math.floor(clock * 30); return [Math.round((n % 2 ? 1 : -1) * s * 0.42), Math.round((n % 3 ? -1 : 1) * s * 0.24)]; }
+  /** 畫之前：清掉上一格（好幾招一起活著時，畫布是共用的，由外面清一次）；這一招的亮線用自己屬性的顏色 */
+  begin() { if (!this.shared) { this.front.clear(); this.back.clear(); } this.front.ramp = this.back.ramp = ELEMENTS.indexOf(this.theme.elem) * 8; this.waves = []; }
   drawParts() { for (const p of this.ps) if (p.t >= 0) p.draw(p, p.t / p.life); }
 
   // ── 零件 ──

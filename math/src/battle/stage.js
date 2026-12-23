@@ -38,6 +38,7 @@ import { Ambience } from "./ambience.js";
 import { flashCap } from "../fx-prefs.js";
 import { drawAlert, ALERT_T } from "./alertfx.js";
 import { lowHpLayer, beat } from "./lowhpfx.js";
+import { openView, hasNew } from "./glview.js";
 
 // 施法的節奏（2026-11-30 特效優化第 1 批）：蓄力 LEAD 秒 → 出手那一格維持 RELEASE 秒 → 收招 RECOVER 秒。
 // 招式的特效在「出手」那一刻才出現，所以 spells.js 裡的 delay、hit 都是從出手開始算。
@@ -108,6 +109,9 @@ export class Stage {
     const hd = battleHDNow(gradeId, extra.area);
     this.art = hd ?? areaArtNow(gradeId);
     if (hd) this.mountHD(hd);
+    // 2026-12-23：近景、人物、新的魔法和光改用顯示卡畫（glview.js）；裝置不能用的話 view 是 null，走原本的 2D 畫法和舊特效
+    this.view = hd ? openView(canvas, this.hdBox, hd, W, H, R) : null;
+    this.view?.warmUp(attr, this.place(WAIT, 42));
     this.bg = this.art ? null : this.paintBackground();
     this.ambience = this.art ? new Ambience(this.art) : null;   // 場景的動態（雲、浮空島、花瓣、蝴蝶…）
     this.grayTo = null;
@@ -183,7 +187,7 @@ export class Stage {
 
   /** 王被打掉一格護盾：縮一下（hurt 姿勢） */
   flinch() {
-    if (this.monster) this.monster.flinch = 0.45;
+    if (this.monster) this.monster.flinch = Math.max(this.monster.flinch ?? 0, 0.45);
   }
 
   /** 怪物往前走；timeFrac：0～1 已經過的時間比例（限時），null＝不限時 */
@@ -194,8 +198,31 @@ export class Stage {
     if (m.boss) m.target = Math.min(m.target, W - 70);         // 王比較大：站太右邊身體會被切掉
   }
 
+  /** 新招式要知道的舞台數字（fx/battle/parts.js 的 Cast）。x 怪物的位置、h 怪物多高（打在身體中間） */
+  place(x, h, mon = null) {
+    return { px: PX, ground: GROUND, tipA: [PX + TIP.charge[0], GROUND + TIP.charge[1]], tipB: [PX + TIP.cast[0] + 2, GROUND + TIP.cast[1]], hit: [x - 1, GROUND - Math.round(Math.max(22, Math.min(38, h * 0.55)))], mon };
+  }
+
+  /** 新的招式（fx/battle/，2026-12-23）：蓄力、飛行、爆炸、光、地面、怪物變剪影都在顯示卡那張畫布上；這裡只管主角姿勢、怪物的反應、副屬性 */
+  castNew(tier, crystalLv, extraAttr) {
+    const m = this.monster, b = this.body(m), tx = m ? Math.round(m.x) : WAIT;
+    const q = this.view.cast(this.attr, tier, this.place(tx, b.h, m ? () => (this.monster === m && m.state !== "die" ? { x: m.x + (m.kb ?? 0), w: b.w, h: b.h } : null) : null));
+    this.castT = 0; this.castLead = 99; this.castRel = 0.35; this.crystalLv = crystalLv; this.lastHit = q.hit;      // 出手的時間由招式自己決定（onRelease）
+    q.onRelease = () => { this.castLead = this.castT; };
+    // 屬性組合技：副屬性的大魔法（它自己的顏色）疊上去，跟主招同時打中。副屬性換成新畫法之前先用舊的
+    if (extraAttr) { const ex = pickSpell(extraAttr, 2), base = Math.max(0, q.hit - ex.hit + 0.08); for (const p of ex.parts) this.spawnPart(p, tx, base, { light: crystalLight(crystalLv) }); }
+    return new Promise((res) => { q.onHit = () => { this.impactNew(tier); res(); }; });
+  }
+
+  /** 新招式打中的那一下：爆炸、火星、定格都是招式自己演；這裡讓怪物被推開、壓扁、染上屬性的痕跡 */
+  impactNew(tier) {
+    const m = this.monster; this.punch = 0.1 + tier * 0.02; if (!m) return;
+    m.kbT = 0; m.kbA = (12 + tier * 2) * (m.boss ? 0.5 : 1); m.squash = 1; m.flinch = Math.max(m.flinch ?? 0, 1.1); m.markT = 0; m.whiteT = 0;
+  }
+
   /** 施法。回傳 Promise：打中時 resolve。 */
   cast(tier, crystalLv = 1, branch = null, extraAttr = null) {
+    if (this.view?.ok && hasNew(this.attr)) return this.castNew(tier, crystalLv, extraAttr);
     // 題目決定招式：有單元的題目打那個單元的招式（屬性色）；連擊第 3、4 級再疊上屬性大招
     // 2026-11-25：五種法師只差造型和攻擊特效 → 每一級都打自己屬性的招式（好幾種隨機挑）；第 2 級起再疊上單元的招式（屬性色）
     const base = pickSpell(this.attr, tier - 1, this.forceVariant ?? null), us = branch && UNIT_SPELL[branch];
@@ -310,10 +337,10 @@ export class Stage {
   purify(retreat = false) {
     const m = this.monster;
     if (!m || m.state === "die") return;
-    const b = this.body(m);
-    m.state = "die"; m.t = 0; m.retreat = retreat; m.sqx = m.sqy = 1;
+    const b = this.body(m), late = !retreat && !m.boss && this.view?.busy ? 0.22 : 0;      // 新招式的爆炸正亮：晚一點點才散開，不然看不到
+    m.state = "die"; m.t = -late; m.retreat = retreat; m.sqx = m.sqy = 1;
     if (retreat) { this.addFx(FX.inkPuddle, { x: m.x, y: GROUND, opts: b }); return; }
-    m.whiteT = 0.16; this.freezeT = Math.max(this.freezeT ?? 0, 0.12);
+    if (!late) { m.whiteT = 0.16; this.freezeT = Math.max(this.freezeT ?? 0, 0.12); }
     m.dieAt = m.boss ? 1.0 : 0.1;                 // 第幾秒開始散開
     if (m.boss) {
       for (let i = 0; i < 3; i++) this.at(0.08 + i * 0.3, () => {
@@ -326,8 +353,8 @@ export class Stage {
         this.shake = 12; this.freezeT = 0.14; m.whiteT = 0.2; this.flash("#e8e2ff", 0.22, 0.3);
       });
     } else {
-      this.addFx(FX.purify, { x: m.x, y: GROUND, delay: 0.04, opts: b });
-      this.addFx(FX.xpOrb, { x: m.x, y: GROUND - 6, delay: 0.4, dur: 0.9, speed: 1.3 });
+      this.addFx(FX.purify, { x: m.x, y: GROUND, delay: 0.04 + late, opts: b });
+      this.addFx(FX.xpOrb, { x: m.x, y: GROUND - 6, delay: 0.4 + late, dur: 0.9, speed: 1.3 });
     }
   }
 
@@ -346,6 +373,7 @@ export class Stage {
   }
 
   update(dt) {
+    dt = Math.max(0, dt);      // 第一格的時間可能是負的（瀏覽器給的時間比我們記的早一點），以前會讓 dim 變成 NaN、放招時畫面不會暗下來
     // 打擊停頓：怪物和特效停住一下（數字、晃動照走）
     if (this.freezeT > 0) { this.freezeT -= dt; this.shake = Math.max(0, this.shake - dt * 6); return; }
     this.t += dt;
@@ -357,10 +385,11 @@ export class Stage {
     }
     if (this.castT >= 0 && !this.magic?.active) { this.castT += dt; if (this.castT > this.castLead + this.castRel + RECOVER) { this.castT = -1; this.castLead = LEAD; this.castRel = RELEASE; } }
     this.hurtT = Math.max(0, this.hurtT - dt);
+    this.view?.update(dt);
     this.ambience?.update(dt);
     if (this.grayTo != null) { this.gray += (this.grayTo - this.gray) * Math.min(1, dt * 1.6); if (Math.abs(this.gray - this.grayTo) < 0.002) { this.gray = this.grayTo; this.grayTo = null; } }
     this.dimHold = Math.max(0, (this.dimHold ?? 0) - dt);
-    const goal = this.dimHold > 0 ? this.dimTo : 0;
+    const goal = this.dimHold > 0 ? this.dimTo ?? 0 : 0;
     this.dim += (goal - this.dim) * Math.min(1, dt * (goal > this.dim ? 10 : 3));
     this.shake = Math.max(0, this.shake - dt * 18);
     const m = this.monster;
@@ -368,7 +397,9 @@ export class Stage {
       m.t += dt;
       m.inst?.update(dt);
       if (m.flinch > 0) m.flinch = Math.max(0, m.flinch - dt);
-      if (m.kb > 0) m.kb = Math.max(0, m.kb - dt * 40);
+      if (m.kbT != null) { m.kbT += dt; const u = m.kbT, e = Math.min(1, u / 0.1); m.kb = m.kbA * e * e * (3 - 2 * e) * Math.exp(-Math.max(0, u - 0.1) * 2.6); if (u > 1.8) m.kbT = null; }      // 新招式：很快被推開、慢慢滑回來
+      else if (m.kb > 0) m.kb = Math.max(0, m.kb - dt * 40);
+      if (m.markT != null && (m.markT += dt) > 1.8) m.markT = null;
       if (m.whiteT > 0) m.whiteT -= dt;
       if (m.squash > 0) m.squash = Math.max(0, m.squash - dt * 4);
       if (m.tintT > 0) m.tintT -= dt;
@@ -422,7 +453,7 @@ export class Stage {
     this.fx = this.fx.filter((f) => !f.inst || !f.inst.done());
     this.magic?.update(dt);
     for (const n of this.pops) n.update(dt);
-    if (this.punch > 0) { this.punch = Math.max(0, this.punch - dt); this.cv.style.transform = this.opt.shake && this.punch > 0.01 ? `scale(${1 + this.punch * 0.12})` : ""; }
+    if (this.punch > 0) { this.punch = Math.max(0, this.punch - dt); this.cv.style.transform = this.opt.shake && this.punch > 0.01 ? `scale(${1 + this.punch * 0.12})` : ""; if (this.view) this.view.cv.style.transform = this.cv.style.transform; }
     this.pops = this.pops.filter((n) => !n.done);
   }
 
@@ -441,8 +472,10 @@ export class Stage {
     const hdx = this.hurtT > 0 ? (this.hurtT > 0.5 ? -4 : this.hurtT > 0.4 ? -2 : 0) : this.castT < 0 ? 0 : castPose === "charge" ? -1 : castPose === "cast" ? (this.castT - this.castLead < 0.07 ? 3 : 2) : 0;
     this.heroDx = hdx;
     this.hero = blink ? null : this.heroSprite(pose, this.t);
-    if (this.hero) {
-      // 杖頭數晶的光
+    if (this.view && !this.view.ok) { this.view.close(); this.view = null; this.cv.style.visibility = ""; }      // 顯示卡半路斷線：退回原本的畫法
+    const gl = this.view;
+    if (this.hero && !gl) {
+      // 杖頭數晶的光（顯示卡畫的時候改用真的光去照，見 drawView）
       p.place(0, 0, false, 0);
       const [gx, gy] = this.hero.glow;
       p.glow(PX + hdx + (gx - this.hero.ox) * HK, GROUND + (gy - this.hero.oy) * HK, (this.castT >= 0 ? 7 : 4) + Math.max(0, (this.extra.crystalLv ?? 1) - 1), pfHex(ATTRS[this.attr]?.color ?? "#8a7cff"), this.castT >= 0 ? 0.7 : 0.35);
@@ -456,18 +489,105 @@ export class Stage {
 
     // 合成：背景 → 王（放大）→ 特效層
     const sk = this.opt.shake ? this.shake : 0;
-    const sx = sk ? Math.round((Math.random() - 0.5) * sk) : 0;
-    const sy = sk ? Math.round((Math.random() - 0.5) * sk) : 0;
+    let sx = sk ? Math.round((Math.random() - 0.5) * sk) : 0;
+    let sy = sk ? Math.round((Math.random() - 0.5) * sk) : 0;
+    if (gl && this.opt.shake) { const [x, y] = gl.shake(); sx += x; sy += y; }
+    const pet = this.extra.pet ? this.petSprite() : null;
+    const L = this.monsterLook();
+    // 怪物血條（2026-11-26 使用者：顯示血條、不寫數字）：頭上一條像素小血條；王的血條在畫面右上角（HTML）
+    const bar = L && !m.boss && m.maxHp && m.state !== "die" && !(m.rise < 0.7) ? this.hpBar(L.x, Math.round(GROUND - (HEAD[m.kind] ?? 42) * scaleOf(m.kind) - 9), m) : [];
+    const busy = this.fx.length > 0 || this.pops.length > 0 || !!(this.magic && (this.magic.active || this.magic.orbs.length)) || m?.alertT != null;      // 特效層這一格有沒有東西
+    if (gl) {
+      this.drawView(gl, L, pet, bar, sx, sy);
+      // 上面這張畫布平常是空的：整張關掉，瀏覽器就不用每一格再疊一次（省手機的力氣）
+      const need = busy || this.lowHp || this.flashT > 0 || m?.kind === "slime"; if (need !== this.shown) { this.shown = need; this.cv.style.visibility = need ? "" : "hidden"; }
+      if (!need) return;
+      ctx.clearRect(0, 0, W, H); this.drawSlime(sx, sy);
+    } else { this.drawPlain(L, pet, sx, sy); for (const [x, y, w, h, c, a] of bar) { ctx.globalAlpha = a; ctx.fillStyle = c; ctx.fillRect(x, y, w, h); } ctx.globalAlpha = 1; }
+    if (m && m.alertT != null && m.state !== "die") { const b = this.body(m); drawAlert(frame, Math.round(m.x - b.w * 0.5 - 5), Math.round(GROUND - b.h * 0.78), m.alertT, m.boss, 2); }
+    if (!gl || busy) {
+      composite(frame, this.img.data, null, this.opt.softFlash ? 0.55 : 1);
+      this.lctx.putImageData(this.img, 0, 0);
+      ctx.drawImage(this.layer, sx, sy);
+    }
+    // 只剩 1 顆魔力愛心：四角暗紅、跟著心跳脈動（「閃光效果：減弱」時跳得比較淡）
+    if (this.lowHp) ctx.drawImage(lowHpLayer(W, H, 0.2, beat((this.t * 0.9) % 1) * (this.opt.softFlash ? 0.4 : 0.7)), 0, 0);
+    if (this.flashT > 0) { ctx.globalAlpha = Math.min(1, this.flashT / (this.flashDur ?? 0.16)) * Math.min(this.flashA, flashCap()); ctx.fillStyle = this.flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  }
+
+  /** 天空那一層（網頁元素）跟著變灰、晃動 */
+  syncSky(sx, sy) {
+    if (Math.abs(this.hdGray - this.gray) > 0.004) {
+      this.hdGray = this.gray;
+      this.hdBox.style.filter = this.gray > 0.004 ? `grayscale(${0.85 * this.gray}) brightness(${1 - 0.22 * this.gray})` : "";
+      this.hdTint.style.opacity = this.gray;
+    }
+    const u = this.hdU ?? 1;
+    const move = sx || sy ? `translate(${sx * u}px, ${sy * u}px)` : ""; if (move !== this.hdMove) this.hdBox.style.transform = this.hdMove = move;      // 沒變就不要設：每一格都設樣式，瀏覽器會每一格重算
+  }
+
+  /** 怪物這一格的樣子：圖、位置、壓扁拉長、要不要變白或染色。沒有怪物、還沒冒出來時回傳 null */
+  monsterLook() {
+    const m = this.monster;
+    if (!m || !SPRITES[m.kind] || !(m.alpha > 0) || m.rise <= 0) return null;
+    const sp = this.sprite(m.kind, m.state === "die" || m.flinch > 0 ? "hurt" : "idle", m.t + m.phase);
+    const x = Math.round(m.x + (m.kb ?? 0) + (m.jitter > 0 ? (Math.random() - 0.5) * 4 : 0));
+    const k = scaleOf(m.kind) * (m.phase2 ? 1.12 : 1);      // 王變身（第二階段）：身體變大一點
+    // 被打中：先壓扁再彈回（腳下不動）
+    const sq = m.squash > 0 ? Math.sin(m.squash * Math.PI) * 0.22 * m.squash : 0;
+    // 出場：從墨水坑浮出來（由扁到高，彈過頭一點再回來）；攻擊、被淨化時的拉長壓扁（sqx、sqy）
+    let kx = (1 + sq) * (m.sqx ?? 1), ky = (1 - sq) * (m.sqy ?? 1);
+    if (m.rise < 1) { const u = m.rise - 1, e = 1 + 2.70158 * u * u * u + 1.70158 * u * u; ky *= e; kx *= 1 + (1 - Math.min(1, e)) * 0.4; }
+    const gone = m.state === "die" && !m.retreat && m.t > m.dieAt;      // 散開：整個是白色剪影（alpha 一路降到 0）
+    return { m, sp, x, k, kx, ky, white: gone ? 1 : m.whiteT > 0 ? Math.min(1, m.whiteT / 0.14) * 0.85 : 0, tint: !gone && !(m.whiteT > 0) && m.tintT > 0 && m.tintC ? [m.tintC, Math.min(1, m.tintT / 0.55) * 0.5] : null };
+  }
+  /** 腳下要有影子的：[x, 半寬] */
+  feet(pet) {
+    const m = this.monster, out = []; if (this.hero) out.push([PX, 15]); if (pet) out.push([petX(pet), Math.min(14, Math.round(pet.bw * PET_K * 0.32))]);
+    if (m && m.alpha > 0 && !(m.rise < 0.3) && !(m.state === "die" && m.t > (m.dieAt ?? 0)) && !m.kind.startsWith("king")) out.push([m.x, SHADOW[m.kind] ?? 13]);
+    return out;
+  }
+  /** 頁頁：浮在主角左上方，表情跟著戰鬥變（有寵物時飄高一點，不疊到寵物） */
+  pageLook(pet) { return [this.sprite("page", this.t > this.pageUntil ? "idle" : this.pagePose, this.t), PX - 42, GROUND - 38 - (pet ? Math.max(0, pet.top * PET_K - 18) : 0)]; }
+
+  /** 用顯示卡畫：近景、人物、新的魔法、光（glview.js） */
+  drawView(gl, L, pet, bar, sx, sy) {
+    this.syncSky(0, 0);      // 天空很遠，不跟著晃（跟著晃邊緣會露出空的）
+    const [pg, px, py] = this.pageLook(pet), actors = [], sky = this.hdBox.firstChild; sky.hold = gl.busy;
+    if (pet) actors.push({ s: pet, x: petX(pet), y: GROUND, k: PET_K });
+    if (this.hero) actors.push({ s: this.hero, x: PX + (this.heroDx ?? 0), y: GROUND, k: HK });
+    actors.push({ s: pg, x: px, y: py, k: pg.k, shadow: false });
+    if (L) {
+      const { m, sp, x, k, kx, ky } = L, one = { s: sp, x, y: GROUND, k, kx, ky };
+      if (m.phase2) for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) actors.push({ ...one, x: x + dx, y: GROUND + dy, alpha: (0.35 + 0.25 * Math.sin(this.t * 6)) * m.alpha, tint: [0.706, 0.514, 1, 1], shadow: false });      // 外面一圈一閃一閃的紫光
+      const mark = m.markT != null && ATTR_MARK[this.attr];      // 被新招式打中留下的痕跡：燒黑、濕掉、結霜…
+      actors.push({ ...one, alpha: m.alpha, white: L.white, tint: L.tint ? [...hex(L.tint[0]).map((v) => v / 255), L.tint[1]] : mark && m.markT > 0.05 ? [...mark.c, mark.a * (1 - Math.min(1, Math.max(0, (m.markT - 0.7) / 1)))] : null });
+    }
+    const g = this.hero?.glow;
+    gl.draw({ gray: this.gray, dim: this.dim, actors, shades: this.feet(pet).map(([x, r]) => ({ x, y: GROUND, r })), rects: bar.map(([x, y, w, h, c, a]) => [x + sx, y + sy, w, h, hex(c).map((v) => v / 255), a]), shake: [sx, sy], soft: this.opt.softFlash, ambience: this.ambience,
+      tip: g ? { x: PX + (this.heroDx ?? 0) + (g[0] - this.hero.ox) * HK, y: GROUND + (g[1] - this.hero.oy) * HK, i: (this.castT >= 0 ? 0.5 : 0.3) + ((this.extra.crystalLv ?? 1) - 1) * 0.04, c: hex(ATTRS[this.attr]?.color ?? "#8a7cff") } : null });
+  }
+
+  /** 還沒畫自己的王的區域，先用放大的史萊姆（現在五區都有王了，留著當保險） */
+  drawSlime(sx, sy) {
+    const m = this.monster, { ctx } = this; if (m?.kind !== "slime" || !(m.alpha > 0)) return;
+    clearFrame(this.bossFrame);
+    m.inst.options.x = 56; m.inst.options.y = 72; m.inst.options.flip = true;
+    m.inst.draw(this.bossFrame);
+    composite(this.bossFrame, this.bossImg.data, null);
+    this.bossLayer.getContext("2d").putImageData(this.bossImg, 0, 0);
+    ctx.globalAlpha = m.alpha;
+    ctx.drawImage(this.bossLayer, Math.round(m.x) - 112 + sx, GROUND - 144 + sy, 224, 176);
+    ctx.globalAlpha = 1;
+  }
+
+  /** 不能用顯示卡的裝置：背景和人物都用一般畫布畫（2026-12-23 以前的畫法，一直留著當備用） */
+  drawPlain(L, pet, sx, sy) {
+    const { ctx } = this, m = this.monster;
     if (this.art?.hd) {
       // 原圖背景在畫布後面：畫布清空成透明；灰色用 CSS 濾鏡、晃動用位移
       ctx.clearRect(0, 0, W, H);
-      if (Math.abs(this.hdGray - this.gray) > 0.004) {
-        this.hdGray = this.gray;
-        this.hdBox.style.filter = this.gray > 0.004 ? `grayscale(${0.85 * this.gray}) brightness(${1 - 0.22 * this.gray})` : "";
-        this.hdTint.style.opacity = this.gray;
-      }
-      const u = this.hdU ?? 1;
-      this.hdBox.style.transform = sx || sy ? `translate(${sx * u}px, ${sy * u}px)` : "";
+      this.syncSky(sx, sy);
       this.ambience.draw(ctx, sx, sy, this.gray);
     } else if (this.ambience) {
       // 正式背景＋動態；每一層都是彩色版上疊灰色版，gray 從 1 漸變到 0 就是「恢復色彩」
@@ -487,95 +607,45 @@ export class Stage {
     if (this.dim > 0.01) { ctx.fillStyle = `rgba(8,6,20,${this.dim})`; ctx.fillRect(0, 0, W, H); }
     // 角色腳下的影子：讓角色從背景裡浮出來（尤其是跟草地同色系的）
     const shadow = (x, rx) => { ctx.fillStyle = "rgba(20,14,40,0.32)"; ctx.fillRect(Math.round(x - rx) + sx, GROUND - 1 + sy, rx * 2, 2); ctx.fillRect(Math.round(x - rx + 2) + sx, GROUND + 1 + sy, rx * 2 - 4, 1); };
-    if (this.hero) shadow(PX, 15);
-    // 寵物（企劃書 8b.1）：站在主角左後方、比主角遠一點（小一號），放魔法時跳一下
-    const pet = this.extra.pet ? this.petSprite() : null;
-    if (pet) { const rx = Math.min(14, Math.round(pet.bw * PET_K * 0.32)); shadow(petX(pet), rx); }
-    if (m && m.alpha > 0 && !(m.rise < 0.3) && !(m.state === "die" && m.t > (m.dieAt ?? 0)) && !m.kind.startsWith("king")) shadow(m.x, SHADOW[m.kind] ?? 13);
-    if (m && m.kind === "slime" && m.alpha > 0) {
-      clearFrame(this.bossFrame);
-      m.inst.options.x = 56; m.inst.options.y = 72; m.inst.options.flip = true;
-      m.inst.draw(this.bossFrame);
-      composite(this.bossFrame, this.bossImg.data, null);
-      this.bossLayer.getContext("2d").putImageData(this.bossImg, 0, 0);
-      ctx.globalAlpha = m.alpha;
-      ctx.drawImage(this.bossLayer, Math.round(m.x) - 112 + sx, GROUND - 144 + sy, 224, 176);
-      ctx.globalAlpha = 1;
-    }
+    for (const [x, rx] of this.feet(pet)) shadow(x, rx);
+    this.drawSlime(sx, sy);
     const big = (c, x, y, ox, oy, k = CS) => ctx.drawImage(c, x - ox * k + sx, y - oy * k + sy, c.width * k, c.height * k);
+    // 寵物（企劃書 8b.1）：站在主角左後方、比主角遠一點（小一號），放魔法時跳一下
     if (pet) big(pet.canvas, petX(pet), GROUND, pet.ox, pet.oy, PET_K);
     if (this.hero) big(this.hero.canvas, PX + (this.heroDx ?? 0), GROUND, this.hero.ox, this.hero.oy, HK);
-    // 頁頁：浮在主角左上方，表情跟著戰鬥變（有寵物時飄高一點，不疊到寵物）
-    const pg = this.sprite("page", this.t > this.pageUntil ? "idle" : this.pagePose, this.t);
-    big(pg.canvas, PX - 42, GROUND - 38 - (pet ? Math.max(0, pet.top * PET_K - 18) : 0), pg.ox, pg.oy, pg.k);
+    const [pg, gx, gy] = this.pageLook(pet); big(pg.canvas, gx, gy, pg.ox, pg.oy, pg.k);
     // 程式畫的怪物（墨水滴、歪瓣花、墨水大王）：被淨化、被打中時是 hurt 姿勢
-    if (m && SPRITES[m.kind] && m.alpha > 0 && !(m.rise <= 0)) {
-      const sp = this.sprite(m.kind, m.state === "die" || m.flinch > 0 ? "hurt" : "idle", m.t + m.phase);
-      ctx.globalAlpha = m.alpha;
-      const mx = Math.round(m.x + (m.kb ?? 0) + (m.jitter > 0 ? (Math.random() - 0.5) * 4 : 0));
-      // 王變身（第二階段）：身體變大一點，外面一圈一閃一閃的紫色光暈
-      const k = scaleOf(m.kind) * (m.phase2 ? 1.12 : 1);
-      if (m.phase2) {
-        ctx.globalAlpha = (0.35 + 0.25 * Math.sin(this.t * 6)) * m.alpha;
-        for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) big(tintOf(sp.canvas, "#b483ff"), mx + dx, GROUND + dy, sp.ox, sp.oy, k);
-        ctx.globalAlpha = m.alpha;
-      }
-      // 被打中：先壓扁再彈回（腳下不動）
-      const sq = m.squash > 0 ? Math.sin(m.squash * Math.PI) * 0.22 * m.squash : 0;
-      // 出場：從墨水坑浮出來（由扁到高，彈過頭一點再回來）；攻擊、被淨化時的拉長壓扁（sqx、sqy）
-      let kx = k * (1 + sq) * (m.sqx ?? 1), ky = k * (1 - sq) * (m.sqy ?? 1);
-      if (m.rise < 1) { const u = m.rise - 1, e = 1 + 2.70158 * u * u * u + 1.70158 * u * u; ky *= e; kx *= 1 + (1 - Math.min(1, e)) * 0.4; }
-      const drawM = (c) => ctx.drawImage(c, mx - sp.ox * kx + sx, GROUND - sp.oy * ky + sy, c.width * kx, c.height * ky);
-      const dissolving = m.state === "die" && !m.retreat && m.t > m.dieAt;
-      if (!dissolving) drawM(sp.canvas);
-      if (dissolving) drawM(whiteOf(sp.canvas));        // 散開：整個是白色剪影（alpha 一路降到 0）
-      else if (m.whiteT > 0) {        // 被打中閃白
-        ctx.globalAlpha = Math.min(1, m.whiteT / 0.14) * 0.85 * m.alpha;
-        drawM(whiteOf(sp.canvas));
-      } else if (m.tintT > 0 && m.tintC) {   // 接著染上屬性色（燒紅、結霜、觸電…）慢慢退掉
-        ctx.globalAlpha = Math.min(1, m.tintT / 0.55) * 0.5 * m.alpha;
-        drawM(tintOf(sp.canvas, m.tintC));
-      }
-      ctx.globalAlpha = 1;
-      // 怪物血條（2026-11-26 使用者：顯示血條、不寫數字）：頭上一條像素小血條；王的血條在畫面右上角（HTML）
-      if (!m.boss && m.maxHp && m.state !== "die" && !(m.rise < 0.7)) this.hpBar(mx, Math.round(GROUND - (HEAD[m.kind] ?? 42) * scaleOf(m.kind) - 9), m);
+    if (!L) return;
+    const { sp, x: mx } = L, kx = L.k * L.kx, ky = L.k * L.ky, drawM = (c) => ctx.drawImage(c, mx - sp.ox * kx + sx, GROUND - sp.oy * ky + sy, c.width * kx, c.height * ky);
+    if (m.phase2) {      // 王變身（第二階段）：外面一圈一閃一閃的紫色光暈
+      ctx.globalAlpha = (0.35 + 0.25 * Math.sin(this.t * 6)) * m.alpha;
+      for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) big(tintOf(sp.canvas, "#b483ff"), mx + dx, GROUND + dy, sp.ox, sp.oy, L.k);
     }
-    if (m && m.alertT != null && m.state !== "die") { const b = this.body(m); drawAlert(frame, Math.round(m.x - b.w * 0.5 - 5), Math.round(GROUND - b.h * 0.78), m.alertT, m.boss, 2); }
-    composite(frame, this.img.data, null, this.opt.softFlash ? 0.55 : 1);
-    this.lctx.putImageData(this.img, 0, 0);
-    ctx.drawImage(this.layer, sx, sy);
-    // 只剩 1 顆魔力愛心：四角暗紅、跟著心跳脈動（「閃光效果：減弱」時跳得比較淡）
-    if (this.lowHp) ctx.drawImage(lowHpLayer(W, H, 0.2, beat((this.t * 0.9) % 1) * (this.opt.softFlash ? 0.4 : 0.7)), 0, 0);
-    if (this.flashT > 0) { ctx.globalAlpha = Math.min(1, this.flashT / (this.flashDur ?? 0.16)) * Math.min(this.flashA, flashCap()); ctx.fillStyle = this.flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    ctx.globalAlpha = m.alpha;
+    if (L.white < 1) drawM(sp.canvas);
+    if (L.white > 0) { ctx.globalAlpha = L.white * m.alpha; drawM(whiteOf(sp.canvas)); }      // 被打中閃白；散開時整個是白色剪影
+    else if (L.tint) { ctx.globalAlpha = L.tint[1] * m.alpha; drawM(tintOf(sp.canvas, L.tint[0])); }      // 染上屬性色（燒紅、結霜、觸電…）慢慢退掉
+    ctx.globalAlpha = 1;
   }
 
+  /** 血條列成一塊一塊 [x, y, 寬, 高, 顏色, 不透明]：顯示卡和一般畫布用同一份 */
   hpBar(cx, y, m) {
     // 2026-11-26 使用者：血量改成數值、掉血要有特效 → 血條不寫數字；被打時血條抖一下、閃白，紅色很快縮、白色那段慢慢跟上；剩不到三成會一閃一閃
-    const ctx = this.ctx, w = 34, hit = Math.max(0, m.barHit ?? 0);
+    const w = 34, hit = Math.max(0, m.barHit ?? 0), out = [], put = (x, y, w, h, c, a = 1) => out.push([x, y, w, h, c, a * m.alpha]);
     const x = Math.round(cx - w / 2 + (hit > 0 ? (Math.random() - 0.5) * 4 * hit / 0.35 : 0)), yy = y + (hit > 0.2 ? -1 : 0);
     const k = Math.max(0, m.hpShow ?? m.hp) / m.maxHp, lag = Math.max(0, m.hpLag ?? m.hp) / m.maxHp;
-    const low = k < 0.3 && Math.floor(this.t * 6) % 2 === 0;
-    ctx.globalAlpha = m.alpha;
-    ctx.fillStyle = "#11102e"; ctx.fillRect(x - 1, yy - 1, w + 2, 7);
-    ctx.fillStyle = "#3a3058"; ctx.fillRect(x, yy, w, 5);
-    ctx.fillStyle = "#fff4e0"; ctx.fillRect(x, yy, Math.round(w * lag), 5);
-    const fw = Math.round(w * k);
-    ctx.fillStyle = low ? "#ff9a3c" : "#e8405e"; ctx.fillRect(x, yy, fw, 5);
-    ctx.fillStyle = low ? "#ffd08a" : "#ff8aa0"; ctx.fillRect(x, yy, fw, 2);
-    ctx.fillStyle = "#b02848"; ctx.fillRect(x, yy + 4, fw, 1);
-    if (hit > 0.22) { ctx.globalAlpha = m.alpha * 0.8; ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 1, yy - 1, w + 2, 7); }
+    const low = k < 0.3 && Math.floor(this.t * 6) % 2 === 0, fw = Math.round(w * k);
+    put(x - 1, yy - 1, w + 2, 7, "#11102e"); put(x, yy, w, 5, "#3a3058"); put(x, yy, Math.round(w * lag), 5, "#fff4e0");
+    put(x, yy, fw, 5, low ? "#ff9a3c" : "#e8405e"); put(x, yy, fw, 2, low ? "#ffd08a" : "#ff8aa0"); put(x, yy + 4, fw, 1, "#b02848");
+    if (hit > 0.22) put(x - 1, yy - 1, w + 2, 7, "#ffffff", 0.8);
     // 剛扣掉的那一段：先亮金白、再變回白色慢慢縮；斷口冒一道亮光
-    if (m.cutT > 0 && lag > k) { ctx.globalAlpha = m.alpha * Math.min(1, m.cutT / 0.08); ctx.fillStyle = "#ffe27a"; ctx.fillRect(x + fw, yy, Math.max(1, Math.round(w * lag) - fw), 5); }
-    if (m.cutT > 0.06) { ctx.globalAlpha = m.alpha; ctx.fillStyle = "#ffffff"; ctx.fillRect(x + fw - 1, yy - 3, 2, 11); ctx.fillRect(x + fw - 2, yy + 1, 4, 3); }
+    if (m.cutT > 0 && lag > k) put(x + fw, yy, Math.max(1, Math.round(w * lag) - fw), 5, "#ffe27a", Math.min(1, m.cutT / 0.08));
+    if (m.cutT > 0.06) { put(x + fw - 1, yy - 3, 2, 11, "#ffffff"); put(x + fw - 2, yy + 1, 4, 3, "#ffffff"); }
     // 碎片：紅、亮紅、金三種，往上噴一點再掉下去，快消失時一閃一閃
     const CC = ["#e8405e", "#ff8aa0", "#ffe27a"];
-    for (const c of m.chips ?? []) {
-      if (c.t > c.life * 0.7 && Math.floor(c.t * 30) % 2) continue;
-      ctx.globalAlpha = m.alpha; ctx.fillStyle = "#11102e"; ctx.fillRect(Math.round(c.x) - 1, Math.round(c.y) - 1 + (hit > 0 ? 0 : 0), c.s + 2, c.s + 2);
-      ctx.fillStyle = CC[c.c]; ctx.fillRect(Math.round(c.x), Math.round(c.y), c.s, c.s);
-    }
+    for (const c of m.chips ?? []) { if (c.t > c.life * 0.7 && Math.floor(c.t * 30) % 2) continue; put(Math.round(c.x) - 1, Math.round(c.y) - 1, c.s + 2, c.s + 2, "#11102e"); put(Math.round(c.x), Math.round(c.y), c.s, c.s, CC[c.c]); }
     m.barX = Math.round(cx - w / 2); m.barY = y;
-    ctx.globalAlpha = 1;
+    return out;
   }
 
   /** 傷害數字（從怪物身上彈出來、往旁邊落下）。kind：hit 一般、crit 暴擊、heal 補血、block 擋住 */
@@ -600,7 +670,9 @@ export class Stage {
       const d = new DmgNumber(String(v), x + (i % 2 ? 18 : -12), y - i * 12 + (hits > 4 ? Math.floor(i / 4) * 44 : 0), last && kind === "crit" ? "crit" : kind === "crit" ? "hit" : kind, last);
       d.t = -i * gap; d.vx = 6 + Math.random() * 6;           // 多段：往旁邊飄少一點，數字才不會疊在一起
       d.onShow = () => {
-        if (m) { m.hpView = Math.max(m.hp, (m.hpView ?? m.hp) - v); m.barHit = 0.3; m.whiteT = 0.08; m.kb = Math.max(m.kb ?? 0, 6); }
+        if (m) { m.hpView = Math.max(m.hp, (m.hpView ?? m.hp) - v); m.barHit = 0.3; }
+        if (this.view?.busy) { this.view.sparks(x - 18 + Math.random() * 12, GROUND - 14 - Math.random() * 20); return; }      // 新招式：每一段噴幾點火星就好，不閃白、不另外晃
+        if (m) { m.whiteT = 0.08; m.kb = Math.max(m.kb ?? 0, 6); }
         this.addFx(FX.hitSpark, { x: x - 18 + Math.random() * 12, y: GROUND - 14 - Math.random() * 20, speed: 2.2, opts: { palette: rampOf(ATTRS[this.attr].color).concat("#ffffff"), height: 12, seed: i + 2 } });
         if (last) this.shake = Math.max(this.shake, 5);
       };
@@ -644,10 +716,10 @@ export class Stage {
     let c = this.heroCache.get(key);
     if (!c) {
       const f = S.fn(pose, n / 12, form);
-      const canvas = document.createElement("canvas");
+      const canvas = document.createElement("canvas"), px = new Uint32Array(f.px.buffer.slice(0));      // px 留著給顯示卡那張畫布用
       canvas.width = f.w; canvas.height = f.h;
-      canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0);
-      c = { canvas, ox: f.ox, oy: f.oy, k: f.k ?? CS };
+      canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(px.buffer), f.w, f.h), 0, 0);
+      c = { canvas, px, w: f.w, h: f.h, ox: f.ox, oy: f.oy, k: f.k ?? CS };
       this.heroCache.set(key, c);
     }
     return c;
@@ -670,12 +742,13 @@ export class Stage {
     let c = this.petCv;
     if (!c || c.id !== id || c.form !== form) {
       const box = petBox(id, form), canvas = document.createElement("canvas");
-      c = this.petCv = { id, form, key: "", canvas, g: canvas.getContext("2d"), top: box.top, bw: box.bw, ox: 0, oy: 0 };
+      c = this.petCv = { id, form, key: "", canvas, g: canvas.getContext("2d"), top: box.top, bw: box.bw, ox: 0, oy: 0, dyn: "pet" };
     }
     if (c.key !== key) {
       const f = petFrame(id, form, pose, f12 / 12);
       if (c.canvas.width !== f.w || c.canvas.height !== f.h) { c.canvas.width = f.w; c.canvas.height = f.h; }
-      c.g.putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0);
+      c.px = new Uint32Array(f.px.buffer.slice(0)); c.w = f.w; c.h = f.h;
+      c.g.putImageData(new ImageData(new Uint8ClampedArray(c.px.buffer), f.w, f.h), 0, 0);
       c.key = key; c.ox = f.ox; c.oy = f.oy;
     }
     return c;
@@ -688,11 +761,10 @@ export class Stage {
     let c = this.heroCache.get(key);
     if (!c) {
       const f = heroFrame(this.look ?? "girl", pose, (n + 0.01) / 12, ATTRS[this.attr]?.color ?? "#8a7cff");
-      const canvas = document.createElement("canvas");
+      const canvas = document.createElement("canvas"), px = new Uint32Array(f.px.buffer.slice(0));
       canvas.width = f.w; canvas.height = f.h;
-      const img = new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h);
-      canvas.getContext("2d").putImageData(img, 0, 0);
-      c = { canvas, ox: f.ox, oy: f.oy, glow: f.glow };
+      canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(px.buffer), f.w, f.h), 0, 0);
+      c = { canvas, px, w: f.w, h: f.h, ox: f.ox, oy: f.oy, glow: f.glow };
       this.heroCache.set(key, c);
     }
     return c;
@@ -706,6 +778,8 @@ export class Stage {
   }
 }
 
+// 被新招式打中後身上的痕跡：顏色 0～1、多濃；0.7 秒後慢慢退掉（燒黑、濕掉、結霜、沾孢子、焦電）
+const ATTR_MARK = { fire: { c: [0.16, 0.08, 0.1], a: 0.42 } };
 function hex(c) { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 export function mix(a, b, k) {
   const A = hex(a), B = hex(b);

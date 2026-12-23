@@ -56,7 +56,7 @@ function bake() {
 }
 export function cloudSeaLayer(spec = "canvas.sealayer", { getOx = null } = {}) {
   const cv = el(spec, { width: 384, height: 216 }), g = cv.getContext("2d", { alpha: false });
-  let cw = 0, ch = 0;
+  let cw = 0, ch = 0, lag = 0, heldAt = null;      // hold：戰鬥放招時雲先停住（畫面正暗、看不出來），把力氣留給魔法；放完從停住的地方接著飄
   const fit = () => {
     const dpr = Math.min(3, devicePixelRatio || 1), W = Math.max(1, Math.round((cv.clientWidth || 384) * dpr)), H = Math.max(1, Math.round((cv.clientHeight || 216) * dpr)), k = Math.min(1, 1600 / H);   // 太大的螢幕：畫布最多 1600 高
     const tw = Math.round(W * k), th = Math.round(H * k);
@@ -64,7 +64,7 @@ export function cloudSeaLayer(spec = "canvas.sealayer", { getOx = null } = {}) {
   };
   const draw = (now, ox) => {
     fit();
-    const A = bake(), t = 20 + now / 1000, sc = ch / 216, w = Math.round(TILE * sc);
+    const A = bake(), t = 20 + (now - lag) / 1000, sc = ch / 216, w = Math.round(TILE * sc);
     g.imageSmoothingEnabled = false; g.drawImage(A.sky, 0, 0, cw, ch);
     DAY.forEach((L, i) => {
       const im = A.layers[i]; if (!im) return;
@@ -79,6 +79,8 @@ export function cloudSeaLayer(spec = "canvas.sealayer", { getOx = null } = {}) {
     if (!cv.isConnected) { if (started) return; }
     else {
       started = true;
+      if (cv.hold) { heldAt ??= now; requestAnimationFrame(loop); return; }
+      if (heldAt != null) { lag += now - heldAt; heldAt = null; }
       if (reduced()) { const k = `${cv.clientWidth}×${cv.clientHeight}`; if (k !== still) { draw(0, 0); still = baked ? k : ""; } }
       else { const ox = getOx?.() ?? 0; still = ""; if (ox !== lastOx || now - last > 30) { last = now; lastOx = ox; draw(now, ox); } }
     }

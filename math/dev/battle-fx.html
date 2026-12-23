@@ -20,7 +20,7 @@ const PLACE = { W, H, px: PX, ground: GROUND, tipA: [PX + 15, GROUND - 57], tipB
 window.reset = (t = tier) => { tier = t; real = 0; n = 0; monX = MX; fx = SPELLS[attr][tier - 1].make(PLACE); }; reset();
 window.step = (dt = 0.04) => {
   const c = fx.c, REL = fx.hit - 0.3; for (let i = 0; i < 8; i++) { real += dt / 8; if (real < START) continue; const u = c.t - fx.hit; fx.update((dt / 8) * (u > 0.012 && u < 0.03 ? 0.14 : 1)); }      // 打中那一下時間變慢＝定格
-  const on = real >= START, t = c.t, u = t - fx.hit; fx.draw(); const s = c.shake, sx = s ? Math.round((n % 2 ? 1 : -1) * s * 0.42) : 0, sy = s ? Math.round((n % 3 ? -1 : 1) * s * 0.24) : 0; n++;
+  const on = real >= START, t = c.t, u = t - fx.hit; fx.draw(); const [sx, sy] = c.shaking(real); n++;
   const f = Math.floor(real * 12), pose = !on ? "idle" : !c.released ? "charge" : t < REL + 0.35 ? "cast" : t < REL + 0.8 ? "recover" : "idle", hurt = u >= 0 && u < 1.15, sq = u >= 0 && u < 0.32 ? Math.sin(clamp(u / 0.32) * Math.PI) * 0.24 : 0; monX = MX + (u < 0 ? 0 : 16 * smooth(0.02, 0.12, u) * Math.exp(-Math.max(0, u - 0.1) * 2.6)); const soot = u > 0.05 ? 0.42 * (1 - smooth(0.7, 1.7, u)) : 0;
   L.render({ amb: c.amb, lights: c.lights, back: c.back, front: c.front, waves: c.waves, look: c.look, tint: c.tint, shake: [sx, sy], actors: [
     { s: spr(`h${pose}${f}`, () => heroFrame("girl", pose, f / 12, COL)), x: PX + (pose === "charge" ? -1 : pose === "cast" ? 3 : 0), y: GROUND, k: HERO_K },
