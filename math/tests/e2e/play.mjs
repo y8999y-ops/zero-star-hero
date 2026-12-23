@@ -118,6 +118,16 @@ await check("標題頁打得開、有開始按鈕和 QR Code", async () => {
   assert(pos[0] < 80 && pos[1] < 60, `QR Code 按鈕不在左上角（${pos}）`);
 });
 
+await check("手機開了「減少動態效果」：標題頁打得開、不會跳出錯視窗", async () => {
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  try {
+    await open();
+    await sleep(1500);
+    assert(await js("matchMedia('(prefers-reduced-motion: reduce)').matches"), "沒有模擬到減少動態效果");
+    assert(!(await js("document.body.innerText.includes('出了一點問題')")), "跳出了出錯視窗");
+  } finally { await send("Emulation.setEmulatedMedia", { features: [] }); }
+});
+
 await check("QR Code 彈窗：有圖、有網址、能關掉", async () => {
   await js("document.querySelector('.titleqr').click()");
   await waitFor("!!document.querySelector('.qrbox svg')", 5);

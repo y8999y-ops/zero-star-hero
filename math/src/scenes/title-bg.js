@@ -318,9 +318,8 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
   /** 播「進入學院」的鏡頭。回傳 Promise，播完才 resolve；減少動畫時馬上 resolve */
   const enter = () => new Promise((done) => { if (reduced() || entering || !cv.isConnected) return done(); entering = { t: 0, done }; setTimeout(done, (ENTER_T + 0.4) * 1000); });
   if (freeze != null) { while (t < freeze) step(1 / 30); return { enter }; }
-  // 回到還沒往前飛的樣子；迴圈停了就叫醒
-  const reset = () => { cam = 0; entering = null; idle = 0; if (reduced()) { draw(3, 0); return; } if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } };
-  if (reduced()) { draw(3, 0); return { enter, reset }; }
+  // 迴圈要用的變數和 tick 一定要寫在下面「減少動畫就先停在一張」的前面：存檔讀進來後動畫設定可能變成「完整」，reset 會來叫醒它
+  //   （2026-12-23 以前寫在後面，手機開了「減少動態效果」的人一打開標題頁就跳「出了一點問題」）
   let statN = 0, gap = 16, running = false, idle = 0, cost = 0, half = false, lastW = 0, lastH = 0, slowFor = 0;
   const tick = (now) => {
     if (!cv.isConnected) { if (!keep || ++idle > 180) { running = false; return; } last = now; return requestAnimationFrame(tick); }   // 共用的畫布：從一個畫面搬到下一個畫面的那一下先等著，不要停
@@ -342,6 +341,9 @@ export async function titleBackground(cv, { freeze = null, hour = null, camAt = 
     if ((cost > 11 || (gap > 40 && !document.hidden)) && SS > 1) { if (++slowFor > 120) { slowFor = 0; cost = 6; gap = 20; fitScale(SS - 1); lastW = cv.clientWidth; lastH = cv.clientHeight; } } else slowFor = 0;
     requestAnimationFrame(tick);
   };
+  // 回到還沒往前飛的樣子；迴圈停了就叫醒
+  const reset = () => { cam = 0; entering = null; idle = 0; if (reduced()) { draw(3, 0); return; } if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } };
+  if (reduced()) { draw(3, 0); return { enter, reset }; }
   running = true; requestAnimationFrame(tick);
   return { enter, reset };
 }
