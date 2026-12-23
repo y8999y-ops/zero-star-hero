@@ -3,9 +3,10 @@
 import { W, X, beat, waterfall, flowing, drift, each, noise, hash, bump, mod, clamp, TAU } from "./kit.js";
 
 const AQ = "bBDiW";
-const FALLS = [[-14, 146, 196, 28], [-149, 163, 199, 18], [131, 163, 199, 18], [-320, 163, 199, 18], [302, 163, 199, 18], ...[0, -78, 78, -156, 156, -333, 333].map((a) => [a - 11, 240, 257, 22])].map(([x, y0, y1, w], seed) => waterfall({ x: X + x, y0, y1, w, seed: seed * 11 + 3 }));
-const JETS = [waterfall({ x: 58 - 27, y0: 11, y1: 47, w: 6, seed: 201 }), waterfall({ x: 58 + 22, y0: 11, y1: 47, w: 6, seed: 207 })];
-JETS.forEach((f) => f.cols.forEach((c, i) => (c.tone = [2, 3, 4, 4, 3, 2][i] - 1)));
+const FALLS = [[-14, 149, 197, 28], ...[-140, 140, -311, 311].map((a) => [a - 9, 166, 197, 18]), ...[0, -80, 80, -162, 162, -333, 333].map((a) => [a - 10, 238, 258, 21])].map(([x, y0, y1, w], seed) => waterfall({ x: X + x, y0, y1, w, seed: seed * 11 + 3 }));
+const Q = 61, CY = 59, RX = 50.8, RY = 17.6;          // 水盤的水面（教具的格子）
+const JETS = [waterfall({ x: 34, y0: 9, y1: 49, w: 7, seed: 201 }), waterfall({ x: 81, y0: 9, y1: 49, w: 7, seed: 207 })];
+JETS.forEach((f) => f.cols.forEach((c, i) => (c.tone = [2, 3, 4, 4, 4, 3, 2][i] - 1)));
 const FISH = `
 .........KKKKK..........
 .......KK66666KK........
@@ -54,24 +55,24 @@ export default {
     for (let y = 304; y < 313; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (R.gcode[i] !== 68) continue; const d = drift(x, y, t, 21); if (d) R.buf[i] = R.fc[d === 1 ? 105 : 87]; }
   },
   prop(P, t, e) {
-    P.blit(); const Q = 58;
+    P.blit();
     // 分水：從右邊開始，一格一格亮
-    if (e?.id === "分水") for (let y = 40; y < 70; y++) for (let x = 8; x < 108; x++) if (P.is(x, y, 1)) { const s = Math.floor(mod(Math.atan2((y - 54) / 14, (x - Q) / 48.5) - Math.PI / 6, TAU) / (TAU / 6)), p = e.p - s * 0.5; if (p > 0 && e.p < 4.1) P.px(x, y, p < 0.3 ? "W" : "i"); }
+    if (e?.id === "分水") for (let y = 40; y < 78; y++) for (let x = 8; x < 114; x++) if (P.is(x, y, 1)) { const s = Math.floor(mod(Math.atan2((y - CY) / RY, (x - Q) / RX) - Math.PI / 6, TAU) / (TAU / 6)), p = e.p - s * 0.5; if (p > 0 && e.p < 4.1) P.px(x, y, p < 0.3 ? "W" : "i"); }
     // 水面：水柱落下的地方一圈一圈漾開
-    const rings = JETS.flatMap((f, k) => [0, 1, 2].map((n) => { const p = mod(t * 0.9 + n / 3 + k * 0.17, 1); return [f.x + 2.5, 51, 3 + p * 22, p]; }));
-    for (let y = 40; y < 70; y++) for (let x = 8; x < 108; x++) if (P.is(x, y, 1)) for (const [cx, cy, r, p] of rings) if (Math.abs(Math.hypot(x - cx, (y - cy) / 0.3) - r) < (p < 0.5 ? 1.3 : 0.8)) { P.px(x, y, p < 0.55 ? "W" : p < 0.85 ? "i" : "D"); break; }
-    for (let y = 5; y < 20; y++) for (let x = 38; x < 78; x++) if (P.is(x, y, 2) && drift(x, y, t * 0.8, 31)) P.px(x, y, "i");
+    const rings = JETS.flatMap((f, k) => [0, 1, 2].map((n) => { const p = mod(t * 0.9 + n / 3 + k * 0.17, 1); return [f.x + 3, 51, 3 + p * 24, p]; }));
+    for (let y = 40; y < 78; y++) for (let x = 8; x < 114; x++) if (P.is(x, y, 1)) for (const [cx, cy, r, p] of rings) if (Math.abs(Math.hypot(x - cx, (y - cy) / 0.36) - r) < (p < 0.5 ? 1.3 : 0.8)) { P.px(x, y, p < 0.55 ? "W" : p < 0.85 ? "i" : "D"); break; }
+    for (let y = 4; y < 14; y++) for (let x = 42; x < 81; x++) if (P.is(x, y, 2) && drift(x, y, t * 0.8, 31)) P.px(x, y, "i");
     JETS.forEach((f, k) => {
-      for (let i = 0; i < f.w; i++) for (let y = f.y0 + (Math.abs(i - 2.5) > 2 ? 1 : 0); y < f.y1; y++) P.px(f.x + i, y, AQ[flowing(f.cols[i], y, beat(t, 12, k * 0.5))]);
-      for (let n = 0; n < 7; n++) { const v = noise(beat(t, 9, n * 0.4) * 3.6 + n * 3, 400 + n + k * 9); P.disc(f.x + 2.5 + (n - 3) * 2, 47 - v * 2.4, 1 + v * 1.5, n % 3 === 0 ? "i" : "W"); }
+      for (let i = 0; i < f.w; i++) for (let y = f.y0 + (Math.abs(i - 3) > 2 ? 1 : 0); y < f.y1; y++) P.px(f.x + i, y, AQ[flowing(f.cols[i], y, beat(t, 12, k * 0.5))]);
+      for (let n = 0; n < 7; n++) { const v = noise(beat(t, 9, n * 0.4) * 3.6 + n * 3, 400 + n + k * 9); P.disc(f.x + 3 + (n - 3) * 2.1, 49 - v * 2.4, 1 + v * 1.5, n % 3 === 0 ? "i" : "W"); }
     });
   },
   over(P, t, e) {
-    JETS.forEach((f, k) => each(t, 4, 430 + k, 0.45, 0.8, (a, life, i, h) => { const p = a / life; P.px(f.x + 2.5 + (h(0) - 0.5) * 20 * p, 46 - 40 * p * (1 - p) * (0.5 + h(1)), "W"); }));          // 濺起來的小水滴
-    if (e?.id === "分水" && e.p > 3 && e.p < 4.4) [[14, 48], [58, 42], [100, 50], [34, 64], [80, 63]].forEach(([x, y], n) => P.twinkle(x, y, bump(e.p - 3 - n * 0.13, 0.7) * 5, "W", "W", "i"));
+    JETS.forEach((f, k) => each(t, 4, 430 + k, 0.45, 0.8, (a, life, i, h) => { const p = a / life; P.px(f.x + 3 + (h(0) - 0.5) * 20 * p, 48 - 40 * p * (1 - p) * (0.5 + h(1)), "W"); }));          // 濺起來的小水滴
+    if (e?.id === "分水" && e.p > 3 && e.p < 4.4) [[18, 54], [61, 45], [104, 54], [36, 72], [86, 72]].forEach(([x, y], n) => P.twinkle(x, y, bump(e.p - 3 - n * 0.13, 0.7) * 5, "W", "W", "i"));
     if (e?.id !== "跳魚") return;
     // 跳魚：從水渠跳到水盤前面再掉回去；牠的頭跟著往上、往下
-    const y0 = 116, up = 54, dir = e.k % 2 ? -1 : 1, p = (e.p - 0.2) / 1.15, xa = dir > 0 ? 36 : 124, xx = (v) => xa + dir * 76 * v, yy = (v) => y0 - up * 4 * v * (1 - v);
+    const y0 = 113, up = 56, dir = e.k % 2 ? -1 : 1, p = (e.p - 0.2) / 1.15, xa = dir > 0 ? 36 : 124, xx = (v) => xa + dir * 76 * v, yy = (v) => y0 - up * 4 * v * (1 - v);
     if (p > 0 && p < 1) { const s = (-up * 4 * (1 - 2 * p)) / 76, k = clamp(s, -0.9, 0.9); fish(P, xx(p), yy(p), k, dir < 0, y0 + 1); }
     [[0.2, 0], [1.3, 1]].forEach(([at, v]) => splash(P, xx(v), y0 + 2, e.p - at, e.k + v));
   },

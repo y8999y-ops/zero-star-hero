@@ -1,390 +1,503 @@
 from ad0 import *
-P=dict(s='#8f8abb',d='#b3add4',m='#cdc8e3',w='#e7e2ee',l='#f6f1f3',h='#fffdf8',j='#a56f2e',q='#d3963c',g='#f3c057',y='#ffe596',b='#2585a2',B='#37adc3',D='#5bd0d7',i='#9beae6',W='#eafffb',k='#5b9dbb',r='#79b7d1',p='#9ed2e6',P='#c6e9f4',z='#2e7a56',f='#5aae5a',L='#93d068',u='#cdeb92',n='#2c62a0',c='#84c6f4')
-P['P']=P['W']='#dff7fa'; ST='sdmwlh'; GO='jqgy'; AQ='bBDiW'; FR='krpP'; GR='zfLu'
-c=S3(c='D')
-# ── 天花板的水光：每一格水的中心手擺；交界是亮線，粗細不一，格子裡再有一圈淡的
-def net(y0,y1,seeds,sx,sy,a,b,c1='W',c2='i',c3=None):
-    for y in range(y0,y1):
-        for x in range(720):
-            d=sorted((math.hypot(((x-u+360)%720-360)/sx,(y-v)/sy),k) for k,(u,v) in enumerate(seeds)); e=d[1][0]-d[0][0]; th=a*(1+.7*math.sin(d[0][1]*2.1+d[1][1])) 
-            if e<th: c.p(x,y,c1)
-            elif e<th+b: c.p(x,y,c2)
-            elif c3 and d[0][0]<.5 and (d[0][1]*7)%5<2: c.p(x,y,c3)
-SD=[(18,9),(60,3),(104,15),(150,5),(32,34),(78,30),(128,42),(176,30),(14,62),(58,58),(100,68),(152,66),(196,10),(214,48),(250,26),(262,2),(290,60),(318,14),(344,44),(384,6),(402,56),(430,26),(470,8),(462,58),(506,38),(524,6),(548,64),(566,24),(604,50),(620,4),(646,30),(660,66),(690,12),(700,46)]
-c.zone(0,0,720,80,1); c.tag=1
-net(0,80,SD,26,17,.075,.10)
-S2=[(u+9+(k*7)%13,v+6-(k*5)%11) for k,(u,v) in enumerate(SD)]+[(u-12,v+13) for u,v in SD[::2]]
-for y in range(0,80):          # 第二層更細的水光，只畫淡的、斷斷續續
-    for x in range(720):
-        if c.at(x,y)!='D': continue
-        d=sorted((math.hypot(((x-u+360)%720-360)/20,(y-v)/12),k) for k,(u,v) in enumerate(S2)); e=d[1][0]-d[0][0]
-        if e<.075 and (d[0][1]+d[1][1])%4: c.p(x,y,'i')
-# 天花板下緣暗一階（被牆擋住的光）
-for x in range(720):
-    for y in range(72,80):
-        if c.at(x,y)=='D': c.p(x,y,'B')
-c.tag=0
-# ── 往外的大拱、往內接圓頂的細拱
-for sg in (-1,1):
-    c.arch(X+sg*376,76,140,128,112,102,ST,n=26,key=False); c.arch(X+sg*150,82,102,36,90,25,ST,n=17,key=False,mould=False)
-# ── 圓頂：天空、雲、骨架
-def dome(y): return 151*math.sqrt(max(0,1-((58-y)/94)**2))
-for y in range(0,58): h=dome(y); c.tag=5; c.r(int(X-h),y,int(2*h),1,'c'); c.tag=0
 import skc
-def cl(n,x,b,m={1:'h',2:'P',3:'p'},lim=lambda x,y:c.at(x,y) in 'chPp'):
-    T=skc.C[n]; H=T.shape[0]
-    for yy in range(H):
-        for xx in range(T.shape[1]):
-            v=T[yy,xx]
-            if v and lim(x+xx,b-H+yy): c.tag=5; c.p(x+xx,b-H+yy,m[v]); c.tag=0
-for n,x,b in (('團',206,60),('斜',300,84),('團',436,58),('團',330,18)): cl(n,x,b)
-for a in (-.86,-.70,-.52,0,.52,.70,.86):
-    for y in range(0,58): h=a*dome(y); c.r(round(X+h),y,2,1,'b'); c.p(round(X+h)+2,y,'r')
-for y0 in (10,33):
-    for x in range(X-150,X+151):
-        u=(x-X)/151; y=round(y0+11*(1-u*u)); 
-        if c.at(x,y) in 'chPp': c.p(x,y,'b'); c.p(x,y+1,'r')
-def rib(a,w=9):
-    for y in range(0,60):
-        h=a*dome(y); x=round(X+h); C='jyglhlwms' if a<=0 else 'jyglhlwms'
-        for i,q in enumerate(C): c.p(x-w//2+i,y,q)
-for a in (-.27,.27): rib(a)
-for sg in (-1,1):
-    for y in range(0,62):
-        x=round(X+sg*dome(y)); C='sjygglhlwd' if sg<0 else 'dwlhlggqjs'
-        for i,q in enumerate(C): c.p(x-5+i,y,q)
-# 圓頂的環：金線、小拱窗、下緣的齒
-def ry(x): u=(x-X)/160; return round(50+12*math.sqrt(max(0,1-u*u)))
-for x in range(X-160,X+161):
-    y=ry(x); v=(x-X)/160; t=1 if v<-.2 else 0 if v<.5 else -1
-    for j,q in enumerate(('j','y' if v<.3 else 'g','g','q','j')): c.p(x,y-4+j,q)
-    for j in range(1,14): c.p(x,y+j,ST[min(5,4+t)] if j<3 else ST[3+t])
-    for j,q in enumerate('mdss'): c.p(x,y+14+j,q)
-    if (x-X)%6<3: c.p(x,y+15,'w'); c.p(x,y+16,'m')
-for k in range(-13,14):
-    x=X+k*12; y=ry(x)
-    if k%4==0:
-        for i in range(-5,6): 
-            for j in range(1,14): c.p(x+i,y+j,'j' if abs(i)==5 else 'y' if i<-1 else 'g' if i<3 else 'q')
-        c.r(x-2,y+4,5,7,'j'); c.r(x-1,y+4,3,6,'h')
-    else:
-        for i in range(-3,4):
-            for j in range(3,13):
-                if j>4 or abs(i)<3-(4-j): c.p(x+i,y+j,'k' if i==-3 or j==3+(abs(i)>1) else 'p' if i<1 else 'P')
-        c.p(x-4,y+6,'d'); c.p(x+4,y+6,'h')
-# ── 後牆
-c.r(0,80,720,140,'w'); c.band(0,720,74,GO,(0,3,3,2,2,1,0)); c.band(0,720,81,ST,(1,2,3,4,4))
-c.wall(0,86,720,205,34,13,ST,lambda x,y:4 if y<100 else 3,joint=2,var=7)
+# 蒼流館室內第三版（2026-12-23 使用者：「開始逐一檢查重畫」）：照原圖 battle/academy-water/back.png 量過再畫（原圖 x＝832 → 格子 360，倍率 0.34615）。
+P=dict(s='#8a93b4',d='#b7bdd6',m='#dbdce9',n='#f3e8dd',w='#fcf7ee',W='#ffffff',j='#a8752c',q='#dba446',g='#f7cf72',y='#fff1bd',b='#2a86a2',B='#3ba4bb',D='#4cc1d1',i='#9cebe8',P='#c9f1fc',k='#5fa8bf',r='#7bbdd0',p='#a8d8e1',c='#74c8fb',e='#98e2fd',z='#2c8a76',f='#5db682',L='#97d56b',u='#cfec8e')
+D2R=math.pi/180; HP=math.pi/2; GR='zfLu'
+def rnd(v): return int(math.floor(v+.5))
+def hs(a,b=0): return (a*73856093^b*19349663)%997/997
+def cur(K):          # 手量的點 → 平滑曲線 f(x)
+    def f(v):
+        if v<=K[0][0]: return K[0][1]
+        if v>=K[-1][0]: return K[-1][1]
+        for q in range(len(K)-1):
+            if K[q][0]<=v<=K[q+1][0]:
+                x0,y0=K[q]; x1,y1=K[q+1]; u=(v-x0)/(x1-x0); a=K[q-1] if q else (2*x0-x1,2*y0-y1); b=K[q+2] if q+2<len(K) else (2*x1-x0,2*y1-y0)
+                m0=(y1-a[1])/(x1-a[0])*(x1-x0); m1=(b[1]-y0)/(b[0]-x0)*(x1-x0); return (2*u**3-3*u*u+1)*y0+(u**3-2*u*u+u)*m0+(-2*u**3+3*u*u)*y1+(u**3-u*u)*m1
+    return f
+c=S3(c='D')
+# ── 天花板的水光：一格一格圓圓扁扁的水，中間深、邊邊淺，縫隙是白色的光
+CELL=[(5,8,24,9),(48,4,21,8),(26,24,20,8),(66,20,17,8),(4,38,18,9),(44,41,21,9),(80,40,13,10),(16,57,18,8),(54,60,20,8),(92,18,13,7),(94,64,12,9),(4,74,18,7),(38,76,17,6),(145,5,21,8),(184,3,17,6),(126,18,14,7),(158,18,17,7),(199,15,18,10),(178,33,26,10),(134,41,17,12),(163,48,14,5),(207,31,9,6),(196,48,12,5),(108,5,17,8),(112,34,14,9),(110,58,13,10),(128,64,12,8),(222,4,13,7),(212,44,8,6),(148,63,12,6)]
+CELL=CELL+[(720-x,y,a,b_) for x,y,a,b_ in CELL]
+c.tag=1
+for y in range(0,82):
+    for x in range(720):
+        q=sorted(math.hypot(min(abs(x+.5-u),720-abs(x+.5-u))/a,(y+.5-v)/h)+.06*math.sin(x*.21+y*.17+u) for u,v,a,h in CELL)[:3]; e=q[1]-q[0]; z=q[2]-q[0]
+        c.p(x,y,'W' if e<.085 and z<.95 or z<.24 else 'i' if e<.26 or z<.42 else 'B' if q[0]<.58 else 'D')
+c.tag=0
+# ── 石頭：暖白的底、淡紫的影子、細細的灰藍線
+def rect(x,y,w,h,q,o='s'):
+    for j in range(h):
+        for i in range(w): c.p(x+i,y+j,o if o and (j in (0,h-1) or i in (0,w-1)) else q(i,j,w,h) if callable(q) else q)
+def stone(i,j,w,h): u=i/w; return 'W' if j==1 or u>.80 else 'm' if u<.16 or j==h-2 else 'n' if u<.46 else 'w'
+def gold(x,y,w,h):       # 金線腳：上緣亮、下緣暗，右邊一道反光
+    for j in range(h):
+        for i in range(w): u=i/w; c.p(x+i,y+j,'j' if j in (0,h-1) or i in (0,w-1) else 'y' if j==1 or .82<u<.87 else 'q' if j==h-2 or u>.93 else 'g')
+def hbar(y,h,x0=0,x1=720): c.r(x0,y,x1-x0,1,'j'); c.r(x0,y+1,x1-x0,1,'y'); c.r(x0,y+2,x1-x0,h-4,'g'); c.r(x0,y+h-2,x1-x0,1,'q'); c.r(x0,y+h-1,x1-x0,1,'j')
+def vault(L,w,q1,q2,joint=9):         # 弧形的石拱帶：兩條色、中間一條線；L＝外緣的點
+    import numpy as np
+    A=np.array(L,float); t=np.linspace(0,len(L)-1,len(L)*40); X_=np.array([cat(A[:,0],v) for v in t]); Y_=np.array([cat(A[:,1],v) for v in t]); dx,dy=np.gradient(X_),np.gradient(Y_); ll=np.maximum(1e-6,np.hypot(dx,dy)); nx,ny=-dy/ll,dx/ll; s=np.cumsum(ll)
+    for y in range(int(max(0,min(Y_.min(),(Y_+ny*w).min())-2)),int(min(324,max(Y_.max(),(Y_+ny*w).max())+3))):
+        for x in range(int(max(0,min(X_.min(),(X_+nx*w).min())-2)),int(min(720,max(X_.max(),(X_+nx*w).max())+3))):
+            ux,uy=x+.5-X_,y+.5-Y_; v=ux*nx+uy*ny; al=abs(-ux*ny*-1*-1+0) if 0 else abs(ux*dx/ll+uy*dy/ll); ok=(v>=0)&(v<=w)&(al<.8)
+            if not ok.any(): continue
+            k=int(np.argmin(np.where(ok,al,9))); V=v[k]; J=s[k]%joint
+            c.p(x,y,'s' if V<1.1 or V>w-1.1 else 'd' if abs(V-w*.54)<.6 or J<1 and V<w*.54 else q1 if V<w*.54 else q2)
+def cat(a,v):
+    k=min(len(a)-2,int(v)); u=v-k; p0,p1,p2,p3=a[max(0,k-1)],a[k],a[k+1],a[min(len(a)-1,k+2)]; return .5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u**3)
+def mirror(L): return [(720-x,y) for x,y in L][::-1]
+# 拱和金樑之間透進來的亮水色
+for sg in (0,1):
+    for y in range(44,74):
+        for x in range(132,268):
+            z=x if not sg else 719-x; c.p(z,y,'e'); 
+    for a,y,l in ((170,56,18),(186,60,24),(160,63,20),(196,66,18),(150,68,16),(176,70,22),(206,58,8),(214,63,18),(228,68,16),(240,65,12)):
+        for i in range(l): z=a+i if not sg else 719-a-i; c.p(z,y+(1 if i%7>4 else 0),'W')
+SIDE=[(127,79),(130,68),(138,58),(150,49.5),(165,45),(182,43.5),(208,43.5)]; vault(SIDE,9.5,'m','w',99); vault([(720-x,y) for x,y in SIDE],-9.5 if 0 else 9.5,'m','w',99) if 0 else None
+def flipx(x0,x1,y0,y1):      # 左半邊鏡射到右半邊（這座是左右對稱的）
+    for y in range(y0,y1):
+        for x in range(x0,x1): c.g[y][719-x]=c.g[y][x]; c.m[y][719-x]=c.m[y][x]
+OUT=[(105,-4),(111,6),(118,19),(123,33),(126,50),(127,71)]; vault(OUT[::-1],26,'w','m',11)
+LOW=[(97,79),(94,68),(86,58),(74,49.5),(59,45),(42,43.5),(16,43.5),(-10,43.5)]; vault(LOW[::-1],9.5,'m','w',99)
+flipx(0,232,0,82)
+# ── 圓頂：天空自己一層（會飄），骨架在前面
+TOP=cur([(208,30),(216,35),(224,37.2),(232,40.2),(240,43),(250,45.4),(260,47.2),(270,48.7),(280,49.9),(290,51),(300,51.9),(320,52.8),(340,53.4),(360,53.6)]); ring=lambda x: TOP(x if x<=360 else 720-x)
+EDGE=cur([(-8,250),(0,238),(6,231),(13,224),(23,216),(33,211.5),(43,209)])          # 圓頂外緣：y → x
+for y in range(0,54):
+    a=rnd(EDGE(y))+4
+    for x in range(a,720-a):
+        if y<ring(x)+1: c.tag=5; c.p(x,y,'c'); c.tag=0
+def teal(L,w=3):
+    f=cur(L)
+    for y in range(L[0][0],L[-1][0]+1):
+        x=f(y); 
+        for z,s in ((x,1),(719-x,-1)):
+            for i,q in enumerate('BiB' if w==3 else 'BB'): c.p(rnd(z)+i*s,y,q)
+teal([(0,280),(7,270),(14,263),(21,258),(30,253),(37,250),(45,248)]); teal([(0,303),(6,297),(14,290),(24,284),(33,280),(42,277),(49,275)])
+def across(L):
+    f=cur(L)
+    for x in range(int(L[0][0]),361):
+        y=rnd(f(x))
+        for z in (x,719-x):
+            if c.at(z,y) in 'ce': c.p(z,y,'W')
+            for j in (1,2):
+                if c.at(z,y+j) in 'ceB': c.p(z,y+j,'B')
+across([(240,6),(250,10.8),(260,15.6),(270,19.4),(280,22.4),(290,24.6),(300,26.2),(313,27.8),(330,28.8),(360,29.6)]); across([(282,-3),(300,2.2),(320,6.2),(340,8.2),(360,8.8)])
+for y in range(0,54): c.p(358,y,'B'); c.p(359,y,'i'); c.p(360,y,'i'); c.p(361,y,'B')
+def rib(fl,fr):        # 白金色的大骨：左半邊的（右邊鏡射）
+    a,b=cur(fl),cur(fr)
+    for y in range(0,54):
+        x0,x1=rnd(a(y)),rnd(b(y)); n=x1-x0
+        for x in range(x0,x1+1):
+            u=(x-x0)/max(1,n); q='B' if x==x0 else 'j' if x==x1 else 'd' if u<.22 else 'm' if u<.40 else 'W' if u<.52 else 'y' if u<.62 else 'g' if u<.88 else 'q'
+            c.p(x,y,q); c.p(719-x,y,q)
+rib([(0,324),(8,320),(14,317.5),(24,313.5),(32,311),(40,309),(53,307)],[(0,334),(3,332),(11,328),(20,324),(30,320.5),(40,318.4),(53,317)])
+for y in range(0,46):        # 圓頂兩側的厚邊
+    x0=rnd(EDGE(y)); 
+    for i,q in enumerate('jqggqdmwWWj'): c.p(x0+i,y,q); c.p(719-x0-i,y,q)
+# ── 圓頂下面那一圈：金線、小拱窗、金色方柱，中間低兩邊高
+for x in range(209,512):
+    t=rnd(ring(x+.5)); lip=t+18+ (0 if 262<x<458 else 0)
+    for j,q in enumerate('jygggqd'): c.p(x,t+j,q)
+    c.p(x,t+6,'d'); c.p(x,t+7,'m')
+    for y in range(t+8,min(73,lip+3)): c.p(x,y,'w' if (x//19)%2 else 'n')
+    for j,q in enumerate('dWWmd'): 
+        if lip+j<73: c.p(x,lip+j,q)
+WIN=[(221,3,16,6),(238,4,16,6),(262,5,16,8),(281,5,16,9),(299,5,16,9),(327,6,17,9),(348,6,17,9)]
+for x0,hw,_,_ in WIN:
+    for z in (x0,719-x0):
+        t=rnd(ring(z+.5))+9; bt=min(73,t+13)
+        for y in range(t-1,bt):
+            for i in range(-hw-1,hw+2):
+                e=lambda a,b: (i/(hw+a))**2+(max(0,t+hw*.95-y)/(hw*.95+a))**2<=1
+                if e(.2,0): c.p(z+i,y,'B' if i==-hw or not ((i-1)/(hw+.2))**2+(max(0,t+hw*.95-y+1)/(hw*.95+.2))**2<=1 else 'e' if y<t+8 else 'P')
+                elif e(1.3,0): c.p(z+i,y,'d')
+for x0 in (250,312):
+    for z in (x0,719-x0):
+        t=rnd(ring(z+.5))+6; bt=min(73,t+13)
+        for y in range(t,bt):
+            for i in range(-5,6): c.p(z+i,y,'j' if abs(i)==5 or y==t else 'q' if i==4 else 'g' if abs(i)==3 else 'y' if (i/2.6)**2+((y-t-6.5)/4)**2<1 else 'g')
+for z in (206,501):      # 兩端的石塊
+    rect(z,42,13,13,lambda i,j,w,h:'W' if i>8 else 'n','j')
+# ── 金樑、石牆
+hbar(72,6); c.r(0,78,720,1,'s'); c.r(0,79,720,4,'d'); c.r(0,83,720,140,'w')
+for k,y in enumerate(range(83,205,13)):
+    for x in range(-20+(k%2)*17,720,34):
+        q='nwmw'[(x//34+k*3)%4]; c.r(x+1,y,33,12,q); c.r(x,y,1,12,'d'); c.r(x,y+12,34,1,'d'); c.r(x+1,y,33,1,'W')
+for x in range(720):
+    for y in range(83,97):
+        if hs(x//7,y//4)>.55 and y<90+hs(x//9,3)*8: c.p(x,y,'m')
+# ── 拱裡面：淡藍的廳、窗外的天和樹、噴泉
+BAYS=[(360,62,1),(220,56,0),(500,56,0),(49,56,0),(671,56,0)]
+def ell(cx,cy,a,b): return lambda x,y: ((x+.5-cx)/a)**2+(max(0,cy-y-.5)/b)**2<=1
+def tree(cx,cy,r,IN,sd,gy=183):         # 圓圓的樹：上面黃綠、下面藍綠，一直到矮牆
+    rd=random.Random(sd)
+    for x in range(int(cx-r*.94),int(cx+r*.94)+1):
+        for y in range(int(cy),gy):
+            if IN(x,y): c.p(x,y,'z' if y>gy-5-3*hs(x//3,sd) or hs(x//3,y//3)>.86 else 'f')
+    for lv,(n,q) in enumerate(((16,'f'),(9,'L'),(5,'u'))):
+        for k in range(n):
+            a=rd.uniform(0,6.28); d=math.sqrt(rd.random())*r*(.86-.16*lv); x,y=cx+d*math.cos(a)-lv*1.3,cy+d*math.sin(a)*.95-lv*r*.20; z=r*(.36-.06*lv)
+            for j in range(-int(z)-1,int(z)+2):
+                for i in range(-int(z)-1,int(z)+2):
+                    if i*i+j*j<=z*z and IN(rnd(x)+i,rnd(y)+j): c.p(rnd(x)+i,rnd(y)+j,q)
+SHELL7=[(-1.0,.60,.30),(-.70,.28,.31),(-.36,.08,.32),(0,0,.34)]          # 扇貝：七瓣，中間最高
+def shell(cx,cy,w,h,Q=None,cols='jsdmwW'):         # cx, cy＝貝殼根部；w 半寬、h 高
+    o=Q or c; S=set(); B={}
+    for y in range(int(cy-h)-2,int(cy)+3):
+        for x in range(int(cx-w)-2,int(cx+w)+3):
+            dx,dy=(x+.5-cx)/w,(cy-y-.5)/h; r=math.hypot(dx,dy)
+            if dy<-.06 or r<.02: continue
+            a=math.atan2(dy,dx)/math.pi; T_=(0,.19,.385,.615,.81,1.0001); k=next(i for i in range(5) if a<T_[i+1]) if a>=0 else 0; u=(max(a,0)-T_[k])/(T_[k+1]-T_[k])*2-1; R_=(.80,.86,.80+.02,.86,.80)[k]+(.20,.13,.20,.13,.20)[k]*math.sqrt(max(0,1-u*u))
+            if r<=R_*(1 if dy>.05 else .92): S.add((x,y)); B[(x,y)]=(k,u,r/R_)
+    for (x,y) in S:
+        k,u,r=B[(x,y)]; edge=any((x+i,y+j) not in S for i,j in ((1,0),(-1,0),(0,1),(0,-1)))
+        o.p(x,y,cols[0] if edge else cols[1] if (u>.90 if k<2 else u<-.90 if k>2 else False) or k==2 and abs(u)>.93 and r<.86 else cols[2] if (u>.70 if k<3 else u<-.72 and k>2) and r<.80 else cols[3] if u*(1 if k<2 else -1)>.30 and r<.9 else cols[4] if r<.40 else cols[5])
+    for j in range(-3,2):       # 根部
+        for i in range(-5,6):
+            if i*i/26+j*j/8<=1: o.p(rnd(cx)+i,rnd(cy)+j,cols[2] if i>2 or j>0 else cols[5])
 def bay(cx,ri,big):
-    clip=c.inarch(cx,138,ri,45,205)
-    # 遠牆：柱子、窗
-    c.fill(cx,138,ri,45,205,'r')
+    sp=136; IN=ell(cx,sp,ri,44); clip=lambda x,y: IN(x,y) and y<205
+    for y in range(90,205):
+        for x in range(int(cx-ri)-1,int(cx+ri)+2):
+            if clip(x,y): c.p(x,y,'r')
+    ww=41 if big else 25; wt=97 if big else 98; WI=ell(cx,130,ww,130-wt); wc=lambda x,y: WI(x,y) and y<186 and clip(x,y)
+    sides=[(cx-ri-6,cx-ri+6),(cx+ri-6,cx+ri+6)] if big else [(cx-ri-2,cx-ri+17),(cx+ri-17,cx+ri+2)]; sc=lambda x,y: clip(x,y) and any(a<=x<b for a,b in sides) and y<182 and y>(128 if big else 118)+abs(x-(sides[0][0]+sides[0][1])/2 if x<cx else x-(sides[1][0]+sides[1][1])/2)**2*.10
+    G_=lambda x,y: wc(x,y) or sc(x,y)
+    for y in range(92,190):
+        for x in range(int(cx-ri),int(cx+ri)+1):
+            if G_(x,y): c.tag=5; c.p(x,y,'e'); c.tag=0
+    for x,y,r,sd in (((cx-ri+1,170,9,1),(cx+ri-1,170,9,2),(cx-38,176,6,21),(cx+38,176,6,22)) if big else ((cx+17,132,14,3),(cx+20,152,14,4),(cx+8,140,8,5),(cx-ri+8,164,11,6),(cx+ri-9,160,12,7),(cx-22,168,10,8))): tree(x,y,r,G_,sd+int(cx))
+    # 窗格
+    vs=(-27,-13.5,0,13.5,27) if big else (-13,0,13); hs_=(111,124,137,154,170) if big else (112,126,141,156,171)
+    for y in range(92,190):
+        for x in range(int(cx-ri),int(cx+ri)+1):
+            if wc(x,y):
+                if any(0<=x-rnd(cx+v)+1<2 for v in vs) or any(0<=y-h<2 for h in hs_): c.p(x,y,'D')
+                elif not WI(x-1,y) or not WI(x+1,y) or not WI(x,y-1): c.p(x,y,'B')
+            elif sc(x,y) and (any(0<=y-h<2 for h in (136,151,166)) or (x-int(sides[0][0] if x<cx else sides[1][0]))%12==6): c.p(x,y,'D')
+    # 廳裡的柱子、矮牆
     for sg in (-1,1):
-        x=cx+sg*(ri-11)
-        for i in range(-7,8):
-            for y in range(92,190):
-                if clip(x+i,y): c.p(x+i,y,'k' if abs(i)==7 else 'p' if i<-2 else 'r' if i<4 else 'k')
-        for i in range(-10,11):
-            for y,q in ((120,'P'),(121,'p'),(122,'r'),(123,'k'),(186,'k'),(187,'P'),(188,'p'),(189,'r'),(190,'k')):
-                if clip(x+i,y): c.p(x+i,y,q)
-    w=ri-22; wc=lambda x,y: ((x+.5-cx)/w)**2+(max(0,134-y-.5)/36)**2<=1 and y<188
-    for y in range(97,188):
-        for x in range(cx-w-3,cx+w+4):
-            o=((x+.5-cx)/(w+3))**2+(max(0,134-y-.5)/39)**2<=1
-            if wc(x,y): c.tag=5; c.p(x,y,'c' if y<158 else 'P'); c.tag=0
-            elif o: c.p(x,y,'k' if ((x+.5-cx)/(w+2))**2+(max(0,134-y-.5)/38)**2>1 else 'P' if x<cx else 'p')
-    lim=lambda x,y: wc(x,y) and c.at(x,y) in 'cPhp'
-    for n,a,b in (('團',cx-w-34,142),('團',cx+w-58,128)): cl(n,a,b,{1:'h',2:'P',3:'P'},lim)
-    for a,b,rx,ry_,sd in ((-w+4,176,13,15,3),(w-6,172,14,18,5),(-w+20,183,12,9,8),(w-22,182,12,10,9),(0,186,18,8,4)): leafcloud(c,cx+a,b,rx,ry_,'kfLu' if abs(a)>w-8 else 'krfL',sd,58,wc)
-    for k in (-1,0,1):
-        x=cx+k*w//2
-        for y in range(97,188):
-            if wc(x,y): c.p(x,y,'k'); c.p(x+1,y,'p')
-    for y in (112,130,148,166):
-        for x in range(cx-w,cx+w):
-            if wc(x,y): c.p(x,y,'k'); c.p(x,y+1,'p')
-    c.r(cx-ri,190,2*ri,16,'r'); c.band(cx-ri,cx+ri,188,FR,(0,3,2,1,0))
-    fountain(cx,big)
-    # 拱邊的影子
-    for y in range(92,206):
-        for x in range(cx-ri,cx+ri+1):
-            if clip(x,y) and not clip(x-3,y-3) and c.at(x,y) in 'rpPkc': c.p(x,y,{'r':'k','p':'r','P':'p','k':'k','c':'r'}[c.at(x,y)])
-    c.arch(cx,138,ri+12,57,ri,45,ST,n=17,b=4)
-SHELL='''
-..........hhhhh..........
-......hhhhlllllhhhh......
-....hhlllhlllllhlllhh....
-...hlllldhlllllhdllllm...
-..hllllldhlllllhdlllllm..
-.hlldllldhlllllhdllldllm.
-.hlldllldhlllllhdllldllm.
-hllldhlllhlllllhlllhdlllm
-hllldhlldhlllllhdllhdlllm
-hlllldhlldhlllhdllhdllllm
-.hllldhlldhlllhdllhdlllm.
-.hlllldhldhlllhdlhdllllm.
-..hllldhlldhlhdllhdlllm..
-...hllldhldhlhdlhdlllm...
-....mllldhdhlhdhdlllm....
-......mmmddhlhddmmm......
-.........mmmmmmm.........
-'''
-def fall(x,y0,y1,w,seed=0):     # 瀑布：四階水色的直紋、斷續的亮條、底下一團一團水花和水霧
-    rd=random.Random(seed+x); a=0; c.tag=2; c.grp+=1; foam={28:(cx_-22,176,cx_+22,198),18:(cx_-17,184,cx_+17,200),22:(cx_-20,240,cx_+20,259)}[w] if (cx_:=x+w//2) else 0
-    while a<w:
-        ww=rd.choice((1,1,2,2,3)); t=rd.choice((1,2,2,3,3,4)); 
-        if a<2 or a>w-3: t=min(t,2)
-        for i in range(a,min(w,a+ww)):
-            for y in range(y0,y1): c.p(x+i,y,AQ[t])
-            y=y0+rd.randint(0,12)
-            while y<y1: 
-                L=rd.randint(4,11)
-                for q in range(y,min(y1,y+L)): c.p(x+i,q,AQ[min(4,t+1)])
-                y+=L+rd.randint(5,14)
-        a+=ww
-    c.tag=0
+        px=cx+sg*(ri-11) if big else cx+sg*(ri-22)
+        for y in range(110 if big else 108,184):
+            for i in range(-4,5):
+                if clip(px+i,y) and (big or y>112): c.p(px+i,y,'k' if i in (-4,4) else 'p' if i in (-2,-1) else 'r')
+        for y,w in ((174,6),(175,6),(179,8),(180,8),(181,9)):
+            for i in range(-w,w+1):
+                if clip(px+i,y): c.p(px+i,y,'k' if abs(i)==w or y in (175,181) else 'p')
+    for y in range(182,205):
+        for x in range(int(cx-ri),int(cx+ri)+1):
+            if clip(x,y): c.p(x,y,'k' if y==182 or y in (190,197) or (x+(y//7)*9)%22==0 else 'p' if y==183 else 'r')
+    for x,y,r,sd in (((cx-ri+3,174,8,11),(cx+ri-3,174,8,12)) if big else ()): tree(x,y,r,lambda a,b_: clip(a,b_) and b_<182,sd)
+    # 拱邊往裡的影子
+    for y in range(90,182):
+        for x in range(int(cx-ri),int(cx+ri)+1):
+            if clip(x,y) and not IN(x-4,y-5) and c.at(x,y) in 'rp': c.p(x,y,'k')
+    fount(cx,big)
+    voussoir(cx,sp,ri,big)
+def voussoir(cx,sp,ri,big):        # 石拱：一塊塊大拱石、中間拱心石、裡面一圈米色的邊
+    ro=ri+14; so=57; n=15 if big else 13
+    for y in range(74,sp):
+        for x in range(int(cx-ro)-1,int(cx+ro)+2):
+            dx,dy=x+.5-cx,sp-y-.5; o=(dx/ro)**2+(dy/so)**2; i=(dx/ri)**2+(dy/44)**2
+            if o>1 or i<=1 or y<79: continue
+            q=math.atan2(dy,dx); f=lambda a,b: 1/math.sqrt((math.cos(q)/a)**2+(math.sin(q)/b)**2); R0,R1=f(ri,44),f(ro,so); rr=math.hypot(dx,dy); v=rr-R0; pe=R1-rr; a=math.atan2(dy/50,dx/(ri+7))/math.pi*n; k=int(a); u=(a-k); L_=math.pi*rr/n
+            key=k==n//2; t='n' if (k*5)%7 in (0,3) else 'w'
+            c.p(x,y,'s' if pe<1.1 or v<1.1 else 'n' if v<2.6 else 'd' if v<3.6 else 'd' if u*L_<1.1 else 'W' if u*L_<2.4 or pe<2.4 else 'm' if (1-u)*L_<2.2 and dx>0 or v<4.8 else 'W' if key else t)
+def water(cx,y0,y1,w,big):         # 瀑布的底：上面圓肩、直的水紋（遊戲裡會往下流）
+    c.grp+=1
     for i in range(w):
-        for j in range(3): c.p(x+i,y0+j,'W' if j<2 else 'i')
-    c.zone(*foam,8,c.grp,(2,)); return
-    for k in range(int(w*.9)):
-        bx=x+rd.uniform(-7,w+6); r=rd.choice((2,2,3,3,4)); by=y1-rd.uniform(0,3)-(1.5 if x+4<bx<x+w-4 else 0); c.el(bx,by,r,r*.9,'i' if k%4==0 else 'W',None,y1+2)
-    for k in range(w//2): c.p(round(x+rd.uniform(-10,w+9)),round(y1-rd.uniform(5,14)),'W')
-def fountain(cx,big):
+        e=max(0,3-min(i,w-1-i)); 
+        for y in range(y0+(e*e+1)//2,y1): c.tag=2; c.p(cx-w//2+i,y,'W' if y<y0+3+e else 'D' if hs(i//2,c.grp)>.45 else 'i'); c.tag=0
+    c.zone(cx-w//2-9,y1-16,cx+w//2+9,y1+3,8,c.grp,(2,))
+def fount(cx,big):
     if big:
-        c.wall(cx-41,158,cx+42,202,17,9,ST,lambda x,y:4 if x<cx-18 else 2 if x>cx+22 else 3,joint=1,var=6); c.wall(cx-34,140,cx+35,158,17,9,ST,lambda x,y:4 if x<cx-10 else 2 if x>cx+18 else 3,joint=1,var=6)
-        for x0,x1,y in ((cx-43,cx-33,156),(cx+34,cx+44,156),(cx-36,cx-22,138),(cx+23,cx+37,138)): c.band(x0,x1,y,ST,(0,5,4,2,0))
-        for x in (cx-42,cx+42): c.r(x,160,1,42,'s')
-        for x in (cx-35,cx+35): c.r(x,142,1,16,'s')
-        c.arch(cx,146,29,25,21,17,GO+'y',n=30,b=2,key=False,mould=False); c.fill(cx,166,22,24,202,'k'); c.fill(cx,168,19,21,202,'b'); c.fill(cx,170,16,17,202,'n')
-        for sg in (-1,1): c.r(cx+sg*21-1,160,3,42,'d' if sg>0 else 'l')
-        c.st(SHELL,cx-13,127); fall(cx-14,146,196,28,1)
-        for sg in (-1,1):
-            x0=cx-52 if sg<0 else cx+16
-            c.band(x0,x0+36,187,ST,(0,5,5,4,2,1)); c.r(x0+2,193,32,13,'l' if sg<0 else 'm'); c.r(x0+2,193,32,2,'d'); c.r(x0+(2 if sg<0 else 30),195,4,11,'h' if sg<0 else 'd')
-            for k in range(3): c.r(x0+8+k*9,197,5,6,'m' if sg<0 else 'd'); c.r(x0+8+k*9,197,5,1,'d' if sg<0 else 's')
+        for x,w,y,h in ((cx-34,68,139,19),(cx-37,74,157,17),(cx-40,80,173,15)):          # 一階一階的石台
+            for j in range(h):
+                for i in range(w): c.p(x+i,y+j,'s' if j==0 or i in (0,w-1) or j==h-1 else 'W' if j==1 or i==1 else 'p' if i%19==7 and j>3 or i>w-5 else 'P' if hs((x+i)//9,(y+j)//6)>.35 else 'p')
+        NI=ell(cx,162,28,18)
+        for y in range(143,188):
+            for x in range(cx-29,cx+29):
+                if NI(x,y): c.p(x,y,'s' if not NI(x-1,y) or not NI(x+1,y) or not NI(x,y-1) else 'B' if not NI(x-4,y-3) else 'k')
+        AR=ell(cx,139,22.5,20); A2=ell(cx,139,18.5,16)
+        for y in range(118,139):
+            for x in range(cx-24,cx+24):
+                if AR(x,y): c.p(x,y,'j' if not AR(x-1,y) or not AR(x+1,y) or not AR(x,y-1) else 'r' if A2(x,y) else 'j' if any(A2(x+i,y+j) for i,j in ((1,0),(-1,0),(0,1))) else 'y' if x<cx+6 else 'g')
+        shell(cx,146,17,20)
+        for sg in (-1,1):       # 兩邊的石椅
+            x0=cx-51 if sg<0 else cx+19; 
+            for j in range(12):
+                for i in range(32): c.p(x0+i,187+j,'s' if j==0 or j==5 or i in (0,31) and j<6 else 'W' if j==1 else 'p' if j<5 else 'r' if (i<8 or i>23) else 'k')
+        water(cx,148,197,28,1)
     else:
-        c.wall(cx-25,160,cx+26,204,13,8,ST,lambda x,y:4 if x<cx-10 else 2 if x>cx+13 else 3,joint=1,var=6); c.band(cx-27,cx+28,157,ST,(0,5,4,2,0))
-        for x in (cx-26,cx+26): c.r(x,162,1,42,'s')
-        c.arch(cx,160,21,18,15,12,GO+'y',n=22,b=2,key=False,mould=False); c.fill(cx,176,15,14,204,'k'); c.fill(cx,178,12,12,204,'b')
-        c.st('''
-.......hhhh.......
-....hhhllllhhh....
-..hhlldhllhdllhh..
-.hlldhlllllhdllm..
-hlldhlldhlldhllmm.
-hlldhlldhlldhllmm.
-hldhllldhlldhlllm.
-.hldhlldhlldhllm..
-..hldhldhlldhlm...
-...hmldhhlhdmm....
-.....mmdhhdm......
-.......mmmm.......
-''',cx-9,150); fall(cx-9,163,199,18,2)
-for cx,ri,b in ((X-311,50,0),(X+311,50,0),(X-140,55,0),(X+140,55,0),(X,63,1)): bay(cx,ri,b)
-# ── 欄杆後面的水池
-c.tag=3; c.r(0,203,720,18,'D'); c.r(0,203,720,3,'B')
-rd=random.Random(4)
-for k in range(70): x,y=rd.randint(0,715),rd.randint(206,218); w=rd.randint(5,16); c.r(x,y,w,1,'i' if k%3 else 'W')
+        for x,w,y,h in ((cx-25,50,157,5),(cx-23,46,162,36)):
+            for j in range(h):
+                for i in range(w): c.p(x+i,y+j,'k' if j==0 or i in (0,w-1) or j==h-1 and h<9 else 'P' if j==1 else 'k' if j%12==11 else 'p')
+        NI=ell(cx,176,18,12)
+        for y in range(163,198):
+            for x in range(cx-19,cx+19):
+                if NI(x,y): c.p(x,y,'B' if not NI(x-1,y) or not NI(x+1,y) or not NI(x,y-1) or not NI(x-3,y-2) else 'k')
+        AR=ell(cx,157,18,15.5); A2=ell(cx,157,14.6,12)
+        for y in range(141,157):
+            for x in range(cx-19,cx+19):
+                if AR(x,y): c.p(x,y,'j' if not AR(x-1,y) or not AR(x+1,y) or not AR(x,y-1) else 'r' if A2(x,y) else 'q' if any(A2(x+i,y+j) for i,j in ((1,0),(-1,0),(0,1))) else 'y' if x<cx+5 else 'g')
+        shell(cx,163,14,15.5); water(cx,165,197,18,0)
+for a in BAYS: bay(*a)
+# ── 欄杆後面的水、欄杆
+c.tag=3; c.r(0,204,720,14,'D'); c.r(0,204,720,2,'B')
+for k in range(80): x,y,w=rnd(hs(k,1)*715),206+k%11,5+rnd(hs(k,2)*12); c.r(x,y,w,1,'i' if k%4 else 'B')
 c.tag=0
 BAL='''
-.0000000000.
-.0554433220.
-..00000000..
-...0454320..
-...0454320..
-..045543210.
-.04555433210
-045554433210
-045554433221
-045554433221
-.04554433210
-.0045544320.
-...0454320..
-...0454320..
-..04554320..
-.0455443210.
-.0000000000.
-.0554433220.
+.ssssssssss.
+.sWWWwwnnds.
+..sWwwnnds..
+...sWwnds...
+..sWWwnnds..
+.sWWWwwnnds.
+.sWWWwwnnds.
+.ssWWwnndss.
+...sWwnds...
+..sWWwnnds..
+.sWWWwwnnds.
+.ssssssssss.
 '''
-def bal(x,y,R):
-    for j,l in enumerate(BAL.strip('\n').split('\n')):
-        for i,q in enumerate(l):
-            if q!='.': c.p(x+i,y+j,R[int(q)])
-for x in range(3,720,17): bal(x,203,ST)
-c.band(0,720,196,GO+'y',(0,3,3,2,2,1,0)); c.band(0,720,220,ST,(0,5,5,4,3,2,1,0))
-# ── 細柱：柱頭有卷葉、直溝柱身、星星方座
-CAP='''
-0000000000000000000000000
-0444444444433333332222220
-0333333333322222221111110
-.00000000000000000000000.
-..034403440344034403320..
-..034430344303443033210..
-...0344034403440344320...
-....00000000000000000....
+for x0,x1 in ((301,419),(167,271),(449,553),(-5,79),(641,725)):
+    n=6 if x1-x0>110 else 5
+    for k in range(n): c.st(BAL,rnd(x0+(x1-x0)*(k+.5)/n)-6,205)
+hbar(198,7); c.r(0,216,720,1,'s'); c.r(0,217,720,1,'W'); c.r(0,218,720,3,'w'); c.r(0,221,720,1,'n'); c.r(0,222,720,1,'s')
+# ── 細柱：金色柱頭、圓柱身、石座上一顆星
+ST4='''
+......j......
+......j......
+.....jyj.....
+.....jyj.....
+....jyyqj....
+..jjyyygqjj..
+jyyyyyWggggqj
+..jjyyggqjj..
+....jygqj....
+.....jgj.....
+.....jgj.....
+......j......
+......j......
 '''
 def cols(x):
-    for j,l in enumerate(CAP.strip('\n').split('\n')):
-        for i,q in enumerate(l):
-            if q!='.': c.p(x-12+i,135+j,(GO+'y')[int(q)])
-    c.torus(x,143,16,ST,((1,3),(1,2),(0,1))); c.shaft(x,146,180,17,ST,5); c.torus(x,180,17,GO+'y',((1,1),(2,3),(2,2),(1,1))); c.torus(x,184,18,ST,((1,4),(2,3),(2,2)))
-    c.band(x-14,x+15,187,ST,(0,5,4,3,2,0)); c.r(x-13,193,27,28,'s'); c.r(x-12,193,25,28,'l'); c.r(x-12,193,3,28,'h'); c.r(x+7,193,6,28,'m'); c.r(x+11,193,2,28,'d')
-    c.r(x-8,197,17,19,'d'); c.r(x-7,198,15,17,'i'); c.r(x-7,198,15,2,'D'); c.r(x-7,198,2,17,'D'); c.r(x-7,214,15,1,'W'); c.st(ST5,x-6,200)
-for a in (-75,75,-207,207,-360,360): cols(X+a)
-# ── 樓下石牆、拱洞、流下來的水
-c.wall(0,228,720,258,27,10,ST,lambda x,y:3 if y<238 else 2,joint=1,var=5); c.band(0,720,228,ST,(1,1,2))
-c.band(0,720,248,GO+'y',(0,3,3,2,1,0))
-for a in (0,-78,78,-156,156,-333,333):
-    cx=X+a; c.fill(cx,248,24,20,259,'b'); c.fill(cx,250,20,14,259,'n')
-    for y in range(230,259):
-        for x in range(cx-24,cx+25):
-            if c.at(x,y)=='b' and c.at(x-3,y-2) not in 'bn': c.p(x,y,'n')
-    fall(cx-11,237,257,22,3); c.arch(cx,248,31,27,24,20,ST,n=11,b=4,mould=False)
-    for sg in (-1,1): c.r(cx+sg*27-3,248,7,10,'l' if sg<0 else 'm'); c.r(cx+sg*27+(-4 if sg<0 else 3),248,1,10,'s'); c.r(cx+sg*27+(3 if sg<0 else -4),248,1,10,'d')
-# ── 前面的水：倒影、水光
-c.tag=4; c.r(0,258,720,66,'D'); c.r(0,258,720,1,'W'); c.r(0,259,720,3,'B')
-SW=[(30,274),(105,267),(186,276),(264,269),(348,275),(430,267),(507,276),(585,268),(663,275),(66,290),(156,295),(240,289),(322,296),(402,290),(484,295),(564,291),(646,296),(710,288),(28,312),(118,316),(210,310),(300,318),(388,312),(474,317),(558,310),(646,316)]
-net(262,324,SW,64,14,.045,.07)
-for a in (0,-78,78,-156,156,-333,333):
-    for k in range(9): w=16-k; c.r(X+a-w//2+(k*5)%7-3,262+k*2,w,1,'W' if k%3==0 else 'i')
+    gold(x-13,136,26,5)
+    for j in range(5):
+        w=11-j//2; 
+        for i in range(-w,w+1): c.p(x+i,141+j,'j' if abs(i)==w else 'q' if i>w*.5 else 'y' if -w*.6<i<-w*.2 else 'p' if j<3 and i<w*.4 and (i+20)%5==0 else 'g')
+    rect(x-11,146,22,5,stone)
+    for i in range(18):
+        q='s' if i in (0,17) else 'd' if i<4 else 'm' if i<6 else 'W' if i<10 else 'n' if i<12 else 'w' if i<16 else 'm'
+        for y in range(151,184): c.p(x-9+i,y,q)
+    rect(x-10,184,20,3,'W'); gold(x-12,187,24,6); rect(x-15,192,30,6,stone)
+    rect(x-12,197,24,20,lambda i,j,w,h:'W' if i<3 else 'm' if i>w-4 else 'w'); c.r(x-8,199,16,16,'d'); c.r(x-7,200,14,14,'i'); c.r(x-7,200,14,2,'p'); c.r(x-7,200,2,14,'p'); c.st(ST4,x-7,200)
+for x in (286,434,152,568,-2,722): cols(x)
+# ── 樓下的拱洞：藍綠色的暗處、流下來的水、一圈石拱
+c.r(0,223,720,36,'m'); c.r(0,223,720,5,'d')
+for k,y in enumerate((228,237)):
+    for x in range(-10+(k%2)*13,720,26): c.r(x,y,1,9,'d'); c.r(x+1,y,25,1,'w'); c.r(x+1,y+1,25,7,'n' if (x//26+k)%3 else 'm')
+    c.r(0,y+8,720,1,'d')
+ARC=[360,280,440,198,522,27,693]
+for x in range(720): 
+    for j,q in enumerate('jygqj'): c.p(x,245+j,q)
+    for y in range(250,258): c.p(x,y,'s' if y==250 or x%31==0 else 'i' if hs(x//31,2)>.5 and y<256 else 'p')
+for cx in ARC:
+    I_=ell(cx,246,24,20); O_=ell(cx,246,33,29)
+    for y in range(217,258):
+        for x in range(cx-34,cx+34):
+            if I_(x,y): c.p(x,y,'s' if not I_(x-1,y) or not I_(x+1,y) or not I_(x,y-1) else 'b' if y<236 and abs(x-cx)<13 or not I_(x-4,y-3) else 'B')
+            elif O_(x,y) and y<246 and y>=223:
+                a=math.atan2((246-y-.5)/29,(x+.5-cx)/33)/math.pi*9; u=a-int(a); c.p(x,y,'s' if not O_(x-1,y) or not O_(x+1,y) or not O_(x,y-1) else 'd' if u*11<1.1 else 'W' if u*11<2.4 else 'm' if I_(x+2,y) or I_(x-2,y) or I_(x,y+2) else 'n' if int(a)%2 else 'w')
+    water(cx,236,258,21,0)
+# ── 前面的水：水平的光條、柱子和瀑布的倒影
+c.tag=4; c.r(0,258,720,66,'D'); c.r(0,258,720,1,'W'); c.r(0,259,720,2,'B')
+for k in range(150):
+    x,y,w=rnd(hs(k,11)*718),261+k%62,8+rnd(hs(k,12)*30); q='B' if k%3==0 else 'i' if k%3==1 else 'W' if k%6==2 else 'i'
+    for i in range(w): c.p(x+i,y+(1 if i>w*.6 else 0),q)
+for cx in ARC:
+    for y in range(260,290):
+        if hs(y,cx)>.42: w=5+rnd(hs(y,cx+1)*8); a=rnd((hs(y,cx+2)-.5)*7); c.r(cx-w+a,y,2*w,1,'i' if hs(y,cx+3)>.25 else 'P')
 c.tag=0
-# ── 近處的大柱
+# ── 近處的大柱：方柱、金環、水滴圓徽、星星嵌板
+DROP='''
+......W......
+......W......
+.....WWP.....
+.....WPP.....
+....WWPPi....
+....WPPPi....
+...WWPPPii...
+...WPPPPii...
+..WWPPPPiiD..
+..WPPPPiiiD..
+.WWPPPPiiiDD.
+.WWWPPiiiiDD.
+.WWWPPiiiDDD.
+..WWPiiiDDD..
+...PiiiDDD...
+.....DDD.....
+'''
 def big(x):
-    c.torus(x,60,34,GO+'y',((1,0),(2,3),(2,4),(2,3),(2,2),(1,1),(0,0))); c.torus(x,67,34,ST,((0,2),(1,3)))
-    c.band(x-31,x+32,69,ST,(0,5,5,4,4,3,2,1,0)); c.r(x+20,70,11,7,'m'); c.r(x+27,70,4,7,'d'); c.torus(x,78,46,ST,((3,4),(2,3),(1,2),(0,1)))
-    c.shaft(x,82,214,44,ST); 
-    for a,b,h in ((-14,100,9),(-9,186,14),(4,168,10),(9,96,14)): c.line(x+a,b,x+a+3,b+h//2,'m'); c.line(x+a+3,b+h//2,x+a+1,b+h,'m')
-    c.torus(x,84,44,GO+'y',((2,0),(3,3),(3,4),(3,2),(2,1),(1,0)))
-    for yy in range(-19,20):        # 水滴紋章
-        for xx in range(-19,20):
-            d=math.hypot(xx+.0,yy); v=(-xx*.6-yy*.8)/max(1,d)
-            if d<=18.4: c.p(x+xx,126+yy,'j' if d>17.4 else ('y' if v>.35 else 'g' if v>-.3 else 'q') if d>14 else 'j' if d>13 else 'b' if d>11.5 and v>0 else 'n')
+    sh=lambda i,j,w,h: 'm' if i<w*.20 else 'n' if i<w*.40 else 'w' if i<w*.80 else 'W'
+    gold(x-17,69,34,8); rect(x-31,77,62,12,lambda i,j,w,h:'W' if j==1 else 'm' if j>h-4 else sh(i,j,w,h)); c.r(x-16,78,1,10,'d'); c.r(x+15,78,1,10,'d')
+    rect(x-28,88,56,12,lambda i,j,w,h:'d' if j<3 else sh(i,j,w,h)); rect(x-25,99,50,114,sh)
+    for a,b,h in ((-14,106,9),(12,150,11),(-9,202,8),(16,118,7)): c.line(x+a,b,x+a+3,b+h//2,'d'); c.line(x+a+3,b+h//2,x+a+1,b+h,'d')
+    for yy in range(-21,22):      # 圓徽
+        for xx in range(-21,22):
+            d=math.hypot(xx,yy); v=(-xx*.6-yy*.8)/max(1,d)
+            if d<=20.4: c.p(x+xx,126+yy,'j' if d>19.3 else ('y' if v>.35 else 'g' if v>-.4 else 'q') if d>15.6 else 'j' if d>14.6 else 'b' if d>12.6 and v>0 else 'B')
+    c.st(DROP,x-6,114)
+    for i in range(-9,10): c.p(x+i,133+rnd(1.3*math.sin(i*.9)),'i'); c.p(x+i,136+rnd(1.3*math.sin(i*.9+1.4)),'i') if abs(i)<7 else None
+    for j in range(40):       # 切角的薄荷嵌板
+        w=11 if 4<=j<36 else 8; 
+        for i in range(-w-1,w+2): c.p(x+i,163+j,'s' if abs(i)==w+1 or j in (0,39) or abs(i)>8 and j in (4,35) else 'd' if j<4 or i<-w+2 else 'p' if j<7 else 'i')
     c.st('''
-......W......
-......W......
-.....WWi.....
-.....WWi.....
-....WWWii....
-....WWiiD....
-...WWWiiiD...
-..WWWiiiiDD..
-..WWiiiiiDD..
-.WWWiiiiiDDB.
-.WWiiiiiDDDB.
-.WWiWiiiDDBB.
-.WWiiiiDDDBB.
-..WiiiDDDBB..
-...iiDDDBB...
-.....DBBB....
-''',x-6,117)
-    c.r(x-12,154,25,48,'s'); c.r(x-11,155,23,46,'i'); c.r(x-11,155,23,3,'D'); c.r(x-11,155,3,46,'D'); c.r(x-11,199,23,2,'W'); c.r(x+10,158,2,42,'W')
-    for a,b in ((-12,154),(12,154),(-12,201),(12,201)): c.r(x+a-1,b-1,3,3,'w'); c.p(x+a,b,'s')
-    c.st('''
-........y........
-........y........
-........y........
-.......yyg.......
-.......yyg.......
-.......yyg.......
-......yyygg......
-.....yyyyggg.....
-...yyyyyygggjj...
-yyyyyyyyhggggjjjj
-...yyyyyygggjj...
-.....yyyyggj.....
-......yyggj......
-.......ygj.......
-.......ygj.......
-.......ygj.......
-........g........
-........j........
-........j........
-''',x-8,168)
-    c.torus(x,210,46,GO+'y',((1,0),(2,3),(2,4),(2,3),(2,2),(1,1),(0,0))); c.torus(x,217,48,ST,((1,4),(3,3),(4,3),(4,2),(3,1)))
-    for k in range(24): w=26+k*3//8; t=k; [c.p(x+i,222+k,ST[0] if abs(i)==w else ST[5 if i<-w*.45 else 4 if i<0 else 3 if i<w*.45 else 2 if i<w*.8 else 1]) for i in range(-w,w+1)]
-    c.torus(x,243,64,GO+'y',((0,0),(1,3),(1,4),(1,3),(1,2),(1,1),(0,0))); c.r(x-31,250,63,9,'s'); c.r(x-30,250,61,8,'i'); c.r(x-30,250,61,2,'D'); c.r(x+12,252,18,6,'D'); c.r(x-34,259,69,1,'W'); c.r(x-28,261,56,1,'i')
-for sg in (-1,1): big(X+sg*258)
-LF=S3(c='.'); BK,c=c,LF      # 藤葉自己一層，會搖
-# ── 藤蔓：葉子一片一片擺，垂下來的越往下越小
-def vine(x,y,n,seed,w=4):
-    rd=random.Random(seed)
+.......j.......
+.......j.......
+......jyj......
+......jyj......
+......jyj......
+.....jyyqj.....
+.....jyygj.....
+....jyyygqj....
+..jjyyyWggqjj..
+jyyyyyWWgggggqj
+..jjyyyWggqjj..
+....jyyggqj....
+.....jyggj.....
+.....jygqj.....
+......jgj......
+......jgj......
+......jqj......
+.......j.......
+.......j.......
+''',x-7,174)
+    gold(x-26,212,52,8)
+    for j in range(10):
+        w=22+j*7//10; [c.p(x+i,220+j,'s' if abs(i)==w else 'm' if i<-w*.55 else 'n' if i<w*.35 else 'W') for i in range(-w,w+1)]
+    rect(x-30,229,60,13,lambda i,j,w,h:'W' if j==1 else sh(i,j,w,h)); c.st('....s....\n...sds...\n.s.sds.s.\nsdsdddsds\n.s.sds.s.\n...sds...\n....s....'.replace('s','d').replace('ddddddddd','ddddddddd'),x-4,231)
+    gold(x-32,241,64,7); rect(x-32,248,64,10,lambda i,j,w,h:'i' if i>w*.72 else 'p' if j<3 or i>w*.3 else 'r'); c.r(x-36,258,72,1,'W')
+for x in (112,608): big(x)
+# ── 藤：大片的葉子（深綠描邊）、奶黃的花、一串一串垂下來
+def leafo(c,x,y,n,w,ang,b=0):
+    ca,sa=math.cos(ang),math.sin(ang); m=int(n)+2; S={}
+    for Y_ in range(rnd(y)-m,rnd(y)+m+1):
+        for X_ in range(rnd(x)-m,rnd(x)+m+1):
+            dx,dy=X_-x,Y_-y; s=(dx*ca+dy*sa)/n; q=-dx*sa+dy*ca
+            if 0<=s<=1:
+                hw=w/2*math.sin(math.pi*min(1,s**.75))**.8
+                if abs(q)<=hw: S[(X_,Y_)]=GR[max(1,min(3,(3 if (q*ca>0 if abs(ca)>.35 else q*(-sa)>0) else 2)-b))] if abs(q)>.5 or s>.8 else GR[max(1,2-b)]
+    for (X_,Y_) in S:
+        for i,j in ((1,0),(-1,0),(0,1),(0,-1)):
+            if (X_+i,Y_+j) not in S: c.p(X_+i,Y_+j,'z')
+    for (X_,Y_),q in S.items(): c.p(X_,Y_,q)
+BLOS='''
+..yyWy..
+.yyWWyy.
+yyWWWyyy
+yWWgWWyy
+yyWgyWyy
+.yyWyyy.
+..yyyy..
+'''
+LF=S3(c='.'); BK,c=c,LF
+def strand(x,y,n,sd):
     c.tag=1; c.grp+=1
-    for k in range(n): 
-        c.av=k*5; dx=round(math.sin(k*.9+seed)*w); vleaf(c,1 if k<n//2 else 2 if k<n-2 else 3,x+dx-4+(3 if k%2 else -3),y+k*5,GR,k%2==0)
-def garland(x0,x1,seed,y=72):
-    rd=random.Random(seed); x=x0; c.tag=2; c.grp+=1; c.av=0
-    while x<x1: vleaf(c,rd.choice((0,0,1)),x,y+rd.randint(-2,5),GR,rd.random()<.5); x+=rd.randint(5,8)
-    for x in range(x0+3,x1-4,13): flower(c,x+rd.randint(-2,2),y+rd.randint(-1,5),'h','w','g')
-for sg in (-1,1):
-    s=lambda a:X+sg*a-(0 if sg>0 else 8)
-    for a,n,k in ((52,3,1),(66,6,2),(80,9,3),(94,7,4),(108,4,5),(170,4,6),(184,7,7),(204,5,8),(222,8,9)): vine(s(a),80,n,k)
-    a,b=(X-124,X-46) if sg<0 else (X+42,X+118); garland(a,b,11+sg); a,b=(X-234,X-168) if sg<0 else (X+160,X+228); garland(a,b,17+sg)
-c=BK
-# ══ 地面：大理石步道、蓮花水渠 ══
-G=S3(c='.'); G.r(0,271,720,1,'s'); G.band(0,720,272,ST,(5,5)); 
-for k,x in enumerate(range(-90,820,46)):
-    for y in range(274,292):
-        f=lambda q:round(q+(q-360)*(y-274)*.022); a,b=f(x),f(x+46); t=(4,5,4,3,4,5,3)[k%7]
-        a2=round(x+(x-360)*(y+1-274)*.022); G.r(a,y,b-a,1,ST[t]); G.r(min(a,a2),y,max(1,abs(a2-a)),1,'d'); G.p(max(a,a2)+1,y,'h' if t<5 else 'l')
-        if y in (274,275): G.r(a+2,y,(b-a)//2,1,'h')
-for x,y,w in ((60,278,14),(200,284,20),(330,279,12),(470,285,18),(590,278,16)): G.line(x,y,x+w,y+3,'m'); G.line(x+w,y+3,x+w+5,y+2,'m')
-for x in range(720):
-    if G.at(x,283)!='.': G.p(x,283,'d'); G.p(x,284,'h')
-G.band(0,720,292,ST,(2,1,0,5,4,3,2,1,0)); G.r(0,301,720,13,'D'); G.r(0,301,720,2,'b'); G.r(0,303,720,1,'B')
+    for k in range(n):
+        c.av=k*8+4; a=x+math.sin(k*.9+sd)*1.2; [c.p(rnd(a)+i,y+k*8+j,'z' if i else 'f') for j in range(9) for i in (0,1)]
+        s=1 if (k+sd)%2 else -1; leafo(c,a+s*1.5,y+k*8+1,8.4,6.4,HP-s*1.12,0 if k%3 else 1); leafo(c,a-s*1.5,y+k*8+5,7.6,6,HP+s*1.12,1 if k%3==1 else 0)
+    c.av=n*8+4; leafo(c,x+math.sin(n*.9+sd)*1.2,y+n*8,10.5,7.6,HP)
+def garland(x0,x1,sd):
+    c.tag=2; c.grp+=1; c.av=0; rd=random.Random(sd); n=rnd((x1-x0)/6.2)
+    for lv in (1,0):
+        for k in range(n+1):
+            x=x0+(x1-x0)*k/n; leafo(c,x+rd.uniform(-1,1),72+rd.uniform(-2,2)+(2 if lv else 0),11 if lv else 10,9,HP+rd.uniform(-.9,.9)+(k/n-.5)*-.7,lv)
+    for k in range(rnd((x1-x0)/13)): c.st(BLOS,rnd(x0+3+k*13+rd.uniform(-2,2)),73+rnd(rd.uniform(-2,4)))
+for L_,G_ in ((((150,5,1),(173,3,2)),(144,190,3)),(((258,5,4),(283,4,5),(308,2,6)),(246,320,7)),(((411,2,8),(436,4,9),(461,5,10)),(400,474,11)),(((547,3,12),(570,5,13)),(530,576,14)),(((4,4,15),(30,3,16),(690,3,17),(714,4,18)),None)):
+    for x,n,sd in L_: strand(x,78,n,sd)
+    if G_: garland(*G_)
+garland(-4,40,19); garland(682,724,20); c=BK
+# ══ 地面：照 ground.png——斜斜反光的大理石、睡蓮水渠、金邊 ══
+G=S3(c='.'); G.r(0,271,720,1,'s')
+for k,x in enumerate(range(-70,800,58)):
+    for y in range(272,292):
+        o=(292-y)*.62*(1 if (k%3) else -.12); a,b=rnd(x+o),rnd(x+58+(292-y)*.62*(1 if ((k+1)%3) else -.12))
+        for xx in range(a,b):
+            v=(xx-x+(y-272)*.62)%40; G.p(xx,y,'s' if xx==a else 'W' if y==272 else 'W' if v<9 or 14<v<18 else 'm' if v>30 else 'P' if v>24 else 'w')
+G.r(0,292,720,1,'s'); G.r(0,293,720,4,'W'); G.r(0,297,720,2,'m'); G.r(0,299,720,1,'d'); G.r(0,300,720,1,'s'); G.r(0,301,720,13,'D'); G.r(0,301,720,2,'B')
 PAD='''
-.....zzzzzzzzz.....
-..zzzuuuuuLLLLzzz..
-.zuuuuLLLLzLLLLffz.
-zuuLLLLLLzzLLLfffffz
-zuLLLLLzzfzLLfffffz
-.zLLLffffffzffffffz.
-..zzfffffffffffzzz..
-....zzzzzzzzzzz.....
+......zzzzzzzzz......
+...zzzfLLLLLLfzzzz...
+.zzfLLLuuuLLLLLLffzz.
+zfLLLuuuuLLzzLLLLLffz
+zfLLLLuuLLLLzzLLLfffz
+.zffLLLLLLLLLLLLfffz.
+..zzzfffffffffffzzz..
+.....zzzzzzzzzzz.....
 '''
 LOT='''
-.......vv.......
-...v..vhhv..v...
-..vhv.vhhRv.vRv.
-..vhhvhhhRRvhRv.
-.vvhhhvhhRvhRRvv
-vhhvhhhvRvhRRvRRv
-vhhhvhhRRRRRvRRRv
-.vhhhvhRRRRvRRRv.
-..vvhhhRRRRRRvv..
-....vvvvvvvvv....
+.........v.........
+....v...vhv...v....
+...vhv.vhhhv.vhv...
+..vhhhvhhhhhvhhRv..
+v.vhhhhvhhhvhhhRv.v
+hvvhhhhhvhvhhhRRvvh
+vhhvhhhhhvhhhRRvRRv
+.vhhvhhhhyhhRRvRRv.
+..vhhhvhyyyhRvRRv..
+...vvRRRRRRRRRvv...
+.....vvvvvvvvv.....
 '''
-P.update(v='#c77f9b',R='#f6b6ca')
-for x,f in ((44,1),(132,0),(206,1),(300,0),(384,1),(470,0),(552,1),(640,0)): G.st(PAD,x,304); G.st(LOT,x+3,297) if f else None
-G.band(0,720,314,ST,(0,5,4,0)); G.band(0,720,318,GO+'y',(3,3,2,1,0)); G.r(0,323,720,1,'s')
-# ══ 教具：分數水盤 ══
-Q=O3(116,100); q=58
-def cyl(x,cx,rx,R,b=0):
-    u=(x+.5-cx)/rx; return R[max(1,min(5,(4 if u<-.8 else 5 if u<-.42 else 4 if u<-.05 else 3 if u<.38 else 2 if u<.74 else 1)+b))]
-for k in range(26): Q.el(q,54+k,54,17,lambda x,y:cyl(x,q,54,ST))
-for x in range(6,110):
-    yb=54+17*math.sqrt(max(0,1-((x+.5-q)/54)**2))
-    for j,t in ((3,0),(4,4),(5,3),(6,2)): Q.p(x,round(yb+j),ST[t] if j!=3 else 'd')
-    for j,t in ((20,0),(21,3),(22,3),(23,2),(24,1),(25,0)): Q.p(x,round(yb+j),(GO)[max(0,t-(1 if x>74 else 0))])
-    if (x-6)%13==0:
-        for j in range(8,19): Q.p(x,round(yb+j),'d')
-        for j in range(8,19): Q.p(x+1,round(yb+j),'h')
-Q.el(q,54,55,17.6,'s'); Q.el(q,53.6,54,17,lambda x,y:'h' if x<q-8 else 'l' if x<q+26 else 'w'); Q.el(q,54,48.5,14,'d'); Q.el(q,54.6,48,13.6,'b'); Q.tag=1; Q.el(q,56,47,12.6,'B'); Q.el(q,57,45,11.2,'D'); Q.tag=0
-for an in (30,150,90):          # 三條隔板 → 六等分
-    ca,sa=math.cos(math.radians(an)),math.sin(math.radians(an))
-    for s in range(-500,501):
-        t=s/500; x,y=q+48.5*t*ca,54+14*t*sa
-        if an==90: Q.r(round(x)-2,round(y)-2,5,3,'l'); Q.p(round(x)-2,round(y)-1,'h'); Q.p(round(x)+2,round(y)-1,'d')
-        else: Q.r(round(x),round(y)-3,1,1,'h'); Q.r(round(x),round(y)-2,1,2,'l'); Q.r(round(x),round(y),1,3,'m'); Q.r(round(x),round(y)+3,1,1,'d')
-Q.shaft(q,24,52,13,ST,4); Q.torus(q,34,13,GO+'y',((1,0),(2,3),(2,3),(1,1),(0,0))); Q.torus(q,48,16,ST,((1,4),(3,4),(4,3),(4,2),(3,0)))
-for k in range(12): Q.el(q,12+k*.9,23-k*1.65,6.6-k*.35,lambda x,y:cyl(x,q,23,ST))
-Q.el(q,11,24,6.8,'s'); Q.el(q,10.6,23,6.2,lambda x,y:'h' if x<q else 'l'); Q.el(q,11,20,4.6,'b'); Q.tag=2; Q.el(q,11.8,19,3.8,'D'); Q.tag=0
-Q.st(SHELL.replace('m','g').replace('d','q').replace('h','y').replace('l','h'),q-13,76)
-# ── 天空自己一層：雲慢慢飄過圓頂和窗外（左右接得起來）
-SK=S3(720,190,'c'); SK.r(0,158,720,32,'P')
-for n,x,b,m in (('團',206,60,0),('斜',300,84,0),('團',436,58,0),('團',330,18,0),('長',560,50,0),('雙峰',20,80,0),('團',120,22,0),('團',655,24,0), ('團',40,140,1),('長',150,128,1),('團',330,142,1),('團',420,126,1),('斜',500,150,1),('團',640,132,1)):
-    T=skc.C[n]; H=T.shape[0]; T=T[:,::-1] if x%4==0 else T
-    for yy in range(H):
-        for xx in range(T.shape[1]):
-            v=T[yy,xx]; y=b-H+yy
-            if v and (0<=y<62 if not m else 88<=y<158): SK.p((x+xx)%720,y,('hPP' if m else 'hPp')[min(3,v)-1])
-if __name__=='__main__': save2('water',c,G,Q,P,(228,241,250),.14,SK,LF)
+P.update(v='#d886a6',R='#f7b7cf',h='#ffeef5')
+for x,f in ((36,0),(66,1),(132,0),(206,0),(246,1),(316,0),(396,0),(428,1),(500,0),(566,0),(604,1),(676,0)): (G.st(PAD,x-1,304),G.st(LOT,x,297)) if f else G.st(PAD,x,303)
+G.r(0,314,720,1,'s'); G.r(0,315,720,1,'W'); G.r(0,316,720,1,'m'); G.r(0,317,720,1,'j'); G.r(0,318,720,1,'y'); G.r(0,319,720,2,'g'); G.r(0,321,720,1,'q'); G.r(0,322,720,1,'j'); G.r(0,323,720,1,'s')
+for x in range(20,720,86): G.r(x,317,1,6,'j')
+# ══ 教具：照 mid.png 的分數水盤——六等分的大圓盤、高腳小盤、貝殼 ══
+Q=O3(122,97); q=61
+def cy(x,rx,b=0): u=(x+.5-q)/rx; return 'mnwWwnmd'[max(0,min(7,(1 if u<-.86 else 2 if u<-.5 else 3 if u<-.14 else 4 if u<.30 else 5 if u<.62 else 6 if u<.86 else 7)+b))]
+for k in range(13): Q.el(q,57+k,59,24.5,lambda x,y: cy(x,59,0))
+for x in range(2,121):
+    yb=57+24.5*math.sqrt(max(0,1-((x+.5-q)/59)**2))
+    for j,t in ((1,'d'),(2,'W'),(9,'j'),(10,'y'),(11,'g'),(12,'q')): Q.p(x,rnd(yb+j),t)
+    if (x-4)%15==0: [Q.p(x,rnd(yb+j),'d') for j in (3,4,5,6,7,8)]
+Q.el(q,57,59,24.5,'d'); Q.el(q,56.6,58,23.7,lambda x,y:'W' if x<q+6 else 'w'); Q.el(q,57,52.6,20,'s'); Q.el(q,57.6,51.8,19.2,'b'); Q.tag=1; Q.el(q,59,50.8,17.6,lambda x,y:'B' if y<46 else 'D'); Q.tag=0
+def bar(an):          # 隔板：上面亮、前面有厚度
+    ca,sa=math.cos(an*D2R),math.sin(an*D2R)
+    for s in range(-700,701):
+        t=s/700; x,y=q+51.6*t*ca,57.6+19*t*sa
+        if an==90:
+            for i in range(-3,4): Q.p(rnd(x)+i,rnd(y)-2,'s' if abs(i)==3 else 'W' if i<1 else 'm')
+        else:
+            for j,t_ in enumerate('sWwwnds'): Q.p(rnd(x),rnd(y)-4+j,t_)
+for an in (30,150,90): bar(an)
+for w,y,h in ((9,51,5),(7,47,4)):          # 高腳
+    for j in range(h):
+        for i in range(-w,w+1): Q.p(q+i,y+j,'s' if abs(i)==w or j==h-1 else 'W' if i<-w*.2 else 'w' if i<w*.4 else 'm')
+for y in range(27,47):
+    w=3+(1 if y<30 or y>43 else 0)
+    for i in range(-w,w+1): Q.p(q+i,y,'s' if abs(i)==w else 'W' if i<0 else 'w' if i<2 else 'd')
+for j,(w,t) in enumerate(((5,'j'),(6,'y'),(6,'g'),(6,'q'),(5,'j'))): [Q.p(q+i,23+j,'j' if abs(i)==w else 'y' if t=='g' and i<-2 else t) for i in range(-w,w+1)]
+for y in range(8,24):          # 上面的小盤
+    h=20*math.sqrt(max(0,1-((y-8)/17)**2)); 
+    for x in range(rnd(q-h),rnd(q+h)+1): u=(x-q)/max(1,h); Q.p(x,y,'s' if x in (rnd(q-h),rnd(q+h)) else 'W' if -.6<u<-.2 else 'w' if u<.25 else 'n' if u<.6 else 'm')
+Q.el(q,8,21,5.4,'s'); Q.el(q,7.7,20,4.7,'W'); Q.el(q,8,16.6,3.5,'b'); Q.tag=2; Q.el(q,8.6,15.6,2.7,'D'); Q.tag=0
+for i,(dx,dy,r) in enumerate(((-15,3,3.2),(-19,0,2.2),(15,3,3.2),(19,0,2.2),(-11,8,2.4),(11,8,2.4))):      # 貝殼旁邊的金色捲花
+    for yy in range(-4,5):
+        for xx in range(-4,5):
+            d=math.hypot(xx,yy)
+            if d<=r+.4: Q.p(q+dx+xx,84+dy+yy,'j' if d>r-.5 else 'y' if xx+yy<0 else 'g')
+shell(q,93,16,19,Q,'jqdnwW')
+if __name__=='__main__':
+    # ── 天空自己一層：雲慢慢飄過圓頂和窗外（左右接得起來）
+    SK=S3(720,190,'c'); SK.r(0,34,720,26,'e'); SK.r(0,88,720,102,'e')
+    for x in range(720):
+        for y in range(28,40): SK.p(x,y,'c' if y<33+3*math.sin(x/360*math.pi*6)+2*math.sin(x/360*math.pi*14) else 'e')
+    # 積雲：一球一球手排，上半白、下半淡藍（(x, 往上幾格, 半寬, 半高)）
+    CU=dict(大=([(14,5,12,6),(30,10,13,10),(46,17,14,12),(62,13,14,12),(78,8,13,8),(92,4,10,5)],104,34),長=([(10,4,10,5),(24,8,11,8),(38,12,12,9),(52,9,11,8),(66,14,12,10),(82,10,12,8),(96,6,11,6),(110,3,9,4)],122,28),中=([(10,4,9,5),(22,9,11,9),(36,13,12,10),(50,8,11,8),(62,4,9,5)],74,26),小=([(8,3,8,4),(18,7,9,7),(29,5,9,6),(39,3,7,4)],48,17),薄=([(10,2,11,3),(26,4,12,4),(42,3,12,3),(56,2,9,2)],68,9))
+    for n,x,b,hi in (('中',206,34,0),('大',286,31,0),('長',352,56,0),('小',480,18,0),('中',470,40,0),('薄',392,14,0),('大',560,52,0),('小',664,30,0),('中',18,48,0),('小',96,26,0),('薄',150,18,0),('長',90,58,0),  ('小',20,122,1),('中',84,146,1),('小',176,118,1),('小',214,138,1),('中',330,130,1),('小',402,124,1),('小',470,144,1),('中',520,124,1),('小',606,138,1),('薄',640,112,1),('薄',270,112,1)):
+        L_,W_,H_=CU[n]; T=skc.cloud([(a,b_,c_,d_) for a,b_,c_,d_ in L_],W_,H_+8,H_+2,())
+        for yy in range(T.shape[0]):
+            for xx in range(T.shape[1]):
+                v=T[yy,xx]; y=b-T.shape[0]+yy+4
+                if v and (0<=y<62 if not hi else 88<=y<160): SK.p((x+xx)%720,y,'W' if v==1 or v==2 and yy<T.shape[0]*.52 else 'P')
+    save2('water',c,G,Q,P,(255,255,255),.05,SK,LF)
