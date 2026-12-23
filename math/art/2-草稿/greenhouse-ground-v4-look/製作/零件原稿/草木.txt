@@ -1,0 +1,78 @@
+# 磚上的小東西：雙葉苗、土堆、水晶、小花；埋在土裡的晶石
+@苗 圖
+.zzzz...zzzz.
+zllllz.zllffz
+zlllffzzlfffz
+.zffrfzfffrz.
+..zzzrfrzzz..
+....zlfrz....
+....zlfrz....
+.....zfz.....
+@苗矮 圖
+.zzz...zzz.
+zlllz.zllfz
+zllffzlfffz
+.zzfrfrrzz.
+...zlfrz...
+...zlfrz...
+....zfz....
+@土堆 48
+o9 _18 o27 _37
+o4 u9 o18 _22 o23 u27 o37 _42
+o2 u4 t19 u24 o42 _45
+o1 u2 t9 u13 t22 u27 t37 u39 o45 _47
+o0 u1 t4 u8 t14 u30 t34 u41 t44 o47 _48
+o0 t1 o47 _48
+o1 _47
+@晶叢 圖
+.......a.......
+......aUa......
+.....aUUba.....
+....aUUbbba....
+....aUbbbia....
+.aa.aUbbbia.aa.
+aUbaaUbbiiaaUba
+aUbiaUbbiiaUbia
+aUbiaUbbiiabbia
+.aaaaaaaaaaaaa.
+@單晶 圖
+....a....
+...aUa...
+..aUUba..
+.aUUUbba.
+aUUUbbbia
+aUbbbbiia
+aUbbbiiia
+aUbbbiiia
+.aaaaaaa.
+@綠石 圖
+....zzzz...
+..zz1U11z..
+.z11U1122z.
+z111122233z
+z112222333z
+.zzzzzzzzz.
+@小花 圖
+..zzz..
+.zwwwz.
+zwwewwz
+zwygwez
+zweeewz
+.zwwez.
+..zzz..
+@花葉 圖
+..zzz..zzz..
+.zllfzzllfz.
+zlllffzlfffz
+zlffrzzffrrz
+.zzzzzzzzzz.
+@晶石 圖
+..aaaaaa..
+.aUUUbbba.
+aUUUUbbbba
+abUUUbbbia
+abbbbiiiia
+.abbbiiia.
+..abbiia..
+...abia...
+....aa....

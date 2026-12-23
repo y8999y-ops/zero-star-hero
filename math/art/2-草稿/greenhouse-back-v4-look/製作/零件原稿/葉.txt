@@ -1,0 +1,63 @@
+# 攀在拱門上的葉子：跟 rosearch-v4-look 同一組（已通過）
+@葉大 圖
+.lll.llf.
+llllflllf
+llllfllff
+llllfllff
+zlllfllfr
+zlllflffr
+.zllflfrz
+..zlffrz.
+...zfrz..
+....z....
+@葉下 圖
+.ll.lf.
+lllfllf
+lllflff
+zllflfr
+zllfffr
+.zlffz.
+..zrz..
+@葉左 圖
+....lllfz
+..llllffr
+llllfffrz
+zlffffrz.
+..zzzzz..
+@葉右 圖
+zflll....
+llllllff.
+zlffffffr
+.zrfffrz.
+..zzzzz..
+@葉右上 圖
+.....llll
+..llllllf
+zllllffrz
+llfflfrz.
+zfffrrz..
+.zzzz....
+@葉左下 圖
+....llfz
+..llllff
+.lllffff
+zlllfffr
+zllfffrz
+lllffrz.
+lffrzz..
+zzz.....
+@葉右下 圖
+zllf....
+zllllf..
+zlllfff.
+.zllffff
+.zllffff
+..zlfffr
+...zffrr
+.....zzz
+@葉小 圖
+.llfz
+lllfr
+llffr
+zlfrz
+.zrz.

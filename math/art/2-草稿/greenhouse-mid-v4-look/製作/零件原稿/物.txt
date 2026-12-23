@@ -1,0 +1,308 @@
+# 溫室中景的石頭、金飾、水晶、果子。都是一列一列手寫
+@頂星 圖
+......k......
+.....kyk.....
+....kyygk....
+.kkkyyyggkkk.
+kyyyywyggggjk
+.kkkyygggkkk.
+....kyggk....
+.....kgk.....
+.....kgk.....
+@四角星 圖
+....y....
+....y....
+...ygg...
+yyyywgggj
+...ggj...
+....j....
+....j....
+# 金蓋：圓頂最上面
+@頂蓋 15
+k3 y4 g6 j9 k11 _12
+k1 y2 g6 j11 k13 _14
+k0 y1 g5 j11 k14 _15
+k0 g1 j10 k14 _15
+k0 _15
+# 圓亭主柱：角座、金箍、白、金箍、柱身在 4圓亭 裡
+@柱頭 13
+q1 _12
+q0 w1 e8 m10 q12 _13
+q0 w1 e8 m10 q12 _13
+q0 w1 e8 m10 q12 _13
+k0 _13
+k0 y1 g4 j10 k12 _13
+k0 y1 g4 j10 k12 _13
+k0 _13
+q1 w2 e7 m9 q11 _12
+q1 w2 e7 m9 q11 _12
+k0 _13
+k0 y1 g4 j10 k12 _13
+k0 _13
+# 細柱的金箍
+@細箍 9
+k0 _9
+k0 y1 g3 j6 k8 _9
+k0 _9
+# 欄杆的球頭柱（x 中心 4）
+@球柱 13
+q4 _9
+q3 w4 e7 q9 _10
+q2 w3 e7 m9 q10 _11
+q2 w3 e7 m9 q10 _11
+q2 w3 e7 m9 q10 _11
+q3 w4 e7 m8 q9 _10
+k1 _12
+k1 y2 g4 j9 k11 _12
+k1 _12
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q0 _13
+q0 w1 e7 m11 q12 _13
+q0 w1 e7 m11 q12 _13
+q0 e1 m10 q12 _13
+# 拱欄一段（9 寬）：洞裡看得到後面的樹叢
+@拱欄 圖
+wwwqqqqqw
+wmqqzzzqq
+wmqzzzzzq
+wmqzzzzzq
+wmqzzrzzq
+wmqrzrrzq
+wmqrrrrrq
+@藍板 27
+k0 _27
+k0 v1 k26 _27
+k0 a1 k26 _27
+k0 a1 k26 _27
+k0 a1 k26 _27
+k0 a1 k26 _27
+k0 a1 k26 _27
+k0 a1 k26 _27
+k0 _27
+@藍板小 19
+k0 _19
+k0 v1 k18 _19
+k0 a1 k18 _19
+k0 a1 k18 _19
+k0 a1 k18 _19
+k0 a1 k18 _19
+k0 a1 k18 _19
+k0 a1 k18 _19
+k0 _19
+# 水晶：左上是最亮的一面，右邊是背光面
+@晶高 13
+a6 _7
+a5 u6 a7 _8
+a4 u5 b7 a8 _9
+a3 u4 b7 a9 _10
+a2 u3 b7 a10 _11
+a1 u2 b7 a11 _12
+a0 u1 b7 i11 a12 _13
+a0 b1 u2 b6 i10 a12 _13
+a0 b1 u3 b6 i9 a12 _13
+a0 b1 u5 b6 i8 a12 _13
+a0 u1 b2 i7 a12 _13
+a0 u1 b2 i7 a12 _13
+a0 u1 b2 i7 a12 _13
+a0 u1 b2 i7 a12 _13
+a0 u1 b2 i7 a12 _13
+a0 u1 b2 i7 a12 _13
+a0 u1 b2 i7 a12 _13
+a0 u1 b2 i7 a12 _13
+a0 _13
+@晶斜 11
+a1 _3
+a0 u1 a3 _4
+a0 u1 b3 a4 _5
+a0 u1 b4 a6 _7
+a0 u1 b5 i6 a7 _8
+a0 b1 u3 b5 i6 a8 _9
+a1 u2 b3 i6 a9 _10
+a1 u2 b3 i7 a9 _10
+a2 u3 b4 i7 a10 _11
+a2 u3 b4 i8 a10 _11
+a3 u4 b5 i8 a10 _11
+a3 u4 b5 i8 a10 _11
+a4 _10
+@晶小 9
+a4 _5
+a3 u4 a5 _6
+a2 u3 b5 a6 _7
+a1 u2 b5 a7 _8
+a0 u1 b5 i7 a8 _9
+a0 b1 u2 b5 i6 a8 _9
+a0 u1 b2 i5 a8 _9
+a0 u1 b2 i5 a8 _9
+a0 u1 b2 i5 a8 _9
+a0 _9
+翻 晶斜右 晶斜
+翻 晶小右 晶小
+# 切開的果子：八瓣，線是果肉的筋
+@果 圖
+.....OOOOO.....
+...OOLLSMMOO...
+..OLLLLSMMMMO..
+.OLSLLLSMMMSMO.
+.OLLSLLSMMSMMO.
+OLLLLSLSMSMMMDO
+OLLLLLSSSMMMDDO
+OSSSSSSSSSSSSSO
+OLMMMMSSSMMDDDO
+OMMMMSMSDSDDDDO
+.OMMSMMSDDSDDO.
+.OMSMMMSDDDSDO.
+..OMMMMSDDDDO..
+...OOMMSDDOO...
+.....OOOOO.....
+翻 黃果 果 O=k,L=y,S=w,M=g,D=j
+翻 黃果 黃果
+翻 粉果 果 O=R,L=P,S=w,M=Q,D=Q
+翻 粉果 粉果
+翻 藍果 果 O=a,L=b,S=u,M=i,D=i
+翻 藍果 藍果
+# 果子上面的兩片葉和莖
+@果葉 圖
+.......zz.......
+.......rz.......
+...zzz.rz.zzz...
+.zzllfzrzllffzz.
+zlllfffrrlfffffz
+zllfffrzzffffrrz
+.zffrrzzzzffrzz.
+..zzzz....zzz...
+@小白花 圖
+...qqq...
+.qqwwwqq.
+qwwmwmwwq
+qwwyygwwq
+.qmygjmq.
+qwwgjjweq
+qwwmwmeeq
+.qqweeqq.
+...qqq...
+# 石盆
+@石盆 43
+k1 _42
+k0 y1 g8 j34 k42 _43
+k0 y1 g8 j34 k42 _43
+k1 g2 j30 k41 _42
+k2 _41
+q3 w4 e20 m32 q39 _40
+q3 w4 e21 m32 q39 _40
+q4 w5 e20 m31 q38 _39
+q4 w5 e19 m30 q38 _39
+q5 w6 e18 m29 q37 _38
+q6 w7 e17 m28 q36 _37
+q7 e9 m27 q35 _36
+q9 e11 m25 q33 _34
+q11 m13 s25 q31 _32
+k13 _30
+k13 y14 g17 j26 k29 _30
+k13 _30
+q14 w15 e19 m25 q28 _29
+q13 w14 e19 m26 q29 _30
+q11 w12 e19 m28 q31 _32
+q9 w10 e19 m30 q33 _34
+k8 _35
+k8 y9 g13 j29 k34 _35
+k8 _35
+q7 _36
+q7 w8 e20 m33 q35 _36
+q7 w8 e20 m33 q35 _36
+q7 e8 m30 q35 _36
+# 瀑布兩邊的石柱
+@瀑柱 13
+q0 _13
+q0 w1 e8 m10 q12 _13
+q0 e1 m9 q12 _13
+q1 _12
+k1 y2 g4 j9 k11 _12
+k1 _12
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q2 w3 e6 m9 q10 _11
+q1 w2 e6 m10 q11 _12
+q1 _12
+# 白拱兩邊的捲
+@捲 圖
+...qqqqq...
+..qwwwweq..
+.qwwqqqweq.
+.qwqq.qqwq.
+qwwq.qqqwq.
+qweq.qweeq.
+.qwwq.qqq..
+.qqwwqqq...
+..qqwwweqq.
+....qqwwweq
+......qqwwq
+@捲右 圖
+...qqqqq...
+..qwwwweq..
+.qwwqqqweq.
+.qwqq.qqeq.
+.qwqqq.qweq
+.qwweq.qweq
+..qqq.qweq.
+...qqqweqq.
+.qqwweeqq..
+qwweeqq....
+qweqq......
+@拱星 圖
+......k......
+.....kyk.....
+.....kgk.....
+....kyggk....
+.kkkyyggjkkk.
+kyyyyygggggjk
+.kkkgggjjkkk.
+....kggjk....
+.....kgk.....
+.....kjk.....
+......k......
+@金珠 圖
+..kkk..
+.kyygk.
+kywyggk
+kyygggk
+kyggjjk
+.kgjjk.
+..kkk..
+# 圓亭裡的大葉子
+@蕉葉 圖
+..............zzzzz...
+...........zzzllffz...
+.........zzlllffffz...
+........zlllffffrfz...
+.......zllfffffrffz...
+......zllffffrrfffz...
+.....zllfffrrfffrz....
+.....zllffrfffffrz....
+....zllffrfffffrz.....
+....zlffrffffrrz......
+....zlfrfffrrrz.......
+...zlfrffrrrzz........
+...zfrfrrrzz..........
+...zrrrrzz............
+..zrrzzz..............
+.zrz..................
+zrz...................
+翻 蕉葉左 蕉葉
