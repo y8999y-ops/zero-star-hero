@@ -104,15 +104,43 @@ export class Prop extends Grid {
   }
 }
 
-/** 火：一撮一撮火舌（位置、高矮手排），外紅→橘→黃→白；每一撮自己長高縮短、往上扭 */
-export function flame(g, x, y, w, h, t, seed, L, cols = "RrgyW") {
-  const S = [[1, 0.34, 1], [0.84, 0.29, 1], [0.62, 0.25, 0.82], [0.42, 0.21, 0.82], [0.24, 0.15, 0.6]];
-  const T = L.map(([a, q], n) => [a, h * q * (0.74 + 0.5 * noise(t * (2.6 + (n % 3) * 0.7) + n * 3.1, seed * 17 + n)), n * 1.7 + seed - t * (5.2 + (n % 4) * 0.6)]);
-  for (let s = 0; s < cols.length; s++) { const [k, ww, near] = S[s]; for (const [a, hq, ph] of T) { const Hh = hq * k; for (let j = 0; j <= Hh; j++) {
-    const u = j / Math.max(1, Hh), wd = Math.max(1, Math.round(w * ww * (1 - u) ** 0.75 * (u > 0.12 ? 1 : 0.8 + u * 1.6))), xx = x + a * w * 0.5 * near + Math.sin(u * 4.2 + ph) * Math.min(w * 0.055, 2.6) * u * 2, x0 = Math.round(xx - wd / 2), Y = Math.round(y - j);
-    if (Y >= -g.oy) g.run(x0, Y, wd, cols[s]);
-  } } }
+/** 火（2026-12-23 使用者：「應該是往上燒，你左右擺動得很怪」）：火紋整片直直往上捲，火舌從底下長出來、往上拉長、尖端斷開飄走；沒有左右擺。
+ *  w＝半寬、h＝高、lobes＝火舌 [[位置 -1～1, 高 0～1, 胖瘦]…]；cols＝由外到內的色，cuts＝每一層從多熱開始；sx、sy＝火紋的寬、長，v＝一秒往上跑幾格；base＝底部收窄成幾倍（收進杯子裡，肚子才鼓），round＝越小兩側越圓、外圈越厚，fine＝邊上小尖角多不多
+ *  火紋是兩層往相反方向斜的雜訊疊起來（交叉的地方是菱形，火舌的頂端才會尖），快慢不同所以形狀一直變；越高影響越大：底下是一整團、上面才分岔 */
+export function blaze(g, cx, by, t, seed, { w, h, lobes, cols, cuts = [0, 0.3, 0.56], sx = 9, sy = 20, v = 46, amp = 1.2, lean = 0.32, base = 0.9, round = 3, fine = 0.28 }) {
+  const X0 = Math.ceil(w * 1.12), N = X0 * 2 + 3, lim = 1 + amp * 0.6, M = Math.ceil(h * lim) + 3, o = seed * 37.7, a = t * v, b = a * 1.32, c = a * 1.16, belly = Math.max(2, h * 0.24), C = [...cols].map((k) => g.c[k.charCodeAt(0)]);
+  if (LV.length < N * M) LV = new Int8Array(N * M); else LV.fill(0, 0, N * M); if (ROW.length < N) { ROW = new Float32Array(N); TALL = new Float32Array(N); SIDE = new Float32Array(N); } const L = LV, S = ROW;
+  for (let i = 0; i < N; i++) { const u = (i - X0 - 1) / w; let E = 0; for (const [p, k, s] of lobes) E = Math.max(E, k * Math.exp(-(Math.abs((u - p) / s) ** 1.6))); TALL[i] = E * h; SIDE[i] = Math.abs(u) ** round; }
+  for (let y = 0; y < M - 2; y++) {          // 一排一排算：同一排的火紋只要左右補間
+    const Y = y - a, Z = y - b, wide = y < belly ? (base + (1 - base) * Math.sqrt(1 - (1 - y / belly) ** 2)) ** -round : 1; S.fill(0, 0, N);
+    weave(S, N, (Y * lean - X0 - 1) / sx + o, sx, Y / sy + o, (1 - fine) * 0.55); weave(S, N, (-Z * lean - X0 - 1) / (sx * 0.8) - o, sx * 0.8, Z / (sy * 0.8) - o, (1 - fine) * 0.45); weave(S, N, (-X0 - 1) / (sx * 0.42) + o * 2, sx * 0.42, (y - c) / (sy * 0.62), fine);
+    for (let i = 1, r = (y + 1) * N; i < N - 1; i++) { const E = TALL[i], q = y / E; if (E < 1.5 || q > lim) continue; const I = 1 - q - SIDE[i] * wide + amp * (S[i] - 0.5) * Math.min(1.25, 0.16 + q * 1.15); let k = 0; while (k < cuts.length && I > cuts[k]) k++; L[r + i] = k; }
+  }
+  tidy(L, N, M, cuts.length, Math.max(3, (w * h) / 170));
+  for (let y = 1; y < M - 1; y++) for (let x = 1; x < N - 1; x++) { const k = L[y * N + x]; if (k) { const i = g.i(cx + x - X0 - 1, by - y + 1); if (i >= 0) g.buf[i] = C[k - 1]; } }
 }
+/** 一排平滑的雜訊（0～1），加進 out；亂數先存成一張表，不用每次重算 */
+const TAB = Float32Array.from({ length: 16384 }, (_, i) => hash(i & 127, (i >> 7) + 900));
+function weave(out, n, x, sx, y, amp) {
+  const j = Math.floor(y), b = y - j, v = b * b * (3 - 2 * b), j0 = (j & 127) << 7, j1 = ((j + 1) & 127) << 7, at = (i) => TAB[(i & 127) + j0] * (1 - v) + TAB[(i & 127) + j1] * v, d = 1 / sx;
+  let i = Math.floor(x), a = x - i, l = at(i), r = at(i + 1); for (let k = 0; k < n; k++) { out[k] += amp * (l + (r - l) * a * a * (3 - 2 * a)); a += d; while (a >= 1) { a -= 1; i++; l = r; r = at(i + 1); } }
+}
+/** 清掉零碎：每一層太小的孤島併回外面一層、包在裡面的小洞補起來（最外層的孤島是飄走的火苗，留著大一點的）。
+ *  每一排切成一段一段（裡面、外面），上下碰到的同一種就連成一塊，再看整塊多大 */
+function tidy(L, N, M, top, min) {
+  const root = (i) => { while (UP[i] !== i) i = UP[i] = UP[UP[i]]; return i; };
+  for (let k = top; k > 0; k--) {
+    let n = 0, p = 0, q = 0;
+    for (let y = 0; y < M; y++) {
+      const o = y * N, r = n; for (let x = 0; x < N; ) { const s = L[o + x] >= k; let e = x + 1; while (e < N && L[o + e] >= k === s) e++; A0[n] = o + x; A1[n] = o + e; IN[n] = s ? 1 : 0; UP[n] = n; SZ[n] = e - x; OP[n] = x === 0 || e === N || y === M - 1 ? 1 : 0; n++; x = e; }
+      for (let a = p, b = r; a < q && b < n; ) { if (IN[a] === IN[b]) { const u = root(a), v = root(b); if (u !== v) { UP[v] = u; SZ[u] += SZ[v]; OP[u] |= OP[v]; } } const d = A1[a] + N - A1[b]; if (d <= 0) a++; if (d >= 0) b++; }
+      p = r; q = n;
+    }
+    for (let i = 0; i < n; i++) { const u = root(i); if (IN[i] ? SZ[u] < (k === 1 ? min * 0.5 : min) : !OP[u] && SZ[u] < min * 4) L.fill(IN[i] ? k - 1 : k, A0[i], A1[i]); }
+  }
+}
+let LV = new Int8Array(0), ROW = new Float32Array(0), TALL = ROW, SIDE = ROW;
+const [A0, A1, IN, UP, SZ, OP] = Array.from({ length: 6 }, () => new Int32Array(24000));
 
 /** 往下流的水：每一欄自己的亮度、快慢、亮條；fall＝{ x, y0, y1, w, seed } */
 export function waterfall({ x, y0, y1, w, seed }) {
