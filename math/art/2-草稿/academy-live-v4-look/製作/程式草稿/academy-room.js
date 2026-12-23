@@ -1,8 +1,8 @@
 // 五座學院的室內（2026-12-23）：點進學院，左邊是那座學院裡面，主角站在代表它的教具旁邊；右邊的練習清單不變。
-//   圖在 assets/academy/<學院>/（照 art/1-參考原圖/battle/academy-* 重畫）：
+//   圖在 assets/academy/<學院>/（照 art/1-參考原圖/battle/academy-* 逐一量過再重畫，2026-12-23 使用者：「開始逐一檢查重畫」→「全部通過」）：
 //     back 720×324 室內（左右接得起來，中心在正中間）、ground 720×324 前面的地面（上面透明）、prop 教具（腳底貼地）、mask 每一格是什麼材質、有的還有 sky 天空和 leaf 葉子層
 //   2026-12-23 使用者：「場景不夠精緻，多給 50% 大小，重畫」→ 1 格＝舞台的 2/3 格（舞台＝畫面高 / 216），跟主角的像素差不多細
-//   2026-12-23 使用者：「讓室內動起來」→ 火、水、雪、葉子、星象儀……由 fx/academy/ 一格一格畫，每樣東西的快慢和時刻都不同；大動作一次一個，中間休息幾秒。
+//   2026-12-23 使用者：「讓室內動起來」→ 火、水、雪、葉子、星象儀……由 fx/academy/ 一格一格畫，每樣東西的快慢和時刻都不同；大動作一次一個，中間休息幾秒。火一定往上燒，不左右擺。
 //     「減少動畫」時只畫一張。手機太吃力就自動改成一秒畫 7 次。
 //   主角用戰鬥時的大小（HERO_K）
 import { css } from "./inject-css.js";
@@ -22,7 +22,7 @@ css("academy-room", `
 const FLOOR = 191;                                          // 主角、教具的腳底在舞台第幾列（舞台 216 列高）
 const BASE = { fire: "#a4606a", water: "#8fdde4", ice: "#b0b5ec", forest: "#604a34", thunder: "#2c338f" };
 const IMG = {};
-const load = (a) => (IMG[a] ??= Promise.all(ROOMS[a].art.map(async (n) => { const im = new Image(); im.src = new URL(`../assets/academy-live/${a}/${n}.png`, import.meta.url).href; await im.decode(); return [n, im]; })).then(Object.fromEntries).catch(() => { delete IMG[a]; return null; }));
+const load = (a) => (IMG[a] ??= Promise.all(ROOMS[a].art.map(async (n) => { const im = new Image(); im.src = new URL(`../assets/academy/${a}/${n}.png`, import.meta.url).href; await im.decode(); return [n, im]; })).then(Object.fromEntries).catch(() => { delete IMG[a]; return null; }));
 
 /** 先把五座的圖載好（大廳閒下來的時候） */
 export const academyArt = () => Promise.all(Object.keys(BASE).map(load));

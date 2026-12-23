@@ -203,7 +203,7 @@ export function hubScene(game, { from } = {}) {
   const arrowR = el("button.hubarrow.r", { "aria-label": "往右看", onclick: () => smoothScroll(pan.scrollLeft + app.clientWidth * 0.6, 500) }, "▶");
   const root = el("div.screen.hubscr", {}, sky, far, haze, pan, arrowL, arrowR, hud, label);
   show(root);
-  setTimeout(() => { if (root.isConnected) academyArt(); }, 2500);          // 五座學院的室內（共約 230 KB）：大廳畫好、閒下來再載
+  setTimeout(() => { if (root.isConnected) academyArt(); }, 2500);          // 五座學院的室內（共約 330 KB）：大廳畫好、閒下來再載
   shopArt();                     // 商店、換裝室的圖先載好（約 10 KB），第一次進去才不會閃一下
 
   // ── 擺東西（位置都用「格」，換成 CSS 像素在 layout()） ──
