@@ -6,7 +6,7 @@ import { writeSave, resetSave } from "../save.js";
 import { GAME_URL, isApp, APP } from "../platform.js";
 import { applySettings } from "../settings.js";
 import { sfx } from "../audio.js";
-import { slideIn } from "../motion.js";
+import { slideIn, reduced, sysReduced } from "../motion.js";
 import { confirmBox } from "../confirm.js";
 
 /** 設定的一列一列（設定頁、戰鬥中的「選項」共用）。onChange：改了之後要做的事（戰鬥要馬上套到畫面） */
@@ -16,12 +16,16 @@ export function settingRows(save, onChange = null) {
   const toggle = (label, key, note) => el("label.set-row", {},
     el("span.set-label", {}, label, note ? el("small", {}, note) : null),
     el("input.switch", { type: "checkbox", checked: !!st[key], onchange: (e) => { st[key] = e.target.checked; commit(); sfx("click"); } }));
-  const choice = (label, key, options) => {
-    const box = el("div.seg");
-    const draw = () => box.replaceChildren(...options.map(([v, t]) =>
-      el(`button.btn.small${st[key] === v ? ".on" : ""}`, { onclick: () => { st[key] = v; commit(); sfx("click"); draw(); } }, t)));
+  // now：現在是哪一個（平常就是存檔裡那個）；note：名稱下面的小字，沒有就空著
+  const choice = (label, key, options, { now = () => st[key], note = () => "" } = {}) => {
+    const box = el("div.seg"), small = el("small");
+    const draw = () => {
+      small.textContent = note();
+      box.replaceChildren(...options.map(([v, t]) =>
+        el(`button.btn.small${now() === v ? ".on" : ""}`, { onclick: () => { st[key] = v; commit(); sfx("click"); draw(); } }, t)));
+    };
     draw();
-    return el("div.set-row", {}, el("span.set-label", {}, label), box);
+    return el("div.set-row", {}, el("span.set-label", {}, label, small), box);
   };
   const slider = (label, key) => {
     const val = el("span.val", {}, `${st[key]}`);
@@ -51,7 +55,9 @@ export function settingsScene(game, { from = "title" } = {}) {
     ["sound", "聲音", () => [slider("音樂音量", "music"), slider("音效音量", "sfx"), toggle("全部靜音", "mute")]],
     ["game", "遊戲", () => [choice("數學變魔法演出", "magic", [["full", "完整"], ["short", "簡短"]]), toggle("戰鬥文字放大", "bigText"), toggle("自動朗讀題目", "voice")]],
     ["control", "操作", () => [toggle("左手模式", "lefty", "答案按鈕左右對調")]],
-    ["screen", "畫面", () => [toggle("畫面晃動", "shake"), choice("閃光效果", "flash", [["full", "開"], ["soft", "減弱"]]), choice("介面動畫", "motion", [["full", "完整"], ["less", "減少"]]),
+    ["screen", "畫面", () => [toggle("畫面晃動", "shake"), choice("閃光效果", "flash", [["full", "開"], ["soft", "減弱"]]),
+      // 沒選過的人照裝置系統的「減少動態效果」：亮著的是現在真正生效的那一個
+      choice("介面動畫", "motion", [["on", "完整"], ["less", "減少"]], { now: () => (reduced() ? "less" : "on"), note: () => (s.settings.motion === "auto" && sysReduced() ? "照你裝置的「減少動態效果」" : "") }),
       // 全螢幕：Windows 軟體用軟體自己的切換；Android App 本來就全螢幕（不顯示）；網頁用瀏覽器全螢幕
       APP?.toggleFullscreen ? row("全螢幕", null, el("button.btn.small", { onclick: () => { sfx("click"); APP.toggleFullscreen(); } }, "切換全螢幕"))
         : isApp ? null : row("全螢幕", null, el("button.btn.small", { onclick: () => { sfx("click"); enterFullscreen(); } }, "進入全螢幕"))]],

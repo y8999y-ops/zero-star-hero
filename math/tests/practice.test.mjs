@@ -55,6 +55,16 @@ test("存檔：寫入再讀回一樣；新加的欄位會補上預設值", () =>
   resetSave();
 });
 
+test("介面動畫：沒選過的人照裝置系統；舊存檔寫死的「完整」不算選過；自己選的留著", async () => {
+  const { migrateSave, freshSave } = await import("../src/save.js");
+  const motion = (settings) => migrateSave({ ver: 3, settings }).settings.motion;
+  assert.equal(freshSave().settings.motion, "auto");
+  assert.equal(motion({}), "auto");
+  assert.equal(motion({ motion: "full" }), "auto", "2026-12-23 以前的 full 是寫死的預設");
+  assert.equal(motion({ motion: "less" }), "less");
+  assert.equal(motion({ motion: "on" }), "on");
+});
+
 test("存檔版本升級：第 1 版 → 最新版（訓練星星合併、限時設定拿掉、欄位補齊）", async () => {
   const { migrateSave, SAVE_VERSION } = await import("../src/save.js");
   const old = { ver: 1, lv: 5, coins: 40, practice: { "frac-0": 1, "frac-1": 3, "dec-1": 2, "mul-0": 2 }, settings: { timer: true, timerEase: "loose", music: 30 }, branches: { frac: { recent: [], best: 3 } } };

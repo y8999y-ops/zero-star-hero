@@ -1,18 +1,20 @@
 // 介面動態（2026-11-30 使用者選 B「魔法書打開」＋動態 UI 全做）：
 //   彈窗開關動畫、統一的提示（從上面滑下來）、數字跑動、升級慶祝、「減少動畫」設定。
-//   減少動畫：設定「畫面 → 介面動畫：減少」或系統設定「減少動態效果」→ <html class="reducemo">，
+//   減少動畫：玩家在設定選「畫面 → 介面動畫：減少」；沒選過的人照裝置系統的「減少動態效果」（2026-12-23 使用者：「修它」）→ <html class="reducemo">，
 //   CSS 的介面動畫都寫在 html:not(.reducemo) 底下；JS 的動畫先問 reduced()。
 import { el } from "./ui.js";
 import { uiFx } from "./ui-fx.js";
 import { levelGlow } from "../fx/ui/reward-fx.js";
 
-let pref = null;                       // "full" / "less"（存檔設定）；還沒讀到存檔前看系統設定
-const sysReduce = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
-export const reduced = () => (pref ? pref === "less" : sysReduce());
-export function setMotion(v) {
-  pref = v === "less" ? "less" : v === "full" ? "full" : null;
-  document.documentElement.classList.toggle("reducemo", reduced());
-}
+let pref = null;                       // 玩家自己選的："on" 完整、"less" 減少；null＝沒選過（或還沒讀到存檔），照裝置系統
+const sys = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)"); } catch { return null; } })();
+/** 裝置系統開了「減少動態效果」 */
+export const sysReduced = () => !!sys?.matches;
+export const reduced = () => (pref ? pref === "less" : sysReduced());
+const mark = () => document.documentElement.classList.toggle("reducemo", reduced());
+/** v＝存檔的 settings.motion（auto／on／less） */
+export function setMotion(v) { pref = v === "on" || v === "less" ? v : null; mark(); }
+try { sys?.addEventListener("change", mark); } catch {}          // 玩到一半去系統改設定，回來就照新的（太舊的瀏覽器沒有這個：下次打開才生效）
 
 // ── 彈窗關掉時縮小淡出：遊戲裡關彈窗都是 back.remove()，這裡統一接手 ──
 //   關的那一刻 class 就換掉（cloudback → cloudghost），程式再找 .cloudback 已經找不到，點擊也穿過去；動畫完才真的拿掉

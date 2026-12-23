@@ -3,6 +3,7 @@
 // 會測：標題頁、開場動畫按跳過到選人、主線第 1 關打完到結算、學院訓練打完、王戰打完、QR Code、登入彈窗。
 // 戰鬥畫面有兩種畫法：平常這個測試關掉顯示卡，測的是備用畫法；GPU=1 npm run test:e2e 用顯示卡跑，測的是新特效那張畫布（src/battle/glview.js，2026-12-23）。
 // ATTR=water 用別的屬性打（新特效每做好一個屬性都跑一次）。
+// REDUCE=1 當作手機開了「減少動態效果」跑一遍（2026-12-23 起遊戲會照著少動，兩種都要能玩）。
 // ONLY=王戰,主線 只跑名字裡有這些字的項目。不要同時跑兩份完整的：「版本更新」那項會打包到同一個 dist/，兩份會互搶。
 // 需要電腦上有 Chrome 或 Edge（GitHub 的測試機有 Chrome）。找不到時設環境變數 CHROME=瀏覽器路徑。
 
@@ -70,6 +71,8 @@ await send("Runtime.enable"); await send("Page.enable");
 // 隱私權政策的同意視窗：測試一律當作同意過（網址有 gate 的那一項才真的測同意視窗）
 await send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__testAgree = !location.search.includes('gate')" });
 await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
+const phoneReduce = (on) => send("Emulation.setEmulatedMedia", { features: on ? [{ name: "prefers-reduced-motion", value: "reduce" }] : [] });
+await phoneReduce(!!process.env.REDUCE);
 
 // 3. 測試
 let failed = 0;
@@ -106,7 +109,8 @@ await check("第一次使用：要讀完隱私權政策才能按同意", async (
   await waitFor("!!document.querySelector('.privgate iframe')");
   const okBtn = "[...document.querySelectorAll('.privgate .btn')].find((b) => b.textContent === '同意')";
   assert(await js(`${okBtn}.disabled`), "還沒讀完就能按同意");
-  await waitFor("!!document.querySelector('.privgate iframe').contentDocument?.body?.scrollHeight");
+  // 一開始視窗裡是空白頁：要等政策真的載進來再捲，不然電腦忙的時候會捲到空白頁、一直等不到「同意」（2026-12-23）
+  await waitFor("(() => { const d = document.querySelector('.privgate iframe').contentDocument; return !!d && d.URL.includes('privacy') && d.readyState === 'complete'; })()");
   await js("(() => { const w = document.querySelector('.privgate iframe').contentWindow; w.scrollTo(0, 1e6); w.dispatchEvent(new Event('scroll')); return 1; })()");
   await waitFor(`!${okBtn}.disabled`, 5);
   await js(`${okBtn}.click(); 1`);
@@ -124,13 +128,37 @@ await check("標題頁打得開、有開始按鈕和 QR Code", async () => {
 });
 
 await check("手機開了「減少動態效果」：標題頁打得開、不會跳出錯視窗", async () => {
-  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await phoneReduce(true);
   try {
     await open();
     await sleep(1500);
     assert(await js("matchMedia('(prefers-reduced-motion: reduce)').matches"), "沒有模擬到減少動態效果");
     assert(!(await js("document.body.innerText.includes('出了一點問題')")), "跳出了出錯視窗");
-  } finally { await send("Emulation.setEmulatedMedia", { features: [] }); }
+  } finally { await phoneReduce(!!process.env.REDUCE); }
+});
+
+await check("手機開了「減少動態效果」：進遊戲後照著少動（舊存檔也是）；自己在設定選「完整」就照玩家選的", async () => {
+  const less = "document.documentElement.classList.contains('reducemo')";
+  const row = "[...document.querySelectorAll('.set-row')].find((r) => r.textContent.includes('介面動畫'))";
+  const tab = "[...document.querySelectorAll('.settabs .ui-tab')].find((b) => b.textContent === '畫面')";
+  const lit = async () => { await js("window.__game.go('settings', { from: 'title' }); 1"); await waitFor(`!!${tab}`, 5); await js(`${tab}.click(); 1`); await waitFor(`!!${row}?.querySelector('.btn.on')`, 5); return js(`${row}.querySelector('.btn.on').textContent`); };
+  const pick = (t) => js(`[...${row}.querySelectorAll('.btn')].find((b) => b.textContent === '${t}').click(); 1`);
+  const setSave = (v) => js(`import('/math/src/save.js').then((m) => { localStorage.clear(); window.__game.save.settings.motion = '${v}'; m.writeSave(window.__game.save, { silent: true }); return 1; })`);
+  try {
+    await phoneReduce(false); await open(); await setSave("full"); await open();
+    assert(!(await js(less)), "手機沒開，畫面卻變少動");
+    await phoneReduce(true); await sleep(200);
+    assert(await js(less), "玩到一半手機打開設定，遊戲沒有跟著改");
+    await open(); await sleep(300);
+    assert(await js(less), "舊存檔把手機的設定蓋掉了");
+    assert((await lit()) === "減少", "設定頁亮的不是「減少」");
+    await pick("完整");
+    assert(!(await js(less)), "玩家選了「完整」卻還是少動");
+    await open(); await sleep(300);
+    assert(!(await js(less)) && (await lit()) === "完整", "重新打開後，玩家選的「完整」不見了");
+    await phoneReduce(false); await pick("減少"); await open(); await sleep(300);
+    assert((await js(less)) && (await lit()) === "減少", "手機沒開，但玩家選了「減少」，要照玩家選的");
+  } finally { await js("localStorage.clear(); 1"); await phoneReduce(!!process.env.REDUCE); await open(); }
 });
 
 await check("QR Code 彈窗：有圖、有網址、能關掉", async () => {
