@@ -40,7 +40,7 @@ try {
   fs.mkdirSync(out, { recursive: true }); const want = list.split(",").map(Number), last = Math.max(...want); let k = 0;
   const shot = async (n) => { const r = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(path.join(out, String(n).padStart(2, "0") + ".png"), Buffer.from(r.result.data, "base64")); };
   if (want.includes(0)) await shot(0);
-  await js(`(() => { const s = window.__stage, T = ${Number(env.TIER ?? 1)}; window.hit = null; const p = ${env.ULT ? "s.ultimate(3)" : `s.cast(T, 3, 'big', ${env.SUB ? `'${env.SUB}'` : "null"})`}; p.then(() => { window.hit = 1; s.popNumber('48', 3); const m = s.monster; if (m && ${!env.BOSS}) { m.hp = Math.max(${env.KILL ? 0 : 20}, m.hp - 60); s.damage(60, T >= 3 ? 'crit' : 'hit', T + 1); ${env.KILL ? "s.purify();" : "s.flinch();"} } }); return 1; })()`);
+  await js(`(() => { const s = window.__stage, T = ${Number(env.TIER ?? 1)}; window.hit = null; const p = ${env.ULT ? `s.ultimate(3, ${env.SUB ? `'${env.SUB}'` : "null"})` : `s.cast(T, 3, 'big', ${env.SUB ? `'${env.SUB}'` : "null"})`}; p.then(() => { window.hit = 1; s.popNumber('48', 3); const m = s.monster; if (m && ${!env.BOSS}) { m.hp = Math.max(${env.KILL ? 0 : 20}, m.hp - 60); s.damage(60, T >= 3 ? 'crit' : 'hit', T + 1); ${env.KILL ? "s.purify();" : "s.flinch();"} } }); return 1; })()`);
   for (let n = 1; n <= last; n++) { await js("go1(); 1"); if (want.includes(n)) { await shot(n); k++; } }
   console.log(`${k} 張，打中 ${await js("window.__stage.lastHit")} 秒，畫法：${await js("window.__stage.view ? '顯示卡' : '一般'")}`); if (errs.length) console.log("主控台：", errs.join("\n")); bye(0);
 } catch (e) { console.error(e.message, "\n", errs.join("\n")); bye(1); }
