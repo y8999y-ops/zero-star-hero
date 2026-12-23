@@ -128,6 +128,27 @@ test("主角的新動作（還沒接進遊戲）：每一格都乾淨、16 色�
   }
 });
 
+test("主角的新換裝（還沒接進遊戲）：每一件單穿＋隨機搭配，三個方向和各種動作都乾淨、16 色以內、不碰畫布邊；套裝光點不蓋到角色", async () => {
+  const { heroCel } = await import("../fx/hero-cel.js"), { WEAR, SETS } = await import("../src/wear.js");
+  let seed = 7; const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n;
+  const wear = (o) => ({ ...(o.hat ? { hat: { shape: o.hat.shape, color: o.hat.color } } : {}), ...(o.robe ? { robe: { color: o.robe.color, pattern: o.robe.pattern } } : {}), ...(o.cape ? { cape: { color: o.cape.color } } : {}), ...(o.wand ? { wand: o.wand.kind } : {}), ...(o.acc ? { acc: o.acc.kind } : {}) });
+  const list = Object.entries(WEAR).flatMap(([k, L]) => L.map((x) => wear({ [k]: x })));
+  while (list.length < 60) list.push(wear(Object.fromEntries(Object.entries(WEAR).map(([k, L]) => [k, L[rnd(L.length + 1)]]))));
+  const plain = {}, SHOW = [["side", "idle", 3], ["side", "cast", 0], ["side", "hurt", 0], ["side", "win", 5], ["front", "idle", 15], ["back", "walk", 4]];
+  for (const [i, w] of list.entries()) for (const look of ["girl", "boy"]) for (const [view, pose, n] of SHOW) {
+    const f = heroCel(look, view, pose, (n + 0.01) / 12, "#ff7a2f", w), what = `${look} ${view} ${pose} ${JSON.stringify(w)}`;
+    assert.ok(f.colors <= 16, `${what} ${f.colors} 色`); clean(f, what);
+    let edge = 0; for (let x = 0; x < f.w; x++) if (f.px[x] || f.px[(f.h - 1) * f.w + x]) edge++; for (let y = 0; y < f.h; y++) if (f.px[y * f.w] || f.px[y * f.w + f.w - 1]) edge++;
+    assert.equal(edge, 0, `${what} 碰到畫布邊緣`);
+    const base = (plain[`${look}${view}${pose}`] ??= heroCel(look, view, pose, (n + 0.01) / 12, "#ff7a2f").px.join());
+    if (i < 25 && view === "side" && pose === "idle") assert.notEqual(f.px.join(), base, `${what} 穿上要看得出來`);
+  }
+  for (const st of SETS) {
+    const w = wear(Object.fromEntries(Object.entries(st.pieces).map(([k, id]) => [k, WEAR[k].find((x) => x.id === id)]))), a = heroCel("girl", "front", "idle", 0, "#8a7cff", w), b = heroCel("girl", "front", "idle", 0, "#8a7cff", { ...w, spark: st.spark });
+    let added = 0; a.px.forEach((v, i) => { if (v) assert.equal(b.px[i], v); else if (b.px[i]) added++; }); assert.ok(added > 0, `${st.name} 看得到光點`);
+  }
+});
+
 test("頁頁：四個樣子 × 四種表情，每一格都乾淨、16 色以內；上下飄 1 秒接得起來", async () => {
   const { pagepageFrame } = await import("../fx/pagepage.js");
   for (let form = 0; form < 4; form++) {

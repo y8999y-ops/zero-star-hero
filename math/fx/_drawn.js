@@ -66,11 +66,11 @@ export class Cel {
   /** 放一層（或好幾層）。dx、dy：整塊搬；
    *  row(y) → [這一排往右移幾格, 拿原本的哪一排]；col(x) → [拿原本的哪一欄, 這一欄往下移幾格]（一排、一欄只算一次，比 from 快很多）；
    *  from(x, y) → [原本的 x, 原本的 y]：兩個方向都要動的才用；
-   *  ink(代號, 原本的 x, 原本的 y) → 新的代號：只換這一層的顏色（水晶閃一下、裂紋一亮一暗） */
-  put(names, { dx = 0, dy = 0, row = null, col = null, from = null, only = null, ink = null } = {}) {
+   *  ink(代號, 原本的 x, 原本的 y) → 新的代號：只換這一層的顏色（水晶閃一下、裂紋一亮一暗）；art：從另一張圖拿圖層（主角的換裝） */
+  put(names, { dx = 0, dy = 0, row = null, col = null, from = null, only = null, ink = null, art = this.D } = {}) {
     for (const n of [].concat(names)) {
-      const L = this.D.set.get(n);
-      if (!L) throw new Error(`沒有圖層 ${n}（有：${this.D.names.join("、")}）`);
+      const L = art.set.get(n);
+      if (!L) throw new Error(`沒有圖層 ${n}（有：${art.names.join("、")}）`);
       // 只走這一層自己的範圍；會壓扁、搖擺的往外多走 24 格（動作最多移這麼多）
       const { W, H, l, t, g } = this, m = from || row || col ? 24 : 0, X0 = Math.max(-l, L.x + dx - m), X1 = Math.min(W - l, L.x + L.w + dx + m), Y0 = Math.max(-t, L.y + dy - m), Y1 = Math.min(H - t, L.y + L.h + dy + m);
       const { cells, w, h, x: lx, y: ly } = L;
@@ -172,7 +172,7 @@ export class Cel {
     }
     const px = new Uint32Array(W * H), used = new Set(), rgb = over ? E.rgb.slice() : E.rgb;
     if (over) for (const [k, v] of Object.entries(over)) rgb[k.charCodeAt(0)] = u32(v);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = a[(y + 1) * w + x + 1]; if (c !== T) { px[y * W + x] = rgb[c]; used.add(c); } }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = a[(y + 1) * w + x + 1]; if (c !== T) { px[y * W + x] = rgb[c]; used.add(rgb[c]); } }
     return { w: W, h: H, ox: ox + this.l, oy: oy + this.t, px, colors: used.size, k: D.k };
   }
 }
