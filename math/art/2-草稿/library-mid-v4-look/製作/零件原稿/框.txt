@@ -1,0 +1,9 @@
+# 最外面那一圈都是線（這個檔最後讀）
+框 弓梁 q=x,p=x,o=x
+框 燈座 y=k,g=k,j=k
+框 大晶 u=a,b=a,i=a
+框 中晶 u=a,b=a,i=a
+框 渾天環 y=k,g=k,j=k
+框 斜環 y=k,g=k,j=k
+框 金球 y=k,g=k,j=k,w=k
+框 飛書 w=k,e=k,d=v,c=v,a=v

@@ -1500,7 +1500,7 @@ html:not(.reducemo) .areaunit.next .areatag { animation: atagbob .8s ease-in-out
 .qstack.tapread .bubble:active, .qstack.tapread .word:active { filter: brightness(.94); }
 .sealboard .sbtitle { cursor: pointer; }
 .btn.leave { min-height: 44px; min-width: 60px; font-size: 15px; opacity: 1; top: max(4px, env(safe-area-inset-top)); }
-.prog { margin-right: 76px; font-size: 16px; font-weight: 800; text-shadow: 0 1px 0 #000, 0 0 4px #000; }
+.prog { margin-right: 76px; padding: 1px 9px; border-radius: 999px; background: rgba(23, 18, 42, .62); font-size: 16px; font-weight: 800; text-shadow: 0 1px 0 #000, 0 0 4px #000; }      /* 深色底：背景是白柱子、天空時數字也看得清楚（2026-12-23） */
 
 /* 結算：背景是剛剛打的地方；標題是緞帶；一張書頁 */
 .screen.result.result2 { position: relative; display: flex; align-items: center; justify-content: center; padding: 10px; height: 100%; min-height: 0; overflow: hidden; }

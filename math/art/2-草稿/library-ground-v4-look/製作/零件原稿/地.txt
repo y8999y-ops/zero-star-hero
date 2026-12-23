@@ -1,0 +1,123 @@
+# 木地板（138 寬，y=2～7）、地板前緣（138 寬，y=22～28）、樑格（69 寬，y=29～83）、地毯花紋、掉在地上的紙和書
+@地板 138
+x0 _138
+q0 _138
+p0 q5 p19 o34 p35 q48 p66 o80 p81 q90 p104 o126 p127 _138
+p0 q2 p24 o34 p35 q42 p70 o80 p81 q86 p110 o126 p127 q132 _138
+p0 q9 p15 o34 p35 q46 p58 o80 p81 q95 p101 o126 p127 _138
+o0 _138
+@前緣 138
+x0 _138
+q0 o37 x38 q39 o91 x92 q93 o137 _138
+q0 p14 q22 o37 x38 q39 p60 q72 o91 x92 q93 p110 q120 o137 _138
+p0 o37 x38 q39 p40 o91 x92 q93 p94 o137 _138
+p0 o36 x38 q39 p40 o90 x92 q93 p94 o136 _138
+o0 x38 o39 x92 o93 _138
+x0 _138
+@樑格 69
+x0 _69
+x0 q1 p2 o7 x8 q9 p10 x19 q59 p60 _69
+x0 q1 p2 o7 x8 p9 o17 x18 q60 p61 _69
+x0 q1 p2 o7 x8 p9 o16 x17 q61 p62 _69
+x0 q1 p2 o7 x8 p9 o15 x16 q62 p63 _69
+x0 q1 p2 o7 x8 p9 o14 x15 q63 p64 _69
+x0 q1 p2 o7 x8 p9 o13 x14 q64 p65 _69
+x0 q1 p2 o7 x8 p9 o12 x13 q65 p66 _69
+x0 q1 p2 o7 x8 p9 o11 x12 q66 p67 _69
+x0 q1 p2 o7 x8 o9 x11 o20 x58 q67 o68 _69
+x0 q1 p2 o7 x8 o9 x10 o18 x20 o58 x60 _69
+x0 q1 p2 o7 x8 o17 x18 o60 x61 _69
+x0 q1 p2 o7 x8 o16 x17 o61 x62 _69
+x0 q1 p2 o7 x8 o15 x16 o62 x63 _69
+x0 q1 p2 o7 x8 o14 x15 o63 x64 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x65 _69
+x0 q1 p2 o7 x8 _69
+x0 _69
+q0 _69
+p0 _69
+p0 _69
+o0 _69
+x0 _69
+x0 q1 p2 o7 x8 _69
+x0 q1 p2 o7 x8 _69
+x0 q1 p2 o7 x8 o17 x61 _69
+x0 q1 p2 o7 x8 o16 x17 o61 x62 _69
+x0 q1 p2 o7 x8 o15 x16 o62 x63 _69
+x0 q1 p2 o7 x8 o14 x15 o63 x64 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+x0 q1 p2 o7 x8 o13 x14 o64 x65 _69
+@毯星 圖
+.......y.......
+......yyg......
+...yyyyyyggg...
+yyyyyyyygggggjj
+...yyyyggggj...
+......ygj......
+.......j.......
+@卷紋 圖
+...ggggg...............ggggg...
+.ggg...ggg...........ggg...ggg.
+ggg.....ggg.........ggg.....ggg
+gg...gg..ggg.......ggg..gg...gg
+gg..ggg...ggg.....ggg...ggg..gg
+jgg..g.....gggg.gggg.....g..ggj
+.jgggj.......jjjjj.......jgggj.
+@落紙 24
+v10 _15
+v7 w10 v15 _18
+v4 w7 v18 _21
+v1 w4 v21 _24
+v0 w1 e19 v22 _24
+v1 w3 e15 v20 _23
+v3 w6 e12 v17 _20
+v6 e9 v14 _17
+v9 _14
+翻 落紙乙 落紙
+@落書 28
+v5 _24
+v4 d5 c8 v24 _25
+v3 d4 g7 y10 g18 j21 c22 v25 _26
+v2 d3 g6 c7 y13 g15 c16 g22 c23 v26 _27
+v1 d2 c4 g5 c6 g23 c24 a25 v27 _28
+v1 _28
+v1 d2 c3 v5 w6 e24 v26 _27
+v1 c2 v5 e6 w10 e22 v26 _27
+v1 c2 a4 v5 e6 v26 _27
+v1 c2 a9 v27 _28
+v2 _27
+@四角星 圖
+.....k.....
+....kyk....
+....kgk....
+...kygjk...
+.kkyygggkk.
+kyyyyggggjk
+.kkygggjkk.
+...kggjk...
+....kgk....
+....kjk....
+.....k.....

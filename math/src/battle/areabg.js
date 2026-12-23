@@ -2,7 +2,7 @@
 //   PIXEL 裡的區域＝逐格重畫的像素（2026-12-22 使用者：五區背景也要重畫，一區一區換）：
 //     back 480×216、mid 左右可以一直接下去、ground 84 格高（從 y＝132 畫到畫面底），1 像素＝舞台 1 格，放大不平滑
 //   其他區域＝AI 原圖（art/2-草稿/hd/make_hd.py）：back.jpg 1152×648，mid、ground 是舞台的 3 倍大
-const PIXEL = new Set(["garden"]);
+const PIXEL = new Set(["garden", "library"]);
 
 export const isPixelArea = (area) => PIXEL.has(area);
 /** 一格是幾個圖上的像素 */
