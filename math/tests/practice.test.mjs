@@ -55,7 +55,7 @@ test("存檔：寫入再讀回一樣；新加的欄位會補上預設值", () =>
   resetSave();
 });
 
-test("介面動畫：沒選過的人照裝置系統；舊存檔寫死的「完整」不算選過；自己選的留著", async () => {
+test("介面動畫、畫面晃動：沒選過的人照裝置系統；舊存檔寫死的預設不算選過；自己選的留著", async () => {
   const { migrateSave, freshSave } = await import("../src/save.js");
   const motion = (settings) => migrateSave({ ver: 3, settings }).settings.motion;
   assert.equal(freshSave().settings.motion, "auto");
@@ -63,6 +63,12 @@ test("介面動畫：沒選過的人照裝置系統；舊存檔寫死的「完�
   assert.equal(motion({ motion: "full" }), "auto", "2026-12-23 以前的 full 是寫死的預設");
   assert.equal(motion({ motion: "less" }), "less");
   assert.equal(motion({ motion: "on" }), "on");
+  const shake = (settings) => migrateSave({ ver: 3, settings }).settings.shake;
+  assert.equal(freshSave().settings.shake, "auto");
+  assert.equal(shake({}), "auto");
+  assert.equal(shake({ shake: true }), "auto", "2026-12-23 以前的 true 是寫死的預設");
+  assert.equal(shake({ shake: false }), false);
+  assert.equal(shake({ shake: "on" }), "on");
 });
 
 test("存檔版本升級：第 1 版 → 最新版（訓練星星合併、限時設定拿掉、欄位補齊）", async () => {

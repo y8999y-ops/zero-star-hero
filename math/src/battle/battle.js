@@ -1,6 +1,7 @@
 // 一關的流程（企劃書 7.2～7.5）：出題 → 答題 → 施法或受傷 → 下一隻；王有護盾；結束時結算星星與成長。
 
 import { settingRows } from "../scenes/settings.js";
+import { fxPrefs } from "../fx-prefs.js";
 import { daily } from "../world/island-life.js";
 import { el, show, floatText, wait, mathText } from "../ui.js";
 import { Stage, fitWidth } from "./stage.js";
@@ -90,8 +91,8 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   function battleOptions() {
     if (document.querySelector("#app .cloudback")) return;
     sfx("click");
-    const { toggle, choice, slider } = settingRows(s, (st) => {
-      stage.opt = { shake: st.shake !== false, softFlash: st.flash === "soft", shortMagic: st.magic === "short" };   // 馬上套到戰鬥畫面
+    const { toggle, choice, slider, shakeRow } = settingRows(s, (st) => {
+      stage.opt = { shake: fxPrefs.shake, softFlash: st.flash === "soft", shortMagic: st.magic === "short" };   // 馬上套到戰鬥畫面
     });
     const close = () => { sfx("click"); back.remove(); };
     let step = 0;
@@ -106,7 +107,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
         slider("音樂音量", "music"), slider("音效音量", "sfx"), toggle("全部靜音", "mute"),
         choice("數學變魔法演出", "magic", [["full", "完整"], ["short", "簡短"]]),
         toggle("戰鬥文字放大", "bigText"), toggle("自動朗讀題目", "voice"),
-        toggle("畫面晃動", "shake"), choice("閃光效果", "flash", [["full", "開"], ["soft", "減弱"]])),
+        shakeRow(), choice("閃光效果", "flash", [["full", "開"], ["soft", "減弱"]])),
       el("div.bquit", {}, el("small", {}, "退出後，這一關的進度不會保存"), el("div.cloudbtns", {}, el("button.btn.gold", { onclick: close }, "繼續戰鬥"), quit))));
     document.querySelector("#app").append(back);
   }
@@ -125,7 +126,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
   show(wrap);
   const app = document.querySelector("#app");
   const viewW = fitWidth(app.clientWidth / app.clientHeight);          // 戰鬥畫面的寬度跟著螢幕比例
-  const stage = new Stage(canvas, gradeId, s.look, s.attr, s.settings, { ...(AC ? { area: AC.area, kinds: [AC.monster] } : {}), ...(chal ? { area: "clock", kinds: ["ink", "flower", "pages", "bat", "tick", "bug", "shade"] } : {}), pageForm: pagePageLevel(s), crystalLv: magicLevel(s.lv), pet: tut ? null : (() => { const P = petsOf(s), p = P.active && P.have[P.active]; return p ? { id: P.active, form: formOf(p.lv) } : null; })() });
+  const stage = new Stage(canvas, gradeId, s.look, s.attr, { ...s.settings, shake: fxPrefs.shake }, { ...(AC ? { area: AC.area, kinds: [AC.monster] } : {}), ...(chal ? { area: "clock", kinds: ["ink", "flower", "pages", "bat", "tick", "bug", "shade"] } : {}), pageForm: pagePageLevel(s), crystalLv: magicLevel(s.lv), pet: tut ? null : (() => { const P = petsOf(s), p = P.active && P.have[P.active]; return p ? { id: P.active, form: formOf(p.lv) } : null; })() });
   onReady?.();   // 戰鬥畫面準備好了（轉場可以打開）
   window.__stage = stage;   // 開發用：在主控台操作戰鬥畫面
   // 這一區的王已經打倒過＝已經恢復色彩；還沒的話是被墨水弄灰的樣子

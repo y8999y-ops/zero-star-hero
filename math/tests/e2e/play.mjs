@@ -87,7 +87,8 @@ async function check(name, fn) {
   } catch (e) { failed++; console.log(`✖ ${name}\n    ${e.message}`); }
 }
 const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
-const waitFor = async (expr, sec = 30) => { for (let i = 0; i < sec * 5; i++) { if (await js(expr)) return true; await sleep(200); } throw new Error(`等不到：${expr}`); };
+// 剛換網頁時畫面還沒長出來，讀不到東西會丟錯：當作「還沒好」繼續等，最後真的等不到再把錯誤寫出來（2026-12-23）
+const waitFor = async (expr, sec = 30) => { let err = ""; for (let i = 0; i < sec * 5; i++) { try { if (await js(expr)) return true; err = ""; } catch (e) { err = `（${e.message.split("\n")[0]}）`; } await sleep(200); } throw new Error(`等不到：${expr}${err}`); };
 const open = async (q = "") => { await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/math/?mute${q}` }); await waitFor("!!window.__game && !!document.querySelector('#app > .screen:not(.boot)')", 20); };
 // 按標題頁的「登入」：還沒連上伺服器時這顆鈕是停用的，要等到能按（GitHub 的測試機慢的時候，太早按會沒有反應，2026-12-23）
 const tapLogin = async () => { await waitFor("!!document.querySelector('.titleacct:not(:disabled)')", 20); await js("document.querySelector('.titleacct').click()"); };
@@ -142,8 +143,9 @@ await check("手機開了「減少動態效果」：進遊戲後照著少動（�
   const row = "[...document.querySelectorAll('.set-row')].find((r) => r.textContent.includes('介面動畫'))";
   const tab = "[...document.querySelectorAll('.settabs .ui-tab')].find((b) => b.textContent === '畫面')";
   const lit = async () => { await js("window.__game.go('settings', { from: 'title' }); 1"); await waitFor(`!!${tab}`, 5); await js(`${tab}.click(); 1`); await waitFor(`!!${row}?.querySelector('.btn.on')`, 5); return js(`${row}.querySelector('.btn.on').textContent`); };
+  const sway = "[...document.querySelectorAll('.set-row')].find((r) => r.textContent.includes('畫面晃動')).querySelector('input')";
   const pick = (t) => js(`[...${row}.querySelectorAll('.btn')].find((b) => b.textContent === '${t}').click(); 1`);
-  const setSave = (v) => js(`import('/math/src/save.js').then((m) => { localStorage.clear(); window.__game.save.settings.motion = '${v}'; m.writeSave(window.__game.save, { silent: true }); return 1; })`);
+  const setSave = (v) => js(`import('/math/src/save.js').then((m) => { localStorage.clear(); Object.assign(window.__game.save.settings, { motion: '${v}', shake: true }); m.writeSave(window.__game.save, { silent: true }); return 1; })`);
   try {
     await phoneReduce(false); await open(); await setSave("full"); await open();
     assert(!(await js(less)), "手機沒開，畫面卻變少動");
@@ -152,10 +154,13 @@ await check("手機開了「減少動態效果」：進遊戲後照著少動（�
     await open(); await sleep(300);
     assert(await js(less), "舊存檔把手機的設定蓋掉了");
     assert((await lit()) === "減少", "設定頁亮的不是「減少」");
+    assert(!(await js(`${sway}.checked`)), "「畫面晃動」沒有跟著關掉");
+    await js(`${sway}.click(); 1`);
     await pick("完整");
     assert(!(await js(less)), "玩家選了「完整」卻還是少動");
     await open(); await sleep(300);
     assert(!(await js(less)) && (await lit()) === "完整", "重新打開後，玩家選的「完整」不見了");
+    assert(await js(`${sway}.checked`), "重新打開後，玩家打開的「畫面晃動」不見了");
     await phoneReduce(false); await pick("減少"); await open(); await sleep(300);
     assert((await js(less)) && (await lit()) === "減少", "手機沒開，但玩家選了「減少」，要照玩家選的");
   } finally { await js("localStorage.clear(); 1"); await phoneReduce(!!process.env.REDUCE); await open(); }
@@ -216,6 +221,25 @@ await check("學院訓練（四年級、5 題）打完到結算", async () => {
   await js("window.__game.go('battle', { grade: 'g1', mode: 'practice', practice: { academy: 'ice', branch: 'div', level: 0, count: 5 } }); 1");
   await waitFor("!!document.querySelector('.battle')", 20);   // 第一次遇到某種怪物會先有頁頁的對話（PLAY 會點掉）
   assert((await js(PLAY)) === "result", "沒有打到結算");
+});
+
+await check("手機開了「減少動態效果」：戰鬥畫面不晃；自己打開「畫面晃動」才會晃", async () => {
+  // 真的打一場，記下畫面最多移幾格（兩種畫法都量）
+  const play = async (shake) => {
+    await open(); await js(SAVE());
+    await js(`import('/math/src/settings.js').then((m) => { window.__game.save.settings.shake = '${shake}'; m.applySettings(window.__game.save.settings); return 1; })`);
+    await js("import('/math/src/battle/stage.js').then(({ Stage: { prototype: P } }) => { window.__sway = 0; for (const [n, k] of [['drawView', 4], ['drawPlain', 2]]) { const f = P[n]; P[n] = function (...a) { window.__sway = Math.max(window.__sway, Math.abs(a[k]), Math.abs(a[k + 1])); return f.apply(this, a); }; } return 1; })");
+    await js("window.__game.go('battle', { grade: 'g1', mode: 'practice', practice: { academy: 'ice', branch: 'div', level: 0, count: 5 } }); 1");
+    await waitFor("!!document.querySelector('.battle')", 20);
+    assert((await js(PLAY)) === "result", "沒有打到結算");
+    return js("window.__sway");
+  };
+  try {
+    await phoneReduce(true);
+    const quiet = await play("auto"), chosen = await play("on");
+    assert(quiet === 0, `畫面還是會晃（最多 ${quiet} 格）`);
+    assert(chosen > 0, "玩家打開了「畫面晃動」，畫面卻不晃");
+  } finally { await phoneReduce(!!process.env.REDUCE); }
 });
 
 await check("王戰打完到結算、題目不會晃也不會被遮", async () => {

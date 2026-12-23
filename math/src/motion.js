@@ -4,17 +4,15 @@
 //   CSS 的介面動畫都寫在 html:not(.reducemo) 底下；JS 的動畫先問 reduced()。
 import { el } from "./ui.js";
 import { uiFx } from "./ui-fx.js";
+import { sysReduced, onSysReduced } from "./fx-prefs.js";
 import { levelGlow } from "../fx/ui/reward-fx.js";
 
 let pref = null;                       // 玩家自己選的："on" 完整、"less" 減少；null＝沒選過（或還沒讀到存檔），照裝置系統
-const sys = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)"); } catch { return null; } })();
-/** 裝置系統開了「減少動態效果」 */
-export const sysReduced = () => !!sys?.matches;
 export const reduced = () => (pref ? pref === "less" : sysReduced());
 const mark = () => document.documentElement.classList.toggle("reducemo", reduced());
 /** v＝存檔的 settings.motion（auto／on／less） */
 export function setMotion(v) { pref = v === "on" || v === "less" ? v : null; mark(); }
-try { sys?.addEventListener("change", mark); } catch {}          // 玩到一半去系統改設定，回來就照新的（太舊的瀏覽器沒有這個：下次打開才生效）
+onSysReduced(mark);                    // 玩到一半去系統改設定，回來就照新的
 
 // ── 彈窗關掉時縮小淡出：遊戲裡關彈窗都是 back.remove()，這裡統一接手 ──
 //   關的那一刻 class 就換掉（cloudback → cloudghost），程式再找 .cloudback 已經找不到，點擊也穿過去；動畫完才真的拿掉

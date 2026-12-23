@@ -217,7 +217,7 @@ html.reducemo .bchip { display: none; }
 .set-group { background: var(--panel); border: 2px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
 .set-group h3 { margin: 0; font-size: 15px; color: var(--gold); }
 .set-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 10px; min-height: 36px; }
-.set-label { display: flex; flex-direction: column; font-size: 15px; min-width: 0; }
+.set-label { display: flex; flex-direction: column; font-size: 15px; min-width: 0; text-align: left; }
 .set-label small { color: var(--dim); font-size: 11px; }
 .seg { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 .seg .btn.on { background: var(--gold); color: #2a1b05; border-bottom-color: var(--gold-d); font-weight: 700; }

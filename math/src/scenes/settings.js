@@ -6,17 +6,20 @@ import { writeSave, resetSave } from "../save.js";
 import { GAME_URL, isApp, APP } from "../platform.js";
 import { applySettings } from "../settings.js";
 import { sfx } from "../audio.js";
-import { slideIn, reduced, sysReduced } from "../motion.js";
+import { slideIn, reduced } from "../motion.js";
+import { fxPrefs, sysReduced } from "../fx-prefs.js";
 import { confirmBox } from "../confirm.js";
 
 /** 設定的一列一列（設定頁、戰鬥中的「選項」共用）。onChange：改了之後要做的事（戰鬥要馬上套到畫面） */
 export function settingRows(save, onChange = null) {
   const st = save.settings;
   const commit = () => { writeSave(save); applySettings(st); onChange?.(st); };
-  const toggle = (label, key, note) => el("label.set-row", {},
-    el("span.set-label", {}, label, note ? el("small", {}, note) : null),
-    el("input.switch", { type: "checkbox", checked: !!st[key], onchange: (e) => { st[key] = e.target.checked; commit(); sfx("click"); } }));
-  // now：現在是哪一個（平常就是存檔裡那個）；note：名稱下面的小字，沒有就空著
+  // now：現在是哪一個（平常就是存檔裡那個）；note：名稱下面的小字，沒有就空著；on：打開時存什麼
+  const toggle = (label, key, { now = () => !!st[key], note = () => "", on = true } = {}) => {
+    const small = el("small", {}, note());
+    return el("label.set-row", {}, el("span.set-label", {}, label, small),
+      el("input.switch", { type: "checkbox", checked: now(), onchange: (e) => { st[key] = e.target.checked ? on : false; commit(); sfx("click"); small.textContent = note(); } }));
+  };
   const choice = (label, key, options, { now = () => st[key], note = () => "" } = {}) => {
     const box = el("div.seg"), small = el("small");
     const draw = () => {
@@ -32,12 +35,16 @@ export function settingRows(save, onChange = null) {
     return el("label.set-row", {}, el("span.set-label", {}, label),
       el("span.slider", {}, el("input", { type: "range", min: 0, max: 100, step: 10, value: st[key], oninput: (e) => { st[key] = Number(e.target.value); val.textContent = e.target.value; commit(); }, onchange: () => sfx("click") }), val));
   };
-  return { toggle, choice, slider };
+  // 這兩個沒選過的人照裝置系統的「減少動態效果」：亮著的是現在真正生效的那一個（2026-12-23）
+  const bySys = (key) => () => (st[key] === "auto" && sysReduced() ? "照你裝置的「減少動態效果」" : "");
+  const shakeRow = () => toggle("畫面晃動", "shake", { now: () => fxPrefs.shake, note: bySys("shake"), on: "on" });
+  const motionRow = () => choice("介面動畫", "motion", [["on", "完整"], ["less", "減少"]], { now: () => (reduced() ? "less" : "on"), note: bySys("motion") });
+  return { toggle, choice, slider, shakeRow, motionRow };
 }
 
 export function settingsScene(game, { from = "title" } = {}) {
   const s = game.save;
-  const { toggle, choice, slider } = settingRows(s);
+  const { toggle, choice, slider, shakeRow, motionRow } = settingRows(s);
 
   let clearStep = 0;
   const clearBtn = el("button.btn.red", { onclick: async () => {
@@ -54,10 +61,8 @@ export function settingsScene(game, { from = "title" } = {}) {
   const TABS = [
     ["sound", "聲音", () => [slider("音樂音量", "music"), slider("音效音量", "sfx"), toggle("全部靜音", "mute")]],
     ["game", "遊戲", () => [choice("數學變魔法演出", "magic", [["full", "完整"], ["short", "簡短"]]), toggle("戰鬥文字放大", "bigText"), toggle("自動朗讀題目", "voice")]],
-    ["control", "操作", () => [toggle("左手模式", "lefty", "答案按鈕左右對調")]],
-    ["screen", "畫面", () => [toggle("畫面晃動", "shake"), choice("閃光效果", "flash", [["full", "開"], ["soft", "減弱"]]),
-      // 沒選過的人照裝置系統的「減少動態效果」：亮著的是現在真正生效的那一個
-      choice("介面動畫", "motion", [["on", "完整"], ["less", "減少"]], { now: () => (reduced() ? "less" : "on"), note: () => (s.settings.motion === "auto" && sysReduced() ? "照你裝置的「減少動態效果」" : "") }),
+    ["control", "操作", () => [toggle("左手模式", "lefty", { note: () => "答案按鈕左右對調" })]],
+    ["screen", "畫面", () => [shakeRow(), choice("閃光效果", "flash", [["full", "開"], ["soft", "減弱"]]), motionRow(),
       // 全螢幕：Windows 軟體用軟體自己的切換；Android App 本來就全螢幕（不顯示）；網頁用瀏覽器全螢幕
       APP?.toggleFullscreen ? row("全螢幕", null, el("button.btn.small", { onclick: () => { sfx("click"); APP.toggleFullscreen(); } }, "切換全螢幕"))
         : isApp ? null : row("全螢幕", null, el("button.btn.small", { onclick: () => { sfx("click"); enterFullscreen(); } }, "進入全螢幕"))]],
