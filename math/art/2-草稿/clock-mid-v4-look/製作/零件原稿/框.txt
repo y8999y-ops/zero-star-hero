@@ -1,0 +1,7 @@
+# 最外面一圈都是線（這個檔最後讀）
+框 水管 y=k,g=k,j=k,J=k,w=k
+框 閥 y=k,g=k,j=k,J=k,w=k
+框 擺錘大 y=k,g=k,j=k,J=k,w=k
+框 擺錘小 y=k,g=k,j=k,J=k,w=k
+框 晶墜 u=h,b=h,i=h,y=k,g=k,j=k
+框 晶座 u=h,b=h,i=h,y=k,g=k,j=k

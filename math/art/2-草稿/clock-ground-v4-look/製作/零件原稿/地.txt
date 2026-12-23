@@ -1,0 +1,114 @@
+# 金板、刻度盤、空磚、小齒窗、牆磚、支架
+@鉚釘 圖
+.y.
+ygj
+.J.
+@金板 12
+k0 y1 g10 k11 _12
+k0 y1 g9 j10 k11 _12
+k0 y1 g2 j10 k11 _12
+k0 y1 g2 j10 k11 _12
+k0 y1 g2 j10 k11 _12
+k0 y1 g2 j10 k11 _12
+k0 y1 g2 j10 k11 _12
+k0 y1 g2 j10 k11 _12
+k0 y1 g2 j10 k11 _12
+k0 y1 g2 j10 k11 _12
+k0 y1 g2 j10 k11 _12
+k0 y1 g2 j9 k11 _12
+k0 g1 j3 k11 _12
+@刻度盤 74
+R0 Q1 R13 P14 R59 Q60 R73 _74
+R0 Q1 R14 P15 R58 Q59 R73 _74
+R0 Q1 R15 P16 R57 Q58 R73 _74
+R0 Q1 R16 P17 R56 Q57 R73 _74
+R0 Q1 R17 P18 R55 Q56 R73 _74
+R0 Q1 R18 P20 R53 Q55 R73 _74
+R0 Q1 R20 P21 R52 Q53 R73 _74
+R0 Q1 R21 P23 R50 Q52 R73 _74
+R0 Q1 R23 P25 R48 Q50 R73 _74
+R0 Q1 R25 P28 R45 Q48 R73 _74
+R0 Q1 R28 P31 R42 Q45 R73 _74
+R0 Q1 R31 Q42 R73 _74
+R0 Q1 R73 _74
+@刻度 圖
+.RR
+RRR
+RR.
+翻 刻度乙 刻度
+@空磚 26
+R0 P1 Q25 _26
+R0 P1 Q23 R25 _26
+R0 P1 Q24 R25 _26
+R0 P1 Q24 R25 _26
+R0 P1 Q24 R25 _26
+R0 P1 Q24 R25 _26
+R0 P1 Q24 R25 _26
+R0 P1 Q24 R25 _26
+R0 P1 Q24 R25 _26
+R0 P1 Q24 R25 _26
+R0 P1 Q23 R25 _26
+R0 P1 Q3 R25 _26
+R0 Q1 R25 _26
+@空磚寬 28
+R0 P1 Q27 _28
+R0 P1 Q25 R27 _28
+R0 P1 Q26 R27 _28
+R0 P1 Q26 R27 _28
+R0 P1 Q26 R27 _28
+R0 P1 Q26 R27 _28
+R0 P1 Q26 R27 _28
+R0 P1 Q26 R27 _28
+R0 P1 Q26 R27 _28
+R0 P1 Q26 R27 _28
+R0 P1 Q25 R27 _28
+R0 P1 Q3 R27 _28
+R0 Q1 R27 _28
+@微齒 圖
+.....yyg.....
+.yy..yyg..gg.
+.yyyyyggggg..
+..yyggnggggj.
+..yggnnnggj..
+yyyggnynnggjj
+yygnnygjnnjjj
+gggggnjnnjjjJ
+..ggnnnnjjj..
+..gggjnjjjJ..
+.ggggjjjjjJJ.
+.gg..gjj..JJ.
+.....gjj.....
+@牆磚 22
+A1 _21
+A0 B1 A20 _22
+A0 B1 A2 _22
+A0 B1 A2 _22
+A0 B1 A2 _22
+A0 A1 _22
+A0 _22
+A0 _22
+A0 _22
+A0 _22
+A0 _22
+A0 _22
+A1 _21
+@支架 12
+k0 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 g1 j3 J9 k11 _12
+k0 j1 J3 k11 _12
+k0 _12
