@@ -1,7 +1,8 @@
 // 五座學院的室內（2026-12-23）：點進學院，左邊是那座學院裡面，主角站在代表它的教具旁邊；右邊的練習清單不變。
 //   每座三張圖（assets/academy/<學院>/，照 art/1-參考原圖/battle/academy-* 重畫）：
-//     back 480×216 室內（左右接得起來，中心在 x＝240）、ground 480×216 前面的地面（上面透明）、prop 教具（腳底貼地）
-//   1 格＝畫面高 / 216，跟戰鬥的背景同一個比例；主角用戰鬥時的大小（HERO_K）
+//     back 720×324 室內（左右接得起來，中心在正中間）、ground 720×324 前面的地面（上面透明）、prop 教具（腳底貼地）
+//   2026-12-23 使用者：「場景不夠精緻，多給 50% 大小，重畫」→ 1 格＝舞台的 2/3 格（舞台＝畫面高 / 216），跟主角的像素差不多細
+//   主角用戰鬥時的大小（HERO_K）
 import { css } from "./inject-css.js";
 import { reduced } from "./motion.js";
 import { uiZoom } from "./ui-scale.js";
@@ -13,7 +14,7 @@ css("academy-room", `
 .acroom { inset: 0; width: 100%; height: 100%; }
 .ac2.inroom > .mbg, .ac2.inroom > .acbuild { display: none; }
 `);
-const FLOOR = 191;                                          // 主角、教具的腳底在第幾列
+const FLOOR = 191;                                          // 主角、教具的腳底在舞台第幾列（舞台 216 列高）
 const IMG = {};
 const load = (a) => (IMG[a] ??= Promise.all(["back", "ground", "prop"].map(async (n) => { const im = new Image(); im.src = new URL(`../assets/academy/${a}/${n}.png`, import.meta.url).href; await im.decode(); return im; })).catch(() => { delete IMG[a]; return null; }));
 
@@ -30,8 +31,9 @@ export async function academyRoom(root, academy, { look = "girl", attr = null } 
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     u = H / 216; g.imageSmoothingEnabled = false;
     const panel = root.querySelector(".acpanel"), left = panel && panel.offsetLeft > 80 ? (panel.offsetLeft * z) / u : W / u, cx = left / 2, gap = Math.min(40, left / 4.4);     // 左邊空出來的那一塊
-    for (const im of [back, ground]) for (let x = Math.round((cx - 240) * u); x < W; x += Math.round(480 * u)) g.drawImage(im, x, 0, Math.round(480 * u), H);
-    g.drawImage(prop, Math.round((cx - gap * 0.75 - prop.width / 2) * u), Math.round((FLOOR + 3 - prop.height) * u), Math.round(prop.width * u), Math.round(prop.height * u));
+    const s = 216 / back.height, bw = Math.round(back.width * s * u);          // s：圖上一格是舞台幾格
+    for (const im of [back, ground]) for (let x = Math.round(cx * u - bw / 2); x < W; x += bw) g.drawImage(im, x, 0, bw, H);
+    g.drawImage(prop, Math.round((cx - gap * 0.75 - (prop.width * s) / 2) * u), Math.round((FLOOR + 3 - prop.height * s) * u), Math.round(prop.width * s * u), Math.round(prop.height * s * u));
     hx = cx + gap; g.fillStyle = "#11102e33"; g.beginPath(); g.ellipse(hx * u, (FLOOR - 0.5) * u, 13 * u, 2.6 * u, 0, 0, 7); g.fill();
     draw(0);
   };

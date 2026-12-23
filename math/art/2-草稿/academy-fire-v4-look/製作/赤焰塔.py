@@ -1,136 +1,148 @@
-from ac0 import *
-P=dict(s='#4f1f31',a='#6b2b3a',b='#873741',c='#a5474a',m='#85475a',n='#97545f',o='#ac696a',d='#c26a60',e='#d98d74',f='#efb795',y='#ffe58c',g='#ffb94a',r='#f27f36',R='#d14f2d',j='#8a5230',q='#c98a3e')
-c=Sc(480,216,'n')
-# 遠牆：磚縫一段一段、越往中間越亮的暖光
-for y in range(0,112):
-    for x in range(480):
-        k=y//6; bx=((x+(k%2)*7)//14)*14+7-(k%2)*7; d=math.hypot((bx-X)/150,(k*6+3-22)/70)+((bx*7+k*13)%5-2)*.03; c.g[y][x]='o' if d<.62 else 'n' if d<1.15 else 'm'
-for k,(x,y) in enumerate(((60,18),(96,34),(40,52),(132,40),(74,74),(118,92),(150,74),(30,90),(168,30),(52,104),(142,104),(100,58))):
-    for sx in (X-(X-x),X+(X-x)-12): c.r(sx,y,12,1,'m'); c.r(sx+5,y+4,14,1,'m'); c.r(sx+4,y,1,4,'m')
-WI='''
-...sssss...
-..sgggggs..
-.sggysyggs.
-.sgyysyygs.
-sgyyysyyygs
-sgyyysyyygs
-sgyyysyyygs
-sssssssssss
-sgyyysyyggs
-sgyyysygggs
-sgyyyswgggs
-sggyysggggs
-sggyysggrgs
-sggggsggrgs
-sgggrsgrrrs
-sggrrsrrrrs
-sssssssssss
-'''.replace('w','g')
-for a,y in ((-110,-3),(-75,9),(-100,48),(-69,55),(-153,70),(-118,86),(-196,20),(-212,60)):
-    for sg in (1,-1): c.st(WI,X+(a-5 if sg>0 else -a-5),y)
-def band(pts,h,fill='d',top='e',arc='b',st=9):      # 彎彎的走道：上緣亮、一格一格小拱
+from ad0 import *
+P=dict(s='#47202f',a='#6c2d3b',b='#8b3c45',c='#a84d4d',d='#c26657',e='#db8768',S='#5c2839',k='#98504f',m='#bb6d5f',n='#d88f74',o='#eeb18e',p='#fdd6b0',A='#6d3a4c',B='#824858',C='#97575f',D='#ac6b6a',E='#c28376',R='#cc4327',r='#ee6b2c',g='#ffa23c',y='#ffd566',W='#fff3bf',j='#7d4b29',q='#b87a32')
+BR='sabcde'; SR='Skmnop'; FR='ABCDE'; FI='RrgyW'; GO='jjqgyW'
+c=S3(c='B')
+# ── 遠牆：弧形高塔，離火越近的磚越亮
+c.wall(0,0,720,168,30,11,FR+'E',lambda x,y:(4 if math.hypot((x-X)/190,(y-26)/84)<.62 else 3 if math.hypot((x-X)/190,(y-26)/84)<1.05 else 2 if math.hypot((x-X)/190,(y-26)/84)<1.6 else 1),joint=0,var=7)
+def win(x,y,w=18,h=31):      # 火光窗：石框、窗台、窗外的夕陽雲
+    for j in range(-3,h+4):
+        for i in range(-3,w+3):
+            u=(i+.5-w/2)/(w/2); top=(1-math.sqrt(max(0,1-u*u)))*w/2 if abs(u)<1 else 99; u2=(i+.5-w/2)/(w/2+3); t2=(1-math.sqrt(max(0,1-u2*u2)))*(w/2+3)-3 if abs(u2)<1 else 99
+            if abs(u)<1 and j>=top and j<h:
+                v=j/h; c.p(x+i,y+j,'y' if v<.34 else 'g' if v<.66 else 'r')
+            elif j>=t2 and j<h+1: c.p(x+i,y+j,'A' if j<t2+1 or i in (-3,w+2) else 'E' if i<w/2 else 'C')
+    for a,b,l in ((2,9,7),(8,12,8),(3,17,9),(9,21,7),(2,25,8)): c.r(x+a,y+b,l,1,'W' if b<12 else 'y'); c.r(x+a+1,y+b+1,l-3,1,'y' if b<16 else 'g')
+    c.r(x+w//2-1,y,2,h,'A'); [c.r(x,y+k,w,1,'A') for k in (h//3+1,2*h//3+1)]; c.r(x-5,y+h+1,w+10,1,'E'); c.r(x-5,y+h+2,w+10,2,'D'); c.r(x-5,y+h+4,w+10,1,'A')
+for a,y in ((-165,-8),(-112,12),(-150,70),(-104,80),(-230,104),(-178,128),(-292,30),(-322,92)):
+    win(X+a-9,y); win(X-a-9,y)
+def ramp(pts,front=True):    # 盤旋走道：上緣亮、小拱欄杆、底下的影子
+    R=SR if front else FR+'E'
     for (x0,y0),(x1,y1) in zip(pts,pts[1:]):
         for x in range(x0,x1):
-            u=(x-x0)/(x1-x0); u=u*u*(3-2*u) if 0 else u; y=round(y0+(y1-y0)*u); c.r(x,y,1,1,'f' if fill=='d' else top); c.r(x,y+1,1,1,top); c.r(x,y+2,1,h-3,fill); c.r(x,y+h-1,1,1,'s' if fill=='d' else 'm')
-            if (x-pts[0][0])%st in range(3,st-1): c.r(x,y+3+(1 if (x-pts[0][0])%st in (3,st-2) else 0),1,h-6,arc)
-def curve(a,b,ya,yb,sag,n=12): return [(round(a+(b-a)*k/n),round(ya+(yb-ya)*k/n+sag*math.sin(math.pi*k/n))) for k in range(n+1)]
-# 上面的環狀走道（左右）
-band(curve(82,206,-6,40,10),11,'o','d','m'); band(curve(274,398,40,-6,10),11,'o','d','m')
-# 中間的火盆塔：塔身、兩圈走道、火盆
-for y in range(44,112):
-    for x in range(X-36,X+37): c.g[y][x]='o' if x<X-12 else 'n' if x<X+16 else 'm'
-for y in range(50,112,7):
-    for x in range(X-34+(y//7%2)*6,X+34,13): c.r(x,y,11,1,'m'); c.r(x,y,1,6,'m')
-c.st(WI.replace('\n','\n'),X-12,58) if 0 else None
-band(curve(165,281,94,68,8),11); band(curve(207,315,112,96,-4),10)
-for y in range(40,57):
-    h=47*math.sqrt(max(0,1-((y-43)/14)**2)) if y>43 else 47; c.r(round(X-h),y,round(2*h),1,'d' if y>47 else 'e')
-for x in range(X-46,X+47):
-    u=(x-X)/47; y=round(42+7*math.sqrt(1-u*u)-3); c.r(x,y,1,1,'q'); c.r(x,y+1,1,1,'y' if x<X else 'g'); c.r(x,y+2,1,1,'q'); 
-    if (x-X)%8 in (2,3,4,5): c.r(x,y+4,1,5,'a')
-    c.r(x,y+10,1,1,'s')
-for y in range(26,42):
-    h=33-(y-26)*.35; c.r(round(X-h),y,round(2*h),1,'j' if y>30 else 'q')
-for x in range(X-32,X+33):
-    if (x-X)%10 in (2,3,4,5,6): c.r(x,33,1,6,'s')
-c.r(X-34,26,68,1,'s'); c.r(X-34,27,68,2,'g'); c.r(X-34,27,30,1,'y'); c.r(X-34,29,68,1,'j')
-FI=[(-30,8),(-25,14),(-20,9),(-15,19),(-9,14),(-3,27),(3,22),(9,16),(14,21),(20,11),(25,13),(30,7)]    # 大火：每一撮的高低手排
-for col,k,dx in (('R',1,5.2),('r',.8,4.6),('g',.56,4.2),('y',.32,3.8)):
-    for a,h in FI:
-        H=h*k+4
-        for y in range(int(H)): w=dx*(1-(y/H)**1.6)+.3; c.r(round(X+a*(1 if col in 'Rr' else .86)-w+math.sin(y/3+a)*.8),26-y,max(1,round(2*w)),1,col)
-for x,y in ((-60,18),(-48,46),(-88,40),(52,14),(66,40),(90,50),(-30,62),(44,76),(-130,24),(128,30),(-64,82),(76,88)): c.r(X+x,y,2,2,'g'); c.r(X+x,y,1,1,'y')
-# 走廊欄杆
-c.r(0,110,480,1,'s'); c.r(0,111,480,2,'f'); c.r(0,113,480,2,'e'); c.r(0,115,480,9,'d'); c.r(0,115,480,1,'c'); c.r(0,124,480,1,'s'); c.r(0,125,480,2,'e'); c.r(0,127,480,3,'d'); c.r(0,130,480,1,'s')
-for x in range(2,480,9): c.r(x+1,116,5,8,'a'); c.r(x,118,7,6,'a'); c.r(x+1,117,5,7,'m')
-BALL='''
-...fff...
-.ffyyfe..
-.fyyffee.
-ffyffeed.
-ffffeeed.
-ffffeedd.
-.feeeedd.
-.eeeedd..
-...ddd...
-'''
-for a in (-131,-45,45,131,-217,217):
-    x=X+a; c.r(x-8,107,16,3,'s'); c.r(x-7,108,14,2,'f'); c.r(x-6,110,12,20,'s'); c.r(x-5,110,4,19,'f'); c.r(x-1,110,5,19,'e'); c.r(x+3,110,2,19,'d'); c.r(x-8,124,16,1,'s'); c.r(x-8,125,16,3,'e'); c.st(BALL,x-4,98)
-# 下層：磚牆、五個拱洞（裡面有火光）
-c.r(0,131,480,69,'c')
-for k,y in enumerate(range(133,200,6)):
-    c.r(0,y+5,480,1,'b')
-    for x in range(-6+(k%2)*8,480,16): c.r(x,y,1,5,'b')
-def glow(cx,ri):
-    def f(x,y):
-        d=math.hypot((x-cx)/ri,(y-172)/34); b=((y-137)%6==5) or ((x+((y-137)//6%2)*8)%16==0)
-        return ('r' if not b else 'R') if d<.34 else ('R' if not b else 'c') if d<.58 else ('c' if not b else 'b') if d<.84 else ('b' if not b else 'a')
-    return f
+            y=round(y0+(y1-y0)*(x-x0)/(x1-x0)); k=(x-pts[0][0])%11
+            for j,t in enumerate((0,5,4,2)): c.p(x,y+j,R[t])
+            for j in range(4,13): c.p(x,y+j,R[4] if k<2 else R[3] if k<3 else R[1] if (j>5 or 4<k<9) and k<10 else R[2])
+            for j,t in enumerate((0,4,3,3,2,1,0)): c.p(x,y+13+j,R[t])
+            for j in range(3): c.p(x,y+20+j,'A' if c.at(x,y+20+j) in 'BCDE' else c.at(x,y+20+j))
+def curve(a,b,ya,yb,sag,n=16): return [(round(a+(b-a)*k/n),round(ya+(yb-ya)*k/n+sag*math.sin(math.pi*k/n))) for k in range(n+1)]
+ramp(curve(122,308,-12,58,14),False); ramp(curve(412,598,58,-12,14),False)
+# ── 中間的火盆塔
+c.wall(X-54,66,X+55,168,19,10,FR+'E',lambda x,y:(4 if x<X-22 else 5 if x<X-4 else 3 if x<X+24 else 2)-(1 if y>120 else 0),joint=0,var=6)
+c.r(X-55,66,1,102,'A'); c.r(X+55,66,1,102,'A')
+for x0,y0 in ((X-8,86),(X+22,112)):
+    for j in range(20):
+        for i in range(12):
+            if j>5 or (i-5.5)**2+(j-6)**2<36: c.p(x0+i,y0+j,'A' if i in (0,11) or j==0 else 'g' if j<12 else 'r')
+    c.r(x0+5,y0+1,1,19,'A'); c.r(x0,y0+10,12,1,'A')
+ramp(curve(244,421,142,102,14)); ramp(curve(310,474,168,144,-5))
+for y in range(60,86):       # 塔頂的圓平台
+    u=(y-64)/22; h=71*math.sqrt(max(0,1-u*u)) if y>64 else 71
+    for x in range(round(X-h),round(X+h)): v=(x-X)/71; c.p(x,y,SR[4 if v<-.5 else 5 if v<-.1 else 4 if v<.25 else 3 if v<.6 else 2] if y<66 else SR[3 if v<-.2 else 2 if v<.5 else 1])
+for x in range(X-71,X+72):
+    u=(x-X)/71; y=round(58+11*math.sqrt(max(0,1-u*u))); k=(x-X+71)%12
+    for j,q in enumerate(('j','W' if u<-.1 else 'y','y' if u<.3 else 'g','g','q','j')): c.p(x,y+j,q)
+    for j in range(6,15): c.p(x,y+j,'o' if k<2 else 'n' if k<3 else 'a' if (j>7 or 4<k<10) else 'm')
+    for j,t in enumerate((0,5,4,3,1,0)): c.p(x,y+15+j,SR[max(0,t-(1 if u>.4 and t>1 else 0))])
+for y in range(40,64):       # 火盆
+    h=50-(y-40)*.62
+    for x in range(round(X-h),round(X+h)+1): v=(x-X)/h; c.p(x,y,'j' if abs(v)>.97 else 'y' if -.62<v<-.34 and y<47 else 'g' if v<-.1 and y<48 else 'q' if v<.35 else 'j')
+for k in range(-3,4):
+    cx=X+k*14; 
+    for y in range(47,62):
+        for x in range(cx-4,cx+5):
+            if y>51 or (x-cx)**2+(y-51)**2<18: c.p(x,y,'s' if x<cx+2 else 'a')
+    c.p(cx-5,54,'y')
+c.band(X-54,X+55,36,'jqgyW',(0,3,4,3,2,1,0))
+flame(c,X,37,122,60,FI,2,[(-.88,.30),(-.76,.46),(-.64,.36),(-.52,.62),(-.40,.50),(-.28,.80),(-.16,.62),(-.04,1.0),(.08,.78),(.20,.90),(.32,.56),(.44,.72),(.56,.44),(.68,.56),(.80,.34),(.90,.26)])
+rd=random.Random(5)
+for k in range(46): x,y=X+rd.gauss(0,95),rd.uniform(4,150); w=rd.choice((1,2,2,3)); c.r(round(x),round(y),w,w,'y' if k%3 else 'g')
+# ── 走廊欄杆：小拱、方柱、石球
+c.band(0,720,164,SR,(0,5,5,4,3,2,1,0)); c.r(0,172,720,14,'n')
+for x in range(-4,720,15):
+    for y in range(172,186):
+        for i in range(10):
+            if y>176 or (i-4.5)**2+(y-177)**2<25: c.p(x+i,y,'A' if i<2 or y<174 else 'B' if y<180 else 'C')
+    c.r(x+10,173,1,13,'p'); c.r(x+11,173,2,13,'o'); c.r(x+13,173,1,13,'m'); c.r(x+14,173,1,13,'k')
+c.band(0,720,186,SR,(0,5,4,4,3,3,2,1,0))
+def bpost(x):
+    c.r(x-12,166,24,29,'S'); c.torus(x,160,26,SR,((0,0),(1,4),(1,5),(0,3),(-1,1),(-1,0)))
+    for y in range(166,194):
+        for i in range(-10,11): u=(i+10)/20; c.p(x+i,y,SR[4 if u<.12 else 5 if u<.36 else 4 if u<.6 else 3 if u<.84 else 2])
+    c.r(x-6,171,13,17,'k'); c.r(x-5,172,11,15,'n'); c.r(x-5,172,11,1,'m'); c.r(x-5,186,11,1,'o'); ball(c,x,151,9,SR)
+for a in (-196,-67,67,196,-324,324): bpost(X+a)
+# ── 樓下：磚牆、拱洞裡的火光
+c.wall(0,195,720,300,24,10,BR,lambda x,y:2 if y<204 else 3,joint=0,var=5)
+GL='abcRrgy'
+for a,ri,si in ((0,56,37),(-123,42,33),(123,42,33),(-211,29,24),(211,29,24),(-307,38,31),(307,38,31)):
+    cx=X+a; ys=206+si; clip=c.inarch(cx,ys,ri,si,300)
+    c.wall(cx-ri,ys-si,cx+ri+1,300,18,8,GL,lambda x,y:(5 if math.hypot((x-cx)/ri,(y-262)/52)<.30 else 4 if math.hypot((x-cx)/ri,(y-262)/52)<.48 else 3 if math.hypot((x-cx)/ri,(y-262)/52)<.66 else 2 if math.hypot((x-cx)/ri,(y-262)/52)<.86 else 1),clip,joint=0,var=9)
+    for y in range(ys-si,300):       # 拱洞左邊、上面的影子
+        for x in range(cx-ri,cx+ri+1):
+            if clip(x,y) and not clip(x-4,y-4): c.p(x,y,'s' if not clip(x-2,y-2) else 'a')
+    c.arch(cx,ys,ri+13,si+12,ri,si,SR,n=15 if ri>40 else 11,b=3)
 def torch(x,y):
-    c.r(x-6,y,12,1,'s'); c.r(x-5,y+1,10,2,'q'); c.r(x-5,y+1,4,1,'g'); c.r(x-3,y+3,6,2,'j'); c.r(x-1,y+5,3,4,'j'); c.r(x-2,y+9,4,1,'s'); flame(c,x,y,True)
-for a,ri,top in ((0,37,24),(-82,28,22),(82,28,22),(-141,19,15),(141,19,15),(-205,26,20),(205,26,20)):
-    cx=X+a; ys=138+top; c.fill(cx,ys,ri,top,glow(cx,ri),200); c.arch(cx,ys,ri+6,top+6,ri,top,'f','e','s','d',joint=11,leg=0)
-def post(x,w=8):
-    c.r(x-w-3,132,2*w+6,1,'s'); c.r(x-w-2,133,2*w+4,3,'f'); c.r(x-w-2,136,2*w+4,2,'e'); c.r(x-w-2,138,2*w+4,1,'s'); c.r(x-w,139,2*w,60,'s'); c.r(x-w+1,139,w-3,60,'f'); c.r(x-2,139,w-2,60,'e'); c.r(x+w-4,139,3,60,'d')
-    c.r(x-w-3,187,2*w+6,1,'s'); c.r(x-w-2,188,2*w+4,4,'f'); c.r(x,188,w+2,4,'e'); c.r(x-w-3,192,2*w+6,1,'s'); c.r(x-w-3,193,2*w+6,7,'e'); c.r(x+w-2,193,5,7,'d')
-for a in (-117,-44,44,117,-174,174): post(X+a,6 if abs(a)==117 else 8); torch(X+a,159)
-c.r(0,199,480,1,'s'); c.r(0,200,480,2,'e'); c.r(0,202,480,14,'c')
-# 近處的大柱（左右）
-def pillar(x):
-    c.r(x-11,0,22,108,'s'); c.r(x-10,0,6,108,'f'); c.r(x-4,0,9,108,'e'); c.r(x+5,0,5,108,'d')
-    for y,h,w in ((2,12,16),(18,10,14),(30,10,18),(100,10,14)): c.r(x-w,y,2*w,1,'s'); c.r(x-w+1,y+1,2*w-2,h-2,'e'); c.r(x-w+1,y+1,9,h-2,'f'); c.r(x+w-7,y+1,6,h-2,'d'); c.r(x-w,y+h-1,2*w,1,'s')
-    c.r(x-8,78,16,1,'s'); c.r(x-7,79,14,3,'q'); c.r(x-7,79,6,1,'y'); c.r(x-5,82,10,3,'j'); c.r(x-2,85,4,7,'j'); c.r(x-3,92,6,1,'s'); flame(c,x,79)
-for sg in (-1,1): pillar(X+sg*174)
-# ── 地面：石板、紅地毯 ──
-G=Sc(480,216,'.'); G.r(0,181,480,1,'s'); G.r(0,182,480,14,'e')
-for k,x in enumerate(range(-30,510,30)):
-    for y in range(182,196):
-        a=round(x+(x-240)*(y-182)*.03); b=round(x+30+(x-210)*(y-182)*.03)
-        if k%3==1: G.r(a,y,b-a,1,'f')
-        n=round(x+(x-240)*(y-181)*.03); G.r(min(a,n),y,max(1,abs(a-n)),1,'d')
-G.r(0,188,480,1,'d'); G.r(0,196,480,1,'s'); G.r(0,197,480,1,'g'); G.r(0,198,480,1,'q'); G.r(0,199,480,12,'R'); G.r(0,199,480,1,'a')
+    c.band(x-10,x+11,y,GO,(0,4,5,3,2,0)); c.r(x-8,y+6,17,2,'q'); c.r(x-8,y+6,6,2,'g'); c.r(x-6,y+8,13,2,'j'); c.r(x-3,y+10,7,3,'j'); c.r(x-1,y+13,3,7,'s'); c.r(x-4,y+20,9,2,'s'); flame(c,x,y,22,25,FI,x%7)
+def pil(x,w=22):
+    c.torus(x,198,w+6,SR,((2,0),(3,4),(3,5),(3,4),(2,3),(1,2),(0,1),(0,0))); c.shaft(x,206,276,w,SR)
+    c.torus(x,208,w,SR,((1,3),(1,1))); c.torus(x,274,w+2,SR,((1,0),(2,4),(3,4),(3,3),(2,1),(2,0))); c.torus(x,280,w+8,SR,((1,4),(1,4),(1,3)))
+    for y in range(283,300):
+        for i in range(-w//2-5,w//2+6): u=(i+w/2+5)/(w+10); c.p(x+i,y,SR[0 if i in (-w//2-5,w//2+5) else 4 if u<.12 else 5 if u<.36 else 4 if u<.55 else 3 if u<.8 else 2])
+for a in (-176,-66,66,176,-259,259): pil(X+a,16 if abs(a)==176 else 22); torch(X+a,238)
+c.band(0,720,299,SR,(0,5,4,3,1)); c.wall(0,304,720,324,40,11,BR,lambda x,y:3,joint=0)
+# ── 近處的大柱
+def big(x):
+    c.shaft(x,0,164,32,SR)
+    for y,w in ((4,40),(24,44),(42,52),(148,44)): c.torus(x,y,w,SR,((0,0),(1,4),(2,5),(2,4),(2,4),(2,3),(1,3),(1,2),(0,1),(0,0)))
+    for y,h in ((14,10),(34,8)): c.shaft(x,y,y+h,36,SR)
+    for a,b,h in ((-9,66,10),(6,82,12),(-4,140,7)): c.line(x+a,b,x+a+2,b+h//2,'m'); c.line(x+a+2,b+h//2,x+a,b+h,'n')
+    torch(x,118)
+for sg in (-1,1): big(X+sg*262)
+# ══ 地面 ══
+G=S3(c='.'); G.r(0,271,720,1,'S'); G.band(0,720,272,SR,(5,5))
+for k,x in enumerate(range(-90,820,46)):
+    for y in range(274,293):
+        f=lambda q,yy:round(q+(q-360)*(yy-274)*.022); a,b,a2=f(x,y),f(x+46,y),f(x,y+1); t=(3,4,4,3,5,4,3)[k%7]; G.r(a,y,b-a,1,SR[t]); G.r(min(a,a2),y,max(1,abs(a2-a)),1,'k'); G.p(max(a,a2)+1,y,SR[min(5,t+1)])
+for x in range(720): G.p(x,283,'k'); G.p(x,284,'p')
+for x,y,w in ((66,277,13),(214,287,18),(350,278,12),(500,288,16),(610,277,14)): G.line(x,y,x+w,y+3,'m'); G.line(x+w,y+3,x+w+5,y+1,'m')
+G.band(0,720,293,SR,(1,0)); G.band(0,720,295,GO,(4,3,2,0)); G.r(0,299,720,17,'R'); G.r(0,299,720,2,'b'); G.r(0,314,720,2,'b')
 FM='''
-......g....g.
-...g.gg..ggg.
-..gg.ggggggg.
-.ggg.gqqgggg.
-.gqgggqqqggg.
-.gqqqqqqqqgg.
-..gqqqqqqgg..
-....gggggg...
+...........g........g..
+.....g....gg...g...gy..
+....gg..ggyg..gg..ggy..
+...gyg.gyyyg.gyg.ggyyg.
+..gyyggyyyyggyyg.gyyyg.
+.gyyyyyyyyyyyyyggyyyqg.
+.gyyqyyyyqyyyyyyyyyqqg.
+.gyqqyyyqqqyyqqyyyqqg..
+..gqqyyqqqqqyqqqqyqqg..
+...gqqqqqqqqqqqqqqgg...
+.....gggqqqqqqqggg.....
+.........ggggg.........
 '''
-for x in range(20,480,80): G.st(FM,x,201); G.st('..y..\n..y..\nyygjj\n..g..\n..j..',x+44,203)
-G.r(0,211,480,1,'a'); G.r(0,212,480,1,'g'); G.r(0,213,480,1,'q'); G.r(0,214,480,2,'s')
-# ── 教具：大算盤 ──
-Q=Obj(66,60,'.')
-def bead(x,y,l,m,d): Q.st('.lmm.\nllmmd\nlmmmd\nmmmdd\n.mdd.'.replace('l','1').replace('m','2').replace('d','3'),x,y,{'1':l,'2':m,'3':d})
-P.update({'B':'#3f86e4','D':'#8fd0fa','v':'#2d3289','G':'#6cbf4a','L':'#c4e878','z':'#2f7a48'})
-for x in (5,53):
-    Q.r(x,9,8,47,'q'); Q.r(x,9,3,47,'g'); Q.r(x+6,9,2,47,'j'); Q.r(x-2,52,12,6,'g'); Q.r(x-2,52,4,6,'y'); Q.r(x+7,52,3,6,'j'); Q.r(x-1,20,10,2,'y'); Q.r(x-1,22,10,1,'j')
-    Q.st('..ggg..\n.gyyggq\ngyyyggq\ngyygggq\nggggggq\n.ggggq.\n..qqq..',x,2)
-Q.r(13,12,40,3,'g'); Q.r(13,12,40,1,'y'); Q.r(13,14,40,1,'j'); Q.r(13,48,40,4,'g'); Q.r(13,48,40,1,'y'); Q.r(13,51,40,1,'j')
-for y,(l,m,d),xs in ((17,('f','R','a'),(14,19,24,40,46)),(25,('y','g','q'),(14,19,30,35,46)),(33,('L','G','z'),(14,20,36,41,46)),(41,('D','B','v'),(14,19,24,29,46))):
-    Q.r(13,y+2,40,1,'j')
-    for x in xs: bead(x,y,l,m,d)
+for x in range(30,720,120): 
+    G.st(FM,x,302); G.st(ST3,x+68,304)
+    for i in range(26): G.p(x+32+i,309+round(2.4*math.sin(i/4)),'g'); G.p(x+84+i,309+round(2.4*math.sin(i/4+2)),'g')
+G.band(0,720,316,GO,(0,2,3,4,2,0)); G.r(0,322,720,2,'s')
+# ══ 教具：大算盤 ══
+Q=O3(102,94); P.update({'1':'#2f8fe0','2':'#7cc6fa','3':'#1f5aa0','4':'#d8f0ff','5':'#59b04a','6':'#a4dc6a','7':'#2f7440','8':'#e4f7b8'})
+WD='jjqgyW'
+def bead(x,y,R):       # 珠子：扁圓、左上反光
+    for j in range(11):
+        for i in range(9):
+            u=(i-4)/4.6; v=(j-5)/5.6
+            if u*u+v*v<=1: q=-u*.55-v*.8; Q.p(x+i,y+j,R[0] if u*u+v*v>.80 and q<.1 else R[3] if (u+.35)**2+(v+.42)**2<.07 else R[2] if q>.30 else R[1] if q>-.45 else R[0])
+for x in (8,80):
+    for y in range(16,88):
+        for i in range(12): u=i/11; Q.p(x+i,y,WD[3 if u<.08 else 4 if u<.22 else 5 if u<.34 else 4 if u<.5 else 3 if u<.68 else 2 if u<.9 else 1])
+    for y in (30,56): Q.torus(x+6,y,12,WD,((1,1),(2,4),(2,3),(2,2),(1,0)))
+    for y in range(82,92): Q.r(x-4,y,20,1,'q'); Q.r(x-3,y,5,1,'y'); Q.r(x+2,y,8,1,'g'); Q.r(x+13,y,3,1,'j')
+    Q.r(x-4,82,20,1,'W'); ball(Q,x+6,9,8,WD)
+for y,h in ((20,6),(76,6)):
+    for j in range(h): Q.r(20,y+j,60,1,WD[(4,5,3,3,2,1)[j]])
+    for k in range(5): Q.r(26+k*12,y+2,5,2,'q')
+CO=[('bRr','p',(0,1,2,4,5)),('qgy','W',(0,1,3,4,5)),('756','8',(0,2,3,4,5)),('312','4',(0,1,2,3,5))]
+for k,(m,hi,xs) in enumerate(CO):
+    y=27+k*12; Q.r(20,y+5,60,1,'q'); Q.r(20,y+6,60,1,'j')
+    for x in xs: bead(20+x*10,y,m+hi)
 Q.out()
-if __name__=='__main__': save('acf',c,G,Q,P,(236,176,150),.2)
+if __name__=='__main__': save('adf',c,G,Q,P,(236,178,150),.14)
