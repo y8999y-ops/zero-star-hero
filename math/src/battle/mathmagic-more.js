@@ -301,4 +301,4 @@ export function installMore(MathMagic) {
 export function numbersOf(text) {
   return (ascii(text).match(/\d+(\.\d+)?(\/\d+)?/g) ?? []).slice(0, 5);
 }
-export { ascii, printable };
+export { ascii };

@@ -118,11 +118,11 @@ export class Light {
   /**
    * 畫一格。amb 環境光 [r,g,b]、who 人物的環境光（不給＝跟背景一樣）、lights 光源 [{ x, y, z, r, ry, i, c, cast }]（最多 4 個）、back／front 特效層（Layer）
    * actors 由後到前 [{ s 圖, x, y, k 一格多大, kx, ky, alpha, white 閃白, tint [r,g,b,a], shadow }]、shades 腳下的影子 [{ x, y, r }]
-   * rects 最上面的平塗小方塊（血條，見 bars）
+   * rects 平塗的小方塊（血條，見 bars）：在人物上面、前面那層特效下面；lift＝提到最上面（正在扣血）
    * waves 衝擊波 [{ x, y, rx, ry, th, push, i }]、look { bloom, shafts, wide, cx, cy, rise, riseY, web 水光晃動 0～1, t 秒 }、tint 光的顏色、shake [x, y]、hidden 畫到看不見的地方（暖機）
    * 沒有特效層時不算暈開和收尾，直接畫到螢幕（平常站著的時候很省）
    */
-  render({ amb = [1, 1, 1], who = null, lights = [], back, front, actors = [], shades = [], waves = [], look = {}, tint = TINT.fire, shake = [0, 0], rects = [], hidden = false }) {
+  render({ amb = [1, 1, 1], who = null, lights = [], back, front, actors = [], shades = [], waves = [], look = {}, tint = TINT.fire, shake = [0, 0], rects = [], lift = false, hidden = false }) {
     const { gl, W, H, E, full } = this, fx = !!(back || front), out = hidden ? this.D : null, S = fx ? this.S : out, Q = lights.filter((q) => q.i > 0.01), [sx, sy] = shake, moved = [full[0] + sx, full[1] + sy, full[2], full[3]]; this.amb = amb; this.cur = null; this.to = undefined;
     if (this.palN !== palUsed()) { this.put(this.pal, 256, 1, PAL); this.palN = palUsed(); } if (back) this.upload(0, back); if (front) this.upload(1, front);
     this.blend("none"); let u = this.use("bg", this.B, [this.far, this.near, this.liv]); gl.uniform2f(u.uW, W, H); gl.uniform2f(u.uF, this.kf, this.kn); gl.uniform1f(u.uG, this.gray); gl.uniform4fv(u.uK2, this.sky); gl.uniform2f(u.uWb, look.web ?? 0, look.t ?? 0); this.lights(u, Q); this.quad(u);
@@ -139,6 +139,7 @@ export class Light {
       if (fx) { u = this.use("act", E, [t.c, t.n]); gl.uniform1f(u.uM, 2); gl.uniform1f(u.uO, a.alpha ?? 1); this.quad(u, rr); }
     }
     if (!fx) { this.bars(out, rects); return; }
+    if (!lift) this.bars(S, rects);
     if (front) layer(1);
     // 暈開：一路縮小再一路放大疊回來
     this.blend("none"); let from = E; for (const b of this.b) { u = this.use("down", b, [from.t]); gl.uniform2f(u.uX, 0.5 / from.w, 0.5 / from.h); this.screenQuad(u); from = b; }
@@ -146,7 +147,7 @@ export class Light {
     this.blend("add"); for (let i = this.b.length - 1; i > 0; i--) { u = this.use("copy", this.b[i - 1], [this.b[i].t]); gl.uniform4f(u.uK4, 0.8, 0.8, 0.8, 1); this.screenQuad(u); }
     // 收尾，畫到螢幕
     this.blend("none"); u = this.use("end", out, [this.S.t, this.b[0].t, this.ray.t, this.wd.t]); gl.uniform4f(u.uG, look.bloom ?? 0.6, rays ? look.shafts : 0, wide ? look.wide : 0, 0); gl.uniform3f(u.uN, tint[0] / 255, tint[1] / 255, tint[2] / 255); this.screenQuad(u);
-    this.bars(out, rects);
+    if (lift) this.bars(out, rects);
   }
   /** 平塗的小方塊（血條），畫在最上面，不受光影響：[x, y, 寬, 高, [r,g,b] 0～1, 不透明] */
   bars(out, rects) { if (!rects.length) return; const { gl } = this; this.blend("over"); const u = this.use("flat", out); for (const [x, y, w, h, c, a] of rects) { if (w <= 0 || h <= 0) continue; gl.uniform4f(u.uK4, c[0], c[1], c[2], a); this.quad(u, [x, y, w, h]); } }

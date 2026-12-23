@@ -153,15 +153,13 @@ html:not(.reducemo) .hslot.lost { animation: hslotpop .5s ease-out; }
 @keyframes hhalf { 0% { transform: scale(1.25); filter: brightness(2); } 18% { transform: scale(1.25); filter: none; } 100% { transform: translate(var(--rx), 22px) rotate(var(--rr)); opacity: 0; } }
 @keyframes hchip { 0% { opacity: 1; transform: none; } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 26px)); } }
 /* 王的血條：右上角一條（不寫數字） */
-.bossbar { display: flex; align-items: center; gap: 6px; margin-right: 64px; font-size: 13px; color: #e9ddff; }
+.bossbar { display: flex; align-items: center; gap: 6px; margin-right: 74px; font-size: 13px; color: #e9ddff; }
 .bhp { width: clamp(120px, 24vw, 220px); height: 12px; background: #3a3058; border: 2px solid #11102e; border-radius: 3px; overflow: hidden; box-shadow: 0 2px 0 #0008; }
 .bhp { position: relative; }
 .bhp i, .bhp b { position: absolute; left: 0; top: 0; display: block; height: 100%; width: 100%; }
-.bhp i { background: linear-gradient(#ff8aa0 0 25%, #e8405e 25%); transition: width .25s cubic-bezier(.2, .8, .2, 1); }
-.bhp b { background: #fff4e0; transition: width .7s ease-in .45s; }
+.bhp i { background: linear-gradient(#ff8aa0 0 25%, #e8405e 25%); transition: width .12s ease-out; }
+.bhp b { background: linear-gradient(#fff0b0 0 25%, #ffcf4a 25%); transition: width .3s ease-in-out .22s; }      /* 扣掉的那截：停一下再縮（跟 src/battle/hpdrain.js 的 HOLD、SHRINK 一樣） */
 .bossbar { position: relative; }
-.bossbar.cut .bhp b { animation: bosslag .45s steps(2) 2; }
-@keyframes bosslag { 0% { background: #ffe27a; } 100% { background: #fff4e0; } }
 .bchip { position: absolute; width: 4px; height: 4px; background: #ff8aa0; box-shadow: 0 0 0 1px #11102e; pointer-events: none; animation: hchip .6s ease-out var(--d) both; }
 .bchip:nth-of-type(3n) { background: #ffe27a; }
 html.reducemo .bchip { display: none; }
@@ -796,7 +794,7 @@ canvas.mgmentor { width: 80px; height: 120px; image-rendering: pixelated; }
 .skpop.k-combo .sname { color: #fff6d8; animation: skflow 1s linear infinite; }
 @keyframes skflow { 0%, 100% { text-shadow: 0 2px 0 #7a3fd0, -3px 0 10px #ff8ad0, 3px 0 10px #8ab8ff; } 50% { text-shadow: 0 2px 0 #7a3fd0, 3px 0 10px #ff8ad0, -3px 0 10px #8ab8ff; } }
 /* 數晶大招（2026-12-01 使用者：特寫擋到特效 → 只留招式名稱）：畫面最上方一行金字，沒有橫幅、圖示、小字；淡入、停 1 秒、淡出 */
-.skpop.k-ult { top: max(32px, 9%); left: 0; right: 0; transform: none; justify-content: center; padding: 0; border: 0 !important; border-radius: 0; background: none; box-shadow: none; animation: skultin .2s ease-out both, skultout .35s ease-in 1.2s forwards; }
+.skpop.k-ult { top: max(32px, 9%); left: 0; right: 0; transform: none; justify-content: center; padding: 0; border: 0 !important; border-radius: 0; background: none; box-shadow: none; animation: skultin .2s ease-out both, skultout .25s ease-in .95s forwards; }      /* 天上的大法陣張開之前收掉，不蓋到特效 */
 .skpop.k-ult .sico, .skpop.k-ult .ssub { display: none; }
 .battle .qstack { transition: opacity .2s; }
 .battle.ulting .qstack { opacity: 0; }

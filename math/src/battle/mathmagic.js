@@ -322,22 +322,5 @@ export class MathMagic {
   }
 }
 
-/** 打中時跳出的答案數字（像 RPG 的傷害數字）；連擊越高越大 */
-export class PopNumber {
-  constructor(text, x, y, colorHex, scale) {
-    Object.assign(this, { text, x, y, scale, t: 0, c: pfHex(colorHex) });
-  }
-  update(dt) { this.t += dt; }
-  get done() { return this.t > 1.1; }
-  draw(p) {
-    p.place(0, 0, false, 0);
-    const u = this.t, pop = u < 0.12 ? 1 + (0.12 - u) * 4 : 1;
-    const y = this.y - 18 * Math.min(1, u * 2) + Math.max(0, u - 0.7) * -20;
-    const a = u > 0.75 ? Math.max(0, 1 - (u - 0.75) / 0.35) : 1;
-    p.text(this.text, this.x, y, WHITE, { font: "big", scale: Math.round(this.scale * pop), align: "center", outline: INK_D, a });
-    p.glow(this.x, y + 6, 14, this.c, 0.4 * a);
-  }
-}
-
 // 其他題型的演出（等 class 定義好之後才掛上去，避免循環載入的問題）
 installMore(MathMagic);

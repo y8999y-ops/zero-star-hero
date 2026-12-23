@@ -27,7 +27,6 @@ import { writeSave } from "../save.js";
 import { trackAnswer, flushCloud } from "../cloud.js";
 import { sfx } from "../audio.js";
 import { confirmBox } from "../confirm.js";
-import { printable } from "./mathmagic-more.js";
 import { loadAreaArt, loadBattleHD } from "./areaart.js";
 import { sealFor, sealDone as markSeal, tierOf, discoveryFor } from "../tasks/seal.js";
 
@@ -174,15 +173,23 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       setTimeout(() => fx.remove(), 1000);
     });
   };
-  // 王的血條：扣掉的那段先亮金、停一下再慢慢縮（白色那條跟在後面），斷口噴碎片
+  // 王的血條（跟小怪同一個節奏，hpdrain.js）：特效散開後一截一截掉，掉的那截留著亮金色、停一下再縮掉，斷口噴碎片
   const bossChips = (from, to) => {
     const bar = bossBar?.querySelector(".bhp"); if (!bar || to >= from) return;
-    for (let j = 0; j < 7; j++) {
-      const p = to + (from - to) * ((j + 0.5) / 7);
+    const n = Math.max(2, Math.min(7, Math.round((from - to) / 2)));
+    for (let j = 0; j < n; j++) {
+      const p = to + (from - to) * ((j + 0.5) / n);
       bar.parentElement.append(el("i.bchip", { style: { left: `${Math.round(bar.offsetLeft + (bar.offsetWidth * p) / 100)}px`, top: `${bar.offsetTop + 2}px`, "--dx": `${-10 + ((j * 37) % 24)}px`, "--dy": `${-14 - ((j * 13) % 12)}px`, "--d": `${j * 25}ms` }, onanimationend: (e) => e.target.remove() }));
     }
   };
-  let bossPct = 100;
+  /** 這一下扣到幾分之幾（0～1）：from、to＝打之前、打之後剩百分之幾 */
+  const bossDrain = (from, to) => (f) => {
+    const p = from + (to - from) * f; bossChips(bossPct, p); bossFill.style.width = `${p}%`; bossPct = p;
+    bossBar.classList.remove("hit"); void bossBar.offsetWidth; bossBar.classList.add("hit"); if (f >= 1) bossLag.style.width = `${p}%`;
+  };
+  let bossPct = 100, restore = false;
+  /** 等這一下的血扣完。畫面停住（切到別的分頁、離開戰鬥）時最多等 4.5 秒，不要卡死 */
+  const settled = () => Promise.race([stage.settled(), wait(4500)]);
   // 頁頁說的話（2026-12-01 使用者：文字有點擋 → 只有字那麼寬、說完自己淡掉；解封印的時候改寫在操作板上面那一行）
   let sayTimer = 0;
   const say = (t, keep = false) => {
@@ -204,11 +211,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     );
     breakHearts();
     lastHp = hp;
-    if (boss) {
-      const pct = (100 * Math.max(0, shieldLeft)) / shield;
-      if (pct < bossPct) { bossChips(bossPct, pct); bossBar.classList.remove("cut"); void bossBar.offsetWidth; bossBar.classList.add("cut"); }
-      bossFill.style.width = `${pct}%`; bossLag.style.width = `${pct}%`; bossPct = pct;
-    }
+    if (boss && (stage.drain?.done ?? true)) bossFill.style.width = bossLag.style.width = `${(bossPct = (100 * Math.max(0, shieldLeft)) / shield)}%`;      // 扣血的動畫在 bossDrain；這裡只是對一下數字
   };
 
   // 數晶的樣子
@@ -317,7 +320,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
       const ult = !tut && energy >= 3;           // 數晶集滿：這一題答對自動放大招
       const comboTech = !tut && sub && combo % 3 === 0;          // 一般關卡只有 3 題：每連擊 3 下一次
       let tier = ult || comboTech ? 4 : Math.min(4, spellTier(combo) + (perfect ? 1 : 0));
-      if (ult) energy = 0;
+      if (ult) { energy = 0; drawSkills(); }      // 數晶飛出去放大招：上面那排馬上變空
       else if (!tut) { energy = Math.min(3, energy + 1); if (energy === 3) setTimeout(() => say("數晶集滿了！下一題答對就放大招！"), 1800); }
       if (perfect) { floatText(wrap, "完美詠唱！", "exp"); gained += B.perfect.exp; }
       else if (!tut && !ult && useMagic("slow")) slowNext = true;   // 慢流（2026-11-26 沒有限時了）：答對但不夠快 → 下一題完美詠唱時間多一倍
@@ -348,22 +351,18 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
         await stage.cast(tier, magicLevel(s.lv), q.branch, comboTech ? sub : null);
       }
       stage.setPage("happy", 1.6);
-      // 答案數字跳出來；選擇題的答案可能是中文（像素字寫不出來），就跳一顆星
-      const shown = String(q.answer).replace(/−|－/g, "-");
-      stage.popNumber(printable(shown) && shown.length <= 8 ? shown : "!", combo);
       sfx("hit");
       const crit = perfect || tier >= 3 || dbl || ult || comboTech;
       // 多段數字：魔法越強段數越多（第 1 級 2 段 … 第 4 級 5 段；分身多 2 段；組合技 6 段；大招 8 段）
       const segs = segmentsFor(tier, dbl, ult, comboTech);
       const hit = { tier, perfect, double: dbl, ult, comboTech: !!comboTech };
       if (boss) {
-        const r = bossDamage(gradeId, shieldLeft, hit);
+        const r = bossDamage(gradeId, shieldLeft, hit), was = bossPct;
         shieldLeft = r.shieldLeft;
-        stage.damage(r.dmg, crit ? "crit" : "hit", segs);
-        bossBar.classList.remove("hit"); void bossBar.offsetWidth; bossBar.classList.add("hit");
+        stage.damage(r.dmg, crit ? "crit" : "hit", segs, bossDrain(was, (100 * Math.max(0, shieldLeft)) / shield));
         stage.shake = 6;
         if (shieldLeft > 0) stage.flinch();
-        if (shieldLeft <= 0) { stage.purify(); stage.petHappy?.(); if (!s.stars[`${gradeId}-boss`]) { stage.restoreColor(); setTimeout(() => sfx("restore"), 400); s.flags = { ...(s.flags ?? {}), restore: gradeId }; } }
+        if (shieldLeft <= 0) { stage.purify(); stage.petHappy?.(); if (!s.stars[`${gradeId}-boss`]) { restore = true; s.flags = { ...(s.flags ?? {}), restore: gradeId }; } }
       } else if (mon) {
         // 傷害（damage.js）：unit × 魔法等級 × 完美詠唱 × 隨機；分身兩倍；碎晶蟲第一下打在盾上只有一半；
         // 大招、組合技、或分給這隻的最後一題：一定打倒
@@ -374,7 +373,9 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
         else { stage.flinch(); if (shieldHit) { sfx("shatter"); say("水晶盾碎了！"); } }
       }
       if (stage.monster && stage.monster.state === "die" && (!boss || shieldLeft <= 0)) { const k = stage.monster.kind; s.dex = { ...(s.dex ?? {}), [k]: (s.dex?.[k] ?? 0) + 1 }; }   // 墨水圖鑑
-      await wait(boss && shieldLeft <= 0 ? 2300 : ult ? 1400 : 650);        // 大招：等光爆散掉才叫下一隻；打倒王：等淨化演完
+      await settled();        // 特效散開、血條扣完（打倒的：散開了）才往下走
+      if (restore) { restore = false; stage.restoreColor(); setTimeout(() => sfx("restore"), 400); }
+      if (boss && shieldLeft <= 0) await wait(2300);        // 打倒王：等淨化演完
     } else {
       wrong++; combo = 0; q.missed = true;
       if (!exam && !tut && flags.shield) { flags.shield = false; sfx("tick"); skillPop(wrap, "護陣擋住了", "block"); stage.skillFx("shield"); }
@@ -472,7 +473,7 @@ export async function runBattle(game, gradeId, mode, stageIdx, onEnd, onReady, p
     stage.setPage("happy", 1.6); sfx("hit");
     const dmg = Math.min(mon.hp - 1, Math.max(1, Math.round(mon.maxHp * (0.2 + tier * 0.06))));      // 解封印不會直接打倒，留給後面的題目
     if (dmg > 0) { mon.hp -= dmg; stage.damage(dmg, tier >= 3 ? "crit" : "hit", tier + 1); stage.flinch(); }
-    await wait(800);
+    await settled();
     wrap.classList.remove("casting");
     // 發現題：考有沒有看出來。答錯只會聽到頁頁的說明，不扣魔力、不算進連擊
     const found = [];

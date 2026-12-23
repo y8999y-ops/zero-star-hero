@@ -1,18 +1,18 @@
 // 戰場的顯示卡畫布（2026-12-23）：近景、人物、新的魔法和光都畫在這一張（WebGL），夾在天空和 stage.js 原本那張 2D 畫布中間。
 //   天空（花園）　　　還是網頁那一層，會動的雲海照舊；這裡只在上面壓暗、加光
 //   遠景牆面（其他區）整張搬進來畫，光才照得到書架、齒輪
-//   血條、數字、算式光球、還沒換新的舊特效：照舊畫在上面那張 2D 畫布
+//   怪物的血條也在這張：平常在特效下面，開始扣血時提到最上面（lift）
+//   傷害數字、算式光球、還沒換新的舊特效：照舊畫在上面那張 2D 畫布（數字等特效散開才出來，不會蓋住特效）
 // 裝置不能用 WebGL、或顯示卡半路斷線：openView 回傳 null／ok 變 false，stage.js 用原本的 2D 畫法和舊特效，照樣能玩。
 import { Light, SPELLS, ULTS, defOf, MARK, primeSteps, warm } from "../../fx/battle/index.js";
-import { Layer } from "../../fx/battle/core.js";
+import { Layer, S as CELL } from "../../fx/battle/core.js";
 
 // 使用者看過、說可以的屬性才放進來；做好但還沒看過的，網址加 ?newfx 才會用（tools/battle-live.mjs 會自己加）
 const READY = new Set(["fire", "water", "ice", "forest", "thunder"]), TRY = new URLSearchParams(location.search).has("newfx");
 /** 這個屬性的招式換成新的了嗎（沒有就用 spells.js 的舊特效） */
 export const hasNew = (attr) => !!SPELLS[attr] && (TRY || READY.has(attr));
-/** 新的大招可以用了嗎（使用者看過說可以就改成 true） */
-const ULT_READY = false;
-export const hasNewUlt = (attr) => !!ULTS[attr] && hasNew(attr) && (TRY || ULT_READY);
+/** 這個屬性的大招換成新的了嗎（五個都換了，2026-12-23 使用者：「可以了推上吧」） */
+export const hasNewUlt = (attr) => !!ULTS[attr] && hasNew(attr);
 
 // 遠景受光多少：花園的天空很遠；室內是牆，照得到
 const WALL = { garden: 0.14, greenhouse: 0.26, library: 0.4, clock: 0.4, vault: 0.4 };
@@ -91,8 +91,12 @@ class View {
   /** 最新的那一招；打中之後幾秒（還沒打中是負的，沒有招式回傳 null） */
   get since() { const q = this.main; return q ? q.fx.c.t - q.hit : null; }
 
-  /** 多段傷害的每一段：怪物身上噴幾點火星 */
-  sparks(x, y, n = 9) { const c = this.main?.fx.c; if (!c) return; for (let i = 0; i < n; i++) { const a = c.G.range(0, Math.PI * 2), v = c.G.range(90, 230); c.spark({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 250, life: c.G.range(0.16, 0.34), k: 0.05, floor: c.ground + 2, big: i % 4 === 0 }); } }
+  /** 前面那層特效蓋住這一塊多少（0～1，舞台座標） */
+  cover(x, y, w, h) {
+    const F = this.front, b = F.b; let n = 0, all = 0; if (F.y1 < F.y0) return 0;
+    for (let j = Math.floor(y * CELL); j < (y + h) * CELL; j++) for (let i = Math.floor(x * CELL); i < (x + w) * CELL; i++) { all++; if (i < 0 || j < 0 || i >= F.w || j >= F.h) continue; const k = (j * F.w + i) * 4; if (b[k] || b[k + 1]) n++; }
+    return all ? n / all : 0;
+  }
 
   update(dt) {
     this.clock += dt; if (this.heat && !this.busy && this.clock > 0.5 && this.heat.next().done) this.heat = null;
@@ -109,10 +113,10 @@ class View {
   shake() { let x = 0, y = 0; for (const q of this.casts) { const [a, b] = q.fx.c.shaking(this.clock); if (Math.abs(a) > Math.abs(x)) [x, y] = [a, b]; } return [x, y]; }
 
   /** 畫一格。gray 墨水灰、dim 舊特效的壓暗 0～1、actors／shades 見 Light.render、tip 杖頭的光 { x, y, c }、soft 設定「閃光減弱」、ambience 場景的小動態 */
-  draw({ gray = 0, dim = 0, actors, shades, rects = [], shake = [0, 0], tip = null, soft = false, ambience = null }) {
+  draw({ gray = 0, dim = 0, actors, shades, rects = [], lift = false, shake = [0, 0], tip = null, soft = false, ambience = null }) {
     const { L, back, front } = this; L.gray = gray;
     if (ambience && this.clock - this.liveAt > (this.busy ? 1 / 16 : 1 / 31)) { this.liveAt = this.clock; this.bg.clearRect(0, 0, this.W, this.H); ambience.draw(this.bg, 0, 0, gray); L.live(this.bits); }
-    const d = 1 - dim, base = { actors, shades, rects, shake, who: [1, 1, 1] }, glow = tip ? [{ x: tip.x, y: tip.y, z: 13, r: 30, i: tip.i, c: tip.c }] : [];
+    const d = 1 - dim, base = { actors, shades, rects, lift, shake, who: [1, 1, 1] }, glow = tip ? [{ x: tip.x, y: tip.y, z: 13, r: 30, i: tip.i, c: tip.c }] : [];
     if (!this.busy) { L.render({ ...base, amb: [d, d, d], lights: glow }); return; }
     back.clear(); front.clear(); let amb = [d, d, d], lights = [], waves = []; const who = [1, 1, 1];
     for (const q of this.casts) { if (q.wait > 0) continue; q.fx.draw(); const c = q.fx.c; amb = amb.map((v, i) => Math.min(v, c.amb[i])); who.forEach((v, i) => (who[i] = Math.min(v, c.amb[i]))); lights.push(...c.lights); waves.push(...c.waves); }
