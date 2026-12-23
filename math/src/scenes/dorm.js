@@ -6,7 +6,7 @@
 //         其他孵出來的寵物在陽台走來走去。
 // 版面（2026-12-02 決定）：手機橫放時畫面左右分，左邊是房間畫布（16:9，盡量大），右邊一欄放按鈕與家具卡，
 //   兩邊不會互相蓋住；上面一條是「房間／陽台」分頁和一句提示。
-// 畫面：房間座標 320×180，畫布用整數倍放大（看螢幕多大），牆、地板、床、小物件是程式畫的像素（home-art.js），
+// 畫面：房間座標 320×180，畫布用整數倍放大（看螢幕多大），牆、地板、床、陽台、小物件是逐格手畫的圖（home-art.js 讀 assets/home/），
 //   商店家具是原圖（assets/hub/p，平滑縮小），人物、寵物是像素。
 
 import { el, show } from "../ui.js";
@@ -30,7 +30,7 @@ import {
 } from "../home.js";
 import { SHOP } from "./shop.js";
 import { markSeen } from "../guide.js";
-import { drawWall, drawFloor, swatch, bed, windowArt, doorArt, trophyArt, frameArt, plantArt, bowlArt, heartArt, zArt, drawBalcony } from "../home-art.js";
+import { homeArt, drawWall, drawFloor, swatch, bed, windowArt, doorArt, trophyArt, frameArt, plantArt, bowlArt, heartArt, zArt, drawBalcony } from "../home-art.js";
 
 const { W, H } = ROOM;
 const TROPHY = ["g1", "g2", "g34", "g56", "jh"];
@@ -38,8 +38,9 @@ const TROPHY = ["g1", "g2", "g34", "g56", "jh"];
 const FURN_H = { f_books: 34, f_urn: 38, f_crystal: 42, f_scope: 40, f_lamp: 48, f_planter: 32 };
 // 陽台：木頭地板 8×2 格（給寵物走），盆栽在左下、食盆在右下
 const BAL = { cols: 8, rows: 2, x0: 40, y0: 106, cw: 34, rh: 36, pot: { x: 0, y: 1 }, bowl: { x: 7, y: 1 } };       // 食盆在最右邊：寵物不會站到它後面擋住
-const DOOR = { x: 264, y: 18, w: 32, h: 56 };         // 房間右邊牆上的陽台門
-const BDOOR = { x: 4, y: 48, w: 32, h: 56 };          // 陽台左邊回房間的門
+const DOOR = { x: 262, y: 14, w: 34, h: 58 };         // 房間右邊牆上的陽台門
+const BDOOR = { x: 3, y: 46, w: 34, h: 58 };          // 陽台左邊回房間的門
+const BED_AT = { x: 23, y: 117, w: 100, h: 58 };      // 床的圖（也是點擊範圍）
 
 const imgCache = {};
 const artURL = (art) => new URL(`../../assets/hub/p/${art}.png`, import.meta.url).href;
@@ -110,7 +111,7 @@ export async function dormScene(game) {
   writeSave(s, { silent: true });
   // 先把用得到的原圖載進來（畫的時候就不用等）
   const imgs = {};
-  await Promise.all([...ownedItems(s).filter((f) => f.art).map(async (f) => { imgs[f.id] = await loadImg(f.art); })]);
+  await Promise.all([homeArt(), ...ownedItems(s).filter((f) => f.art).map(async (f) => { imgs[f.id] = await loadImg(f.art); })]);
 
   let tab = "room", editing = false, editTab = "furn", sel = null;   // sel：選到的家具 id（還沒擺的＝要放；擺好的＝可以轉、收、搬）
   const cv = el("canvas"), c = cv.getContext("2d");
@@ -224,7 +225,7 @@ export async function dormScene(game) {
   function petHappy(p, now) {
     p.happyUntil = now + 1500;
     if (p.state !== "walk") { p.state = "idle"; p.until = now + 1800; }
-    for (let i = 0; i < 4; i++) p.hearts.push({ dx: (i - 1.5) * 7 + Math.round(Math.random() * 4 - 2), t0: now + i * 140 });
+    for (let i = 0; i < 4; i++) p.hearts.push({ dx: (i - 1.5) * 10 + Math.round(Math.random() * 4 - 2), t0: now + i * 140 });
     sfx("good");
   }
   const petPose = (p, now) => (now < p.happyUntil ? "happy" : p.state === "walk" ? "walk" : p.state === "sleep" ? "sleep" : "idle");
@@ -249,10 +250,9 @@ export async function dormScene(game) {
     if (key === bgKey) return bgCv;
     bgKey = key; bgCv = document.createElement("canvas"); bgCv.width = W; bgCv.height = H;
     const g = bgCv.getContext("2d");
-    drawWall(g, Hm.wall, W, ROOM.wallH);
-    g.fillStyle = "#6e4a2e"; g.fillRect(0, ROOM.wallH - 4, W, 6); g.fillStyle = "#8a5a36"; g.fillRect(0, ROOM.wallH - 4, W, 1);   // 牆腳
-    drawFloor(g, Hm.floor, ROOM.wallH + 2, W, H);
-    g.drawImage(windowArt(), 129, 10);
+    drawWall(g, Hm.wall);
+    drawFloor(g, Hm.floor);
+    g.drawImage(windowArt(), 127, 5);
     g.drawImage(doorArt(), DOOR.x - 1, DOOR.y - 1);
     return bgCv;
   }
@@ -298,14 +298,14 @@ export async function dormScene(game) {
     // 睡覺的 z、開心的愛心（整格往上飄、最後閃一閃）
     if (petPose(p, now) === "sleep") {
       const z = zArt(), k = Math.floor(now / 700) % 3;
-      for (let i = 0; i <= k; i++) c.drawImage(z, X + 6 + i * 5, top - 4 - i * 6);
+      for (let i = 0; i <= k; i++) c.drawImage(z, X + 6 + i * 7, top - 6 - i * 8);
     }
     p.hearts = p.hearts.filter((h) => now - h.t0 < 1300);
     for (const h of p.hearts) {
       const a = (now - h.t0) / 1300;
       if (a < 0 || (a > 0.75 && Math.floor(now / 90) % 2)) continue;
       const rise = reduced() ? 6 : Math.round(a * 22);
-      c.drawImage(heartArt(), X + h.dx - 4, top - 6 - rise);
+      c.drawImage(heartArt(), X + h.dx - 5, top - 8 - rise);
     }
   }
   function petHit(list, lx, ly, now) {
@@ -333,7 +333,7 @@ export async function dormScene(game) {
   function drawRoom(now, dt) {
     c.drawImage(roomBg(), 0, 0);
     for (const it of Hm.layout.filter((i) => i.y === -1)) drawItem(it);
-    c.drawImage(bed(), 23, 120);
+    c.drawImage(bed(), BED_AT.x, BED_AT.y);
     if (editing) drawGrid();
     for (const p of pets.room) stepPet(p, now, dt);
     // 地板上的東西照腳底 y 由後往前畫：家具、寵物、主角
@@ -376,7 +376,7 @@ export async function dormScene(game) {
     c.fillRect(x, y, w, 1); c.fillRect(x, y + h - 1, w, 1); c.fillRect(x, y, 1, h); c.fillRect(x + w - 1, y, 1, h);
   }
   function drawBal(now, dt) {
-    drawBalcony(c, W, H, reduced() ? 0 : now / 1000);
+    drawBalcony(c, W, H, reduced() ? 0 : now / 1000, K);
     c.drawImage(doorArt(), BDOOR.x - 1, BDOOR.y - 1);
     for (const p of pets.balcony) stepPet(p, now, dt);
     const pb = potBox(), bb = bowlBox();
@@ -388,7 +388,7 @@ export async function dormScene(game) {
     for (const e of list) e.draw();
     for (const p of pets.balcony) drawPetFx(p, now);
     // 盆栽可以收成：果實旁邊一閃一閃
-    if (plantStage(s) === 4 && blink && !reduced()) { c.fillStyle = "#e0fbff"; c.fillRect(Math.round(pb.x) + 30, Math.round(pb.y) + 4, 1, 3); c.fillRect(Math.round(pb.x) + 29, Math.round(pb.y) + 5, 3, 1); }
+    if (plantStage(s) === 4 && blink && !reduced()) { const x = Math.round(pb.x) + 34, y = Math.round(pb.y) + 3; c.fillStyle = "#e0fbff"; c.fillRect(x, y - 2, 1, 5); c.fillRect(x - 2, y, 5, 1); c.fillRect(x - 1, y - 1, 3, 3); }
   }
 
   // ── 點畫布 ──
@@ -409,7 +409,7 @@ export async function dormScene(game) {
       if (p) { petHappy(p, now); return; }
       if (inBox(DOOR)) { setTab("balcony"); return; }
       { const hx = cellX(HERO_CELL.x), hy = cellFoot(HERO_CELL.y) + 1; const hh = Math.round(114 * petScale()); if (inBox({ x: hx - 16, y: hy - hh, w: 32, h: hh + 2 })) { wardrobe(); return; } }   // 點自己＝換裝
-      if (inBox({ x: 23, y: 120, w: 98, h: 52 }) || inBox({ x: 96, y: 112, w: 64, h: 66 })) { rest(); return; }       // 點床（或頁頁）＝休息一下
+      if (inBox(BED_AT) || inBox({ x: 96, y: 112, w: 64, h: 66 })) { rest(); return; }       // 點床（或頁頁）＝休息一下
       return;
     }
     // 編輯模式：先看有沒有點到擺好的東西（前面的先），再看點到哪一格

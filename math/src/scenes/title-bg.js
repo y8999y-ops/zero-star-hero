@@ -103,10 +103,12 @@ async function loadLayer(n) {
   ART[n] ??= canvas(1, 1);
 }
 /** 標題頁的圖都載好了（啟動時的進度條也等這個） */
+/** 宿舍陽台外面也用同一片天空（home-art.js）：載好之後拿某一層 */
+export const titleLayer = (n) => ART[n] ?? canvas(1, 1);
 export const titleArt = () => (artP ??= Promise.all(FILES.map(loadLayer)).then(() => true));
 // 空氣感：每一層照離鏡頭的遠近往當下的天空色退，暗部退得比亮部多（遠的東西先沒有深色）
-const cut = (c, x, y, w, h) => { const o = canvas(w, h); o.getContext("2d").drawImage(c, -x, -y); return o; };
-function airy(src, color, k, foot = null, sat = 1) {   // sat＝飽和度（1＝不變）          // foot＝[從哪一列開始, 每幾列多退一階, 每階多退多少]：越靠近雲海越淡，一階一階的，不用漸層
+export const cut = (c, x, y, w, h) => { const o = canvas(w, h); o.getContext("2d").drawImage(c, -x, -y); return o; };
+export function airy(src, color, k, foot = null, sat = 1) {   // sat＝飽和度（1＝不變）          // foot＝[從哪一列開始, 每幾列多退一階, 每階多退多少]：越靠近雲海越淡，一階一階的，不用漸層
   const c = canvas(src.width, src.height), g = c.getContext("2d"); g.drawImage(src, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height), a = d.data, h = rgb(color);
   for (let i = 0; i < a.length; i += 4) { if (!a[i + 3]) continue;
