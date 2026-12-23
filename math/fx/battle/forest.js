@@ -3,20 +3,20 @@
 //   第 2 級 巨木　　怪物腳下爬出樹根 → 一棵大樹往上竄、頂上長滿葉子 → 落花落葉 → 縮回地裡
 //   第 3 級 荊棘路　三條荊棘貼著地面絞在一起往前衝，沿路長刺、開玫瑰 → 纏住怪物、收緊 → 炸成花瓣
 //   第 4 級 花海綻放　天上掉下一顆發光的種子 → 落地，一朵巨大的花打開 → 花海往兩邊開滿整個地面 → 花瓣漫天
-import { S, TAU, clamp, lerp, smooth, out2, out3, in2, tones, RUNES } from "./core.js";
+import { S, TAU, clamp, lerp, smooth, out2, out3, in2, tones, RUNES, Layer } from "./core.js";
 import { magicCircle } from "./circle.js";
 import { smoke, spellOf } from "./parts.js";
 import { leaf, stem, flower, snap } from "./plant.js";
 
-const LEAF = tones(["#123626", "#1b5632", "#2b843a", "#46ae44", "#76d452", "#b0ee76", "#e2ffb0", "#fbffe6"], [0, 0, 2, 5, 11, 22, 44, 78]);
-const PINK = tones(["#7c2050", "#ac3468", "#dc5486", "#f682a8", "#ffaec8", "#ffd2e0", "#fff0f5", "#ffffff"], [0, 0, 4, 8, 14, 22, 36, 56]);
-const CREAM = tones(["#8a5a3a", "#b88850", "#dcb878", "#f4dca6", "#fff0cc", "#fff9e6", "#ffffff", "#ffffff"], [0, 2, 6, 12, 20, 30, 44, 56]);
-const GOLD = tones(["#a05a10", "#e09420", "#ffc840", "#fff0a0"], [10, 26, 46, 76]);
+export const LEAF = tones(["#123626", "#1b5632", "#2b843a", "#46ae44", "#76d452", "#b0ee76", "#e2ffb0", "#fbffe6"], [0, 0, 2, 5, 11, 22, 44, 78]);
+export const PINK = tones(["#7c2050", "#ac3468", "#dc5486", "#f682a8", "#ffaec8", "#ffd2e0", "#fff0f5", "#ffffff"], [0, 0, 4, 8, 14, 22, 36, 56]);
+export const CREAM = tones(["#8a5a3a", "#b88850", "#dcb878", "#f4dca6", "#fff0cc", "#fff9e6", "#ffffff", "#ffffff"], [0, 2, 6, 12, 20, 30, 44, 56]);
+export const GOLD = tones(["#a05a10", "#e09420", "#ffc840", "#fff0a0"], [10, 26, 46, 76]);
 const THORN = tones(["#4a1830", "#7c2844", "#b0425a", "#dc7076", "#f6a898", "#ffdcc4", "#fff4e4", "#ffffff"], [0, 0, 2, 6, 12, 22, 34, 50]);
-const VINE = tones(["#0f2c22", "#184a30", "#256c38", "#3a9442", "#62bc4c", "#9ade62", "#d4ff96", "#faffd8"], [0, 0, 0, 3, 6, 14, 60, 110]);
-const WOOD = tones(["#24161a", "#3c2424", "#5c3a2a", "#7e5434", "#a07444", "#c69a5e", "#d8ff9a", "#fbffdc"], [0, 0, 0, 0, 2, 6, 60, 110]);
+export const VINE = tones(["#0f2c22", "#184a30", "#256c38", "#3a9442", "#62bc4c", "#9ade62", "#d4ff96", "#faffd8"], [0, 0, 0, 3, 6, 14, 60, 110]);
+export const WOOD = tones(["#24161a", "#3c2424", "#5c3a2a", "#7e5434", "#a07444", "#c69a5e", "#d8ff9a", "#fbffdc"], [0, 0, 0, 0, 2, 6, 60, 110]);
 const UP = -Math.PI / 2;
-const THEME = {
+export const THEME = {
   elem: "forest", body: LEAF, smoke: smoke(["#6fae4a", "#93cc62", "#b6e284", "#d4f4ac", "#ecffd2", "#fbfff0"]), light: { warm: [210, 246, 164], hot: [240, 255, 208], deep: [146, 226, 116], floor: [150, 236, 112], k: 0.74 },
   tip(c, k, dt) { const G = c.G, [x, y] = c.tipA; c.emit(20 + 40 * k, dt, () => { const a0 = G.range(0, TAU), r0 = G.range(14, 28), w = G.range(5, 9), T = G.range(0.3, 0.46), P = G.chance(0.25) ? PINK : LEAF, l = G.range(4, 7), f = G.range(0, 6); c.add({ life: T, draw: (p, u) => { if (c.released) return; const r = r0 * (1 - u) ** 1.1 + 4, a = a0 + p.t * w; leaf(c.on({ back: Math.sin(a) < 0 || Math.cos(a) < 0.1 }), P, (x + Math.cos(a) * r) * S, (y + Math.sin(a) * r * 0.7) * S, snap(a + 1.7), l * S * 0.7, 2.2, { flip: Math.cos(p.t * 14 + f) }); } }); }); },
   orb(c, k, size) { const [x, y] = c.tipA, R = lerp(2, size * 1.02, out2(k)); for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + c.t * 5; leaf(Math.cos(a) < 0.15 ? c.back : c.front, i % 3 === 2 ? PINK : LEAF, (x + Math.cos(a) * R * 0.5) * S, (y + Math.sin(a) * R * 0.5) * S, snap(a + 0.9), R * 1.1 * S, R * 0.3 * S, { up: 1 }); } const r = Math.max(1, R * 0.26 * S); for (let j = -Math.ceil(r); j <= r; j++) for (let i = -Math.ceil(r); i <= r; i++) if (Math.hypot(i, j) <= r) c.front.dot(Math.round(x * S + i), Math.round(y * S + j), GOLD[3]); },
@@ -24,11 +24,11 @@ const THEME = {
 const spell = spellOf(THEME), { warm: SUN, hot: HOT } = THEME.light;
 
 /** 飄的葉子、花瓣：一邊轉一邊翻面；最後縮小 */
-const blow = (c, o) => { const G = c.G; return c.add({ floor: c.ground + 1, P: LEAF, len: G.range(5, 11), wd: G.range(1.6, 2.8), a: G.range(0, TAU), w: G.range(-7, 7), f: G.range(0, 6), fs: G.range(7, 16), g: 40, drag: 1.7, swirl: 3.4, sw: 90, ph: G.range(0, 6), life: G.range(0.7, 1.5), fat: 0.9, ...o, tick: (p, dt) => { p.a += p.w * dt; }, draw: (p, u) => { const k = u > 0.7 ? 1 - ((u - 0.7) / 0.3) * 0.8 : 1; leaf(c.on(p), p.P, p.x * S, p.y * S, snap(p.a), Math.max(2, p.len * S * 0.75 * k), p.wd * S * 0.75 * k, { flip: Math.cos(p.t * p.fs + p.f), fat: p.fat, vein: p.len > 8, up: u > 0.86 ? 2 : u < 0.1 ? 1 : 0 }); } }); };
-const petal = (c, o) => blow(c, { P: c.G.chance(0.76) ? PINK : CREAM, len: c.G.range(4, 7.5), wd: c.G.range(1.6, 2.6), fat: 1.3, g: 26, ...o });
+export const blow = (c, o) => { const G = c.G; return c.add({ floor: c.ground + 1, P: LEAF, len: G.range(5, 11), wd: G.range(1.6, 2.8), a: G.range(0, TAU), w: G.range(-7, 7), f: G.range(0, 6), fs: G.range(7, 16), g: 40, drag: 1.7, swirl: 3.4, sw: 90, ph: G.range(0, 6), life: G.range(0.7, 1.5), fat: 0.9, ...o, tick: (p, dt) => { p.a += p.w * dt; }, draw: (p, u) => { const k = u > 0.7 ? 1 - ((u - 0.7) / 0.3) * 0.8 : 1; leaf(c.on(p), p.P, p.x * S, p.y * S, snap(p.a), Math.max(2, p.len * S * 0.75 * k), p.wd * S * 0.75 * k, { flip: Math.cos(p.t * p.fs + p.f), fat: p.fat, vein: p.len > 8, up: u > 0.86 ? 2 : u < 0.1 ? 1 : 0 }); } }); };
+export const petal = (c, o) => blow(c, { P: c.G.chance(0.76) ? PINK : CREAM, len: c.G.range(4, 7.5), wd: c.G.range(1.6, 2.6), fat: 1.3, g: 26, ...o });
 
 /** 打散：葉子、花瓣旋著往外、光點、數字、墨滴、地上的塵 */
-function scatter(c, x, y, k = 1, { leaves = 34, petals = 30, runes = 12, ink = true, wave = 1, dust = true } = {}) {
+export function scatter(c, x, y, k = 1, { leaves = 34, petals = 30, runes = 12, ink = true, wave = 1, dust = true } = {}) {
   const G = c.G, g = c.ground;
   if (wave) { c.wave({ x, y: g, r0: 14 * k, r1: 150 * k, life: 0.5, push: 6 * wave, i: 0.35 }); c.wave({ x, y, r0: 30 * k, r1: 124 * k, ys: 0.92, life: 0.36, t: -0.02, th: 0.16, push: 3.2 * wave, i: 0.08 }); }
   for (let i = 0; i < leaves * k; i++) { const a = G.range(0, TAU), v = G.range(90, 330) * k ** 0.7; blow(c, { t: -G.range(0, 0.05), x: x + Math.cos(a) * 10 * k, y: Math.min(g - 3, y + Math.sin(a) * 9 * k), vx: Math.cos(a) * v - Math.sin(a) * v * 0.4, vy: Math.sin(a) * v * 0.8 + Math.cos(a) * v * 0.35 - 40, drag: 2.6, floor: g + 1, back: i % 3 === 0 }); }
@@ -39,8 +39,8 @@ function scatter(c, x, y, k = 1, { leaves = 34, petals = 30, runes = 12, ink = t
   for (let i = 0; i < runes; i++) { const a = UP + (i / Math.max(1, runes - 1) - 0.5) * 3, v = G.range(140, 240) * k; c.rune({ t: -G.range(0.02, 0.08), x: x + Math.cos(a) * 16, y: y + Math.sin(a) * 16, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 10, g: -10, drag: 2.4, life: G.range(0.7, 1.15), ch: G.chance(0.3) ? "=" : G.pick(RUNES) }); }
 }
 /** 怪物被藤纏住：兩圈小藤繞在身上、長一兩片葉子，之後鬆開掉落 */
-function bind(c, u, dt, long = 1) { const G = c.G, m = c.mon ? c.mon() : { x: c.hit[0], w: 30, h: 46 }, k = 1 - smooth(1 * long, 1.5 * long, u); if (!m || u < 0.2 || k <= 0) return; c.emit(9 * k, dt, () => blow(c, { x: m.x + G.range(-0.5, 0.5) * m.w, y: c.ground - m.h * G.range(0.4, 1), vx: G.range(-20, 20), vy: G.range(-10, 10), len: G.range(4, 7), life: G.range(0.5, 1), floor: c.ground + 1 })); c.emit(12 * k, dt, () => c.ember({ x: m.x + G.range(-0.6, 0.6) * m.w, y: c.ground - G.range(0, m.h), vx: G.range(-8, 8), vy: -G.range(14, 40), life: G.range(0.5, 1), s: G.pick([1, 2]) })); }
-const wraps = (c, t, t0, t1) => { const m = c.mon ? c.mon() : { x: c.hit[0], w: 30, h: 46 }; if (!m || t < t0 || t > t1) return; const k = out3((t - t0) / 0.24), off = smooth(t1 - 0.25, t1, t); for (const [q, dir, seed] of [[0.24, 1, 1], [0.52, -1, 4], [0.76, 1, 7]]) { const w = m.w * (0.62 - 0.26 * q), cy = c.ground - m.h * q, N = 24; for (const front of [0, 1]) { const at = (s) => { const b = dir * (s * TAU * 0.98) + seed; return [(m.x + Math.cos(b) * w) * S, (cy + Math.sin(b) * w * 0.26 + (s - 0.5) * 7) * S, Math.sin(b)]; }; for (let i = 0; i < N * k * (1 - off); i++) { const a = at(i / N), z = a[2] > -0.05 ? 1 : 0; if (z !== front) continue; stem(front ? c.front : c.back, VINE, (s) => at((i + s) / N), 1.7, 1.7, 1, { steps: 4, tip: 0 }); if (i % 6 === 2) leaf(front ? c.front : c.back, LEAF, a[0], a[1] - 3, snap(UP + 0.6 * dir), 8, 2.6, { up: 1 }); } } } };
+export function bind(c, u, dt, long = 1) { const G = c.G, m = c.mon ? c.mon() : { x: c.hit[0], w: 30, h: 46 }, k = 1 - smooth(1 * long, 1.5 * long, u); if (!m || u < 0.2 || k <= 0) return; c.emit(9 * k, dt, () => blow(c, { x: m.x + G.range(-0.5, 0.5) * m.w, y: c.ground - m.h * G.range(0.4, 1), vx: G.range(-20, 20), vy: G.range(-10, 10), len: G.range(4, 7), life: G.range(0.5, 1), floor: c.ground + 1 })); c.emit(12 * k, dt, () => c.ember({ x: m.x + G.range(-0.6, 0.6) * m.w, y: c.ground - G.range(0, m.h), vx: G.range(-8, 8), vy: -G.range(14, 40), life: G.range(0.5, 1), s: G.pick([1, 2]) })); }
+export const wraps = (c, t, t0, t1) => { const m = c.mon ? c.mon() : { x: c.hit[0], w: 30, h: 46 }; if (!m || t < t0 || t > t1) return; const k = out3((t - t0) / 0.24), off = smooth(t1 - 0.25, t1, t); for (const [q, dir, seed] of [[0.24, 1, 1], [0.52, -1, 4], [0.76, 1, 7]]) { const w = m.w * (0.62 - 0.26 * q), cy = c.ground - m.h * q, N = 24; for (const front of [0, 1]) { const at = (s) => { const b = dir * (s * TAU * 0.98) + seed; return [(m.x + Math.cos(b) * w) * S, (cy + Math.sin(b) * w * 0.26 + (s - 0.5) * 7) * S, Math.sin(b)]; }; for (let i = 0; i < N * k * (1 - off); i++) { const a = at(i / N), z = a[2] > -0.05 ? 1 : 0; if (z !== front) continue; stem(front ? c.front : c.back, VINE, (s) => at((i + s) / N), 1.7, 1.7, 1, { steps: 4, tip: 0 }); if (i % 6 === 2) leaf(front ? c.front : c.back, LEAF, a[0], a[1] - 3, snap(UP + 0.6 * dir), 8, 2.6, { up: 1 }); } } } };
 function release(c, k = 1) {
   if (c.quiet) return;
   const G = c.G, [x, y] = c.tipB; c.shake = 4; c.wave({ x: c.px, y: c.ground + 2, r0: c.R * 0.8, r1: c.R * 2.2, ys: 0.3, life: 0.4, th: 0.2, push: 5, i: 0.3 });
@@ -69,13 +69,28 @@ const blade = spell("葉刃", { hit: 0.8, life: 2.6, seed: 6 }, (c) => {
   };
 });
 
+/** 一棵樹。TOP 樹頂在畫面第幾格、sc 大小、r0 r1 樹幹上下的半寬、bend 歪多少、lay 整棵都畫在人物後面、leaves 自己給樹冠每一團 [左右, 高度, 半徑]、still 長好就不搖（省力氣，大招用）。回傳 draw(u 長出來幾秒, down 縮回去幾成, t) 和 crown 樹冠每一團的 [左右, 高度, 半徑] */
+export function treeOf(c, { hx, TOP, sc = 1, r0 = 17, r1 = 9, bend = 1, lay = false, leaves = null, still = false }) {
+  const g = c.ground;
+  const lean = (q) => Math.sin(q * 3.1) * 7 * sc * q * bend, trunk = (q) => [(hx + lean(q)) * S, lerp(g + 3, TOP, q) * S];
+  const arms = [[0.58, -1, 34, 20, 4.4], [0.68, 1, 38, 18, 4.6], [0.8, -1, 26, 18, 3.6], [0.86, 1, 24, 16, 3.4]].map(([q, s, dx, dy, r]) => [q, s, dx * sc, dy * sc, r * sc]);
+  const crown = leaves ?? [[0, 26, 24], [-27, 32, 21], [29, 31, 21], [-46, 47, 16], [49, 46, 16], [-15, 13, 20], [16, 12, 20], [-34, 18, 16], [36, 17, 16], [-14, 42, 16], [16, 43, 16]].map(([dx, y, r]) => [dx * sc, TOP + (y - 30) * sc, r * sc]);
+  const T = { crown, trunk, draw(u, down, t, front = c.front, back = c.back) {
+    const gk = (u < 0.2 ? out3(u / 0.2) : 1) * (1 - down), L = back, F = lay ? back : front; stem(L, WOOD, trunk, r0 * S, r1 * S, gk, { bark: 1.6, seed: 3, steps: 150, tip: u < 0.2 ? 7 : 0 });
+    const ak = clamp((u - 0.14) / 0.16) * (1 - down * 1.4); if (ak > 0) arms.forEach(([q, s, dx, dy, r], i) => { const [bx, by] = trunk(q); stem(L, WOOD, (v) => [bx + s * dx * S * v, by - dy * S * v ** 0.7], r * S, 2, ak, { bark: 1, seed: i + 5, steps: 50, tip: 3 }); });
+    // 樹冠：一團一團長出來（後面的先、暗一點），上面開小花
+    const top = clamp((u - 0.16) / 0.24) * (1 - down * 1.5); if (top > 0) { crown.forEach(([dx, y, r], i) => { const k = clamp(top * 1.7 - i * 0.07); if (k <= 0) return; const rr = r * S * (k < 1 ? out3(k) * 1.08 : 1), sw = Math.sin(t * 5 + i) * 0.8; (i > 6 ? F : L).puff((hx + lean(1) + dx + sw) * S, (y + 8) * S, rr, i > 4 ? 4 : 3, i, i & 1, 0, LEAF); }); if (u > 0.3 && down < 0.2) for (let i = 0; i < 15; i++) { const [dx, y, r] = crown[i % crown.length], a = i * 2.4, k = clamp((u - 0.3 - i * 0.012) / 0.14); flower(i % 2 ? F : L, i % 4 ? PINK : CREAM, GOLD, (hx + lean(1) + dx + Math.cos(a) * r * 0.55) * S, (y + 8 + Math.sin(a) * r * 0.5) * S, 5.2 * S, k, { n: 5, rows: 1, rot: i }); } }
+    // 從樹幹前面繞上去的小藤
+    if (u > 0.1) { const vk = clamp((u - 0.1) / 0.3) * (1 - down * 1.3); stem(F, VINE, (q) => { const [x, y] = trunk(q * 0.62 + 0.03), b = q * 13; return [x + Math.sin(b) * lerp(r0 - 1, r1 + 1, q) * S, y]; }, 2.4, 1.5, vk, { steps: 90, tip: 4 }); for (let i = 0; i < 7; i++) if (vk > (i + 1) / 8) { const q = (i + 0.7) / 8, [x, y] = trunk(q * 0.62 + 0.03); leaf(F, LEAF, x + Math.sin(q * 13) * lerp(r0 - 1, r1 + 1, q) * S + 3, y - 3, snap(UP + (i % 2 ? 0.9 : -0.9)), 9, 2.8, { up: 1 }); } }
+  } };
+  if (still) { const raw = T.draw; let kept = null; T.draw = (u, down, t) => { if (u < 0.64 || down) { raw(u, down, t); return; } if (!kept) { kept = [new Layer(c.front.w, c.front.h), new Layer(c.front.w, c.front.h)]; raw(0.7, 0, t, kept[0], kept[1]); } c.back.stamp(kept[1]); c.front.stamp(kept[0]); }; }
+  return T;
+}
+
 // ── 第 2 級 巨木 ──
 const tree = spell("巨木", { hit: 0.88, life: 3.1, seed: 17 }, (c) => {
-  const REL = 0.56, HIT = 0.88, END = 1.95, [hx] = c.hit, G = c.G, g = c.ground, TOP = 30; let done = false, fell = false;
-  const lean = (q) => Math.sin(q * 3.1) * 7 * q, trunk = (q) => [(hx + lean(q)) * S, lerp(g + 3, TOP, q) * S];
+  const REL = 0.56, HIT = 0.88, END = 1.95, [hx] = c.hit, G = c.G, g = c.ground, T = treeOf(c, { hx, TOP: 30 }), { crown } = T; let done = false, fell = false;
   const roots = [[-1, 44, 5], [1, 48, 5.4], [-1, 28, 6.4], [1, 30, 6], [-1, 62, 3.6], [1, 66, 3.8]].map(([s, l, r], i) => ({ s, l, r, i }));
-  const arms = [[0.58, -1, 34, 20, 4.4], [0.68, 1, 38, 18, 4.6], [0.8, -1, 26, 18, 3.6], [0.86, 1, 24, 16, 3.4]];
-  const crown = [[0, 26, 24], [-27, 32, 21], [29, 31, 21], [-46, 47, 16], [49, 46, 16], [-15, 13, 20], [16, 12, 20], [-34, 18, 16], [36, 17, 16], [-14, 42, 16], [16, 43, 16]];
   return {
     step(t, dt) {
       if (t < REL) c.gather(t / REL, dt, { rate: 0.6 }); else if (!c.released) { c.released = true; release(c, 0.7); }
@@ -95,12 +110,7 @@ const tree = spell("巨木", { hit: 0.88, life: 3.1, seed: 17 }, (c) => {
       const u = t - HIT, down = smooth(END, END + 0.42, t); if (t < 0.5 || t > END + 0.42) return; const sink = down * 60;
       // 樹根：打中之前先往兩邊爬
       const rk = clamp((t - 0.58) / 0.34) * (1 - down); for (const r of roots) stem(r.i % 2 ? c.front : c.back, WOOD, (q) => [(hx + r.s * (4 + r.l * q)) * S, (g + 1 - 9 * Math.sin(Math.min(1, q * 1.5) * Math.PI) * (1 - q * 0.6) + (r.i % 3) * 1.2 + sink * 0.1) * S], r.r * S * 0.8, 1, rk, { bark: 1, seed: r.i, steps: 60, tip: 4 }); if (u < 0) return;
-      const gk = (u < 0.2 ? out3(u / 0.2) : 1) * (1 - down), L = c.back; stem(L, WOOD, trunk, 17 * S, 9 * S, gk, { bark: 1.6, seed: 3, steps: 150, tip: u < 0.2 ? 7 : 0 });
-      const ak = clamp((u - 0.14) / 0.16) * (1 - down * 1.4); if (ak > 0) arms.forEach(([q, s, dx, dy, r], i) => { const [bx, by] = trunk(q); stem(L, WOOD, (v) => [bx + s * dx * S * v, by - dy * S * v ** 0.7], r * S, 2, ak, { bark: 1, seed: i + 5, steps: 50, tip: 3 }); });
-      // 樹冠：一團一團長出來（後面的先、暗一點），上面開小花
-      const top = clamp((u - 0.16) / 0.24) * (1 - down * 1.5); if (top > 0) { crown.forEach(([dx, y, r], i) => { const k = clamp(top * 1.7 - i * 0.07); if (k <= 0) return; const rr = r * S * (k < 1 ? out3(k) * 1.08 : 1), sw = Math.sin(t * 5 + i) * 0.8; (i > 6 ? c.front : L).puff((hx + lean(1) + dx + sw) * S, (y + 8) * S, rr, i > 4 ? 4 : 3, i, i & 1, 0, LEAF); }); if (u > 0.3 && down < 0.2) for (let i = 0; i < 15; i++) { const [dx, y, r] = crown[i % crown.length], a = i * 2.4, k = clamp((u - 0.3 - i * 0.012) / 0.14); flower(i % 2 ? c.front : L, i % 4 ? PINK : CREAM, GOLD, (hx + lean(1) + dx + Math.cos(a) * r * 0.55) * S, (y + 8 + Math.sin(a) * r * 0.5) * S, 5.2 * S, k, { n: 5, rows: 1, rot: i }); } }
-      // 從樹幹前面繞上去的小藤
-      if (u > 0.1) { const vk = clamp((u - 0.1) / 0.3) * (1 - down * 1.3); stem(c.front, VINE, (q) => { const [x, y] = trunk(q * 0.62 + 0.03), b = q * 13; return [x + Math.sin(b) * lerp(16, 10, q) * S, y]; }, 2.4, 1.5, vk, { steps: 90, tip: 4 }); for (let i = 0; i < 7; i++) if (vk > (i + 1) / 8) { const q = (i + 0.7) / 8, [x, y] = trunk(q * 0.62 + 0.03); leaf(c.front, LEAF, x + Math.sin(q * 13) * lerp(16, 10, q) * S + 3, y - 3, snap(UP + (i % 2 ? 0.9 : -0.9)), 9, 2.8, { up: 1 }); } }
+      T.draw(u, down, t);
     },
   };
 });

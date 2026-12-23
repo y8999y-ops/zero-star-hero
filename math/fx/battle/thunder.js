@@ -12,27 +12,27 @@ import { bolt, hug } from "./bolt.js";
 const PLASMA = tones(["#221048", "#34186a", "#4c2494", "#6a36c2", "#8a50ea", "#aa74fc", "#c89cff", "#e2c6ff", "#f6e8ff", "#fffdf0", "#ffffff"], [0, 0, 2, 6, 14, 26, 42, 62, 88, 116, 140]);
 const CLOUD = tones(["#16122e", "#221c42", "#332a5c", "#483c7a", "#625598", "#8276b6"]), LIT = tones(["#2c2458", "#443682", "#6456ac", "#8a7ad0", "#b2a2ea", "#dccffc"], [0, 2, 6, 12, 22, 36]);
 const UP = -Math.PI / 2;
-const THEME = {
+export const THEME = {
   elem: "thunder", body: PLASMA, smoke: smoke(["#5c4a92", "#7864b0", "#9886cc", "#b8a8e4", "#d6caf6", "#eee6ff"], [["#1e1834", "#2c2448", "#40345e", "#584a7a", "#746498", "#9284b4"], ["#362c54", "#4c406c", "#665888", "#8474a6", "#a496c2", "#c6bade"]]), light: { warm: [198, 158, 255], hot: [238, 226, 255], deep: [150, 108, 255], floor: [178, 130, 255], k: 0.76 },
   tip(c, k, dt) { const G = c.G, [x, y] = c.tipA; c.emit(26 + 60 * k, dt, () => { const a0 = G.range(0, TAU), r0 = G.range(12, 30), T = G.range(0.1, 0.2); c.add({ life: T, draw: (p) => { if (c.released) return; bolt(Math.cos(a0) < 0.05 ? c.back : c.front, (x + Math.cos(a0) * r0) * S, (y + Math.sin(a0) * r0 * 0.9) * S, x * S, y * S, { w: 0, v: p.t < T * 0.5 ? 6 : 4, forks: 1, amp: 0.24, seed: Math.floor(a0 * 999) + tick(c.t) }); } }); }); },
   orb(c, k, size) { ball(c, c.tipA[0], c.tipA[1], lerp(1.4, size * 0.86, out2(k)), Math.ceil(5 * k)); },
 };
 const spell = spellOf(THEME), { warm: VIO, hot: HOT } = THEME.light, YEL = [255, 230, 150];
 /** 第幾個形狀：一秒換 24 次 */
-const tick = (t) => Math.floor(t * 24);
+export const tick = (t) => Math.floor(t * 24);
 
 /** 電漿球：白熱的核、外面一層紫，表面一直爬著電弧，偶爾往外伸一條 */
-function ball(c, x, y, R, arcs = 5) {
+export function ball(c, x, y, R, arcs = 5) {
   const L = c.front, n = tick(c.t), X = x * S, Y = y * S, r = R * S; for (let i = 0; i < 5; i++) { const a = i * 1.257 + n * 1.1; L.puff(X + Math.cos(a) * r * 0.42, Y + Math.sin(a) * r * 0.42, r * 0.64, 5, i + n, i & 1, 0, PLASMA); } L.puff(X, Y, r * 0.74, 8, n, n & 1, 0, PLASMA); L.puff(X, Y, r * 0.46, 10, n + 2, n & 1, 0, PLASMA);
   for (let i = 0; i < arcs; i++) { const a = noise(i * 7.3, n * 0.31, 3) * TAU * 2 + i * 1.9; hug(L, X, Y, r * 1.12, r * 1.05, a, a + 1.5, { seed: n * 13 + i, v: i % 2 ? 6 : 7 }); if (i % 2 === 0) bolt(c.released || Math.cos(a + 0.2) > 0.05 ? L : c.back, X + Math.cos(a) * r, Y + Math.sin(a) * r, X + Math.cos(a + 0.3) * r * 2.3, Y + Math.sin(a + 0.3) * r * 2.1, { w: 0, v: 6, forks: 1, amp: 0.26, seed: n * 17 + i }); }
 }
 /** 往四面八方放電：n 道，長 l0～l1；活 life 秒，每一格換形狀 */
-const radiate = (c, x, y, n, l0, l1, life, { w = 1, back = 0.5, flat = 0 } = {}) => { const G = c.G; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + G.range(-0.2, 0.2), sa = Math.sin(a), l = G.range(l0, l1) * (sa > 0.25 ? 0.4 : 1), hide = G.chance(back), T = life * G.range(0.55, 1), id = Math.floor(G.next() * 9999); c.add({ life: T, draw: (p, u) => { if (u > 0.5 && (tick(p.t) + i) % 3 === 0) return; const k = out3(u * 5), b = a + (noise(p.t * 9, i, 2) - 0.5) * 0.5; bolt(hide ? c.back : c.front, x * S, y * S, (x + Math.cos(b) * l * k) * S, Math.min(c.ground + 1, y + Math.sin(b) * l * k * (flat ? 0.5 : 1)) * S, { w: w * (1 - u), v: u < 0.35 ? 7 : u < 0.65 ? 6 : 5, forks: 2, amp: 0.22, seed: id + tick(p.t) * 7 }); } }); } };
+export const radiate = (c, x, y, n, l0, l1, life, { w = 1, back = 0.5, flat = 0 } = {}) => { const G = c.G; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + G.range(-0.2, 0.2), sa = Math.sin(a), l = G.range(l0, l1) * (sa > 0.25 ? 0.4 : 1), hide = G.chance(back), T = life * G.range(0.55, 1), id = Math.floor(G.next() * 9999); c.add({ life: T, draw: (p, u) => { if (u > 0.5 && (tick(p.t) + i) % 3 === 0) return; const k = out3(u * 5), b = a + (noise(p.t * 9, i, 2) - 0.5) * 0.5; bolt(hide ? c.back : c.front, x * S, y * S, (x + Math.cos(b) * l * k) * S, Math.min(c.ground + 1, y + Math.sin(b) * l * k * (flat ? 0.5 : 1)) * S, { w: w * (1 - u), v: u < 0.35 ? 7 : u < 0.65 ? 6 : 5, forks: 2, amp: 0.22, seed: id + tick(p.t) * 7 }); } }); } };
 /** 在地上爬的電：貼著地面往外跑，一段一段的 */
-const crawl = (c, x, dir, { v = 260, life = 0.5, len = 26, front = true } = {}) => { const G = c.G, y = c.ground + G.range(0, 6), id = Math.floor(G.next() * 9999); return c.add({ x, y, vx: dir * v, vy: 0, drag: 2.2, life, draw: (p, u) => { bolt(front ? c.front : c.back, p.x * S, p.y * S, (p.x - dir * len * (1 - u * 0.5)) * S, (p.y + 1) * S, { w: 0, v: u < 0.4 ? 7 : u < 0.75 ? 5 : 4, forks: 2, amp: 0.2, seed: id + tick(p.t) * 3, spread: 0.6 }); } }); };
+export const crawl = (c, x, dir, { v = 260, life = 0.5, len = 26, front = true } = {}) => { const G = c.G, y = c.ground + G.range(0, 6), id = Math.floor(G.next() * 9999); return c.add({ x, y, vx: dir * v, vy: 0, drag: 2.2, life, draw: (p, u) => { bolt(front ? c.front : c.back, p.x * S, p.y * S, (p.x - dir * len * (1 - u * 0.5)) * S, (p.y + 1) * S, { w: 0, v: u < 0.4 ? 7 : u < 0.75 ? 5 : 4, forks: 2, amp: 0.2, seed: id + tick(p.t) * 3, spread: 0.6 }); } }); };
 
 /** 打中：電漿炸開、火星、數字、墨滴、焦煙、地裂 */
-function burst(c, x, y, k = 1, { sparks = 90, plasma = 26, runes = 12, ink = true, crack = 50, wave = 1, crawls = 8 } = {}) {
+export function burst(c, x, y, k = 1, { sparks = 90, plasma = 26, runes = 12, ink = true, crack = 50, wave = 1, crawls = 8 } = {}) {
   const G = c.G, g = c.ground;
   if (wave) { c.wave({ x, y: g, r0: 14 * k, r1: 150 * k, life: 0.44, push: 6 * wave, i: 0.4 }); c.wave({ x, y, r0: 30 * k, r1: 124 * k, ys: 0.92, life: 0.32, t: -0.02, th: 0.16, push: 3.4 * wave, i: 0.1 }); }
   for (let i = 0; i < plasma * k; i++) { const a = G.range(0, TAU), v = G.range(60, 260) * k ** 0.6; c.puff({ t: -G.range(0, 0.03), x: x + Math.cos(a) * 5, y: Math.min(g - 6, y + Math.sin(a) * 5), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 20, drag: 6, r0: G.range(4, 7) * k ** 0.5, r1: G.range(7, 13) * k ** 0.5, h0: 10, h1: 1, cool: 0.55, life: G.range(0.22, 0.46), grow: 4, ex: 0.35, floor: g - 6, back: i % 3 !== 0 }); }
@@ -45,7 +45,7 @@ function burst(c, x, y, k = 1, { sparks = 90, plasma = 26, runes = 12, ink = tru
   if (crack) c.crack(x, crack, 9, 1.2);
 }
 /** 怪物觸電：電弧在身上跳來跳去，越來越少 */
-function shock(c, u, dt, long = 1) { const G = c.G, m = c.mon ? c.mon() : { x: c.hit[0], w: 30, h: 46 }, k = 1 - smooth(0.7 * long, 1.35 * long, u); if (!m || u < 0.1 || k <= 0) return;
+export function shock(c, u, dt, long = 1) { const G = c.G, m = c.mon ? c.mon() : { x: c.hit[0], w: 30, h: 46 }, k = 1 - smooth(0.7 * long, 1.35 * long, u); if (!m || u < 0.1 || k <= 0) return;
   c.emit(34 * k, dt, () => { const a = G.range(0, TAU), b = a + G.range(1.4, 3), T = G.range(0.05, 0.13), id = Math.floor(G.next() * 9999), P = (q) => [(m.x + Math.cos(q) * m.w * 0.52) * S, (c.ground - m.h * 0.45 + Math.sin(q) * m.h * 0.46) * S], hide = G.chance(0.25); c.add({ life: T, draw: (p) => { const [ax, ay] = P(a), [bx, by] = P(b); bolt(hide ? c.back : c.front, ax, ay, bx, by, { w: 0, v: G.chance(0.5) ? 7 : 6, forks: 1, amp: 0.3, seed: id + tick(p.t) }); } }); });
   c.emit(26 * k, dt, () => { const a = G.range(0, TAU), v = G.range(60, 170); c.spark({ x: m.x + G.range(-0.4, 0.4) * m.w, y: c.ground - m.h * G.range(0.2, 0.9), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: G.range(0.14, 0.34), g: 300 }); });
   c.emit(5 * k, dt, () => crawl(c, m.x + G.range(-10, 10), G.pick([-1, 1]), { v: 120, life: 0.24, len: 14 })); }
@@ -56,7 +56,7 @@ function release(c, k = 1) {
   radiate(c, x, y, 6, 12, 26, 0.16, { w: 0, back: 0.3 }); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) crawl(c, c.px + s * 20, s, { v: 200, life: 0.34, len: 20, front: i > 0 });
 }
 /** 一團烏雲：list [{ x, y, r, v }]，k 聚起來幾成、lit 0～1 被裡面的電照亮幾成 */
-function clouds(L, list, k, lit, t) { list.forEach((p, i) => { const q = clamp(k * 1.6 - i * 0.05); if (q <= 0) return; const on = lit > 0.05 && noise(i * 3.1, tick(t) * 0.7, 9) < lit; L.puff((p.x + Math.sin(t * 1.3 + i) * 1.2) * S, (p.y - (1 - q) * 18) * S, p.r * S * out3(q), on ? 3 : 2, i, i & 1, 0, on ? LIT : CLOUD); }); }
+export function clouds(L, list, k, lit, t) { list.forEach((p, i) => { const q = clamp(k * 1.6 - i * 0.05); if (q <= 0) return; const on = lit > 0.05 && noise(i * 3.1, tick(t) * 0.7, 9) < lit; L.puff((p.x + Math.sin(t * 1.3 + i) * 1.2) * S, (p.y - (1 - q) * 18) * S, p.r * S * out3(q), on ? 3 : 2, i, i & 1, 0, on ? LIT : CLOUD); }); }
 
 // ── 第 1 級 雷球 ──
 const orb = spell("雷球", { hit: 0.78, life: 2.3, seed: 7 }, (c) => {

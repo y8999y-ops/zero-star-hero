@@ -3,13 +3,16 @@
 //   遠景牆面（其他區）整張搬進來畫，光才照得到書架、齒輪
 //   血條、數字、算式光球、還沒換新的舊特效：照舊畫在上面那張 2D 畫布
 // 裝置不能用 WebGL、或顯示卡半路斷線：openView 回傳 null／ok 變 false，stage.js 用原本的 2D 畫法和舊特效，照樣能玩。
-import { Light, SPELLS, MARK, primeSteps, warm } from "../../fx/battle/index.js";
+import { Light, SPELLS, ULTS, defOf, MARK, primeSteps, warm } from "../../fx/battle/index.js";
 import { Layer } from "../../fx/battle/core.js";
 
 // 使用者看過、說可以的屬性才放進來；做好但還沒看過的，網址加 ?newfx 才會用（tools/battle-live.mjs 會自己加）
 const READY = new Set(["fire", "water", "ice", "forest", "thunder"]), TRY = new URLSearchParams(location.search).has("newfx");
 /** 這個屬性的招式換成新的了嗎（沒有就用 spells.js 的舊特效） */
 export const hasNew = (attr) => !!SPELLS[attr] && (TRY || READY.has(attr));
+/** 新的大招可以用了嗎（使用者看過說可以就改成 true） */
+const ULT_READY = false;
+export const hasNewUlt = (attr) => !!ULTS[attr] && hasNew(attr) && (TRY || ULT_READY);
 
 // 遠景受光多少：花園的天空很遠；室內是牆，照得到
 const WALL = { garden: 0.14, greenhouse: 0.26, library: 0.4, clock: 0.4, vault: 0.4 };
@@ -71,16 +74,16 @@ class View {
   close() { const left = this.casts.filter((q) => !q.done); this.box.classList.remove("gl", "glall"); this.cv.remove(); this.casts = []; for (const q of left) { q.onRelease?.(); q.onHit?.(); } }
 
   /** 開打前的暖機：站著等答案的時候每一格做一小步，同一個屬性整個遊戲只做一次 */
-  warmUp(attr, place) { if (!hasNew(attr) || this.G.hot.has(attr)) return; this.G.hot.add(attr); warm(); this.heat = primeSteps(this.L, attr, { W: this.W, H: this.H, ...place, back: new Layer(this.L.w, this.L.h), front: new Layer(this.L.w, this.L.h) }); }
+  warmUp(attr, place) { if (!hasNew(attr) || this.G.hot.has(attr)) return; this.G.hot.add(attr); warm(); this.heat = primeSteps(this.L, attr, { W: this.W, H: this.H, ...place, back: new Layer(this.L.w, this.L.h), front: new Layer(this.L.w, this.L.h) }, [], hasNewUlt(attr) ? [1, 4, 5] : [1, 4]); }
 
-  /** 放一招。place＝舞台的數字（fx/battle/parts.js 的 Cast）。回傳的物件：hit 第幾秒打中、onRelease 出手、onHit 打中
+  /** 放一招；tier 1～4、5＝大招。place＝舞台的數字（fx/battle/parts.js 的 Cast）。回傳的物件：hit 第幾秒打中、onRelease 出手、onHit 打中
    *  wait 幾秒後才開始；minor＝組合技的副屬性，畫面的氣氛聽主招的 */
   cast(attr, tier, place, { wait = 0, minor = false } = {}) {
-    const fx = SPELLS[attr][Math.max(0, Math.min(3, tier - 1))].make({ W: this.W, H: this.H, ...place, back: this.back, front: this.front });
+    const fx = defOf(attr, Math.max(1, Math.min(5, tier))).make({ W: this.W, H: this.H, ...place, back: this.back, front: this.front });
     const q = { fx, attr, wait, minor, hit: fx.hit, onRelease: null, onHit: null }; this.casts.push(q); if (this.casts.length > 3) this.casts.shift(); return q;
   }
   /** 某一招第幾秒打中 */
-  hitOf(attr, tier) { return SPELLS[attr]?.[tier - 1]?.hit; }
+  hitOf(attr, tier) { return defOf(attr, tier)?.hit; }
   /** 主招（最新、不是副屬性的那一個；都放完了就是剩下的那個） */
   get main() { for (let i = this.casts.length - 1; i >= 0; i--) if (!this.casts[i].minor) return this.casts[i]; return this.casts[this.casts.length - 1]; }
   /** 正在放招（或煙還沒散） */

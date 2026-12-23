@@ -38,7 +38,7 @@ description: 做或調整《魔數學院》（math/）的戰鬥特效：五個�
    ATTR=water TIER=3 GRADE=g34 BOSS=1 SIZE=915x412 node tools/battle-live.mjs 輸出資料夾 18,24,30,40
    ```
    至少看：一般手機、平板（1024x768，怪物離主角很近）、打王、室內場景。
-5. **自動檢查**：`node tools/battle-fx.mjs check fire` 全部 ✔；`npm test` 裡的 `tests/battle-fx.test.mjs` 會把每個屬性在三種螢幕寬度各演一遍。
+5. **自動檢查**：`node tools/battle-fx.mjs check fire` 全部 ✔（後面加 `5` 只檢查大招）；`npm test` 裡的 `tests/battle-fx.test.mjs` 會把每個屬性在三種螢幕寬度各演一遍。
 6. **給使用者看**，三樣都要，放 `art/2-草稿/fx-<屬性>-look/`（草稿不 commit）。**通過才在遊戲裡打開**：把屬性加進 `src/battle/glview.js` 的 `READY`，再寫一則 `src/changelog.js`。還沒通過的只有網址加 `?newfx` 才看得到。
    ```
    node tools/battle-fx.mjs page 試看.html fire          一個檔案就能打開：四級切換、慢動作、暫停、重播、顯示這台裝置每秒幾格（ice,forest 或 all 可以放好幾個屬性）
@@ -111,5 +111,6 @@ description: 做或調整《魔數學院》（math/）的戰鬥特效：五個�
 - 備用：不能用 WebGL、只有軟體繪圖、或顯示卡半路斷線，會自動退回 `drawPlain()` 和 `spells.js` 的舊特效（放到一半的招式直接當打中，戰鬥不會卡住）。網址加 `?no3d` 可以強迫走這條。
 - 「畫面晃動」關掉就完全不晃；「閃光減弱」會把暈開、光線、光的強度調低。
 - 組合技：主招打中後 0.16 秒，副屬性的第 3 級緊接著打中（`view.cast(…, { wait, minor: true })`），兩個屬性都在 `READY` 裡才用新的。
-- 還在用舊特效的：大招、怪物攻擊和淨化、技能小特效、算式光球。新招式拿掉了第 2 級以上的「單元起手式」（`UNIT_SPELL`），之後要用新畫法補。
+- 大招走同一條路（`castNew(5, …)`）；`ULT_READY` 是 `false` 時用舊的。
+- 還在用舊特效的：怪物攻擊和淨化、技能小特效、算式光球。新招式拿掉了第 2 級以上的「單元起手式」（`UNIT_SPELL`），之後要用新畫法補。
 - 改完跑：`npm run verify`；`npm run test:e2e`（備用畫法）和 `GPU=1 npm run test:e2e`（新畫法），**兩份不要同時跑完整的**，或用 `ONLY=主線,王戰,學院訓練` 只跑戰鬥。

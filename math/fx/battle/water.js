@@ -9,9 +9,9 @@ import { smoke, spellOf } from "./parts.js";
 import { WET } from "./liquid.js";
 
 /** 水的九階（深→白）、水沫、水霧 */
-const P = tones(["#171c6c", "#1f36aa", "#1d62de", "#2489f2", "#45b6ff", "#7ee2ff", "#bff6ff", "#eefeff", "#ffffff"], [0, 0, 6, 14, 28, 46, 74, 104, 130]);
+export const P = tones(["#171c6c", "#1f36aa", "#1d62de", "#2489f2", "#45b6ff", "#7ee2ff", "#bff6ff", "#eefeff", "#ffffff"], [0, 0, 6, 14, 28, 46, 74, 104, 130]);
 const FOAM = tones(["#5a92d8", "#86bcf0", "#b2defc", "#d6f3ff", "#f2fdff", "#ffffff"], [0, 6, 12, 26, 44, 64]);
-const THEME = {
+export const THEME = {
   elem: "water", water: P, web: 0.8, body: FOAM, smoke: smoke(["#6fa8e6", "#93c6f4", "#b4defc", "#d0eeff", "#e6f9ff", "#fafeff"], true), light: { warm: [120, 192, 255], hot: [184, 228, 255], deep: [56, 128, 255], floor: [70, 156, 255], k: 0.76 },
   // 蓄力：水滴繞著杖頭轉、越轉越近，最後黏進中間那顆
   tip(c, k, dt) { const G = c.G; c.emit(26 + 44 * k, dt, () => { const a0 = G.range(0, TAU), r0 = G.range(12, 24), w = G.range(7, 11), [x, y] = c.tipA; c.water({ x, y, r0: G.range(1.6, 2.6), r1: G.range(2.4, 3.6), tone: G.range(-0.8, 0.8), life: G.range(0.24, 0.4), a: 1.2, tick: (p) => { const u = p.t / p.life, r = r0 * (1 - u) ** 1.3; p.x = x + Math.cos(a0 + p.t * w) * r; p.y = y + Math.sin(a0 + p.t * w) * r * 0.85; if (c.released) p.t = 9; } }); }); },
@@ -20,7 +20,7 @@ const THEME = {
 const spell = spellOf(THEME), { warm: COOL, hot: HOT, deep: DEEP } = THEME.light;
 
 /** 一顆會晃的水球：邊緣一直在抖，裡面有流動的光紋（像陽光透過水面）；w 流多快 */
-function ball(c, x, y, R, w = 12, back = false) {
+export function ball(c, x, y, R, w = 12, back = false) {
   const L = c.wet(back), t = c.t, cx = x * S, cy = y * S, r = R * S; if (r < 5) { L.add(cx, cy, r, 0, 1.3); return; }
   const m = Math.ceil(r * 1.14), big = r > 17, q = big ? 0.55 : 1; L.mark(Math.round(cx - m), Math.round(cy - m), Math.round(cx + m), Math.round(cy + m));
   for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) {
@@ -29,11 +29,11 @@ function ball(c, x, y, R, w = 12, back = false) {
   }
 }
 /** 水球上的反光：左上一小塊白、右下一小點 */
-function shine(c, x, y, R) { const L = c.front, X = Math.round((x - R * 0.36) * S), Y = Math.round((y - R * 0.42) * S), n = Math.max(1, Math.round(R * 0.3)); for (let j = 0; j < n; j++) for (let i = 0; i < n + 1 - j; i++) L.dot(X + i, Y + j, P[8]); L.dot(Math.round((x + R * 0.4) * S), Math.round((y + R * 0.38) * S), P[7]); }
-const foam = (c, o) => c.puff({ body: FOAM, h0: 4.4, h1: 1.2, ex: 0.45, r0: 1.6, r1: 3, life: 0.4, drag: 3, grow: 2.4, top: true, ...o });
+export function shine(c, x, y, R) { const L = c.front, X = Math.round((x - R * 0.36) * S), Y = Math.round((y - R * 0.42) * S), n = Math.max(1, Math.round(R * 0.3)); for (let j = 0; j < n; j++) for (let i = 0; i < n + 1 - j; i++) L.dot(X + i, Y + j, P[8]); L.dot(Math.round((x + R * 0.4) * S), Math.round((y + R * 0.38) * S), P[7]); }
+export const foam = (c, o) => c.puff({ body: FOAM, h0: 4.4, h1: 1.2, ex: 0.45, r0: 1.6, r1: 3, life: 0.4, drag: 3, grow: 2.4, top: true, ...o });
 
 /** 水花：中間炸開 → 一根一根甩出去的水（頭快尾慢，自己會拉細、斷掉）→ 貼地往兩邊衝 → 水滴、水沫、水霧、數字 → 地上一灘水 */
-function splash(c, x, y, k = 1, { fingers = 15, beads = 64, white = 26, runes = 12, puddle = 50, ink = true, wave = 1, spread = 2.7, up = 1 } = {}) {
+export function splash(c, x, y, k = 1, { fingers = 15, beads = 64, white = 26, runes = 12, puddle = 50, ink = true, wave = 1, spread = 2.7, up = 1 } = {}) {
   const G = c.G, g = c.ground;
   if (wave) { c.wave({ x, y: g, r0: 14 * k, r1: 150 * k, life: 0.5, push: 6 * wave, i: 0.4 }); c.wave({ x, y, r0: 34 * k, r1: 128 * k, ys: 0.92, life: 0.36, t: -0.03, th: 0.16, push: 3.4 * wave, i: 0.1 }); }
   for (let i = 0; i < 18; i++) { const a = G.range(0, TAU), v = G.range(50, 230) * k; c.water({ x: x + Math.cos(a) * 6 * k, y: Math.min(g - 6, y + Math.sin(a) * 6 * k), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 50 * k, drag: 4.4, g: 160, r0: G.range(4, 6.5) * k, r1: G.range(5.5, 9) * k ** 0.8, grow: 4, life: G.range(0.24, 0.46) * (0.75 + 0.25 * k), tone: G.pick([-1, -0.6, 0, 0.7, 1]), floor: g - 2, back: i % 3 !== 0 }); }
@@ -52,13 +52,13 @@ function splash(c, x, y, k = 1, { fingers = 15, beads = 64, white = 26, runes = 
   if (puddle) puddleOf(c, x, puddle);
 }
 /** 地上的一灘水：半透明、邊上一圈亮線、漣漪一圈一圈往外 */
-function puddleOf(c, x, R, life = 1.7) { return c.add({ life, draw: (p, u) => {
+export function puddleOf(c, x, R, life = 1.7) { return c.add({ life, draw: (p, u) => {
   const L = c.back, cx = Math.round(x * S), cy = Math.round((c.ground + 3) * S), k = out3(p.t * 5) * (1 - in2(smooth(0.55, 1, u))), rx = R * S * k, ry = rx * 0.15; if (rx < 4) return;
   L.dark(cx, cy, rx, ry, 3); const ring = (r, v) => { const Q = [], n = Math.max(12, Math.ceil(r * 0.5)); for (let i = 0; i <= n; i++) { const b = (i / n) * TAU; Q.push([cx + Math.cos(b) * r, cy + Math.sin(b) * r * 0.15]); } L.path(Q, (q) => (noise(q * 14 + p.t * 3, r * 0.1, 3) > 0.34 ? v : 0)); };
   ring(rx, u < 0.4 ? 5 : 4); for (let i = 0; i < 3; i++) { const q = (p.t * 1.5 + i / 3) % 1; ring(rx * (0.15 + 0.8 * q), q < 0.4 ? 5 : q < 0.75 ? 4 : 3); }
 } }); }
 /** 怪物被淋濕：身上一直滴水、頭上偶爾冒一點水沫 */
-function drip(c, u, dt, { long = 1 } = {}) {
+export function drip(c, u, dt, { long = 1 } = {}) {
   const G = c.G, m = c.mon ? c.mon() : { x: c.hit[0], w: 30, h: 46 }, k = 1 - smooth(0.9 * long, 1.5 * long, u); if (!m || u < 0.2 || k <= 0) return;
   c.emit(34 * k, dt, () => { const q = G.range(-0.42, 0.42); c.bead({ x: m.x + q * m.w, y: c.ground - m.h * (0.86 - 1.1 * Math.abs(q)) * G.range(0.5, 1), vx: q * 20, vy: G.range(0, 30), g: 300, s: G.pick([1, 1, 2]), life: 0.8 }); });
   c.emit(12 * k, dt, () => foam(c, { x: m.x + G.range(-0.35, 0.35) * m.w, y: c.ground - m.h * G.range(0.3, 0.95), vx: 0, vy: 14, r0: 1, r1: G.range(1.4, 2.4), life: G.range(0.2, 0.36) }));
@@ -95,6 +95,20 @@ const bolt = spell("水彈", { hit: 0.8, life: 2.4, seed: 5 }, (c) => {
   };
 });
 
+/** 旋著往上的水柱（水龍捲的身體）：shape(q, t) 給高度 q（0～1）的 [中心, 半寬]，rise 長到第幾成、thin 收掉幾成 */
+export function spout(c, t, { TOP, shape, rise, thin }) {
+  const A = c.wet(true), B = c.wet(false), g = c.ground;
+  for (let Y = Math.round((g + 1) * S), y1 = Math.round(lerp(g, TOP - 3, rise) * S); Y >= y1; Y--) { const q = clamp((g - Y / S) / (g - TOP)), [mx, hw] = shape(q, t), W = Math.max(2, Math.round(hw * S * (1 - 0.55 * thin) * (rise < 0.99 ? Math.sqrt(clamp((Y - y1 + 1) / (hw * 1.1))) : 1))), X = Math.round(mx * S), cap = clamp((Y - y1) / 7);
+    for (let i = -W; i <= W; i++) {
+      const e = i / W, a = Math.asin(e), hole = thin * 1.5 * noise((X + i) * 0.16, Y * 0.09 - t * 5, 7), v = (WET + 1.25 * (1 - e * e)) * (0.35 + 0.65 * cap) - hole; if (v <= 0) continue;
+      // 水繞著軸轉：紋路是斜的、會扭、有粗有細；左邊迎光、右邊暗
+      const wob = noise(a * 1.3 + 9, q * 6 - t * 3, 8) * 3.4, ph = a * 1.7 - q * 12 + t * 21 + wob, s1 = Math.sin(ph), s2 = Math.sin(ph + 2.5), w2 = noise(a * 0.9 + 3, q * 5 - t * 2.4, 11);
+      A.put(X + i, Y, v, clamp((s1 > 0.62 ? 0.9 : s1 < -0.5 ? -0.8 : 0) - e * 0.4, -1, 1)); if (s2 > 0.1 + w2 * 0.9) B.put(X + i, Y, v * Math.min(1, 0.42 + (s2 - 0.1 - w2 * 0.9) * 2.2), clamp((s2 > 0.86 ? 0.9 : 0.1) - e * 0.5, -1, 1));
+    } A.mark(X - W - 1, Y, X + W + 1, Y); B.mark(X - W - 1, Y, X + W + 1, Y); }
+  // 外面兩圈甩出來的水環，斜斜地繞著水柱轉
+  for (const [q, dir, len] of [[0.34, 1, 0.72], [0.7, -1, 0.6]]) { const kk = clamp((rise - q) * 5) * (1 - thin); if (kk <= 0) continue; const [mx, hw] = shape(q, t), R = hw + 11; for (let i = 0; i < 44; i++) { const s = i / 43, b = dir * (t * 13 - s * TAU * len) + q * 9, z = Math.sin(b); c.wet(z < 0).add((mx + Math.cos(b) * R) * S, (g - q * (g - TOP) + z * R * 0.26 + Math.cos(b) * 5 * dir) * S, lerp(3.4, 1.2, s) * kk * S, i % 5 ? 0.3 : 1, 0.85); } }
+}
+
 // ── 第 2 級 水龍捲：怪物腳下起漩渦，水旋著往上，頂上開花落成雨 ──
 const twister = spell("水龍捲", { hit: 0.86, life: 2.9, seed: 9 }, (c) => {
   const REL = 0.56, HIT = 0.86, END = 1.62, [hx] = c.hit, G = c.G, g = c.ground, TOP = 20; let done = false;
@@ -127,20 +141,23 @@ const twister = spell("水龍捲", { hit: 0.86, life: 2.9, seed: 9 }, (c) => {
       const wk = smooth(0.46, 0.8, t) * (1 - smooth(END - 0.1, END + 0.25, t)); if (wk > 0) for (let m = 0; m < 3; m++) for (let i = 0; i < 15; i++) { const s = i / 14, r = 36 * (0.2 + 0.8 * s) * wk, b = m * 2.094 + s * 2.8 - t * 9; c.wet(Math.sin(b) < 0).add((hx + Math.cos(b) * r) * S, (g + 2 + Math.sin(b) * r * 0.18) * S, lerp(3.2, 1.6, s) * wk * S, m === 1 ? 0.9 : -0.5, 1.1); }
       // 點水：杖頭一道水直直射到漩渦
       if (t >= REL && t < REL + 0.24) { const e = clamp((t - REL) / 0.16), e0 = clamp((t - REL - 0.08) / 0.16); for (let i = 0; i <= 16; i++) { const [x, y] = c.line(c.tipB, [hx, g], lerp(e0, e, i / 16)); c.wet(false).add(x * S, y * S, lerp(1.6, 3.4, i / 16) * S, i % 3 ? 0.6 : -0.6, 1.2); } }
-      const u = t - HIT; if (u < 0 || t > END + 0.12) return; const rise = out3(u / 0.2), thin = smooth(END - 0.3, END + 0.12, t), A = c.wet(true), B = c.wet(false);
-      for (let Y = Math.round((g + 1) * S), y1 = Math.round(lerp(g, TOP - 3, rise) * S); Y >= y1; Y--) { const q = clamp((g - Y / S) / (g - TOP)), [mx, hw] = shape(q, t), W = Math.max(2, Math.round(hw * S * (1 - 0.55 * thin) * (rise < 0.99 ? Math.sqrt(clamp((Y - y1 + 1) / (hw * 1.1))) : 1))), X = Math.round(mx * S), cap = clamp((Y - y1) / 7);
-        for (let i = -W; i <= W; i++) {
-          const e = i / W, a = Math.asin(e), hole = thin * 1.5 * noise((X + i) * 0.16, Y * 0.09 - t * 5, 7), v = (WET + 1.25 * (1 - e * e)) * (0.35 + 0.65 * cap) - hole; if (v <= 0) continue;
-          // 水繞著軸轉：紋路是斜的、會扭、有粗有細；左邊迎光、右邊暗
-          const wob = noise(a * 1.3 + 9, q * 6 - t * 3, 8) * 3.4, ph = a * 1.7 - q * 12 + t * 21 + wob, s1 = Math.sin(ph), s2 = Math.sin(ph + 2.5), w2 = noise(a * 0.9 + 3, q * 5 - t * 2.4, 11);
-          A.put(X + i, Y, v, clamp((s1 > 0.62 ? 0.9 : s1 < -0.5 ? -0.8 : 0) - e * 0.4, -1, 1)); if (s2 > 0.1 + w2 * 0.9) B.put(X + i, Y, v * Math.min(1, 0.42 + (s2 - 0.1 - w2 * 0.9) * 2.2), clamp((s2 > 0.86 ? 0.9 : 0.1) - e * 0.5, -1, 1));
-        } A.mark(X - W - 1, Y, X + W + 1, Y); B.mark(X - W - 1, Y, X + W + 1, Y); }
-      // 外面兩圈甩出來的水環，斜斜地繞著水柱轉
-      for (const [q, dir, len] of [[0.34, 1, 0.72], [0.7, -1, 0.6]]) { const kk = clamp((rise - q) * 5) * (1 - thin); if (kk <= 0) continue; const [mx, hw] = shape(q, t), R = hw + 11; for (let i = 0; i < 44; i++) { const s = i / 43, b = dir * (t * 13 - s * TAU * len) + q * 9, z = Math.sin(b); c.wet(z < 0).add((mx + Math.cos(b) * R) * S, (g - q * (g - TOP) + z * R * 0.26 + Math.cos(b) * 5 * dir) * S, lerp(3.4, 1.2, s) * kk * S, i % 5 ? 0.3 : 1, 0.85); } }
+      const u = t - HIT; if (u < 0 || t > END + 0.12) return; const rise = out3(u / 0.2), thin = smooth(END - 0.3, END + 0.12, t);
+      spout(c, t, { TOP, shape, rise, thin });
     },
     top(t) { if (t < REL && t > 0.2) shine(c, ...c.tipA, 6 * out2(t / REL)); },
   };
 });
+
+/** 一道捲起來的大浪：xf 浪頭在哪、H 多高、cu 捲了幾成（0～1）、len 後面的坡多長、HI 最高多高、uu 拍下去之後幾秒（浪頭往下掉）、dir -1＝往左捲 */
+export function wave(c, t, { xf, H, cu, len, HI, uu = 0, dir = 1 }) {
+  const A = c.wet(true), B = c.wet(false), g = c.ground, m = 2 * xf * S, at = (X) => (dir > 0 ? X : Math.round(m - X));
+  // 浪身：一列一列填。q 高度 0～1；前面是凹進去的牆、後面是長長的坡；後層再高一點、暗一點，看起來厚
+  for (const [L, dh, dx, dk] of [[A, 7, 5, -0.35], [B, 0, 0, 0]]) for (let Y = Math.round((g + 3) * S), y1 = Math.round((g - H - dh * (H / HI)) * S); Y >= y1; Y--) { const q = clamp((g - Y / S) / (H + dh)), fr = xf + dx - H * 0.3 * Math.sin(q * Math.PI * 0.86) + H * 0.2 * q * q * cu, bk = xf + dx - H * 0.05 - len * Math.sqrt(Math.max(0, -Math.log(Math.max(0.02, q * 0.98 + 0.02)) / 1.5)), X0 = Math.round(bk * S), X1 = Math.round(fr * S); dir > 0 ? L.mark(X0 - 1, Y, X1 + 1, Y) : L.mark(at(X1) - 1, Y, at(X0) + 1, Y);
+    for (let X = X0; X <= X1; X++) { const e = Math.min(X - X0, X1 - X, (Y - y1) * 1.4) + 1, d = X1 - X, w1 = Math.sin(d * 0.34 + q * 9 - t * 17), w2 = noise(d * 0.07 + 3, q * 4 + t * 2, 6); L.put(at(X), Y, WET + Math.min(1.1, e * 0.13), clamp((w1 > 0.72 && w2 > 0.36 ? 1 : w1 < -0.7 ? -0.75 : 0) + dk, -1, 1)); } }
+  // 捲下來的浪頭
+  const R = H * 0.23, ox = xf + H * 0.1 * Math.min(1.1, cu), oy = g - H * 0.79 + uu * 150; for (let i = 0; i < 17; i++) { const s = i / 16, a = rad(-128 + 182 * s * Math.min(1, cu)); B.add(at((ox + Math.cos(a) * R * 1.05) * S), Math.min(g, oy + Math.sin(a) * R) * S, lerp(H * 0.13, H * 0.045, s) * S, i % 2 ? 0.5 : 0, 1.15); }
+}
+const rad = (d) => (d * Math.PI) / 180;
 
 // ── 第 3 級 巨浪：一道浪從腳前湧起，越走越高，捲過去拍下來 ──
 const surf = spell("巨浪", { hit: 1, life: 2.8, seed: 14 }, (c) => {
@@ -163,17 +180,15 @@ const surf = spell("巨浪", { hit: 1, life: 2.8, seed: 14 }, (c) => {
     under(t) { const off = c.released ? clamp((t - REL) / 0.62) : 0; c.floorCircle(clamp(t / 0.42), off); c.gate(t, REL); if (t < REL) c.orb(t / REL); },
     over(t) {
       if (t > 0.3 && t < REL) { const k = smooth(0.3, REL, t); for (let i = 0; i < 5; i++) c.wet(false).add((x0 - 14 + i * 7) * S, (g + 2 - k * 7 * Math.sin((i + 0.5) / 5 * Math.PI)) * S, (2 + 5 * k * Math.sin((i + 0.5) / 5 * Math.PI)) * S, i % 2 ? 0.7 : -0.5); }      // 出手前地上先鼓起來
-      if (t < REL || t > HIT + 0.42) return; const xf = front(t), H = high(t), cu = curl(t), A = c.wet(true), B = c.wet(false), len = 70 * (t < HIT ? 0.55 + 0.45 * (H / HI) : 1 + (t - HIT) * 1.6); if (H < 10) return;
-      // 浪身：一列一列填。q 高度 0～1；前面是凹進去的牆、後面是長長的坡；後層再高一點、暗一點，看起來厚
-      for (const [L, dh, dx, dk] of [[A, 7, 5, -0.35], [B, 0, 0, 0]]) for (let Y = Math.round((g + 3) * S), y1 = Math.round((g - H - dh * (H / HI)) * S); Y >= y1; Y--) { const q = clamp((g - Y / S) / (H + dh)), fr = xf + dx - H * 0.3 * Math.sin(q * Math.PI * 0.86) + H * 0.2 * q * q * cu, bk = xf + dx - H * 0.05 - len * Math.sqrt(Math.max(0, -Math.log(Math.max(0.02, q * 0.98 + 0.02)) / 1.5)), X0 = Math.round(bk * S), X1 = Math.round(fr * S); L.mark(X0 - 1, Y, X1 + 1, Y);
-        for (let X = X0; X <= X1; X++) { const e = Math.min(X - X0, X1 - X, (Y - y1) * 1.4) + 1, d = X1 - X, w1 = Math.sin(d * 0.34 + q * 9 - t * 17), w2 = noise(d * 0.07 + 3, q * 4 + t * 2, 6); L.put(X, Y, WET + Math.min(1.1, e * 0.13), clamp((w1 > 0.72 && w2 > 0.36 ? 1 : w1 < -0.7 ? -0.75 : 0) + dk, -1, 1)); } }
-      // 捲下來的浪頭
-      const uu = Math.max(0, t - HIT), R = H * 0.23, ox = xf + H * 0.1 * Math.min(1.1, cu), oy = g - H * 0.79 + uu * 150; for (let i = 0; i < 17; i++) { const s = i / 16, a = rad(-128 + 182 * s * Math.min(1, cu)); B.add((ox + Math.cos(a) * R * 1.05) * S, Math.min(g, oy + Math.sin(a) * R) * S, lerp(H * 0.13, H * 0.045, s) * S, i % 2 ? 0.5 : 0, 1.15); }
+      if (t < REL || t > HIT + 0.42) return; const xf = front(t), H = high(t), cu = curl(t), len = 70 * (t < HIT ? 0.55 + 0.45 * (H / HI) : 1 + (t - HIT) * 1.6); if (H < 10) return;
+      wave(c, t, { xf, H, cu, len, HI, uu: Math.max(0, t - HIT) });
     },
     top(t) { if (t < REL && t > 0.2) shine(c, ...c.tipA, 6 * out2(t / REL)); },
   };
 });
-const rad = (d) => (d * Math.PI) / 180;
+
+/** 淹水：level(x) 給水面離地幾格；後面半透明一整片，前面一條淹過腳 */
+export function floodFill(c, t, level) { const g = c.ground, L = c.back, F = c.front, bot = Math.round((g + 8) * S); for (let X = 0; X < L.w; X++) { const h = level(X / S); if (h < 0.7) continue; const y = Math.round((g + 3 - h) * S), yf = Math.round((g + 5 - h * 0.3) * S), n = noise(X * 0.05 + t * 1.2, t * 0.7, 2); L.row(y, bot); F.row(yf, bot); for (let Y = Math.max(0, y); Y <= bot; Y++) { const o = (Y * L.w + X) * 4; if (!L.b[o]) L.b[o + 3] = 3; if (Y >= yf && !F.b[o]) F.b[o + 3] = 3; } L.px(X, y, h > 11 ? 7 : 6); L.px(X, y + 1, 4); if (n > 0.52) F.px(X, yf, n > 0.64 ? 6 : 5); if (n < 0.32) F.px(X, yf + 3, 4); } }
 
 // ── 第 4 級 天降洪流：水滴倒著往天上飄、聚成一大顆，筆直砸下來，淹過整個地面 ──
 const deluge = spell("天降洪流", { hit: 1.3, life: 3.8, R: 58, seed: 31 }, (c) => {
@@ -207,7 +222,7 @@ const deluge = spell("天降洪流", { hit: 1.3, life: 3.8, R: 58, seed: 31 }, (
       if (t >= FALL && t < END + 0.06) { const y1 = lerp(34, g + 2, in2((t - FALL) / (HIT - FALL))), y0 = lerp(sky[1] + 4, g - 6, smooth(END - 0.26, END + 0.06, t)), hw0 = lerp(9, 21, smooth(FALL, HIT + 0.05, t)) * (1 - 0.3 * smooth(END - 0.4, END, t)); for (let Y = Math.round(y0 * S); Y <= y1 * S; Y++) { const y = Y / S, W1 = Math.round((hw0 + Math.sin(y * 0.16 - t * 30) * 1.1 + (u >= 0 ? 7 * smooth(26, 0, g - y) : 5 * smooth(20, 4, y1 - y))) * S * (t > END - 0.26 ? 0.15 + 0.85 * smooth(0, 40, y - y0 + 14 * noise(y * 0.3, t * 9, 3)) : 1)), X = Math.round(hx * S); A.mark(X - W1 - 1, Y, X + W1 + 1, Y); B.mark(X - W1 - 1, Y, X + W1 + 1, Y);
           for (let i = -W1; i <= W1; i++) { const e = i / W1, n = noise(i * 0.42 + 40, Y * 0.022 - t * 8.5, 5), v = WET + 1.2 * (1 - e * e); A.put(X + i, Y, v, n > 0.62 ? 0.95 : n < 0.34 ? -0.8 : 0); if (n > 0.56 && Math.abs(e) < 0.94) B.put(X + i, Y, WET + (n - 0.56) * 4.4, n > 0.68 ? 1 : 0.3); } } }
       // 淹水：後面半透明一整片，前面一條淹過腳
-      if (u > 0 && u < 2.1) { const L = c.back, F = c.front, bot = Math.round((g + 8) * S); for (let X = 0; X < L.w; X++) { const h = flood(X / S, u); if (h < 0.7) continue; const y = Math.round((g + 3 - h) * S), yf = Math.round((g + 5 - h * 0.3) * S), n = noise(X * 0.05 + t * 1.2, t * 0.7, 2); L.row(y, bot); F.row(yf, bot); for (let Y = Math.max(0, y); Y <= bot; Y++) { const o = (Y * L.w + X) * 4; if (!L.b[o]) L.b[o + 3] = 3; if (Y >= yf && !F.b[o]) F.b[o + 3] = 3; } L.px(X, y, h > 11 ? 7 : 6); L.px(X, y + 1, 4); if (n > 0.52) F.px(X, yf, n > 0.64 ? 6 : 5); if (n < 0.32) F.px(X, yf + 3, 4); } }
+      if (u > 0 && u < 2.1) floodFill(c, t, (x) => flood(x, u));
     },
     top(t) { if (t < REL && t > 0.2) shine(c, ...c.tipA, 7 * out2(t / REL)); if (t > 0.6 && t < FALL) shine(c, sky[0], sky[1] + 16, 19 * smooth(0.42, FALL, t)); },
   };

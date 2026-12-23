@@ -8,21 +8,21 @@ import { magicCircle } from "./circle.js";
 import { smoke, spellOf } from "./parts.js";
 
 const EMIT = [0, 0, 0, 0, 0, 6, 14, 26, 42, 62, 88, 120];
-const THEME = { elem: "fire", light: { warm: [255, 176, 92], hot: [255, 214, 150], deep: [255, 128, 48], floor: [255, 132, 52] }, body: tones(["#3a2440", "#4e2846", "#6a2844", "#8c2236", "#b4222a", "#d8361c", "#f25a14", "#ff8420", "#ffa830", "#ffcc50", "#ffe88c", "#fff8d0"], EMIT), smoke: smoke(["#a2483a", "#cc6a3c", "#ee9348", "#ffba62", "#ffdb92", "#fff2cc"]) };
+export const THEME = { elem: "fire", light: { warm: [255, 176, 92], hot: [255, 214, 150], deep: [255, 128, 48], floor: [255, 132, 52] }, body: tones(["#3a2440", "#4e2846", "#6a2844", "#8c2236", "#b4222a", "#d8361c", "#f25a14", "#ff8420", "#ffa830", "#ffcc50", "#ffe88c", "#fff8d0"], EMIT), smoke: smoke(["#a2483a", "#cc6a3c", "#ee9348", "#ffba62", "#ffdb92", "#fff2cc"]) };
 // 隕石的石頭：暗紫色的岩塊，縫裡是熔岩
-const ROCK = tones(["#1a1220", "#281a2c", "#3a2838", "#503846", "#6c4c54", "#94605a", "#ff6a18", "#ffae3c", "#ffdc80", "#fff0b0"], [0, 0, 0, 0, 0, 4, 40, 70, 100, 120]);
+export const ROCK = tones(["#1a1220", "#281a2c", "#3a2838", "#503846", "#6c4c54", "#94605a", "#ff6a18", "#ffae3c", "#ffdc80", "#fff0b0"], [0, 0, 0, 0, 0, 4, 40, 70, 100, 120]);
 const { warm: WARM, hot: HOT } = THEME.light;
 
 /** 飛行中的火球頭：一團白熱的火，外面幾團在滾；k 大小 */
 function head(c, x, y, k = 1) { const n = Math.floor(c.t * 24), L = c.front, X = x * S, Y = y * S; for (let i = 0; i < 6; i++) { const a = i * 1.05 + n * 0.9, q = 6 * k; L.puff(X - 3 * k + Math.cos(a) * q, Y + Math.sin(a) * q * 0.9, (i < 3 ? 6.5 : 7.5) * k, i < 3 ? 7 : 9, i + n, i & 1, 0, THEME.body); } L.puff(X + 2 * k, Y, 7.5 * k, 10, n, n & 1, 0, THEME.body); L.puff(X + 4 * k, Y, 4.5 * k, 11, n + 2, n & 1, 0, THEME.body); }
 /** 火球拖著的火團、煙、火星；(dx,dy) 飛的方向（長度 1）、V 速度 */
-function trail(c, x, y, dx, dy, V, dt, k = 1) {
+export function trail(c, x, y, dx, dy, V, dt, k = 1) {
   const G = c.G; c.emit(250, dt, () => { const d = G.range(0, 9) * k, o = G.range(-5, 5) * k * (1 - d / (12 * k)), v = V * G.range(-0.02, 0.16); c.puff({ x: x - dx * d - dy * o, y: y - dy * d + dx * o, vx: dx * v - dy * G.range(-24, 24), vy: dy * v + dx * G.range(-24, 24), drag: 3.4, r0: G.range(5.5, 9) * k, r1: G.range(2.2, 4.6) * k, h0: d < 3 ? 9.6 : 8.6, h1: G.chance(0.5) ? 4 : 2, life: G.range(0.24, 0.52), grow: 1, cool: 0.85, ex: 0.55 }); });
   c.emit(30, dt, () => c.puff({ smoke: true, x: x - dx * G.range(8, 16) * k, y: y - dy * G.range(8, 16) * k + G.range(-4, 4), vx: dx * V * 0.08, vy: dy * V * 0.08 - G.range(6, 26), drag: 2, r0: 2.5 * k, r1: G.range(4.5, 7.5) * k, h0: 1, h1: 3, life: G.range(0.4, 0.75), back: true }));
   c.emit(170, dt, () => { const a = Math.atan2(-dy, -dx) + G.range(-0.5, 0.5), v = G.range(40, 260); c.spark({ x, y: y + G.range(-4, 4) * k, vx: Math.cos(a) * v + dx * V * 0.35, vy: Math.sin(a) * v + dy * V * 0.35, life: G.range(0.2, 0.5), g: 60, drag: 2.6, big: G.chance(0.15) }); });
 }
 /** 爆炸：白熱的核（在怪物後面）→ 爆炸雲（燙的翻成煙）→ 火星、餘燼、數字、墨滴、貼地的塵。k 大小、ink 有沒有打中怪物、spray 火星幾成 */
-function boom(c, x, y, k = 1, { ink = true, crack = 52, count = 46, runes = 13, wave = 1, spray = 1 } = {}) {
+export function boom(c, x, y, k = 1, { ink = true, crack = 52, count = 46, runes = 13, wave = 1, spray = 1 } = {}) {
   const G = c.G, g = c.ground;
   c.add({ life: 0.16, draw: (p, u) => { const n = Math.floor(p.t * 40); for (let i = 0; i < 9; i++) { const a = i * 2.4 + n, q = i ? lerp(6, 19, out3(u * 2)) * k : 0, r = (i ? 9 : 16) * k * (1 - u * 0.4); c.back.puff((x + Math.cos(a) * q) * S, Math.min(y + Math.sin(a) * q * 0.9, g + 1 - r * 0.86) * S, r * S, 11, i + n, i & 1, 0, THEME.body); } } });
   if (wave) { c.wave({ x, y: g, r0: 14 * k, r1: 150 * k, life: 0.5, push: 6 * wave, i: 0.5 }); c.wave({ x, y, r0: 34 * k, r1: 128 * k, ys: 0.92, life: 0.36, t: -0.03, th: 0.16, push: 3.6 * wave, i: 0.1 }); }
@@ -35,7 +35,7 @@ function boom(c, x, y, k = 1, { ink = true, crack = 52, count = 46, runes = 13, 
   if (crack) c.crack(x, crack);
 }
 /** 怪物被燒的反應：身上幾處小火（跟著牠動）、餘燼往上飄；u＝打中後幾秒 */
-function burn(c, u, dt, { long = 1, wide = 1 } = {}) {
+export function burn(c, u, dt, { long = 1, wide = 1 } = {}) {
   const G = c.G, here = c.mon ? c.mon() : { x: c.hit[0], w: 30, h: 46 }, m = here ?? { x: c.hit[0], w: 30, h: 26 }, k = 1 - smooth(0.9 * long, 1.6 * long, u); if (u < 0.12 || k <= 0) return;
   if (here) c.emit(78 * k, dt, () => { const n = Math.floor(G.next() * 6), a = n * 1.05 + 0.4, x = m.x + Math.cos(a) * m.w * 0.36, y = c.ground - m.h * (0.24 + 0.52 * ((n * 0.37) % 1)); c.puff({ x: x + G.range(-3, 3), y: y + G.range(-3, 3), vx: G.range(-6, 6), vy: -G.range(26, 60), drag: 0.8, r0: G.range(2.8, 5.2), r1: 0.8, h0: 8.3, h1: 3, life: G.range(0.26, 0.5), grow: 1, back: n % 3 === 0 }); });
   c.emit(40 * k * wide, dt, () => { const d = G.range(-34, 38) * wide, h = 1 - Math.abs(d) / (44 * wide); c.puff({ x: c.hit[0] + d, y: c.ground - 1, vx: G.range(-6, 6), vy: -G.range(20, 50) * h, drag: 1, r0: G.range(2.2, 4.4) * h, r1: 0.7, h0: 10, h1: 4, life: G.range(0.2, 0.42), grow: 1 }); });

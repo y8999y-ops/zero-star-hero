@@ -38,7 +38,7 @@ import { Ambience } from "./ambience.js";
 import { flashCap } from "../fx-prefs.js";
 import { drawAlert, ALERT_T } from "./alertfx.js";
 import { lowHpLayer, beat } from "./lowhpfx.js";
-import { openView, hasNew, MARK } from "./glview.js";
+import { openView, hasNew, hasNewUlt, MARK } from "./glview.js";
 
 // 施法的節奏（2026-11-30 特效優化第 1 批）：蓄力 LEAD 秒 → 出手那一格維持 RELEASE 秒 → 收招 RECOVER 秒。
 // 招式的特效在「出手」那一刻才出現，所以 spells.js 裡的 delay、hit 都是從出手開始算。
@@ -204,11 +204,12 @@ export class Stage {
   }
 
   /** 新的招式（fx/battle/，2026-12-23）：蓄力、飛行、爆炸、光、地面、怪物變剪影都在顯示卡那張畫布上；這裡只管主角姿勢、怪物的反應、副屬性 */
-  castNew(tier, crystalLv, extraAttr) {
+  castNew(tier, crystalLv, extraAttr) {      // tier 5＝大招（fx/battle/ult.js）
     const m = this.monster, b = this.body(m), tx = m ? Math.round(m.x) : WAIT;
     const alive = m ? () => (this.monster === m && m.state !== "die" ? { x: m.x + (m.kb ?? 0), w: b.w, h: b.h } : null) : null;      // 招式要知道怪物還在不在、在哪
     const q = this.view.cast(this.attr, tier, this.place(tx, b.h, alive));
-    this.castT = 0; this.castLead = 99; this.castRel = 0.35; this.crystalLv = crystalLv; this.lastHit = q.hit;      // 出手的時間由招式自己決定（onRelease）
+    this.castT = 0; this.castLead = 99; this.castRel = tier === 5 ? q.hit - 0.7 : 0.35; this.crystalLv = crystalLv;      // 大招：出手之後一直舉著杖，到打中為止
+    this.lastHit = q.hit;      // 出手的時間由招式自己決定（onRelease）
     q.onRelease = () => { this.castLead = this.castT; };
     // 屬性組合技：副屬性的第 3 級緊接著打中（不重複放蓄力和法陣）。副屬性還沒換成新畫法的話先疊舊的
     if (extraAttr && hasNew(extraAttr)) { const lag = q.hit + 0.16 - (this.view.hitOf(extraAttr, 3) ?? 1); this.view.cast(extraAttr, 3, { ...this.place(tx, b.h, alive), quiet: true }, { wait: Math.max(0, lag), minor: true }).onHit = () => { if (this.monster === m && m) { m.kbT = 0.04; m.kbA *= 1.15; } }; }
@@ -254,6 +255,7 @@ export class Stage {
 
   /** 數晶大招：① 集氣 0.9 秒（畫面很暗、腳下大魔法陣、杖頭把光吸進來）② 一連串屬性大招 ③ 光爆＋長停頓＋大晃動。回傳 Promise：打中時 resolve */
   ultimate(crystalLv = 1, extraAttr = null) {
+    if (this.view?.ok && hasNewUlt(this.attr)) return this.castNew(5, crystalLv, extraAttr);
     const U = ULT[this.attr] ?? ULT.fire, ramp = rampOf(ATTRS[this.attr].color), m = this.monster, tx = m ? m.x : 270;
     const CH = 0.9;                         // 集氣多久
     this.castT = 0; this.castLead = CH; this.castRel = U.hit + 0.15; this.dimTo = 0.72; this.dimHold = CH + U.hit + 0.9;   // 主角整段都維持施法姿勢

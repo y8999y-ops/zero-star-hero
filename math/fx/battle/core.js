@@ -67,6 +67,8 @@ export class Layer {
   /** 有畫到哪幾列（清掉和上傳都只做這些列） */
   row(a, b) { a = a < 0 ? 0 : a; b = b >= this.h ? this.h - 1 : b; if (a < this.y0) this.y0 = a; if (b > this.y1) this.y1 = b; }
   clear() { if (this.y1 >= this.y0) this.b.fill(0, this.y0 * this.w * 4, (this.y1 + 1) * this.w * 4); this.y0 = this.h; this.y1 = -1; }
+  /** 把另一張疊上來（有東西的格子才蓋過去）：長好就不動的東西先畫一次存起來，之後每一格直接貼 */
+  stamp(o) { if (o.y1 < o.y0) return; const a = new Uint32Array(this.b.buffer), b = new Uint32Array(o.b.buffer), e = (o.y1 + 1) * this.w; for (let i = o.y0 * this.w; i < e; i++) if (b[i]) a[i] = b[i]; this.row(o.y0, o.y1); }
   /** 亮線的一格：v 1～7，亮的贏 */
   px(x, y, v) { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = (y * this.w + x) * 4 + 1; if (v > (this.b[i] & 7)) this.b[i] = v | this.ramp; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y; }
   /** 實心的一格：c＝色盤編號 */

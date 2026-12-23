@@ -8,7 +8,7 @@ out, items = sys.argv[1], [a.split("|") for a in sys.argv[2:]]; cols = len(items
 def fit(p):                                                        # 只留地面以上那一段，兩邊對齊
     p = Image.open(p).convert("RGB"); return p.crop((0, p.height - 648, 1536, p.height) if p.height == 648 else (0, 56, 1536, 704)).resize((W, H), Image.LANCZOS)
 for i, (name, a, an, b, bn) in enumerate(items):
-    y = i * (H * 2 + 48); d.text((L, y + 20), f"第 {i + 1} 級 {name}", font=F(22), fill=GOLD, anchor="lm")
+    y = i * (H * 2 + 48); d.text((L, y + 20), name if name.startswith("大招") else f"第 {i + 1} 級 {name}", font=F(22), fill=GOLD, anchor="lm")
     for r, (dr, ns, t, c) in enumerate(((a, an, "原版", INK), (b, bn, "新版", GOLD))):
         yy = y + 38 + r * (H + 4); d.text((L // 2, yy + H // 2), t, font=F(20), fill=c, anchor="mm")
         for k, n in enumerate(ns.split(",")): im.paste(fit(f"{dr}/{int(n):02d}.png"), (L + k * (W + 4), yy))
