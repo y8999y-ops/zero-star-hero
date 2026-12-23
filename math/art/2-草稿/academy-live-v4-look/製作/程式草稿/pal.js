@@ -9,8 +9,8 @@ export const PAL = {
     front: { s: "#8a93b4", d: "#b7bdd6", m: "#dbdce9", n: "#f3e8dd", w: "#fcf7ee", W: "#ffffff", j: "#a8752c", q: "#dba446", g: "#f7cf72", y: "#fff1bd", b: "#2a86a2", B: "#3ba4bb", D: "#4cc1d1", i: "#9cebe8", P: "#c9f1fc", k: "#5fa8bf", r: "#7bbdd0", p: "#a8d8e1", c: "#74c8fb", e: "#98e2fd", z: "#2c8a76", f: "#5db682", L: "#97d56b", u: "#cfec8e", v: "#d886a6", R: "#f7b7cf", h: "#ffeef5" },
   },
   ice: {
-    back: { s: "#8b8ecd", d: "#aeafe4", m: "#c8c9f3", w: "#ddddfa", l: "#eeedfd", h: "#fbfcff", S: "#888ed1", A: "#a0a5e1", B: "#b2b6ec", C: "#c2c5f4", D: "#d1d3f9", k: "#6c9cd8", r: "#90bdf0", p: "#b3d8f9", P: "#d5edfd", W: "#f3fbff", j: "#b78f60", q: "#dcb070", g: "#f3d18f", y: "#fdedc1", n: "#6674c1", N: "#5561a8" },
-    front: { s: "#7d80c6", d: "#a5a6e0", m: "#c3c3f1", w: "#dbdaf9", l: "#eeedfd", h: "#fdfdff", S: "#7a80cb", A: "#959bdd", B: "#aaaee9", C: "#bcbff2", D: "#cdcff8", k: "#5a90d3", r: "#83b6ee", p: "#abd5f8", P: "#d2edfd", W: "#f4fcff", j: "#b0824a", q: "#d9a75c", g: "#f4cd80", y: "#ffecb8", n: "#5463b8", N: "#404d9c" },
+    back: { s: "#8994d6", A: "#8f9add", B: "#9fa8e7", C: "#aeb4ed", D: "#c1c4f5", m: "#d2d3f8", w: "#e7e9fc", W: "#ffffff", k: "#74a5f1", r: "#94bff8", p: "#acd1fc", P: "#d0e7fe", f: "#abbcfa", j: "#cb9552", g: "#f3c980", y: "#ffeabc", n: "#7b8cdb", N: "#6676ca" },
+    front: { s: "#828dd3", A: "#8894db", B: "#99a3e5", C: "#a9afec", D: "#bdc1f4", m: "#cfd1f8", w: "#e6e8fc", W: "#ffffff", k: "#6ba0f0", r: "#8dbbf8", p: "#a7cefc", P: "#cde6fe", f: "#a6b8fa", j: "#c88f47", g: "#f3c678", y: "#ffe9b8", n: "#7385d9", N: "#5d6ec7" },
   },
   forest: {
     back: { s: "#483424", a: "#614832", b: "#795132", c: "#946139", d: "#ae7341", e: "#c6854b", f: "#dc9b51", t: "#efb266", T: "#fbd08b", z: "#3d5637", h: "#5b7d3e", l: "#88a140", L: "#b0c046", u: "#d2dd5e", i: "#aace9f", I: "#cce2b4", w: "#fbe4b6", W: "#fff6dd", y: "#ffd564", g: "#f7a62c", j: "#cc7c28", G: "#618442", H: "#8ea957", m: "#9b806f", M: "#776057" },
