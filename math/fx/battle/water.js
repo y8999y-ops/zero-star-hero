@@ -12,7 +12,7 @@ import { WET } from "./liquid.js";
 const P = tones(["#171c6c", "#1f36aa", "#1d62de", "#2489f2", "#45b6ff", "#7ee2ff", "#bff6ff", "#eefeff", "#ffffff"], [0, 0, 6, 14, 28, 46, 74, 104, 130]);
 const FOAM = tones(["#5a92d8", "#86bcf0", "#b2defc", "#d6f3ff", "#f2fdff", "#ffffff"], [0, 6, 12, 26, 44, 64]);
 const THEME = {
-  elem: "water", water: P, web: 0.8, body: FOAM, smoke: smoke(["#6fa8e6", "#93c6f4", "#b4defc", "#d0eeff", "#e6f9ff", "#fafeff"]), light: { warm: [120, 192, 255], hot: [184, 228, 255], deep: [56, 128, 255], floor: [70, 156, 255], k: 0.76 },
+  elem: "water", water: P, web: 0.8, body: FOAM, smoke: smoke(["#6fa8e6", "#93c6f4", "#b4defc", "#d0eeff", "#e6f9ff", "#fafeff"], true), light: { warm: [120, 192, 255], hot: [184, 228, 255], deep: [56, 128, 255], floor: [70, 156, 255], k: 0.76 },
   // 蓄力：水滴繞著杖頭轉、越轉越近，最後黏進中間那顆
   tip(c, k, dt) { const G = c.G; c.emit(26 + 44 * k, dt, () => { const a0 = G.range(0, TAU), r0 = G.range(12, 24), w = G.range(7, 11), [x, y] = c.tipA; c.water({ x, y, r0: G.range(1.6, 2.6), r1: G.range(2.4, 3.6), tone: G.range(-0.8, 0.8), life: G.range(0.24, 0.4), a: 1.2, tick: (p) => { const u = p.t / p.life, r = r0 * (1 - u) ** 1.3; p.x = x + Math.cos(a0 + p.t * w) * r; p.y = y + Math.sin(a0 + p.t * w) * r * 0.85; if (c.released) p.t = 9; } }); }); },
   orb(c, k, size) { ball(c, c.tipA[0], c.tipA[1], lerp(1.4, size * 0.82, out2(k)), 9); },
@@ -65,6 +65,7 @@ function drip(c, u, dt, { long = 1 } = {}) {
 }
 /** 出手：腳下的陣推出一圈氣浪、杖前噴水 */
 function release(c, k = 1) {
+  if (c.quiet) return;
   const G = c.G, [x, y] = c.tipB; c.shake = 4; c.wave({ x: c.px, y: c.ground + 2, r0: c.R * 0.8, r1: c.R * 2.2, ys: 0.3, life: 0.4, th: 0.2, push: 5, i: 0.3 });
   for (let i = 0; i < 24 * k; i++) { const a = G.range(-0.8, 0.8), v = G.range(90, 300); c.bead({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: G.pick([1, 1, 2]), life: 0.9 }); }
   for (let i = 0; i < 9 * k; i++) { const a = Math.PI + G.range(-1.1, 1.1), v = G.range(30, 110); c.water({ x: x - 2, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 5, r0: 3.4, r1: 2, life: G.range(0.2, 0.34), tone: G.range(-0.8, 0.8) }); }

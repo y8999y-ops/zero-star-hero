@@ -2,15 +2,15 @@
 import sys, os
 from PIL import Image, ImageDraw, ImageFont
 out, items = sys.argv[1], [a.split("=", 1) for a in sys.argv[2:]]; F = lambda n: ImageFont.truetype("C:/Windows/Fonts/msjhbd.ttc", n); BG, GOLD = (21, 18, 31), (255, 214, 110)
-fr, du, rows = [], [], []
+W = int(os.environ.get("W", 768)); fr, du, rows = [], [], []      # W＝動圖多寬（太大就改小，例如 640）
 for i, (name, d) in enumerate(items):
     fs = sorted(f for f in os.listdir(d) if f.endswith(".png")); o = lambda n: Image.open(f"{d}/{fs[min(n, len(fs) - 1)]}").convert("RGB")
     ims = []
     for n in range(2, len(fs)):
         if n % 5 == 4: continue                                    # 25 格 → 20 格，檔案小一點
-        im = o(n); im = im.resize((im.width // 2, im.height // 2), Image.BOX); ImageDraw.Draw(im).text((12, 8), f"第 {i + 1} 級 {name}", font=F(20), fill=GOLD, stroke_width=3, stroke_fill=BG); ims.append(im)
+        im = o(n); im = im.resize((W, round(im.height * W / im.width)), Image.BOX if im.width % W == 0 else Image.LANCZOS); ImageDraw.Draw(im).text((12, 8), f"第 {i + 1} 級 {name}", font=F(20), fill=GOLD, stroke_width=3, stroke_fill=BG); ims.append(im)
     # 一招共用一套顏色：像素圖的平塊不會每格亂跳，檔案也小很多
-    pick = ims[:: max(1, len(ims) // 12)]; m = Image.new("RGB", (ims[0].width, ims[0].height * len(pick)));
+    pick = ims[:: max(1, len(ims) // 14)]; m = Image.new("RGB", (ims[0].width, ims[0].height * len(pick)));
     for k, p in enumerate(pick): m.paste(p, (0, k * p.height))
     pal = m.quantize(255, method=Image.Quantize.MEDIANCUT)
     fr += [p.quantize(palette=pal, dither=Image.Dither.NONE) for p in ims]; du += [50] * len(ims)

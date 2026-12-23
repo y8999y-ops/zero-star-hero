@@ -61,6 +61,7 @@ const fireball = spell("火球", { hit: 0.8, life: 2.4 }, (c) => {
 });
 /** 出手：腳下的陣推出一圈氣浪、杖前噴火星 */
 function release(c, k = 1) {
+  if (c.quiet) return;
   const G = c.G, [x, y] = c.tipB; c.shake = 4; c.wave({ x: c.px, y: c.ground + 2, r0: c.R * 0.8, r1: c.R * 2.2, ys: 0.3, life: 0.4, th: 0.2, push: 5, i: 0.35 });
   for (let i = 0; i < 32 * k; i++) { const a = G.range(-0.75, 0.75), v = G.range(90, 330); c.spark({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: G.range(0.16, 0.36), g: 60, drag: 4, big: i % 3 === 0 }); }
   for (let i = 0; i < 12 * k; i++) { const a = Math.PI + G.range(-1.1, 1.1), v = G.range(30, 90); c.puff({ x: x - 3, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 6, r0: 3, r1: 6, h0: 9, h1: 3, life: G.range(0.2, 0.36), grow: 2, shrink: 0.4 }); }

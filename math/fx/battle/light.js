@@ -52,10 +52,10 @@ const FS = {
     void main(){vec2 m=abs(p-uS);m=uW-abs(uW-m);vec2 w=floor(min(m,uW-.01))+.5,o=vec2(0.);float g=0.;for(int i=0;i<${MAXW};i++){if(uQ[i].z<1.)continue;vec2 d=(w-uQ[i].xy)/uQ[i].zw;float q=length(d),t=(1.-q)/uU[i].x;if(t>0.&&t<1.){float s=sin(3.14159*t);o+=d/max(q,.01)*vec2(1.,min(1.,uQ[i].w/uQ[i].z*1.6))*s*uU[i].y;g+=uU[i].z*s*s;}}
       w=clamp(w-floor(o+.5),vec2(.5),uW-.5);vec4 c=texture2D(t0,vec2(w.x/uW.x,1.-w.y/uW.y));gl_FragColor=vec4(c.rgb*(1.+mix(vec3(1.),uN,.4)*g*.42),c.a);}`,
   // ②⑥ 特效層：編號 → 顏色；亮線疊在上面；uE＝1 時改輸出「發多少光」
-  fx: `precision highp float;varying vec2 v;uniform sampler2D t0,t1,t2;uniform float uE;uniform vec4 uD1,uD2,uD3;
+  fx: `precision highp float;varying vec2 v;uniform sampler2D t0,t1,t2;uniform float uE;uniform vec4 uD1,uD2,uD3,uD4;
     void main(){vec4 q=floor(texture2D(t0,v)*255.+.5);float lv=mod(q.g,8.),el=floor(q.g/8.);bool has=q.r>0.;vec3 c=texture2D(t1,vec2((q.r+.5)/256.,.5)).rgb;vec4 r=texture2D(t2,vec2((lv+.5)/8.,(el+.5)/8.)),g=texture2D(t2,vec2((lv+.5)/8.,.9375));
       if(uE>.5){if(lv>0.)gl_FragColor=vec4(r.rgb*g.r,1.);else if(has)gl_FragColor=vec4(c*q.b/255.,1.);else discard;return;}
-      vec4 b=has?vec4(c,1.):q.a>2.5?uD3:q.a>1.5?uD2:q.a>.5?uD1:vec4(0.);if(lv>0.){float a=r.a*(has&&r.a<1.?.8:1.),o=a+b.a*(1.-a);b=vec4((r.rgb*a+b.rgb*b.a*(1.-a))/max(o,.001),o);}if(b.a<.004)discard;gl_FragColor=b;}`,
+      vec4 b=has?vec4(c,1.):q.a>3.5?uD4:q.a>2.5?uD3:q.a>1.5?uD2:q.a>.5?uD1:vec4(0.);if(lv>0.){float a=r.a*(has&&r.a<1.?.8:1.),o=a+b.a*(1.-a);b=vec4((r.rgb*a+b.rgb*b.a*(1.-a))/max(o,.001),o);}if(b.a<.004)discard;gl_FragColor=b;}`,
   // ④⑤ 人物和影子：uM 0 人物、1 影子、2 擋光（發光圖裡塗黑）
   act: `precision highp float;varying vec2 v;uniform sampler2D t0,t1;uniform vec2 uZ;uniform vec4 uP;uniform float uM,uO,uWh;uniform vec4 uT;${LIGHT}
     void main(){vec2 f=(floor(v*uZ)+.5)/uZ;vec4 c=texture2D(t0,f);if(c.a<.5)discard;if(uM>1.5){gl_FragColor=vec4(0.,0.,0.,uO);return;}if(uM>.5){gl_FragColor=vec4(.1,.06,.14,uO);return;}
@@ -128,7 +128,7 @@ export class Light {
     this.blend("none"); let u = this.use("bg", this.B, [this.far, this.near, this.liv]); gl.uniform2f(u.uW, W, H); gl.uniform2f(u.uF, this.kf, this.kn); gl.uniform1f(u.uG, this.gray); gl.uniform4fv(u.uK2, this.sky); gl.uniform2f(u.uWb, look.web ?? 0, look.t ?? 0); this.lights(u, Q); this.quad(u);
     u = this.use("big", S, [this.B.t]); gl.uniform2f(u.uW, W, H); gl.uniform2f(u.uS, sx, sy); const wa = new Float32Array(MAXW * 4), wb = new Float32Array(MAXW * 4); waves.slice(0, MAXW).forEach((q, i) => { wa.set([q.x, q.y, q.rx, q.ry], i * 4); wb.set([q.th, q.push, q.i ?? 0, 0], i * 4); }); gl.uniform4fv(u.uQ, wa); gl.uniform4fv(u.uU, wb); gl.uniform3f(u.uN, tint[0] / 255, tint[1] / 255, tint[2] / 255); this.quad(u);
     if (fx) { this.use("fx", E); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-    const layer = (i) => { this.blend("over"); const a = this.use("fx", S, [this.lay[i], this.pal, this.rmp]); gl.uniform1f(a.uE, 0); gl.uniform4f(a.uD1, 0.11, 0.03, 0.15, 0.6); gl.uniform4f(a.uD2, 0.14, 0.06, 0.09, 0.6); gl.uniform4f(a.uD3, 0.13, 0.4, 0.86, 0.5); this.quad(a, moved); this.blend("none"); const b = this.use("fx", E, [this.lay[i], this.pal, this.rmp]); gl.uniform1f(b.uE, 1); this.quad(b, moved); };
+    const layer = (i) => { this.blend("over"); const a = this.use("fx", S, [this.lay[i], this.pal, this.rmp]); gl.uniform1f(a.uE, 0); gl.uniform4f(a.uD1, 0.11, 0.03, 0.15, 0.6); gl.uniform4f(a.uD2, 0.14, 0.06, 0.09, 0.6); gl.uniform4f(a.uD3, 0.13, 0.4, 0.86, 0.5); gl.uniform4f(a.uD4, 0.78, 0.92, 1, 0.52); this.quad(a, moved); this.blend("none"); const b = this.use("fx", E, [this.lay[i], this.pal, this.rmp]); gl.uniform1f(b.uE, 1); this.quad(b, moved); };
     if (back) layer(0);
     if (fx && look.rise > 0.01) { this.blend("none"); u = this.use("rise", this.up, [E.t]); const y = (v) => 1 - v / H; gl.uniform2f(u.uY, y(look.riseY[1] + sy), y(look.riseY[0] + sy)); gl.uniform2f(u.uX, 1 / E.w, 1 / E.h); this.screenQuad(u); this.blend("screen"); u = this.use("glow", S, [this.up.t]); gl.uniform4f(u.uK4, (tint[0] / 255) * look.rise, (tint[1] / 255) * look.rise, (tint[2] / 255) * look.rise, 1); this.screenQuad(u); }
     // 影子：腳下的一小塊、照光的方向倒的；然後人物

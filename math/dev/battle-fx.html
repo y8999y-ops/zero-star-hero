@@ -6,8 +6,8 @@
 <script type="module">
 import { SPELLS, Light, warm, prime, MARK } from "../fx/battle/index.js"; import { clamp, smooth, S as CELL } from "../fx/battle/core.js";
 import { heroFrame, HERO_K } from "../fx/hero.js"; import { inkDropFrame } from "../fx/ink-drop.js"; import { doodleBatFrame } from "../fx/doodle-bat.js"; import { chaosClockFrame } from "../fx/chaos-clock.js";
-const q = new URLSearchParams(location.search), W = 384, H = 216, R = 4, GROUND = 144, PX = 76, MX = 250, attr = q.get("attr") ?? "fire", area = q.get("area") ?? "garden", kind = q.get("kind") ?? "ink";
-const MON = { ink: [inkDropFrame, 38, 47], bat: [doodleBatFrame, 40, 50], tick: [chaosClockFrame, 36, 56] }[kind], COL = { fire: "#ff7a2f", water: "#3fa7ff", ice: "#9be3ff", forest: "#6fd46a", thunder: "#b483ff" }[attr];
+const q = new URLSearchParams(location.search), W = 384, H = 216, R = 4, GROUND = 144, PX = 76, MX = 250, area = q.get("area") ?? "garden", kind = q.get("kind") ?? "ink";
+const MON = { ink: [inkDropFrame, 38, 47], bat: [doodleBatFrame, 40, 50], tick: [chaosClockFrame, 36, 56] }[kind], COLS = { fire: "#ff7a2f", water: "#3fa7ff", ice: "#9be3ff", forest: "#6fd46a", thunder: "#b483ff" }; let attr = q.get("attr") ?? "fire"; window.setAttr = (a) => { attr = a; };
 /*圖*/const img = (n) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = `../assets/battle-hd/${area}/${n}.png`; }), [back, mid, gr] = await Promise.all(["back", "mid", "ground"].map(img)), sheet = (f) => { const c = document.createElement("canvas"); c.width = W; c.height = H; f(c.getContext("2d")); return c; };
 const far = sheet((g) => g.drawImage(back, (W - back.width) / 2, 0)), near = sheet((g) => { g.drawImage(mid, Math.round((W - mid.width) / 2), 138 - mid.height); g.drawImage(gr, Math.round((W - gr.width) / 2), 132); });
 /*完*/
@@ -15,7 +15,7 @@ const cv = document.getElementById("c"), L = new Light(cv, W, H, R); L.scene(far
 /*角色*/const cache = new Map(), spr = (k, f) => { let c = cache.get(k); if (!c) cache.set(k, (c = { px: f().px.slice(), ...(({ w, h, ox, oy }) => ({ w, h, ox, oy }))(f()) })); return c; };
 /*完*/
 let fx, real, n, tier = Number(q.get("tier") ?? 1), monX = MX; const START = 0.12;
-window.info = () => SPELLS[attr].map((s) => ({ name: s.name, hit: s.hit, life: s.life }));
+window.info = (a = attr) => SPELLS[a].map((s) => ({ name: s.name, hit: s.hit, life: s.life }));
 const PLACE = { W, H, px: PX, ground: GROUND, tipA: [PX + 15, GROUND - 57], tipB: [PX + 33, GROUND - 34], hit: [MX - 1, GROUND - 23], mon: () => ({ x: monX, w: MON[1], h: MON[2] }) };
 window.reset = (t = tier) => { tier = t; real = 0; n = 0; monX = MX; fx = SPELLS[attr][tier - 1].make(PLACE); }; reset();
 window.step = (dt = 0.04) => {
@@ -23,15 +23,15 @@ window.step = (dt = 0.04) => {
   const on = real >= START, t = c.t, u = t - fx.hit; fx.draw(); const [sx, sy] = c.shaking(real); n++;
   const f = Math.floor(real * 12), pose = !on ? "idle" : !c.released ? "charge" : t < REL + 0.35 ? "cast" : t < REL + 0.8 ? "recover" : "idle", hurt = u >= 0 && u < 1.15, sq = u >= 0 && u < 0.32 ? Math.sin(clamp(u / 0.32) * Math.PI) * 0.24 : 0; monX = MX + (u < 0 ? 0 : 16 * smooth(0.02, 0.12, u) * Math.exp(-Math.max(0, u - 0.1) * 2.6)); const soot = u > 0.05 ? MARK[attr].a * (1 - smooth(0.7, 1.7, u)) : 0;
   L.render({ amb: c.amb, lights: c.lights, back: c.back, front: c.front, waves: c.waves, look: c.look, tint: c.tint, shake: [sx, sy], actors: [
-    { s: spr(`h${pose}${f}`, () => heroFrame("girl", pose, f / 12, COL)), x: PX + (pose === "charge" ? -1 : pose === "cast" ? 3 : 0), y: GROUND, k: HERO_K },
+    { s: spr(`h-${attr}-${pose}${f}`, () => heroFrame("girl", pose, f / 12, COLS[attr])), x: PX + (pose === "charge" ? -1 : pose === "cast" ? 3 : 0), y: GROUND, k: HERO_K },
     { s: spr(`m${hurt}${f}`, () => MON[0](hurt ? "hurt" : "idle", f / 12)), x: monX, y: GROUND, k: 0.75, kx: 1 + sq, ky: 1 - sq, tint: [...MARK[attr].c, soot] }] });
   return t;
 };
 window.crop = (x0, y0, x1, y1, type = "image/png", z) => { const c = document.createElement("canvas"); c.width = (x1 - x0) * R; c.height = (y1 - y0) * R; c.getContext("2d").drawImage(cv, -x0 * R, -y0 * R); return c.toDataURL(type, z); };
-window.perf = []; if (!q.has("cold")) await prime(L, attr, PLACE, [{ s: spr("hidle0", () => heroFrame("girl", "idle", 0, COL)), x: PX, y: GROUND, k: HERO_K }]);      // ?cold：不暖機，用來量差多少
+window.perf = []; if (!q.has("cold")) await prime(L, attr, PLACE, [{ s: spr("hidle0", () => heroFrame("girl", "idle", 0, COLS[attr])), x: PX, y: GROUND, k: HERO_K }]);      // ?cold：不暖機，用來量差多少
 if (q.has("auto")) { let last = 0; requestAnimationFrame(function loop(now) { const gap = now - last, dt = Math.min(0.05, gap / 1000 || 0), a = performance.now(); last = now; step(dt); perf.push([gap, performance.now() - a]); if (real > fx.life + 0.7) reset(); requestAnimationFrame(loop); }); }
 // 給試看頁打包用：每一級都跑一遍，把用到的角色圖和背景交出去
-window.pack = () => { for (let i = 1; i <= SPELLS[attr].length; i++) { reset(i); while (real < fx.life + 0.8) step(0.04); } const url = (v) => { const c = document.createElement("canvas"); c.width = v.w; c.height = v.h; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(v.px.buffer.slice(0)), v.w, v.h), 0, 0); return c.toDataURL(); }; return { bg: [far.toDataURL(), near.toDataURL()], spr: Object.fromEntries([...cache].map(([k, v]) => [k, [url(v), v.ox, v.oy]])) }; };
+window.pack = (list = [attr]) => { for (const a of list) { setAttr(a); for (let i = 1; i <= SPELLS[attr].length; i++) { reset(i); while (real < fx.life + 0.8) step(0.04); } } const url = (v) => { const c = document.createElement("canvas"); c.width = v.w; c.height = v.h; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(v.px.buffer.slice(0)), v.w, v.h), 0, 0); return c.toDataURL(); }; return { bg: [far.toDataURL(), near.toDataURL()], spr: Object.fromEntries([...cache].map(([k, v]) => [k, [url(v), v.ox, v.oy]])) }; };
 // 自動檢查：每一級從頭跑到尾，看曝光、閃爍、主角的臉、怪物多久露出來、結束有沒有清乾淨
 window.check = () => SPELLS[attr].map((S0, i) => {
   const small = document.createElement("canvas"); small.width = 192; small.height = 108; const g = small.getContext("2d", { willReadFrequently: true }), read = (x = 0, y = 0, w = 192, h = 108) => { g.drawImage(cv, 0, 0, 192, 108); return g.getImageData(x, y, w, h).data; };

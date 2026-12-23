@@ -206,18 +206,20 @@ export class Stage {
   /** 新的招式（fx/battle/，2026-12-23）：蓄力、飛行、爆炸、光、地面、怪物變剪影都在顯示卡那張畫布上；這裡只管主角姿勢、怪物的反應、副屬性 */
   castNew(tier, crystalLv, extraAttr) {
     const m = this.monster, b = this.body(m), tx = m ? Math.round(m.x) : WAIT;
-    const q = this.view.cast(this.attr, tier, this.place(tx, b.h, m ? () => (this.monster === m && m.state !== "die" ? { x: m.x + (m.kb ?? 0), w: b.w, h: b.h } : null) : null));
+    const alive = m ? () => (this.monster === m && m.state !== "die" ? { x: m.x + (m.kb ?? 0), w: b.w, h: b.h } : null) : null;      // 招式要知道怪物還在不在、在哪
+    const q = this.view.cast(this.attr, tier, this.place(tx, b.h, alive));
     this.castT = 0; this.castLead = 99; this.castRel = 0.35; this.crystalLv = crystalLv; this.lastHit = q.hit;      // 出手的時間由招式自己決定（onRelease）
     q.onRelease = () => { this.castLead = this.castT; };
-    // 屬性組合技：副屬性的大魔法（它自己的顏色）疊上去，跟主招同時打中。副屬性換成新畫法之前先用舊的
-    if (extraAttr) { const ex = pickSpell(extraAttr, 2), base = Math.max(0, q.hit - ex.hit + 0.08); for (const p of ex.parts) this.spawnPart(p, tx, base, { light: crystalLight(crystalLv) }); }
+    // 屬性組合技：副屬性的第 3 級緊接著打中（不重複放蓄力和法陣）。副屬性還沒換成新畫法的話先疊舊的
+    if (extraAttr && hasNew(extraAttr)) { const lag = q.hit + 0.16 - (this.view.hitOf(extraAttr, 3) ?? 1); this.view.cast(extraAttr, 3, { ...this.place(tx, b.h, alive), quiet: true }, { wait: Math.max(0, lag), minor: true }).onHit = () => { if (this.monster === m && m) { m.kbT = 0.04; m.kbA *= 1.15; } }; }
+    else if (extraAttr) { const ex = pickSpell(extraAttr, 2), base = Math.max(0, q.hit - ex.hit + 0.08); for (const p of ex.parts) this.spawnPart(p, tx, base, { light: crystalLight(crystalLv) }); }
     return new Promise((res) => { q.onHit = () => { this.impactNew(tier); res(); }; });
   }
 
   /** 新招式打中的那一下：爆炸、火星、定格都是招式自己演；這裡讓怪物被推開、壓扁、染上屬性的痕跡 */
   impactNew(tier) {
     const m = this.monster; this.punch = 0.1 + tier * 0.02; if (!m) return;
-    m.kbT = 0; m.kbA = (12 + tier * 2) * (m.boss ? 0.5 : 1); m.squash = 1; m.flinch = Math.max(m.flinch ?? 0, 1.1); m.markT = 0; m.whiteT = 0;
+    m.kbT = 0; m.kbA = (12 + tier * 2) * (m.boss ? 0.5 : 1); m.squash = 1; m.flinch = Math.max(m.flinch ?? 0, 1.1); m.markT = 0; m.whiteT = 0; m.jitter = MARK[this.attr]?.jitter ?? 0;
   }
 
   /** 施法。回傳 Promise：打中時 resolve。 */

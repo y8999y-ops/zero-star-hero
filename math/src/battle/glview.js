@@ -73,22 +73,28 @@ class View {
   /** 開打前的暖機：站著等答案的時候每一格做一小步，同一個屬性整個遊戲只做一次 */
   warmUp(attr, place) { if (!hasNew(attr) || this.G.hot.has(attr)) return; this.G.hot.add(attr); warm(); this.heat = primeSteps(this.L, attr, { W: this.W, H: this.H, ...place, back: new Layer(this.L.w, this.L.h), front: new Layer(this.L.w, this.L.h) }); }
 
-  /** 放一招。place＝舞台的數字（fx/battle/parts.js 的 Cast）。回傳的物件：hit 第幾秒打中、onRelease 出手、onHit 打中 */
-  cast(attr, tier, place) {
+  /** 放一招。place＝舞台的數字（fx/battle/parts.js 的 Cast）。回傳的物件：hit 第幾秒打中、onRelease 出手、onHit 打中
+   *  wait 幾秒後才開始；minor＝組合技的副屬性，畫面的氣氛聽主招的 */
+  cast(attr, tier, place, { wait = 0, minor = false } = {}) {
     const fx = SPELLS[attr][Math.max(0, Math.min(3, tier - 1))].make({ W: this.W, H: this.H, ...place, back: this.back, front: this.front });
-    const q = { fx, attr, hit: fx.hit, onRelease: null, onHit: null }; this.casts.push(q); if (this.casts.length > 3) this.casts.shift(); return q;
+    const q = { fx, attr, wait, minor, hit: fx.hit, onRelease: null, onHit: null }; this.casts.push(q); if (this.casts.length > 3) this.casts.shift(); return q;
   }
+  /** 某一招第幾秒打中 */
+  hitOf(attr, tier) { return SPELLS[attr]?.[tier - 1]?.hit; }
+  /** 主招（最新、不是副屬性的那一個；都放完了就是剩下的那個） */
+  get main() { for (let i = this.casts.length - 1; i >= 0; i--) if (!this.casts[i].minor) return this.casts[i]; return this.casts[this.casts.length - 1]; }
   /** 正在放招（或煙還沒散） */
   get busy() { return this.casts.length > 0; }
   /** 最新的那一招；打中之後幾秒（還沒打中是負的，沒有招式回傳 null） */
-  get since() { const q = this.casts.at(-1); return q ? q.fx.c.t - q.hit : null; }
+  get since() { const q = this.main; return q ? q.fx.c.t - q.hit : null; }
 
   /** 多段傷害的每一段：怪物身上噴幾點火星 */
-  sparks(x, y, n = 9) { const c = this.casts.at(-1)?.fx.c; if (!c) return; for (let i = 0; i < n; i++) { const a = c.G.range(0, Math.PI * 2), v = c.G.range(90, 230); c.spark({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 250, life: c.G.range(0.16, 0.34), k: 0.05, floor: c.ground + 2, big: i % 4 === 0 }); } }
+  sparks(x, y, n = 9) { const c = this.main?.fx.c; if (!c) return; for (let i = 0; i < n; i++) { const a = c.G.range(0, Math.PI * 2), v = c.G.range(90, 230); c.spark({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 250, life: c.G.range(0.16, 0.34), k: 0.05, floor: c.ground + 2, big: i % 4 === 0 }); } }
 
   update(dt) {
     this.clock += dt; if (this.heat && !this.busy && this.clock > 0.5 && this.heat.next().done) this.heat = null;
     for (const q of this.casts) {
+      if (q.wait > 0) { q.wait -= dt; continue; }
       const { fx } = q, c = fx.c, n = Math.max(1, Math.ceil(dt / (Math.abs(c.t + dt - q.hit) < 0.07 ? 0.005 : 0.012)));
       // 一小步一小步走（打中前後走細一點）；打中那一下時間變慢＝定格（使用者看過的試看頁就是這樣）
       for (let i = 0; i < n; i++) { const u = c.t - q.hit; fx.update((dt / n) * (u > 0.012 && u < 0.03 ? 0.14 : 1)); if (c.released && !q.out) { q.out = true; q.onRelease?.(); } if (c.t >= q.hit && !q.done) { q.done = true; q.onHit?.(); } }
@@ -106,8 +112,8 @@ class View {
     const d = 1 - dim, base = { actors, shades, rects, shake, who: [1, 1, 1] }, glow = tip ? [{ x: tip.x, y: tip.y, z: 13, r: 30, i: tip.i, c: tip.c }] : [];
     if (!this.busy) { L.render({ ...base, amb: [d, d, d], lights: glow }); return; }
     back.clear(); front.clear(); let amb = [d, d, d], lights = [], waves = []; const who = [1, 1, 1];
-    for (const q of this.casts) { q.fx.draw(); const c = q.fx.c; amb = amb.map((v, i) => Math.min(v, c.amb[i])); who.forEach((v, i) => (who[i] = Math.min(v, c.amb[i]))); lights.push(...c.lights); waves.push(...c.waves); }
-    const top = this.casts.at(-1).fx.c; let look = top.look; if (soft) look = { ...look, bloom: (look.bloom ?? 0.6) * 0.6, wide: 0, shafts: (look.shafts ?? 0) * 0.5 };
+    for (const q of this.casts) { if (q.wait > 0) continue; q.fx.draw(); const c = q.fx.c; amb = amb.map((v, i) => Math.min(v, c.amb[i])); who.forEach((v, i) => (who[i] = Math.min(v, c.amb[i]))); lights.push(...c.lights); waves.push(...c.waves); }
+    const top = this.main.fx.c; let look = top.look; if (soft) look = { ...look, bloom: (look.bloom ?? 0.6) * 0.6, wide: 0, shafts: (look.shafts ?? 0) * 0.5 };
     lights = lights.sort((a, b) => b.i * b.r - a.i * a.r).slice(0, 4); if (soft) lights = lights.map((q) => ({ ...q, i: q.i * 0.8 })); if (lights.length < 4) lights.push(...glow);
     L.render({ ...base, amb, who, lights, back, front, waves: waves.slice(-3), look, tint: top.tint });
   }
