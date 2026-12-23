@@ -7,7 +7,7 @@
 //     ・形狀一樣但大一號（不是全等）；長得很像的別種形狀
 // 題目是程式自己出的（形狀、方向、陷阱都隨機），沒有用參考教案的題目。
 
-import { openBoard, sameShape, shapePts, poly, drawPiece, arc, snapDeg, norm } from "./board.js";
+import { openBoard, sameShape, shapePts, reach, usableW, poly, drawPiece, arc, snapDeg, norm, BH } from "./board.js";
 
 // 形狀庫（頂點在格點上）。chiral＝左右翻面後跟原本不一樣（轉不回來）→ 可以出「一定要翻面」的題
 const SHAPES = [
@@ -42,6 +42,22 @@ export function makeCongruent(level = 1, seed = Date.now()) {
   return { type: "congruent", code: "S-4-6", level, seed, shape, cand: order.map((i, k) => ({ ...cand[i], color: colors[k] })) };
 }
 
+const CY = 68, GAP = 5;          // 輪廓和三片的中心高度；片和片之間至少空幾格
+/**
+ * 排位置：輪廓在左邊、三片在右邊。W＝板子寬幾格；回傳 { u（形狀的 1 畫成幾格寬）, x（輪廓的中心）, xs（三片的中心） }
+ *   每一片都照「不管轉到哪個角度，最遠會伸到哪裡」留位置（2026-12-23：以前三片放固定的位置，大的那片排到最右邊會被按鈕蓋住）
+ *   → 在原地轉來轉去也不會碰到隔壁、不會躲到按鈕底下。輪廓那邊留的是最大那一片的位置：大一號的也會被拿去疊疊看。
+ *   圖形盡量大：剛好排滿為止（手機、平板的板子都是 384 格寬，u 大約 14～17）。
+ */
+export function layoutCongruent(def, W) {
+  const rs = def.cand.map((c) => reach(shapePts(c.pts)) * c.scale), big = Math.max(...rs);
+  const left = 2, right = usableW(W) - 4, sum = 2 * (big + rs.reduce((n, r) => n + r, 0));
+  const u = Math.min((right - left - GAP * 3) / sum, (BH - CY - 2) / big), gap = (right - left - sum * u) / 3;
+  let x = left + big * 2 * u;
+  const xs = rs.map((r) => { x += gap + r * 2 * u; return x - r * u; });
+  return { u, x: left + big * u, xs };
+}
+
 const ANGLES = Array.from({ length: 24 }, (_, i) => i * 15);
 /** 怎麼擺才疊得上：回傳 [角度, 翻面]（先找不用翻面的） */
 function solution(pts, flip) {
@@ -60,11 +76,9 @@ function parSteps(pts, ang, flip) {
  * 回傳 Promise<{ ok, steps, par, tries, hints, ms, traps: [...] }>
  */
 export function runCongruent(host, def, { W, onHint, onCharge } = {}) {
-  const u = W >= 360 ? 15 : 13, CY = 68;
+  const { u, x, xs } = layoutCongruent(def, W);
   const board = openBoard(host, { W, title: "把跟發光輪廓一模一樣的那一片拖過去蓋住。要轉：兩指扭一下，或拖旁邊的圓鈕。" });
-  const D = board.D;
-  const tgt = { x: Math.round(W * 0.14), y: CY, P: shapePts(def.shape.pts, u) };
-  const xs = [0.36, 0.54, 0.71].map((k) => Math.round(W * k));
+  const tgt = { x, y: CY, P: shapePts(def.shape.pts, u) };
   const pieces = def.cand.map((c, i) => board.add({ id: i, kind: c.kind, pts: c.pts, ang: c.ang, flip: c.flip, u: u * c.scale, x: xs[i], y: CY, ramp: RAMPS[c.color] }));
   const right = pieces.find((p) => p.kind === "same");
   const par = parSteps(right.pts, right.ang, right.flip) + 1;      // ＋1：拖過去那一下

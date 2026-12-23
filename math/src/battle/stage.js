@@ -455,7 +455,7 @@ export class Stage {
     this.fx = this.fx.filter((f) => !f.inst || !f.inst.done());
     this.magic?.update(dt);
     for (const n of this.pops) n.update(dt);
-    if (this.punch > 0) { this.punch = Math.max(0, this.punch - dt); this.cv.style.transform = this.opt.shake && this.punch > 0.01 ? `scale(${1 + this.punch * 0.12})` : ""; if (this.view) this.view.cv.style.transform = this.cv.style.transform; }
+    if (this.punch > 0) { this.punch = Math.max(0, this.punch - dt); this.cv.style.transform = this.opt.shake && this.punch > 0.01 ? `scale(${1 + this.punch * 0.078})` : ""; if (this.view) this.view.cv.style.transform = this.cv.style.transform; }
     this.pops = this.pops.filter((n) => !n.done);
   }
 
@@ -490,7 +490,7 @@ export class Stage {
     for (const n of this.pops) n.draw(p);
 
     // 合成：背景 → 王（放大）→ 特效層
-    const sk = this.opt.shake ? this.shake : 0;
+    const sk = this.opt.shake ? this.shake * 0.65 : 0;      // 2026-12-23 使用者：「目前太晃了」→ 打王、被撞到、大招這些也減 35%（新招式的震動在 fx/battle/parts.js 的 SHAKE）
     let sx = sk ? Math.round((Math.random() - 0.5) * sk) : 0;
     let sy = sk ? Math.round((Math.random() - 0.5) * sk) : 0;
     if (gl && this.opt.shake) { const [x, y] = gl.shake(); sx += x; sy += y; }

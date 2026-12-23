@@ -84,7 +84,8 @@ export function runArray(host, def, { W, onHint, onCharge } = {}) {
     if (i >= 0) list.splice(i, 1); else if (list.length < 3) list.push(c.at);          // 同一條線再劃一次＝拿掉
     steps++; onCharge?.(0.5);
   };
-  board.demo([[X0 + a * S + 14, Y0 + 6], [X0 + a * S + 14, Y0 + Math.max(40, b * S - 6)]]);      // 示範在長方形外面劃（只示範手勢，不洩漏切在哪）
+  const dx = Math.min(X0 + a * S + 14, Wu - 11);          // 長方形很寬的時候往左靠一點，手指才不會被按鈕蓋住
+  board.demo([[dx, Y0 + 6], [dx, Y0 + Math.max(40, b * S - 6)]]);      // 示範在長方形外面劃（只示範手勢，不洩漏切在哪）
   const FILL = ["rgba(88,208,184,.8)", "rgba(240,138,176,.8)", "rgba(122,156,240,.8)", "rgba(242,194,74,.8)"];
   board.onDraw = (t, dt) => {
     if (doneT >= 0) doneT += dt;

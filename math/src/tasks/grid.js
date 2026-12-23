@@ -181,7 +181,8 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
     for (let i = 1; i < h; i++) line(g, x0, y0 + i * CELL, x0 + w * CELL, y0 + i * CELL, "rgba(255,255,255,.45)", 0.6);
     rect(g, x0, y0, w * CELL, h * CELL, null, edge, lw);
   };
-  const LX = GX + COLS * CELL + 10;            // 右邊：找到的幾種
+  // 右邊：找到的幾種。LK＝一格畫多寬；有 16 格長的那一題畫小一點，後面的字才不會被按鈕蓋住
+  const LX = GX + COLS * CELL + 10, LK = Math.min(2.2, 29 / Math.max(1, ...(def.kinds ?? []).map((k) => k[0])));
   board.onDraw = (t, dt) => {
     if (doneT >= 0) doneT += dt;
     const g = board.g;
@@ -194,9 +195,9 @@ export function runGrid(host, def, { W, onHint, onCharge } = {}) {
     if (compound) {
       found.forEach((f, i) => { box(g, f.c, f.r, f.w, f.h, OKC[i % 2], "#ffffff"); text(g, `${f.w} × ${f.h}`, GX + (f.c + f.w / 2) * CELL, GY + (f.r + f.h / 2) * CELL, "#ffffff", 9); });
     } else {
-      // 找到的：小小的畫在右邊（一格 2.5 格寬），一排一個，旁邊寫 長 × 寬
+      // 找到的：小小的畫在右邊，一排一個，旁邊寫 長 × 寬
       found.forEach(([a, b], i) => {
-        const x0 = LX, y0 = GY + 2 + i * 26, k = 2.2;
+        const x0 = LX, y0 = GY + 2 + i * 26, k = LK;
         rect(g, x0, y0, a * k, b * k, OKC[i % 2], "#ffffff", 1);
         text(g, `${a} × ${b}`, x0 + a * k + 5, y0 + (b * k) / 2, "#ffffff", 8, true, "left");
       });

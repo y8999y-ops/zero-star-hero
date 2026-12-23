@@ -29,7 +29,7 @@ export function makeTimeline(level = 1, seed = Date.now()) {
 
 export function runTimeline(host, def, { W, onHint, onCharge } = {}) {
   const t0 = performance.now(), traps = new Set(), Wu = Math.floor(W * 0.79);
-  const H0 = Math.floor(def.start / 60), SPAN = 6, X0 = 20, X1 = Wu - 8, PXM = (X1 - X0) / (SPAN * 60), LY = 88;       // 從出發那個整點開始、畫 6 小時
+  const H0 = Math.floor(def.start / 60), SPAN = 6, X0 = 20, X1 = Wu - 13, PXM = (X1 - X0) / (SPAN * 60), LY = 88;       // 從出發那個整點開始、畫 6 小時
   const xOf = (m) => X0 + (m - H0 * 60) * PXM;
   let steps = 0, tries = 0, hints = 0, done = null, doneT = -1, asking = false, at = def.start, grab = false, badT = -1, showNow = false;
   const result = new Promise((res) => (done = res));
@@ -95,7 +95,7 @@ export function runTimeline(host, def, { W, onHint, onCharge } = {}) {
     const xs = xOf(def.start); line(g, xs, LY, xs, LY - 30, "#58d0b8", 2); poly(g, [[0, 0], [16, 5], [0, 10]], xs, LY - 31, "#58d0b8", "#0e4a4a", 1); text(g, "出發", xs + 2, LY - 39, "#c8fff0", 7);
     // 金色圓鈕
     const xk = xOf(at); disc(g, xk, LY, 10, flash ? "#ff7a7a" : grab ? "#fff0a8" : "#f2c24a", "#5a3a10", 1.6); line(g, xk - 4, LY, xk + 4, LY, "#5a3a10", 1.6); poly(g, [[4, -3], [7.5, 0], [4, 3]], xk, LY, "#5a3a10"); poly(g, [[-4, -3], [-7.5, 0], [-4, 3]], xk, LY, "#5a3a10");
-    if (showNow || doneT >= 0) text(g, at > def.start ? `走了 ${dur(at - def.start)}` : "", xk, LY - 16, "#ffffff", 8);
+    if (showNow || doneT >= 0) text(g, at > def.start ? `走了 ${dur(at - def.start)}` : "", Math.min(xk, Wu - 34), LY - 16, "#ffffff", 8);      // 圓鈕在最右邊時字往左收
     if (doneT >= 0 && doneT < 0.5 && Math.floor(t * 10) % 2 === 0) disc(g, xk, LY, 15, "rgba(255,243,176,.5)");
   };
   result.then(() => setTimeout(() => board.close(), 100));

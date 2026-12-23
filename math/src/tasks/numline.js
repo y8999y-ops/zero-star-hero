@@ -46,9 +46,9 @@ export function runNumline(host, def, { W, onHint, onCharge } = {}) {
   const CW = 32, CHh = 13;
   const RAMPS = [["#5a3a10", "", "#f2c24a"], ["#0e4a4a", "", "#58d0b8"], ["#5a1a3a", "", "#f08ab0"], ["#1e2a6a", "", "#7a9cf0"]];
   const n = def.cards.length;
-  const cards = def.cards.map((c, i) => board.add({ id: i, card: c, pts: [[-CW, -CHh], [CW, -CHh], [CW, CHh], [-CW, CHh]], u: 1, x: Math.round(((i + 0.5) / n) * (Wu - 20) + 10), y: 18, ramp: RAMPS[i % 4], canRot: false, tick: null }));
-  // 同一個刻度上的卡往上疊
-  const restack = () => { const by = new Map(); for (const p of cards) if (p.tick != null) { const k = by.get(p.tick) ?? 0; by.set(p.tick, k + 1); p.tx = X0 + p.tick * step; p.ty = LY - 26 - k * 24; } };
+  const cards = def.cards.map((c, i) => board.add({ id: i, card: c, pts: [[-CW, -CHh], [CW, -CHh], [CW, CHh], [-CW, CHh]], u: 1, x: Math.round(((i + 0.5) / n) * (Wu - 20) + 10), y: 18, ramp: RAMPS[i % 4], canRot: false, tick: null, pad: 6 }));      // pad：卡片中心要拖得到最右邊的刻度
+  // 同一個刻度上的卡往上疊。最左、最右的刻度：卡片往裡面收，整張都看得到（不會被右邊的按鈕蓋住、不會切到板子外面）
+  const restack = () => { const by = new Map(); for (const p of cards) if (p.tick != null) { const k = by.get(p.tick) ?? 0; by.set(p.tick, k + 1); p.tx = Math.max(CW + 2, Math.min(Wu - CW - 2, X0 + p.tick * step)); p.ty = LY - 26 - k * 24; } };
   board.onDrop = (p) => {
     steps++;
     if (p.y > 40 && p.x > X0 - 12 && p.x < X1 + 12) { p.tick = Math.max(0, Math.min(N, Math.round((p.x - X0) / step))); p.on = true; }
@@ -96,7 +96,7 @@ export function runNumline(host, def, { W, onHint, onCharge } = {}) {
     if (drag && drag.y > 40) { const k = Math.max(0, Math.min(N, Math.round((drag.x - X0) / step))); disc(g, X0 + k * step, LY, 4, "#fff3b0"); }
     for (const p of cards) {
       const y = p.y - (p.pop > 0 ? 1.5 : 0);
-      if (p.tick != null && drag !== p) { line(g, p.x, y + CHh, X0 + p.tick * step, LY, p.ramp[2], 1.4); disc(g, X0 + p.tick * step, LY, 2.6, p.ramp[2], "#ffffff", 0.8); }
+      if (p.tick != null && drag !== p) { const tx = X0 + p.tick * step; line(g, Math.max(p.x - CW + 3, Math.min(p.x + CW - 3, tx)), y + CHh, tx, LY, p.ramp[2], 1.4); disc(g, tx, LY, 2.6, p.ramp[2], "#ffffff", 0.8); }
       poly(g, p.P, p.x, y, p.ramp[2], p === board.selected ? "#ffffff" : p.ramp[0], p === board.selected ? 2 : 1.4);
       text(g, p.card.label, p.x, y + 0.5, "#2a1b05", p.card.label.length > 6 ? 8 : p.card.label.length > 4 ? 9.5 : 12);
     }

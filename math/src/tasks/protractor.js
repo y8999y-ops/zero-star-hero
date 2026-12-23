@@ -97,7 +97,8 @@ export function runAngle(host, def, { W, onHint, onCharge } = {}) {
   } else if (def.mode === "measure") {
     // ── 量角：拖量角器去對準頂點，再選幾度 ──
     const vx = Math.round(Wu * (def.left ? 0.6 : 0.36)), vy = 118, baseA = def.left ? 180 : 0, otherA = def.left ? 180 - T : T;
-    let px = Math.round(Wu * (def.left ? 0.3 : 0.7)), py = 100, aligned = false, grab = null;
+    const maxX = Math.floor(Wu - PR - 16);          // 量角器（連外圈的數字）最右邊只到按鈕前面，不會拖到按鈕底下找不到
+    let px = Math.min(maxX, Math.round(Wu * (def.left ? 0.3 : 0.7))), py = 100, aligned = false, grab = null;
     const near = [T + 10, T - 10].filter((v) => v > 0 && v < 180 && v !== 180 - T && v !== 90);
     const opts = [T, 180 - T, near[def.seed % near.length]].sort((a, b) => a - b);
     const pick = (v) => {
@@ -113,7 +114,7 @@ export function runAngle(host, def, { W, onHint, onCharge } = {}) {
     board = openBoard(host, { W, title: "把量角器拖到角上，中心對準頂點。這個角是幾度？", buttons: opts.map((v) => ({ id: `c${v}`, label: `${v}°`, gold: true, on: () => pick(v) })) });
     board.btns.classList.add("col");
     board.onDown = (x, y) => { if (Math.hypot(x - px, y - py) > PR + 6 || y > py + 10) return false; grab = [px - x, py - y]; aligned = false; return true; };
-    board.onMove = (x, y) => { px = Math.round(Math.max(10, Math.min(W - 10, x + grab[0]))); py = Math.round(Math.max(96, Math.min(128, y + grab[1]))); if (Math.hypot(px - vx, py - vy) < 9) { px = vx; py = vy; } };
+    board.onMove = (x, y) => { px = Math.round(Math.max(10, Math.min(maxX, x + grab[0]))); py = Math.round(Math.max(96, Math.min(128, y + grab[1]))); if (Math.hypot(px - vx, py - vy) < 9) { px = vx; py = vy; } };
     board.demo(() => (aligned ? null : [[px, py - 30], [(px + vx) / 2, (py + vy) / 2 - 30]]));
     board.onUp = () => { if (Math.hypot(px - vx, py - vy) < 18) { px = vx; py = vy; aligned = true; onCharge?.(0.5); } };
     board.onDraw = (t, dt) => {

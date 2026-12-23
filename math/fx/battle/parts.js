@@ -11,8 +11,8 @@ const INK = tones(["#11102e", "#4a378c", "#b7a4f4"]);
 const DUST = [["#3e3450", "#54465e", "#6e5c6c", "#8a767c", "#a8948e", "#c6b2a2"], ["#6a5464", "#8a6f74", "#ab8c84", "#c8aa98", "#e2c8ae", "#f6e6ca"]], FOG = [["#3a4676", "#4c5e94", "#6480b4", "#82a2d0", "#a6c4e6", "#cce0f6"], ["#5c7cb4", "#7a9ece", "#9abee4", "#b8d8f4", "#d4ecfc", "#eefaff"]];
 export const smoke = (lit, cold = false) => [...(Array.isArray(cold) ? cold : cold ? FOG : DUST), lit].map((l) => tones(l));
 
-/** 畫面震動的強度。使用者 2026-12-23 看過試看頁後說「震動減弱 35%」→ 0.65。全部招式都吃這個數字，不要在招式裡另外乘 */
-export const SHAKE = 0.65;
+/** 畫面震動的強度。使用者 2026-12-23 說了兩次太晃、各減 35%：1 → 0.65 → 0.42。全部招式都吃這個數字，不要在招式裡另外乘 */
+export const SHAKE = 0.42;
 
 export class Cast {
   /**

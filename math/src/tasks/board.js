@@ -11,6 +11,8 @@
 import { el } from "../ui.js";
 
 export const BH = 130;                      // 板子高幾格（寬跟戰鬥畫面一樣）
+/** 右邊有按鈕的板子，圖最多畫到第幾格：按鈕欄占板子右邊 20%（style.css 的 .sbbtns），圖要留在它的左邊才不會被蓋住 */
+export const usableW = (W) => Math.floor(W * 0.79);
 export const SNAP = 15;                     // 放開時停在幾度的倍數
 const RAD = Math.PI / 180;
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
@@ -25,6 +27,8 @@ export function shapePts(pts, u = 1, ang = 0, flip = false) {
   const c = Math.cos(ang * RAD), s = Math.sin(ang * RAD);
   return pts.map(([x, y]) => { const X = (x - cx) * (flip ? -1 : 1) * u, Y = (y - cy) * u; return [r4(X * c - Y * s), r4(X * s + Y * c)]; });
 }
+/** 不管轉到哪個角度，最遠會伸到離中心幾格（P＝以中心為原點的頂點）。排位置時留這麼多，轉來轉去也不會碰到別人 */
+export const reach = (P) => Math.max(...P.map(([x, y]) => Math.hypot(x, y)));
 /** 兩個形狀擺成這樣之後，是不是完全一樣（頂點一個對一個） */
 export function sameShape(ptsA, angA, flipA, ptsB, angB = 0, flipB = false) {
   if (ptsA.length !== ptsB.length) return false;
@@ -85,7 +89,8 @@ export function drawPiece(g, p, ramp = p.ramp, { alpha = 1, stroke = ramp[0], lw
  * 開一塊操作板。host＝戰鬥畫面的 .battle；W＝板子寬幾格；title＝上面那行說明；
  * buttons＝右邊要哪幾顆鈕：內建 "rot"（轉）、"flip"（翻面）、"undo"（復原）、"reset"（重來），或自己的 { id, label, gold, on }。
  * 回傳 api：{ root, cv, g, W, pieces, add(piece), buttons, onDraw, onDrop, onChange, onDown/onMove/onUp, say, setTitle, label, close … }
- *   piece＝{ id, pts, ang（順時針幾度）, flip, x, y（中心，格）, ramp, u, canRot, fixed }；板子幫它算頂點（p.P）、處理拖、轉、翻、復原
+ *   piece＝{ id, pts, ang（順時針幾度）, flip, x, y（中心，格）, ramp, u, canRot, fixed, pad }；板子幫它算頂點（p.P）、處理拖、轉、翻、復原
+ *     pad＝拖到最右邊時，中心離按鈕欄至少幾格（沒給＝整片都留在按鈕欄左邊，不會躲到按鈕底下）
  */
 export function openBoard(host, { W, title, buttons = ["rot", "flip", "undo", "reset"] }) {
   const cv = el("canvas.sbcv", { width: W * 2, height: BH * 2 }), g = cv.getContext("2d");
@@ -104,7 +109,7 @@ export function openBoard(host, { W, title, buttons = ["rot", "flip", "undo", "r
 
   const pieces = [], history = [];
   let sel = null, drag = null, twist = null, turn = null, custom = false, alive = true, t = 0, last = performance.now(), locked = false, scale = 2;
-  const ptrs = new Map();
+  const ptrs = new Map(), edge = buttons.length ? usableW(W) : W;          // 拖的片、轉的圓鈕最右邊只到這裡
   const api = { root, cv, g, W, pieces, buttons: B, btns, onDraw: null, onDrop: null, onChange: null, onDown: null, onMove: null, onUp: null, onUndo: null, title: msg, handle: true, rotStep: 45,
     get selected() { return sel; }, set selected(p) { sel = p; }, get locked() { return locked; }, set locked(v) { locked = v; }, get time() { return t; } };
 
@@ -147,7 +152,7 @@ export function openBoard(host, { W, title, buttons = ["rot", "flip", "undo", "r
   };
 
   const remask = (p) => {
-    p.P = shapePts(p.pts, p.u, p.ang, p.flip); p.r = Math.max(...p.P.map(([x, y]) => Math.hypot(x, y)));
+    p.P = shapePts(p.pts, p.u, p.ang, p.flip); p.r = reach(p.P);
     p.box = [Math.min(...p.P.map((q) => q[0])), Math.min(...p.P.map((q) => q[1])), Math.max(...p.P.map((q) => q[0])), Math.max(...p.P.map((q) => q[1]))];
   };
   api.add = (p) => { p.ang ??= 0; p.flip ??= false; p.home = [p.x, p.y]; p.tx = p.x; p.ty = p.y; remask(p); pieces.push(p); p.start = { ang: p.ang, flip: p.flip }; return p; };
@@ -185,10 +190,10 @@ export function openBoard(host, { W, title, buttons = ["rot", "flip", "undo", "r
     }
     return best;
   };
-  // 轉的圓鈕：在選到的那一片「上面」，跟著它一起轉；太靠邊就往板子裡面收
+  // 轉的圓鈕：在選到的那一片「上面」，跟著它一起轉；太靠邊（或快被右邊的按鈕蓋住）就往板子裡面收
   const knob = (p) => {
     const a = p.ang * RAD, d = p.r + 15;
-    return [Math.max(11, Math.min(W - 11, p.x + Math.sin(a) * d)), Math.max(11, Math.min(BH - 11, p.y - Math.cos(a) * d))];
+    return [Math.max(11, Math.min(edge - 11, p.x + Math.sin(a) * d)), Math.max(11, Math.min(BH - 11, p.y - Math.cos(a) * d))];
   };
   api.knobOf = knob;
   const pairAngle = () => { const [a, b] = [...ptrs.values()]; return Math.atan2(b[1] - a[1], b[0] - a[0]) / RAD; };
@@ -226,7 +231,7 @@ export function openBoard(host, { W, title, buttons = ["rot", "flip", "undo", "r
     if (custom === e.pointerId) api.onMove?.(x, y);
     if (drag && drag.id === e.pointerId) {
       if (Math.hypot(x - drag.x0, y - drag.y0) > 3) drag.moved = true;
-      drag.p.x = drag.p.tx = Math.max(6, Math.min(W - 6, x + drag.dx)); drag.p.y = drag.p.ty = Math.max(6, Math.min(BH - 6, y + drag.dy));
+      drag.p.x = drag.p.tx = Math.max(6, Math.min(edge - (drag.p.pad ?? drag.p.r), x + drag.dx)); drag.p.y = drag.p.ty = Math.max(6, Math.min(BH - 6, y + drag.dy));
       api.onDragMove?.(drag.p);
     }
   });
