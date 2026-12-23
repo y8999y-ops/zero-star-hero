@@ -28,12 +28,12 @@ yyyyyyygggggg
 ......g......
 ......g......
 `;
-const SMALL = [[417, 10], [52, 63], [406, 128], [27, 58], [247, 26], [398, 123], [195, 44], [340, 31], [608, 15], [297, 72], [476, 78], [500, 65], [574, 70], [30, 88], [644, 90], [324, 25], [58, 113], [697, 25], [19, 45], [515, 11], [193, 86], [205, 124], [391, 80], [188, 107]];
-const LARGE = [[-174, 80], [-112, 135], [-50, 9], [78, 45], [-159, 62], [180, 64], [-225, 21], [225, 90], [45, 12], [-309, 105], [318, 99], [-210, 126]];
-const CON = [[[-135, 30], [-108, 17], [-126, 40], [-132, 50]], [[-164, 98], [-141, 87]], [[126, 18], [146, 26], [138, 45], [116, 38], [126, 18]], [[135, 81], [146, 72], [152, 86], [165, 81]], [[82, 154], [102, 136], [110, 142]], [[-294, 45], [-276, 27], [-264, 51], [-282, 66]], [[273, 33], [294, 51], [309, 36]], [[-96, 132], [-78, 146], [-60, 138]], [[196, 110], [212, 96], [226, 108]]];
+const SMALL = [[260, 26], [286, 29], [314, 34], [342, 19], [376, 19], [404, 13], [434, 29], [464, 24], [268, 61], [326, 61], [298, 10], [246, 45], [148, 59], [157, 45], [166, 35], [179, 65], [190, 12], [207, 27], [208, 79], [226, 101], [335, 160], [289, 158], [418, 141], [474, 35], [547, 43], [560, 88], [536, 16], [575, 30], [640, 44], [668, 60], [690, 24], [706, 96], [34, 96], [16, 52], [58, 26], [72, 110]];
+const LARGE = [[-173, 80], [-50, 9], [-35, 17], [32, 9], [79, 46], [-108, 41], [-68, 37], [-112, 136], [-87, 150], [73, 145], [182, 65], [-136, 74], [-159, 63], [236, 104], [300, 20], [-330, 74], [326, 118]];
+const CON = [[[-109, 16], [-136, 30], [-126, 41], [-131, 50]], [[-164, 98], [-142, 87]], [[127, 19], [146, 26], [139, 46], [116, 38], [127, 19]], [[135, 82], [146, 73], [152, 85], [166, 82]], [[83, 155], [102, 137], [110, 142]], [[-310, 44], [-296, 28], [-284, 52], [-300, 66]], [[290, 34], [310, 50], [326, 34]]];
 
 /** 立體的圓環上的一點：incl＝斜多少、spin＝轉到哪；回傳 [左右, 上下, 前後] */
-const at = (a, rad, incl, spin) => { const x = Math.cos(a), z0 = Math.sin(a), y = -Math.sin(incl) * z0, z1 = Math.cos(incl) * z0, X2 = x * Math.cos(spin) + z1 * Math.sin(spin), z = -x * Math.sin(spin) + z1 * Math.cos(spin); return [X2 * rad, (y * 0.975 + z * 0.22) * rad, z * 0.975 - y * 0.22]; };
+const at = (a, rad, incl, spin) => { const x = Math.cos(a), z0 = Math.sin(a), y = -Math.sin(incl) * z0, z1 = Math.cos(incl) * z0, X2 = x * Math.cos(spin) + z1 * Math.sin(spin), z = -x * Math.sin(spin) + z1 * Math.cos(spin); return [X2 * rad, (y * 0.975 - z * 0.22) * rad, z * 0.975 + y * 0.22]; };          // 站在下面往上看：前面的比較高
 function hoop(R, cx, cy, rad, incl, spin, w, front) {        // 金屬環：有厚度，朝光的那一段亮，後面的暗一階
   const n = Math.ceil(rad * 7); for (let k = 0; k < n; k++) { const [x, y, z] = at((k * TAU) / n, rad, incl, spin); if (z >= 0 !== front) continue; const lt = (-x * 0.55 - y * 0.6) / rad, d = (lt > 0.28 ? 1 : lt < -0.34 ? -1 : 0) - (front ? 0 : 1); for (let j = 0; j < w; j++) { const u = j / w; R.px(cx + x, cy + y + j - w / 2, BZ[j === w - 1 ? 0 : clamp((u < 0.18 ? 4 : u < 0.4 ? 3 : u < 0.8 ? 2 : 1) + d, 0, 4)]); } }
 }
@@ -58,33 +58,34 @@ export default {
     if (e?.id === "流星") { const p = e.p / 1.1, dir = e.k % 2 ? 1 : -1, x = X + [(dir > 0 ? 140 : 330), (dir > 0 ? -290 : -110)][e.k % 3 ? 0 : 1] + 30 * hash(e.k, 3) + dir * 150 * p, y = 6 + 22 * hash(e.k, 4) + 60 * p, n = Math.round(34 * bump(p, 1)); for (let k = 0; k < n; k++) for (let w = 0; w < (k < 8 ? 2 : 1); w++) { const i = R.i(x - dir * k, y - k * 0.41 + w); if (R.id[i] === 1) R.buf[i] = R.c["WWyyqqpppo".charCodeAt(Math.floor((k / n) * 10))]; } }
     // 遠雷：閃兩下，只照亮附近的雲
     if (e?.id === "遠雷") {
-      const p = e.p, on = p < 0.1 || (p > 0.2 && p < 0.34), glow = on ? 2 : p < 0.2 || (p > 0.34 && p < 0.62) ? 1 : 0, bx = X + [-150, 172, -64, 60, -262, 290][e.k % 6];
+      const p = e.p, on = p < 0.1 || (p > 0.2 && p < 0.34), glow = on ? 2 : p < 0.2 || (p > 0.34 && p < 0.62) ? 1 : 0, bx = X + [-174, 190, -96, 52, -300, 130][e.k % 6];
       if (glow) { const L = R.list(2), hit = [[], []]; for (const i of L) { const x = i % W, d = Math.hypot(x - bx, ((i - x) / W - 160) * 1.25); if (d < 66) hit[d < 36 ? 1 : 0].push(i); } R.step(hit[1], "auvwx", glow); R.step(hit[0], "auvwx", glow - 1); }
       if (on) { let x = bx, y = 118; const pts = [[x, y]]; for (let k = 0; k < 7; k++) { x += (hash(k, e.k * 3) - 0.5) * 22; y += 8 + hash(k, e.k * 3 + 1) * 7; pts.push([x, y]); } const [a, b] = pts[3], br = [[a, b], [a + 14, b + 9], [a + 11, b + 19]]; for (const [P, w] of [[pts, 3], [br, 2]]) { bolt(R, P, w, "y"); bolt(R, P, 1, "W"); } }
     }
     // 城市的窗：有人開燈、關燈
     for (const b of R.bands(3)) if (noise(t * 0.16 + b.grp * 7.7, 90 + b.grp) < 0.36) for (const i of b.i) R.buf[i] = R.c[R.code[i] === 65 ? 65 : 107];
     // 柱子上的燈籠
-    for (const b of R.bands(4)) { const n = b.i[0] % W < X ? 0 : 1, r = 0.88 + 0.34 * noise(beat(t, 7, n * 0.4) * 1.9, 120 + n), d = b.aux / 100; if (d < 0.52 && d > 0.52 * r) for (const i of b.i) R.buf[i] = R.c[113]; else if (d >= 0.52 && d < 0.52 * r) for (const i of b.i) R.buf[i] = R.c[69]; }
+    for (const b of R.bands(4)) { const n = b.i[0] % W < X ? 0 : 1, r = 0.88 + 0.34 * noise(beat(t, 7, n * 0.4) * 1.9, 120 + n), d = b.aux / 100; if (d < 0.64 && d > 0.64 * r) for (const i of b.i) R.buf[i] = R.c[113]; else if (d >= 0.64 && d < 0.64 * r) for (const i of b.i) R.buf[i] = R.c[69]; }
     const v = noise(beat(t, 8) * 2.4, 130); if (v > 0.6) R.step(R.list(8), "AgyW", 1);
     sphere(R, t);
-    for (const s of [-1, 1]) post(R, X + s * 96, t * 0.4 * s + s);
+    for (const x of [264, 457]) post(R, x, t * 0.4 + x);
   },
-  front(R, t) { for (let n = 0; n < 10; n++) { const p = mod(t * 0.8 - n * 0.21, 3.4); if (p < 0.5) R.twinkle(36 + n * 72, 309, 1 + bump(p, 0.5) * 5, "W", "y"); } },
+  front(R, t) { for (let n = 0; n < 10; n++) { const p = mod(t * 0.8 - n * 0.21, 3.4); if (p < 0.5) R.twinkle(151 + n * 180, 313, 1 + bump(p, 0.5) * 5, "W", "y"); } },
   prop(P, t, e) {
     const w = 0.55, k = e?.id === "充電" ? bump(e.p, 2.6) : 0;
-    gear(P, 84, 62, 20, 14, 6, w * t); P.ball(84, 62, 5, "ABgyyW"); gear(P, 55, 84, 11, 9, 4, (-w * t * 14) / 9 + 0.2); P.ball(55, 84, 3, "ABgyyW"); gear(P, 100, 90, 8, 8, 4, (-w * t * 14) / 8 + 0.35); P.ball(100, 90, 2, "ABgyyW");
-    P.blit(); P.ball(84, 62, 5, "ABgyyW");
-    [77, 66, 55, 44].forEach((y, n) => { const p = mod(t * 1.15 - n * 0.2, 1.5), C = k > 0.25 || p < 0.36 ? "gyWyg" : p < 0.7 ? "gyyyg" : "CgygC"; for (let i = -16; i <= 16; i++) for (let j = 0; j < 5; j++) P.px(28 + i, y + j + Math.round(1.6 * Math.sqrt(Math.max(0, 1 - (i / 16.5) ** 2))) - 1, Math.abs(i) < 15 ? C[j] : "g"); });
+    gear(P, 84, 52, 20, 14, 8, w * t); gear(P, 51, 80, 12, 10, 5, (-w * t * 14) / 10 + 0.2);
+    P.blit(); P.ball(84, 52, 5, "ABgyyW"); P.ball(51, 80, 3, "ABgyyW");
+    // 三圈發光的線圈：後半圈藏在塔身後面，由下往上一圈一圈亮
+    [70, 59, 48].forEach((y, n) => { const p = mod(t * 1.15 - n * 0.24, 1.5), C = k > 0.25 || p < 0.36 ? "gyWyg" : p < 0.7 ? "gyyyg" : "CgygC"; for (let i = -18; i <= 18; i++) { const o = Math.round(2.6 * Math.sqrt(Math.max(0, 1 - (i / 18.5) ** 2))); for (let j = 0; j < 5; j++) P.px(28 + i, y + j + o - 2, Math.abs(i) < 17 ? C[j] : "g"); if (Math.abs(i) > 8) for (let j = 0; j < 2; j++) P.px(28 + i, y - o + j - 1, j ? "g" : "y"); } });
     // 球裡的小閃電
-    const s = Math.floor(t * 9); for (let n = 0; n < 3; n++) { let x = 28 + (hash(n, s) - 0.5) * 6, y = 17 + (hash(n, s + 50) - 0.5) * 6; const th = hash(n, Math.floor(t * 2.2 + n * 0.4)) * TAU; for (let q = 0; q < 3; q++) { const X2 = x + Math.cos(th) * 4 + (hash(q + n * 5, s) - 0.5) * 5, Y2 = y + Math.sin(th) * 4 + (hash(q + n * 5, s + 9) - 0.5) * 5; if (Math.hypot(X2 - 28, Y2 - 16) > 12.4) break; P.line(x, y, X2, Y2, "y", 2); P.line(x, y, X2, Y2, "W"); x = X2; y = Y2; } }
+    const s = Math.floor(t * 9); for (let n = 0; n < 3; n++) { let x = 28 + (hash(n, s) - 0.5) * 6, y = 14 + (hash(n, s + 50) - 0.5) * 6; const th = hash(n, Math.floor(t * 2.2 + n * 0.4)) * TAU; for (let q = 0; q < 3; q++) { const X2 = x + Math.cos(th) * 4 + (hash(q + n * 5, s) - 0.5) * 5, Y2 = y + Math.sin(th) * 4 + (hash(q + n * 5, s + 9) - 0.5) * 5; if (Math.hypot(X2 - 28, Y2 - 14) > 11.4) break; P.line(x, y, X2, Y2, "y", 2); P.line(x, y, X2, Y2, "W"); x = X2; y = Y2; } }
   },
   over(P, t, e) {
     const k = e?.id === "充電" ? bump(e.p, 2.6) : 0, s = Math.floor(t * 10);
-    if (k > 0) for (const [r, a] of [[24, 0.14], [20, 0.24]]) halo(P, 28, 16, r + k * 4, 14.6, "q", a * k + 0.05);
+    if (k > 0) for (const [r, a] of [[24, 0.14], [20, 0.24]]) halo(P, 28, 14, r + k * 4, 14, "q", a * k + 0.05);
     // 球外面的電弧：一下在這邊、一下在那邊
-    const n = k > 0.2 ? 6 : 3; for (let i = 0; i < n; i++) { if (hash(i, Math.floor(t * 5 + i * 0.37)) < 0.3 && k < 0.2) continue; const th = -Math.PI * (0.02 + 0.96 * mod(hash(i, Math.floor(t * 1.7 + i * 0.29)) + i / n, 1)); arc(P, 28 + Math.cos(th) * 15, 16 + Math.sin(th) * 15, 28 + Math.cos(th) * (26 + 8 * k), 16 + Math.sin(th) * (25 + 8 * k), s + i * 7, 4); }
-    if (k > 0.45) arc(P, 42, 20, 80, 42 + 4 * hash(s, 3), s, 7);
+    const n = k > 0.2 ? 6 : 3; for (let i = 0; i < n; i++) { if (hash(i, Math.floor(t * 5 + i * 0.37)) < 0.3 && k < 0.2) continue; const th = -Math.PI * (0.02 + 0.96 * mod(hash(i, Math.floor(t * 1.7 + i * 0.29)) + i / n, 1)); arc(P, 28 + Math.cos(th) * 14, 14 + Math.sin(th) * 14, 28 + Math.cos(th) * (26 + 8 * k), 14 + Math.sin(th) * (24 + 8 * k), s + i * 7, 4); }
+    if (k > 0.45) arc(P, 41, 18, 80, 33 + 4 * hash(s, 3), s, 7);
   },
 };
 const sky = (R, x, y, s, a, b) => { if (R.id[R.i(x, y)] === 1) R.twinkle(x, y, s, a, b); };
@@ -98,21 +99,26 @@ function gear(P, cx, cy, R, n, sp, rot) {      // 齒輪：齒有亮邊暗邊、
     let q = v > 0.55 ? 4 : v > 0 ? 3 : v > -0.55 ? 2 : 1; if (rim && (d > R + 3.2 || d < R * 0.74 + 1.2)) q = v > 0 ? Math.min(4, q + 1) : Math.max(0, q - 1); if (spoke && !rim && !hub) q = Math.max(1, q - 1); if (tooth && d > R && k > 0.52) q = Math.max(0, q - 1); P.px(x, y, BZ[q]);
   }
 }
+// 大星象儀：由下往上看——大金環前面那一段拱起來、後面那一段垂下去；斜的環、小行星、金球在中間轉
 function sphere(R, t) {
-  const cy = 84, rings = [[84, 1.02, 0.4 + t * 0.13, 7], [70, 0.5, 2.1 - t * 0.17, 4], [58, 1.36, 1 + t * 0.21, 4]];
-  const moons = [[70, 0.5, 2.1 - t * 0.17, t * 0.24 + 3.6, 9, "smnopq"], [84, 1.02, 0.4 + t * 0.13, 0.6 - t * 0.17, 7, "ABgyyW"], [58, 1.36, 1 + t * 0.21, 2.2 + t * 0.32, 5, "ABgyyW"]].map(([rad, incl, spin, a, r, c]) => [...at(a, rad, incl, spin), r, c]);
-  for (let k = 0; k < 1100; k++) { const a = Math.PI + (Math.PI * k) / 1100, x = 110 * Math.cos(a), y = 88 + 25 * Math.sin(a); [3, 2, 1, 0].forEach((q, j) => R.px(X + x, y + j, BZ[q])); }
+  const cy = 83, S = (x) => Math.sqrt(Math.max(0, 1 - (x / 111.5) ** 2)), rings = [[86, 1.0, 0.4 + t * 0.13, 8], [78, 0.42, 2.1 - t * 0.17, 4], [60, 1.32, 1 + t * 0.21, 5]];
+  const moons = [[78, 0.42, 2.1 - t * 0.17, t * 0.24 + 3.6, 9, "smnopq"], [86, 1.0, 0.4 + t * 0.13, 0.6 - t * 0.17, 7, "ABgyyW"], [60, 1.32, 1 + t * 0.21, 2.2 + t * 0.32, 6, "ABCDEW"]].map(([rad, incl, spin, a, r, c]) => [...at(a, rad, incl, spin), r, c]);
+  for (let x = -111; x <= 111; x++) { const s = S(x), a = Math.round(101 + 18.5 * s), b = Math.round(107.5 + 18 * s), u = x / 111.5; for (let y = a; y <= b; y++) R.px(X + x, y, BZ[y === b ? 0 : clamp((y === a ? 3 : y < a + 3 ? 2 : 1) + (Math.abs(u) < 0.3 ? 1 : 0), 0, 4)]); }
   rings.forEach(([rad, incl, spin, w]) => hoop(R, X, cy, rad, incl, spin, w, false)); moons.forEach(([x, y, z, r, c]) => z < 0 && R.ball(X + Math.round(x), Math.round(cy + y), r, c));
-  globe(R, X, 81, 20, t * 0.35);
+  globe(R, X, 82, 21, t * 0.35);
   rings.forEach(([rad, incl, spin, w]) => hoop(R, X, cy, rad, incl, spin, w, true)); moons.forEach(([x, y, z, r, c]) => z >= 0 && R.ball(X + Math.round(x), Math.round(cy + y), r, c));
-  // 最大的一圈：寬帶，刻度和金星跟著轉
-  const top = (u) => Math.round(77 + 24 * Math.sqrt(Math.max(0, 1 - u * u)) * 0.62), turn = t * 0.07;
-  for (let x = -111; x <= 111; x++) { const u = x / 111.5, y = top(u), d = u < -0.35 ? 1 : u < 0.45 ? 0 : -1; for (let j = 0; j < 16; j++) R.px(X + x, y + j, BZ[j === 0 || j === 15 ? 0 : clamp((j === 1 ? 4 : j === 2 || j === 13 ? 3 : j === 3 || j === 12 ? 1 : 2) + d, 0, 4)]); }
-  for (let n = 0; n < 72; n++) { const a = mod((n * TAU) / 72 + turn, TAU); if (a < Math.PI && Math.abs(Math.cos(a)) < 0.96) { const u = Math.cos(a), y = top(u); for (let j = 4; j < 7; j++) R.px(X + u * 111.5, y + j, "A"); } }
-  for (let n = 0; n < 10; n++) { const a = mod((n * TAU) / 10 + turn, TAU), u = Math.cos(a); if (a > Math.PI || Math.abs(u) > 0.93) continue; const x = X + Math.round(u * 111.5), y = top(u); if (n % 5 === 0) R.st(STAR, x - 6, y + 1); else R.st(BIGSTAR, x - 5, y + 4, { sx: Math.abs(u) > 0.75 ? 0.6 : 1 }); }
+  const top = (x) => Math.round(100 - 26.5 * S(x)), low = (x) => Math.round(113 - 21.5 * S(x)), turn = t * 0.07;
+  for (let x = -111; x <= 111; x++) {
+    const a = top(x), b = low(x), u = x / 111.5, lit = Math.abs(u + 0.06) < 0.2 ? 1 : 0;
+    for (let y = a; y <= b; y++) { const j = y - a, k = b - y; R.px(X + x, y, k === 0 || j === 0 && Math.abs(x) > 109 ? "A" : j === 0 ? "E" : j < 3 ? "D" : j === 3 ? "B" : k < 2 ? "C" : k < 4 ? "D" : k === 4 ? "A" : lit ? (j < 8 ? "C" : "B") : Math.abs(u) > 0.82 ? "A" : j % 9 === 5 ? "A" : "B"); }
+  }
+  for (let n = 0; n < 60; n++) { const a = mod((n * TAU) / 60 + turn, TAU), u = Math.cos(a); if (a < Math.PI && Math.abs(u) < 0.95) { const x = Math.round(u * 111.5), y = low(x); for (let j = 5; j < 8; j++) R.px(X + x, y - j, "A"); } }          // 刻度
+  for (let n = 0; n < 12; n++) { const a = mod((n * TAU) / 12 + turn, TAU), u = Math.cos(a); if (a > Math.PI || Math.abs(u) > 0.92) continue; const x = Math.round(u * 111.5), y = Math.round((top(x) + low(x)) / 2); if (n % 3 === 0) R.st(STAR, X + x - 6, y - 6); else R.st(BIGSTAR, X + x - 5, y - 4, { sx: Math.abs(u) > 0.75 ? 0.6 : 1 }); }          // 金星
 }
 function post(R, x, t) {
-  globe(R, x, 193, 14, t);
-  for (let u = -20; u <= 20; u++) { const y = Math.round(193 + 4.5 * Math.sqrt(1 - (u / 20.5) ** 2)); ["E", "D", "C", "A"].forEach((c, j) => R.px(x + u, y - 1 + j, c)); }
-  for (let k = 0; k < 40; k++) { const a = Math.PI * (0.12 + (0.76 * k) / 39); R.px(x + 18 * Math.cos(a), 193 + 16.5 * Math.sin(a), "D"); R.px(x + 18 * Math.cos(a), 194 + 16.5 * Math.sin(a), "B"); }
+  // 欄杆上的地球儀：金球、一圈直的環、一圈平的環、小底座
+  for (let k = 0; k < 120; k++) { const a = (k * TAU) / 120; for (const [r, c] of [[15.6, "A"], [14.6, k < 60 ? "D" : "C"], [13.8, "B"]]) R.px(x + r * Math.cos(a), 199 + r * Math.sin(a), c); }
+  globe(R, x, 199, 11, t);
+  for (let y = 0; y < 5; y++) for (let i = -2 - (y > 2 ? y : 0); i <= 2 + (y > 2 ? y : 0); i++) R.px(x + i, 211 + y, Math.abs(i) === 2 + (y > 2 ? y : 0) ? "A" : i < 0 ? "D" : "B");
+  for (let u = -18; u <= 18; u++) { const y = Math.round(200.5 - 2.6 * Math.sqrt(1 - (u / 18.5) ** 2)) + (Math.abs(u) > 11 ? 0 : 1); ["E", "D", "B", "A"].forEach((c, j) => R.px(x + u, y + j, c)); }
 }
