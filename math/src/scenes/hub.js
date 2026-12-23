@@ -31,6 +31,7 @@ import { getStudent, isCloudAvailable, isTeacher, openLoginModal } from "../clou
 import { talk, evenChoices } from "../world/talk.js";
 import { css } from "../inject-css.js";
 import { icon, coinTag } from "../ui-icons.js";
+import { shopArt } from "../shop-art.js";
 // 2026-12-10 介面減字（docs/介面設計規範.md）：晶幣、帳號、選單、委託用圖示
 css("hub-icons", `
 .wpcoin .uicon { margin-top: 3px; }
@@ -201,6 +202,7 @@ export function hubScene(game, { from } = {}) {
   const arrowR = el("button.hubarrow.r", { "aria-label": "往右看", onclick: () => smoothScroll(pan.scrollLeft + app.clientWidth * 0.6, 500) }, "▶");
   const root = el("div.screen.hubscr", {}, sky, far, haze, pan, arrowL, arrowR, hud, label);
   show(root);
+  shopArt();                     // 商店、換裝室的圖先載好（約 10 KB），第一次進去才不會閃一下
 
   // ── 擺東西（位置都用「格」，換成 CSS 像素在 layout()） ──
   const items = [];          // { node, x, y（底部）, h, w? }

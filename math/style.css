@@ -1431,7 +1431,6 @@ html:not(.reducemo) .areaunit.next .areatag { animation: atagbob .8s ease-in-out
 
 /* ── 商店：背景是商店的圖、店名緞帶、左邊書頁放試穿的主角、右邊書頁＋索引標籤、每一樣東西是一張紙條 ── */
 .screen.shop.shop2 { position: relative; display: block; padding: 0; height: 100%; overflow: hidden; }
-.shopbg { position: absolute; inset: 0; background: #2a2244 center 30% / cover no-repeat; filter: brightness(.38) saturate(.8); }
 .shop2 .shophead { position: absolute; left: 0; right: 0; top: 8px; z-index: 2; display: block; text-align: center; pointer-events: none; }
 .shop2 .shophead .stitle { color: #fff; }
 .shop2 .shopr { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 0; display: flex; align-items: center; gap: 8px; pointer-events: auto; }

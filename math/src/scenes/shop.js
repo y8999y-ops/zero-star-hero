@@ -21,6 +21,7 @@ import { icon, coinTag, tabFace } from "../ui-icons.js";
 import { WEAR, WEAR_SLOTS, SLOT_NAME, SETS, wearOutfit, wearItem, setOf } from "../wear.js";
 export { WEAR_SLOTS, SLOT_NAME, SETS, wearOutfit, wearItem, setOf };
 import { css } from "../inject-css.js";
+import { shopRoom } from "../shop-art.js";
 
 export const SHOP = {
   ...WEAR,
@@ -136,17 +137,16 @@ export function shopScene(game, { tab = "hat", from = null, did = null, was = nu
     return el(`div.shopitem${it.id === did ? ".got" : ""}${trying ? ".try" : ""}${worn ? ".worn" : ""}${tap ? ".tap" : ""}`, tap ? { role: "button", tabindex: "0", title: st ? st.name : "", "aria-label": own ? (worn ? `脫下${it.name}` : `穿上${it.name}`) : `試穿${it.name}`, onclick: tap } : {},
       swatch, el("span.iname", {}, it.name, sub ? el("small", {}, sub) : null), side);
   };
-  // 2026-12-03 介面重新設計（docs/介面設計規範.md）：背景是商店的圖；左上角統一的返回鈕；店名是緞帶；
-  //   左邊一張書頁放試穿的主角（放大），右邊的清單是一張書頁、上面接著索引標籤；每一樣東西是一張紙條（圖 56 點、價錢是金色的鈕）
-  const A = (q) => new URL(`../../assets/${q}`, import.meta.url).href;
+  // 2026-12-03 介面重新設計（docs/介面設計規範.md）：左上角統一的返回鈕；店名是緞帶；
+  //   左邊是試衣間（試穿的主角），右邊的清單是一張書頁、上面接著索引標籤；每一樣東西是一張紙條（圖 56 點、價錢是金色的鈕）
   show(el("div.screen.shop.shop2", {},
-    el("div.shopbg", { style: { backgroundImage: `url(${A("hub/shop.png")})` } }),
     el("button.btn.ui-back", { onclick: () => { sfx("click"); applyOutfit(s); game.go(back === "dorm" ? "dorm" : "map"); } }, back === "dorm" ? "回宿舍" : "回大廳"),
     el("div.shophead", {}, el("span.ui-ribbon.stitle", {}, "學院商店"), el("span.shopr", {}, coinTag(s.coins, { size: 18, cls: "scoins" }))),
     el("div.shopbody", {},
       el("button.ui-page.shopleft2", { "aria-label": "換裝室", onclick: () => { sfx("click"); applyOutfit(s); openWardrobe(game, () => shopScene(game, { tab, back })); } },
         preview(s), tryId ? el("div.shopme", {}, `試穿中：${SHOP[tab].find((x) => x.id === tryId)?.name ?? ""}`) : el("div.shopme.hang", { title: "換裝室" }, icon("hanger", { size: 36 }))),
       el("div.shopright", {}, tabs, el("div.ui-page.shoppage", {}, el("div.shoplist", {}, ...SHOP[tab].map(item)))))));
+  shopRoom(document.querySelector("#app .shop2"));          // 2026-12-23：背景是手畫的店裡，主角站在試衣間（shop-art.js）
   // 買了、穿上的那一下（2026-12-01 第 5 批）：那一格亮一下、色塊上爆一圈光點（商品的顏色），試穿的角色彈一下；買的話晶幣數字往下跑
   if (did) {
     const row = document.querySelector("#app .shopitem.got"), it = SHOP[tab].find((x) => x.id === did);

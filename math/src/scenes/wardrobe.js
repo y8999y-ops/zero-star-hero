@@ -14,6 +14,7 @@ import { sfx } from "../audio.js";
 import { writeSave } from "../save.js";
 import { reduced } from "../motion.js";
 import { css } from "../inject-css.js";
+import { wardRoom } from "../shop-art.js";
 import { icon, coinTag, tabFace } from "../ui-icons.js";
 import { OUTFIT, heroFrame, heroWalkFrame } from "../../fx/hero.js";
 import { petFrame } from "../../fx/pets.js";
@@ -242,14 +243,16 @@ export function openWardrobe(game, onClose) {
     back.remove();
     onClose?.();
   };
+  const left = el("div.wleft", {}, stage, note);
   const box = el("div.panel.cloudmodal.wardrobe", { role: "dialog", "aria-label": "換裝室" },
     el("div.privhead", {}, el("span.ptitle", {}, "換裝室"), coins, el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); close(); } }, "✕")),
-    el("div.wbody", {}, el("div.wleft", {}, stage, note), el("div.wright", {}, tabs, list)));
+    el("div.wbody", {}, left, el("div.wright", {}, tabs, list)));
   const back = el("div.cloudback.wardback", { onclick: (e) => { if (e.target === back) close(); } }, box);
   (document.querySelector("#app") ?? document.body).append(back);
   renderTabs(); renderList(); refresh();
   fit(); addEventListener("resize", fit);
   drawStage(0);
+  wardRoom(left);                 // 背景：跟商店同一個試衣間（shop-art.js）
   if (!reduced()) raf = requestAnimationFrame(loop);
   return { close };
 }
