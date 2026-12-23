@@ -1,5 +1,5 @@
 // 學院商店（企劃書 3.7、8.8、8b.3）：用晶幣買衣物（帽子、衣服、斗篷、魔杖、飾品）、宿舍家具、寵物食物。買了的衣物可以隨時換（換裝室 scenes/wardrobe.js）。
-// 衣物畫在主角身上（fx/hero.js、fx/hero-walk.js，一件一件的畫法在 fx/hero-wear.js 的 OUTFIT），家具擺在宿舍房間（scenes/dorm.js）。
+// 衣物畫在主角身上（fx/hero.js 的 OUTFIT，圖和穿法在 fx/hero-cel.js），家具擺在宿舍房間（scenes/dorm.js）。
 //
 // 換裝（8b.3，2026-12-02）決定：
 //   ・五個欄位：hat 帽子（形狀＋顏色）、robe 衣服（身上的長袍：顏色＋花紋）、cape 斗篷（新的一層，畫在背後）、wand 魔杖（杖頭）、acc 飾品。每類 4～6 件。
@@ -13,10 +13,10 @@ import { uiFx, sparkAt, ramp8 } from "../ui-fx.js";
 import { el, show } from "../ui.js";
 import { sfx } from "../audio.js";
 import { writeSave } from "../save.js";
-import { heroWalkFrame } from "../../fx/hero-walk.js";
+import { heroWalkFrame } from "../../fx/hero.js";
 import { ATTRS } from "../data.js";
 import { FOODS, petsOf } from "../pets.js";
-import { openWardrobe, itemIcon, crisp } from "./wardrobe.js";
+import { openWardrobe, itemIcon, crisp, heroOn } from "./wardrobe.js";
 import { icon, coinTag, tabFace } from "../ui-icons.js";
 import { WEAR, WEAR_SLOTS, SLOT_NAME, SETS, wearOutfit, wearItem, setOf } from "../wear.js";
 export { WEAR_SLOTS, SLOT_NAME, SETS, wearOutfit, wearItem, setOf };
@@ -41,10 +41,10 @@ export function applyOutfit(s) { wearOutfit(s.outfit ?? {}); }
 
 // 試穿的主角：站著呼吸（穿齊套裝時光點會繞著飄）；畫面換掉就停
 function preview(s) {
-  const c = el("canvas.shoppv", { width: 32, height: 50 }), g = c.getContext("2d");
+  const c = el("canvas.shoppv", { width: 92, height: 134 }), g = c.getContext("2d");
   const col = ATTRS[s.attr]?.color ?? "#8a7cff", t0 = performance.now();
-  const draw = (t) => { const f = heroWalkFrame(s.look ?? "girl", "down", "idle", t, col); g.putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0); };
-  draw(0); crisp(c, 96);           // 一格整數個螢幕像素（大螢幕 #app 有 zoom）
+  const draw = (t) => heroOn(g, heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), 46, 130);
+  draw(0); crisp(c, 128);           // 一格整數個螢幕像素（大螢幕 #app 有 zoom）
   if (!reduced()) {
     let last = -1;
     const tick = (now) => {
@@ -94,6 +94,8 @@ css("shop-wear", `
   .shop2 .shopitem .btn .coinv { gap: 3px; }
   .shop2 .shopitem .fstat { gap: 6px; font-size: 13px; }
 }
+/* 小手機：「櫻花貝雷帽」五個字放得下 */
+@media (max-width: 700px) { .shop2 .shopitem .iname { font-size: 13px; } .shop2 .shopitem .sstate:not(.on) { min-width: 0; font-size: 12px; } }
 @media (max-width: 760px) { .shoptabs { gap: 4px; } .shoptabs .btn.small { padding-left: 3px; padding-right: 3px; } }
 `);
 

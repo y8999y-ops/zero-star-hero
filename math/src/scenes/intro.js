@@ -218,14 +218,14 @@ export async function introScene(game, { replay = false, back = "title" } = {}) 
 // 選外觀用的小預覽：待機動畫，屬性還沒決定，先用學院紫
 function heroCanvas(look) {
   const c = el("canvas.heroPreview");
-  c.width = 32; c.height = 50;
+  c.width = 84; c.height = 120;
   const ctx = c.getContext("2d");
   let t = 0;
   const tick = () => {
     if (!c.isConnected && t > 0) return;
     const f = heroFrame(look, "idle", t, "#8a7cff");
-    ctx.clearRect(0, 0, 32, 50);
-    ctx.putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), 40 - f.ox, 116 - f.oy);
     t += 1 / 12;
     setTimeout(tick, 1000 / 12);
   };

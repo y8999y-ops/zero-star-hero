@@ -15,10 +15,7 @@ import { writeSave } from "../save.js";
 import { reduced } from "../motion.js";
 import { css } from "../inject-css.js";
 import { icon, coinTag, tabFace } from "../ui-icons.js";
-import { OUTFIT, palette } from "../../fx/hero.js";
-import { drawWandTip, wandShaft } from "../../fx/hero-wear.js";
-import { Grid } from "../../fx/_grid.js";
-import { heroWalkFrame } from "../../fx/hero-walk.js";
+import { OUTFIT, heroFrame, heroWalkFrame } from "../../fx/hero.js";
 import { petFrame } from "../../fx/pets.js";
 import { petsOf, formOf, petName } from "../pets.js";
 import { ATTRS } from "../data.js";
@@ -32,7 +29,7 @@ css("wardrobe", `
 .wleft { flex: 0 0 40%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--panel2); border-radius: 8px; padding: 6px; }
 .wstage { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
 .wstage canvas { image-rendering: pixelated; cursor: pointer; }
-.wnote { font-size: 13px; line-height: 1.3; min-height: 2.6em; text-align: center; color: var(--dim); }
+.wnote { font-size: 13px; line-height: 1.3; min-height: 1.3em; text-align: center; color: var(--dim); }
 .wnote b { color: var(--gold); }
 .wright { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 .wtabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
@@ -84,9 +81,9 @@ css("wardrobe", `
 }
 `);
 
-// ── 衣物小圖：一個只穿那一件的小主角，裁出那一件的位置（20×20 格、放大 2 倍） ──
-// 裁哪裡：跟「什麼都沒穿」的主角比，有變的格子圍起來的中心（花冠在頭頂、斗篷看背面、魔杖看杖頭，各自置中）
-const ICON_DIR = { hat: "down", acc: "down", robe: "down", cape: "up", wand: "down" };
+// ── 衣物小圖：一個只穿那一件的小主角，裁出那一件的位置 ──
+// 裁哪裡：跟「什麼都沒穿」的主角比，有變的格子圍起來的方框（帽子只看頭、斗篷看背面、魔杖看側面拿著的樣子）
+const ICON_DIR = { hat: "down", acc: "down", robe: "down", cape: "up" }, ICON_MIN = { wand: 32, acc: 30 };
 const snap = () => ({ ...OUTFIT });
 const restore = (o) => Object.assign(OUTFIT, o);
 const iconCache = new Map();
@@ -101,42 +98,32 @@ export function crisp(c, target) {
 export function itemIcon(s, slot, id, cls = "wicon", size = 40) {
   const look = s.look ?? "girl", col = ATTRS[s.attr]?.color ?? "#8a7cff", key = [look, col, slot, id].join("|");
   let pix = iconCache.get(key);
-  if (!pix && slot === "wand") pix = wandPix(look, col, id);
   if (!pix) {
-    const keep = snap(), dir = ICON_DIR[slot];
+    const keep = snap(), draw = () => (slot === "wand" ? heroFrame(look, "idle", 0, col) : heroWalkFrame(look, ICON_DIR[slot], "idle", 0, col));
     wearOutfit({});
-    const plain = heroWalkFrame(look, dir, "idle", 0, col);
+    const plain = draw();
     wearOutfit({ [slot]: id });
-    const f = heroWalkFrame(look, dir, "idle", 0, col);
+    const f = draw();
     restore(keep);
     let x0 = f.w, y0 = f.h, x1 = -1, y1 = -1;
-    for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (f.px[y * f.w + x] !== plain.px[y * f.w + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    if (x1 < 0) { x0 = 6; y0 = 10; x1 = 25; y1 = 29; }
-    const cx = Math.round((x0 + x1) / 2), cy = Math.round((y0 + y1) / 2);
-    const bx = Math.max(0, Math.min(f.w - 20, cx - 10)), by = Math.max(0, Math.min(f.h - 20, cy - 10));
-    pix = new Uint32Array(400);
-    for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) pix[y * 20 + x] = f.px[(by + y) * f.w + bx + x];
+    const end = slot === "hat" ? f.oy - 62 : f.h;                 // 換帽子時披肩也會換色，小圖只看頭
+    for (let y = 0; y < end; y++) for (let x = 0; x < f.w; x++) if (f.px[y * f.w + x] !== plain.px[y * f.w + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (slot === "wand") { x0 -= 14; y1 += 10; }                  // 連手和杖身一起裁進來
+    const n = Math.max(ICON_MIN[slot] ?? 28, x1 - x0 + 3, y1 - y0 + 3), bx = Math.round((x0 + x1 - n) / 2) + 1, by = Math.round((y0 + y1 - n) / 2) + 1;
+    pix = { n, px: new Uint32Array(n * n) };
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = bx + x, Y = by + y; if (X >= 0 && Y >= 0 && X < f.w && Y < f.h) pix.px[y * n + x] = f.px[Y * f.w + X]; }
     iconCache.set(key, pix);
   }
-  const c = el(`canvas.${cls}`, { width: 20, height: 20 });
-  const img = new ImageData(20, 20);
-  new Uint32Array(img.data.buffer).set(pix);
+  const { n } = pix, c = el(`canvas.${cls}`, { width: n, height: n }), img = new ImageData(n, n);
+  new Uint32Array(img.data.buffer).set(pix.px);
   c.getContext("2d").putImageData(img, 0, 0);
-  return crisp(c, size);
+  // 圖比框細很多的（帽子、斗篷、衣服）用平滑縮，不然會掉格；放得大的照整數倍
+  if ((size * pxRatio()) / n >= 1.6) return crisp(c, size);
+  Object.assign(c.style, { width: `${size}px`, height: `${size}px`, imageRendering: "auto" });
+  return c;
 }
-
-// 魔杖的小圖：只畫一支斜斜的杖（在身上太小看不清楚），用主角同一套色票
-function wandPix(look, col, id) {
-  const keep = snap();
-  wearOutfit({ wand: id });
-  const P = palette(look, col), kind = OUTFIT.wand?.kind ?? null;
-  restore(keep);
-  const g = new Grid(20, 20, 0, 0);
-  g.line(5, 17, 12, 8, wandShaft(P, kind)); g.line(6, 17, 13, 8, wandShaft(P, kind) === P.goldS ? P.hairS : P.hatL);
-  drawWandTip(g, P, kind, 14, 7);
-  g.outline();
-  return g.pixels().px;
-}
+/** 把主角畫在一張小畫布上：cx、foot＝腳底中央的位置（商店、選角的小預覽用） */
+export function heroOn(g, f, cx, foot) { g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.putImageData(new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h), cx - f.ox, foot - f.oy); }
 
 const DIRS = ["down", "right", "up", "left"];
 
@@ -150,8 +137,8 @@ export function openWardrobe(game, onClose) {
   const petLv = petId ? P.have[petId].lv : 1;
 
   // ── 預覽：寵物（左）＋主角（右），腳底同一條線 ──
-  // 畫布 1 格＝寵物 1 格；主角的圖比寵物粗一倍，1 格畫 2×2（寵物最寬 96 格、開心跳 11 格）
-  const GW = 176, GH = 120, FOOT = 114;
+  // 畫布 1 格＝寵物、主角的 1 格（寵物最寬 96 格、開心跳 11 格；主角連最高的帽子 126 格）
+  const GW = petId ? 180 : 100, GH = 134, FOOT = 130;
   const cv = el("canvas", { width: GW, height: GH, title: "點主角轉一圈" });
   const g = cv.getContext("2d"), img = g.createImageData(GW, GH), u32 = new Uint32Array(img.data.buffer);
   const blit = (f, fx, fy, k = 1) => {
@@ -161,13 +148,13 @@ export function openWardrobe(game, onClose) {
       if (X >= 0 && Y >= 0 && X < GW && Y < GH) u32[Y * GW + X] = p;
     }
   };
-  const HERO_X = petId ? 142 : 88, PET_X = 56;      // 寵物站在主角左邊
+  const HERO_X = petId ? 135 : 50, PET_X = 49;      // 寵物站在主角左邊
   const drawStage = (t) => {
     u32.fill(0);
     // 地上的影子（兩格高的暗橢圓，不畫外框）
-    for (const [cx, rx] of [[HERO_X, 18], ...(petId ? [[PET_X, 26]] : [])]) for (let x = -rx; x <= rx; x++) for (const dy of [0, 1, 2, 3]) { if (dy > 1 && Math.abs(x) > rx - 6) continue; u32[(FOOT + dy) * GW + cx + x] = 0x40000000; }
+    for (const [cx, rx] of [[HERO_X, 22], ...(petId ? [[PET_X, 26]] : [])]) for (let x = -rx; x <= rx; x++) for (const dy of [0, 1, 2, 3]) { if (dy > 1 && Math.abs(x) > rx - 6) continue; u32[(FOOT + dy) * GW + cx + x] = 0x40000000; }
     if (petId) blit(petFrame(petId, formOf(petLv), t - happyAt < 0.6 ? "happy" : "idle", t - happyAt < 0.6 ? t - happyAt : t), PET_X, FOOT + 1);
-    blit(heroWalkFrame(s.look ?? "girl", DIRS[dir], "idle", t, ATTRS[s.attr]?.color ?? "#8a7cff"), HERO_X, FOOT + 2, 2);
+    blit(heroWalkFrame(s.look ?? "girl", DIRS[dir], "idle", t, ATTRS[s.attr]?.color ?? "#8a7cff"), HERO_X, FOOT + 2);
     g.putImageData(img, 0, 0);
   };
   const stage = el("div.wstage", {}, cv);

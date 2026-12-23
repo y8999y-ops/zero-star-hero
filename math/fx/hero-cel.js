@@ -1,11 +1,10 @@
-// 男女主角的新動作（2026-12-23）：用使用者通過的逐格手畫圖（fx/art/hero-*.js，113 格高）搬圖層做出來。
-// ※ 還沒接進遊戲：要等換裝（帽子、斗篷、魔杖、飾品）也重畫好，一起換掉 hero.js、hero-walk.js，不然買過的衣服會消失。
+// 男女主角的動作和換裝（2026-12-23）：用使用者通過的逐格手畫圖（fx/art/hero-*.js 113 格高、換裝 fx/art/hero-wear.js）搬圖層做出來。遊戲各處從 fx/hero.js 呼叫。
 //
 // 側面（battle）：idle 待機、charge 蓄力（往後蹲、杖舉高）、cast 出手（往前跨、杖往前刺）、recover 收招、hurt 受傷、win 勝利（跳起來）、walk 走路
 // 正面 front、背面 back：idle、walk（腳輪流抬、手前後擺、馬尾慢半拍）
-// heroCel(look, view, pose, t, attr) → { w, h, ox, oy, px, colors, k, glow }（原點＝腳底中央；glow＝杖頭水晶的位置）
+// heroCel(look, view, pose, t, attr, wear) → { w, h, ox, oy, px, colors, k, glow }（原點＝腳底中央；glow＝杖頭水晶的位置）
 // 眼睛優先：頭、眼睛、嘴、帽子永遠整塊搬。帽子披肩用 U M D 三個代號，跟著屬性換色。
-import { drawn, Cel, rowMap, tick, memo } from "./_drawn.js";
+import { drawn, Cel, tick } from "./_drawn.js";
 import { mixHex } from "./_grid.js";
 import girlSide from "./art/hero-girl-side.js";
 import girlFront from "./art/hero-girl.js";
@@ -15,7 +14,7 @@ import boyFront from "./art/hero-boy.js";
 import boyBack from "./art/hero-boy-back.js";
 import wearArt from "./art/hero-wear.js";
 
-export const HERO_K = 0.5;
+export const HERO_K = 0.625;      // 1 格＝戰鬥、入口畫面的幾格（主角 71 格高，跟以前差不多）
 const ART = { girl: { side: drawn(girlSide, HERO_K), front: drawn(girlFront, HERO_K), back: drawn(girlBack, HERO_K) }, boy: { side: drawn(boySide, HERO_K), front: drawn(boyFront, HERO_K), back: drawn(boyBack, HERO_K) } };
 const W = drawn(wearArt, HERO_K), WX = 14, WY = 26;       // 換裝：寫稿時整張往右 14、往下 26
 const R = Math.round, PAD = { l: 24, r: 26, t: 26, b: 1 };
@@ -102,6 +101,9 @@ function headwear(c, wear, look, view, on, shut) {
   if (wear.acc === "glasses" && !shut) put(c, view === "side" ? ["鏡側腿", "鏡側"] : ["鏡正", "鏡正梁"], { ...on, dx: (on.dx ?? 0) + (look === "boy" ? (view === "side" ? -2 : 0) : 0), dy: on.dy + (look === "boy" && view === "front" ? 1 : 0) });
 }
 
+/** 同學的髮色：頭和馬尾的亮、中間兩階換成自己的顏色（最暗的髮線、眼睛、靴子不變） */
+const HAIR = (k) => (k === "c" ? "h" : k === "b" ? "j" : k);
+
 // ── 手寫的新手臂（座標照女主角側面那張；男主角整組往左 3、往下 1） ──
 const THRUST = {
   sleeve: [40, 55, ["____VVVVVVV", "__VVNNNNNNN", "_VVNNNNNNNN", "_VNNNNNNNNN", "_VNNNNNNNNN", "_VNNNNNNNNN", "VVVNNNNNNN_", "VVVVVVVVV__"]],
@@ -173,7 +175,8 @@ function side(look, pose, f, over, wear) {
     if (kind) headOn(c, kind, 67 + hx + ax, 44 + hy + ay, "lie");
   }
   // 馬尾：下面那頭甩比較多
-  if (F.tail.length) c.put(F.tail, { dy: sink, row: (y) => [H + R(((q.trail ?? 0) * (y - 50)) / 12), y] });
+  const ink = wear.hair ? HAIR : null;
+  if (F.tail.length) c.put(F.tail, { dy: sink, ink, row: (y) => [H + R(((q.trail ?? 0) * (y - 50)) / 12), y] });
   const [bx, by] = q.back ?? [0, 0], [fx, fy] = q.front ?? [0, 0];
   if (q.walk != null) { leg(c, look, q.walk + 0.5, hop, true); leg(c, look, q.walk, hop, false); }
   else c.put(F.legs[0], { dx: bx, dy: -hop - by }).put(F.legs[1], { dx: fx, dy: -hop - fy });
@@ -188,7 +191,7 @@ function side(look, pose, f, over, wear) {
   const on = { dx: H, dy: sink };
   neckwear(c, wear, look, "side", { dx: at(54), dy: sink }, q.trail ?? 0);
   if (wear.hat) hairTop(c, wear.hat.shape, "side", on, look);
-  c.put(F.head, on);
+  c.put(F.head, { ...on, ink });
   if (wear.hat) hatOn(c, wear.hat.shape, "side", on, q.tip ?? 0);
   else c.put(F.hat[0], { ...on, col: (x) => [x, x < 14 ? R(((q.tip ?? 0) * (14 - x)) / 11) : 0] }).put(F.hat.slice(1), on);
   if (A === RAISE) { stick(A.wand); piece(A.fist); }
@@ -204,9 +207,10 @@ const SPARK = [[-24, -70, 0], [26, -96, 0.35], [30, -34, 0.6], [-27, -22, 0.8], 
 function sparkle(F, cols, u) {
   if (!cols) return F;
   const px = F.px.slice(), dot = (x, y, k) => { const i = y * F.w + x; if (x >= 0 && y >= 0 && x < F.w && y < F.h && !F.px[i]) px[i] = k; };
-  SPARK.forEach(([dx, dy, p], i) => { const a = (u + p) % 1, x = F.ox + dx, y = Math.max(3, F.oy + dy), k = cols[i % cols.length]; if (a > 0.6) return; const n = a > 0.15 && a < 0.45 ? (a > 0.24 && a < 0.36 ? 2 : 1) : 0; for (let j = -n; j <= n; j++) { dot(x + j, y, k); dot(x, y + j, k); } if (n) dot(x, y, 0xffffffff); });
+  SPARK.forEach(([dx, dy, p], i) => { const a = (u + p) % 1, x = F.ox + dx, y = Math.max(3, F.oy + dy), k = cols[i % cols.length]; if (a > 0.6) return; const n = a > 0.15 && a < 0.45 ? (a > 0.24 && a < 0.36 ? 2 : 1) : 0; for (let j = -n; j <= n; j++) { dot(x + j, y, k); dot(x, y + j, k); } if (n) dot(x, y, CREAM); });
   return { ...F, px };
 }
+const CREAM = 0xffdcf4ff;      // 光點中間的米白（主角身上本來就有的顏色，不多用一色）
 const hexU = (h) => { const n = parseInt(h.slice(1), 16); return ((0xff << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; };
 const done = (c, ox, glow, over) => { const f = c.plug(24, "V").smooth(1).tidy().finish(Math.floor(ox), 112, true, over); f.glow = glow ? [glow[0] + PAD.l, glow[1] + PAD.t] : null; return f; };
 
@@ -214,7 +218,7 @@ const done = (c, ox, glow, over) => { const f = c.plug(24, "V").smooth(1).tidy()
 function facing(look, view, pose, f, over, wear) {
   const F = FIG[look][view], D = ART[look][view], walk = pose === "walk", n = walk ? 16 : 24, s = walk ? wave(f, 16) : 0;
   const joy = pose === "joy", sink = walk ? (Math.abs(s) > 0.6 ? 0 : 1) : f % 24 < 12 ? 0 : 1, tail = R(wave(f, n / (walk ? 2 : 1), 3)), c = new Cel(D, PAD), up = [walk ? R(Math.max(0, s) * 5) : 0, walk ? R(Math.max(0, -s) * 5) : 0];
-  const tails = () => F.tail.forEach((t, i) => c.put(t, { dy: sink, row: (y) => [R(((i ? tail : tail) * (y - 50)) / 12), y] }));
+  const ink = wear.hair ? HAIR : null, tails = () => F.tail.forEach((t, i) => c.put(t, { dy: sink, ink, row: (y) => [R(((i ? tail : tail) * (y - 50)) / 12), y] }));
   if (wear.cape && view === "front") put(c, "斗篷正", { dy: sink });
   if (!F.tailTop) tails();
   F.legs.forEach((l, i) => c.put(l, { dy: -up[i] }));
@@ -234,7 +238,7 @@ function facing(look, view, pose, f, over, wear) {
   if (F.tailTop) tails();
   const on = { dy: sink };
   if (wear.hat) hairTop(c, wear.hat.shape, view, on, look);
-  c.put(F.head, on).put(F.ties, on);
+  c.put(F.head, { ...on, ink }).put(F.ties, on);
   if (wear.hat) hatOn(c, wear.hat.shape, view, on, R(wave(f, n, 4))); else c.put(F.hat, on);
   if (F.face) {
     const e = joy ? "joy" : !walk && (f === 18 || f === 19) ? "shut" : null;
@@ -245,20 +249,32 @@ function facing(look, view, pose, f, over, wear) {
   return done(c, F.ox, null, over);
 }
 
-const frame = memo((look, view, pose, f, attr, wear) => {
+// 畫過的留著，最多 160 張（大約 10 MB）：換裝搭配很多，全部留著手機記憶體會不夠
+const cache = new Map();
+function kept(key, make) {
+  let f = cache.get(key);
+  if (f) cache.delete(key); else f = make();
+  cache.set(key, f);
+  if (cache.size > 160) cache.delete(cache.keys().next().value);
+  return f;
+}
+function build(look, view, pose, f, attr, wear) {
   const over = { ...tones(wear.hat?.color ?? attr) }, light = (h) => [1, 3, 5].reduce((s, i) => s + parseInt(h.slice(i, i + 2), 16), 0) > 560, dark = (h) => (light(h) ? mixHex(h, "#4a3a80", 0.4) : mixHex(h, "#0a0818", 0.4));      // 淺色衣服的暗面帶一點紫，不要灰灰髒髒的
   if (wear.robe) Object.assign(over, { N: wear.robe.color, V: dark(wear.robe.color) });
   if (wear.cape) Object.assign(over, { C: wear.cape.color, S: dark(wear.cape.color) });
   if (wear.acc === "bow") Object.assign(over, wear.cape ? { X: wear.cape.color, Y: dark(wear.cape.color) } : { X: "#c8384a", Y: "#7a2038" });
-  // 全身 16 色：多了斗篷（領結）兩色，就把眼白併進米白、米白的暗面併進膚色
-  if (wear.cape || over.X) Object.assign(over, { W: "#fff4dc", m: "#ffdcb8" });
+  // 全身 16 色：多了斗篷（領結、同學的髮色）兩色，就把眼白併進米白、米白的暗面併進膚色
+  if (wear.hair) Object.assign(over, { h: wear.hair[0], j: mixHex(wear.hair[0], wear.hair[1], 0.6) });
+  if (wear.cape || over.X || wear.hair) Object.assign(over, { W: "#fff4dc", m: "#ffdcb8" });
   const F = view === "side" ? side(look, pose, f, over, wear) : facing(look, view, pose, f, over, wear);
   const tone = { gold: "#f8b63e", white: "#fff4dc", hatL: over.U ?? "#b9a8ff", cape: over.C ?? "#ffffff" };
   return sparkle(F, wear.spark?.map((k) => hexU(tone[k])), f / Math.max(LOOP[pose], 24));
-});
+}
 export function heroCel(look, view = "side", pose = "idle", t = 0, attr = "#8a7cff", wear = {}) {
   if (view !== "side" && pose !== "walk") pose = "idle";
   if (!SIDE[pose]) pose = "idle";
   const f = tick(t, LOOP[pose]);
-  return frame([look, view, pose, f, attr, JSON.stringify(wear)].join(), look, view, pose, f, attr, wear);
+  // 待機有很多格其實一模一樣：用「這一格實際怎麼動」當鑰匙，不用重畫（斗篷、光點每格都在動，就照格數分）
+  const same = pose !== "idle" || wear.cape || wear.spark ? f : view === "side" ? JSON.stringify(SIDE.idle(f)) : [f % 24 < 12, R(wave(f, 24, 3)), R(wave(f, 24, 4)), f === 18 || f === 19].join();
+  return kept([look, view, pose, same, attr, JSON.stringify(wear)].join("|"), () => build(look, view, pose, f, attr, wear));
 }

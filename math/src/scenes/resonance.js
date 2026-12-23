@@ -10,7 +10,7 @@ import { writeSave } from "../save.js";
 import { sfx } from "../audio.js";
 import { playCutscene } from "../cutscene.js";
 import { plaza, GY } from "./story.js";
-import { heroWalkFrame } from "../../fx/hero-walk.js";
+import { heroWalkFrame } from "../../fx/hero.js";
 import { uiFx, sparkAt, ramp8 } from "../ui-fx.js";
 import { levelGlow } from "../../fx/ui/reward-fx.js";
 
@@ -32,7 +32,7 @@ export async function resonanceScene(game, { retest = false } = {}) {
   await playCutscene(async (D) => {
     const root = document.querySelector(".csscr");
     await plaza(D);
-    const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, "#8a7cff"), { x: 150, y: GY + 14, z: 6, px: 1.3 });
+    const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, "#8a7cff"), { x: 150, y: GY + 14, z: 6, px: 0.55 });
     await me.to({ x: 192, y: GY + 12 }, 1.2);
     await D.wait(0.4);
     // 上面的五顆小光（進度）

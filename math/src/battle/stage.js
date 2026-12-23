@@ -6,7 +6,7 @@ import { cloudSeaLayer } from "../cloudsea.js";
 import { createFrame, clearFrame, createFx, composite, painterFor, hex as pfHex } from "../../../pixelfx/src/core/index.js";
 import { pickSpell, ATTR_HIT, UNIT_SPELL, ULT, REACT, FX, INK, INK_POOF, crystalLight } from "./spells.js";
 import { GRADES, ATTRS } from "../data.js";
-import { heroFrame } from "../../fx/hero.js";
+import { heroFrame, HERO_LOOP, HERO_K as HK } from "../../fx/hero.js";
 import { petFrame, petBox, PET_LOOP, PET_K } from "../../fx/pets.js";
 import { inkDropFrame } from "../../fx/ink-drop.js";
 import { pagepageFrame } from "../../fx/pagepage.js";
@@ -55,6 +55,8 @@ const REACH = 146;           // 怪物走到這裡＝撞到玩家
 // 其他東西（特效、背景、數字）照原本 384×216 的格子畫，只是整個放大 2 倍。
 // 2026-12-22 新的手畫墨水怪格子比較細（一格＝0.75，跟原本看起來一樣大），內部解析度改成 4 倍才放得整齊：0.75→3、1.25→5、1.5→6。
 const R = 4, CS = 1.5;
+// 杖頭在哪（離腳底幾格圖；spellCharge 的光團畫在錨點右邊 15、上面 22，要扣掉）：蓄力時舉在頭旁邊、出手時指向前方。光團、飛出去的魔法從這裡開始
+const TIP = { charge: [Math.round(24 * HK), Math.round(-91 * HK)], cast: [Math.round(50 * HK), Math.round(-54 * HK)] };
 const DRAWN = 0.75, FINE = new Set(["ink", "flower", "pages", "bat", "tick", "bug", "shade"]);
 const SHADOW = { ink: 17, flower: 11, pages: 17, bat: 16, tick: 17, bug: 32, shade: 26, slime: 20 };   // 腳下影子的半寬
 const scaleOf = (kind) => (kind?.startsWith("king") || FINE.has(kind) ? DRAWN : CS);      // 墨水怪和大王都是手畫的細格子
@@ -214,7 +216,7 @@ export class Stage {
     const ramp = rampOf(ATTRS[this.attr].color);
     this.addFx(FX.castCircle, { x: PX, y: GROUND + 2, speed: 1.6, dur: 0.8, opts: { palette: ramp } });
     // 蓄力：杖頭聚一團光，出手那一刻就收掉（越強的魔法聚得越快越亮）
-    this.addFx(FX.spellCharge, { x: PX + 14, y: GROUND - 34, speed: 1.4 + tier * 0.2, dur: LEAD, opts: { palette: ramp } });
+    this.addFx(FX.spellCharge, { x: PX + TIP.charge[0] - 15, y: GROUND + TIP.charge[1] + 22, speed: 1.4 + tier * 0.2, dur: LEAD, opts: { palette: ramp } });
     for (const p of spell.parts) this.spawnPart(p, tx, LEAD, { light: crystalLight(crystalLv), ...(p.tint ? { palette: ramp } : {}) });
     this.crystalLv = crystalLv;
     this.lastHit = LEAD + spell.hit;      // 開發用的定格頁要知道什麼時候打中
@@ -227,8 +229,8 @@ export class Stage {
     const CH = 0.9;                         // 集氣多久
     this.castT = 0; this.castLead = CH; this.castRel = U.hit + 0.15; this.dimTo = 0.72; this.dimHold = CH + U.hit + 0.9;   // 主角整段都維持施法姿勢
     this.addFx(FX.circleCast, { x: PX, y: GROUND + 4, speed: 2.2, dur: CH, opts: { palette: ramp.slice(0, 5), light: 0.35 } });   // 魔法陣只在集氣時出現，光調弱（以前一道白光柱把主角蓋住）
-    this.addFx(FX.implosion, { x: PX + 8, y: GROUND - 30, speed: 1.25, opts: { palette: ramp } });    // 光被吸進杖頭，0.88 秒時炸開＝出手
-    this.addFx(FX.spellCharge, { x: PX + 6, y: GROUND - 20, speed: 1.6, dur: CH, opts: { palette: ramp } });
+    this.addFx(FX.implosion, { x: PX + TIP.charge[0], y: GROUND + TIP.charge[1], speed: 1.25, opts: { palette: ramp } });    // 光被吸進杖頭，0.88 秒時炸開＝出手
+    this.addFx(FX.spellCharge, { x: PX + TIP.charge[0] - 15, y: GROUND + TIP.charge[1] + 22, speed: 1.6, dur: CH, opts: { palette: ramp } });
     const o = { light: crystalLight(crystalLv) + 0.2 };
     for (const p of U.parts) this.spawnPart(p, tx, CH, o);
     if (extraAttr) { const ex = pickSpell(extraAttr, 3); for (const p of ex.parts) if (p.at === "target") this.addFx(p.mod, { x: tx + (p.x ?? 0), y: GROUND + (p.y ?? 0), delay: CH + 0.2 + p.delay, speed: p.speed, dur: p.dur, opts: p.opts ?? {} }); }
@@ -299,7 +301,7 @@ export class Stage {
     } else if (p.at === "target") { x = tx + (p.x ?? 0); y = GROUND + (p.y ?? 0); }
     else if (p.at === "sweep") { from = [PX + 34, GROUND + (p.y ?? 0)]; to = [tx + (p.past ?? 36), GROUND + (p.y ?? 0)]; x = from[0]; y = from[1]; }
     else if (p.at === "screen") { const [sw] = p.mod.meta.size, [ox, oy] = p.mod.meta.origin; x = Math.round((W - sw) / 2) + ox + (p.x ?? 0); y = oy + (p.y ?? 0); }
-    else { const dy = p.drop ?? 0; from = [PX + 26, GROUND - 18 + dy]; to = [tx - 6 + (p.x ?? 0), GROUND - 21 + dy + (p.y ?? 0)]; x = from[0]; y = from[1]; arc = p.arc ?? 8; }
+    else { const dy = p.drop ?? 0; from = [PX + TIP.cast[0], GROUND + TIP.cast[1] + dy]; to = [tx - 6 + (p.x ?? 0), GROUND - 21 + dy + (p.y ?? 0)]; x = from[0]; y = from[1]; arc = p.arc ?? 8; }
     this.addFx(p.mod, { x, y, from, to, arc, delay: base + p.delay, speed: p.speed, dur: p.dur, hold: p.hold ?? 0, skip: p.skip ?? 0, tween: p.tween ?? null, opts: o });
   }
 
@@ -431,7 +433,6 @@ export class Stage {
 
     for (const f of this.fx) if (f.inst) f.inst.draw(frame, "back");
 
-    // 見習魔數師（暫用 pixelfx 的標準角色＋帽子，M2 換正式圖）
     const blink = this.hurtT > 0 && this.hurtT < 0.46 && Math.floor(this.hurtT * 20) % 2 === 0;   // 被撞到的頭幾格先看清楚受傷的姿勢，之後才閃
     // 施法分三段：蓄力（算式變魔法的時候也是這個姿勢）→ 出手 → 收招
     const castPose = this.magic?.active || this.castT < this.castLead ? "charge" : this.castT < this.castLead + this.castRel ? "cast" : "recover";
@@ -444,7 +445,7 @@ export class Stage {
       // 杖頭數晶的光
       p.place(0, 0, false, 0);
       const [gx, gy] = this.hero.glow;
-      p.glow(PX + hdx + (gx - this.hero.ox) * CS, GROUND + (gy - this.hero.oy) * CS, (this.castT >= 0 ? 7 : 4) + Math.max(0, (this.extra.crystalLv ?? 1) - 1), pfHex(ATTRS[this.attr]?.color ?? "#8a7cff"), this.castT >= 0 ? 0.7 : 0.35);
+      p.glow(PX + hdx + (gx - this.hero.ox) * HK, GROUND + (gy - this.hero.oy) * HK, (this.castT >= 0 ? 7 : 4) + Math.max(0, (this.extra.crystalLv ?? 1) - 1), pfHex(ATTRS[this.attr]?.color ?? "#8a7cff"), this.castT >= 0 ? 0.7 : 0.35);
     }
 
     const m = this.monster;
@@ -486,7 +487,7 @@ export class Stage {
     if (this.dim > 0.01) { ctx.fillStyle = `rgba(8,6,20,${this.dim})`; ctx.fillRect(0, 0, W, H); }
     // 角色腳下的影子：讓角色從背景裡浮出來（尤其是跟草地同色系的）
     const shadow = (x, rx) => { ctx.fillStyle = "rgba(20,14,40,0.32)"; ctx.fillRect(Math.round(x - rx) + sx, GROUND - 1 + sy, rx * 2, 2); ctx.fillRect(Math.round(x - rx + 2) + sx, GROUND + 1 + sy, rx * 2 - 4, 1); };
-    if (this.hero) shadow(PX, 12);
+    if (this.hero) shadow(PX, 15);
     // 寵物（企劃書 8b.1）：站在主角左後方、比主角遠一點（小一號），放魔法時跳一下
     const pet = this.extra.pet ? this.petSprite() : null;
     if (pet) { const rx = Math.min(14, Math.round(pet.bw * PET_K * 0.32)); shadow(petX(pet), rx); }
@@ -503,7 +504,7 @@ export class Stage {
     }
     const big = (c, x, y, ox, oy, k = CS) => ctx.drawImage(c, x - ox * k + sx, y - oy * k + sy, c.width * k, c.height * k);
     if (pet) big(pet.canvas, petX(pet), GROUND, pet.ox, pet.oy, PET_K);
-    if (this.hero) big(this.hero.canvas, PX + (this.heroDx ?? 0), GROUND, this.hero.ox, this.hero.oy);
+    if (this.hero) big(this.hero.canvas, PX + (this.heroDx ?? 0), GROUND, this.hero.ox, this.hero.oy, HK);
     // 頁頁：浮在主角左上方，表情跟著戰鬥變（有寵物時飄高一點，不疊到寵物）
     const pg = this.sprite("page", this.t > this.pageUntil ? "idle" : this.pagePose, this.t);
     big(pg.canvas, PX - 42, GROUND - 38 - (pet ? Math.max(0, pet.top * PET_K - 18) : 0), pg.ox, pg.oy, pg.k);
@@ -682,11 +683,11 @@ export class Stage {
 
   /** 主角某個姿勢、某一格的圖（12 格／秒，畫過就快取） */
   heroSprite(pose, t) {
-    const n = pose === "idle" || pose === "win" ? Math.floor((t % 1.6) * 12) : pose === "charge" ? Math.floor(t * 12) % 2 : 0;
+    const n = Math.floor(t * 12) % (HERO_LOOP[pose] ?? 1);
     const key = `${pose}:${n}`;
     let c = this.heroCache.get(key);
     if (!c) {
-      const f = heroFrame(this.look ?? "girl", pose, n / 12, ATTRS[this.attr]?.color ?? "#8a7cff");
+      const f = heroFrame(this.look ?? "girl", pose, (n + 0.01) / 12, ATTRS[this.attr]?.color ?? "#8a7cff");
       const canvas = document.createElement("canvas");
       canvas.width = f.w; canvas.height = f.h;
       const img = new ImageData(new Uint8ClampedArray(f.px.buffer.slice(0)), f.w, f.h);

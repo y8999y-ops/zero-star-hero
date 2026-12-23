@@ -1,11 +1,12 @@
 // 見習魔數師預覽：女生／男生 × 各姿勢 × 五個屬性色，放大輸出 PNG，並檢查色數。
 // 用法（在 math/ 底下）：node tools/preview-hero.mjs out.png
 import { writeFileSync } from "node:fs";
-import { heroFrame, W, H } from "../fx/hero.js";
+import { heroFrame } from "../fx/hero.js";
+const { w: W, h: H } = heroFrame("boy", "idle");      // 新圖男女寬度差幾格，用各自的 f.w 讀
 import { encodePNG } from "../../pixelfx/tools/lib/png.mjs";
 
 const out = process.argv[2] ?? "hero.png";
-const K = +(process.env.K ?? 5);
+const K = +(process.env.K ?? 3);
 const ATTR = { fire: "#ff7a2f", water: "#3fa7ff", ice: "#9be3ff", forest: "#6fd46a", thunder: "#b483ff" };
 // 第一列：女生 idle 4 格＋cast、hurt、win；第二列：男生；之後兩列：五個屬性換色
 const cells = [];
@@ -24,7 +25,7 @@ cells.forEach(([look, pose, t, a], n) => {
   maxColors = Math.max(maxColors, f.colors);
   const ox = (n % COLS) * CW + 2, oy = Math.floor(n / COLS) * CH + 2;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const c = f.px[y * W + x];
+    const c = f.px[y * f.w + x];
     if (!c) continue;
     for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) {
       const d = (((oy + y) * K + j) * IW + (ox + x) * K + i) * 4;

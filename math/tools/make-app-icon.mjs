@@ -4,11 +4,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { heroFrame, W, H } from "../fx/hero.js";
+import { heroFrame } from "../fx/hero.js";
 import { encodePNG } from "../../pixelfx/tools/lib/png.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const out = path.join(root, "assets", "app");
+const out = process.argv[2] ? path.resolve(process.argv[2]) : path.join(root, "assets", "app");      // 可以指定別的資料夾先看樣子
 fs.mkdirSync(out, { recursive: true });
 
 function draw(size, cell) {
@@ -24,7 +24,7 @@ function draw(size, cell) {
   }
   // 魔法陣：腳下一圈橢圓（前半圈亮金、後半圈暗金），一格寬、不斷線
   const gold = hex("#f2c24a"), goldD = hex("#a8761c");
-  const rx = Math.round(G * 0.34), ry = Math.round(G * 0.11), cy = Math.round(c + H / 2 - 2);
+  const rx = Math.round(G * 0.34), ry = Math.round(G * 0.11), cy = Math.round(c + 26);
   const put = (x, y, v) => { if (x >= 0 && y >= 0 && x < G && y < G) grid[y * G + x] = v; };
   let prevTop = null, prevBot = null;
   for (let dx = -rx; dx <= rx; dx++) {
@@ -41,14 +41,13 @@ function draw(size, cell) {
     const x = Math.round(sx * G), y = Math.round(sy * G);
     for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) grid[(y + dy) * G + (x + dx)] = dx || dy ? goldD : hex("#fff0b0");
   }
-  // 主角：勝利姿勢、火屬性的袍子
-  const f = heroFrame("girl", "win", 0.3, "#ff7a2f");
-  const ox = Math.round(c - W / 2 + 1), oy = Math.round(c - H / 2 + 2);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = f.px[y * W + x]; if (v) grid[(oy + y) * G + (ox + x)] = v | 0xff000000; }
+  // 主角：勝利姿勢、火屬性的袍子（113 格高，格子是背景的一半大：背景一格畫主角兩格）
+  const f = heroFrame("girl", "win", 0, "#ff7a2f"), hc = cell / 2, hx = Math.round(size / 2 / hc) - f.ox - 4, hy = (cy + 1) * 2 - f.oy;
   // 放大成 size×size
   const img = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const v = grid[Math.floor(y / cell) * G + Math.floor(x / cell)], i = (y * size + x) * 4;
+    const X = Math.floor(x / hc) - hx, Y = Math.floor(y / hc) - hy, h = X >= 0 && Y >= 0 && X < f.w && Y < f.h ? f.px[Y * f.w + X] : 0;
+    const v = h || grid[Math.floor(y / cell) * G + Math.floor(x / cell)], i = (y * size + x) * 4;
     img[i] = v & 255; img[i + 1] = (v >> 8) & 255; img[i + 2] = (v >> 16) & 255; img[i + 3] = 255;
   }
   return encodePNG(size, size, img);

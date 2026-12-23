@@ -17,7 +17,7 @@ import { talk } from "../world/talk.js";
 import { reduced, toast } from "../motion.js";
 import { uiZoom } from "../ui-scale.js";
 import { css } from "../inject-css.js";
-import { heroWalkFrame } from "../../fx/hero-walk.js";
+import { heroWalkFrame, OUTFIT } from "../../fx/hero.js";
 import { pagepageFrame } from "../../fx/pagepage.js";
 import { petFrame, petBox } from "../../fx/pets.js";
 import { ATTRS } from "../data.js";
@@ -341,7 +341,7 @@ export async function dormScene(game) {
     const list = [
       ...Hm.layout.filter((i) => i.y >= 0).map((it) => ({ y: cellFoot(it.y) + 0.1, draw: () => drawItem(it) })),
       ...pets.room.map((p) => ({ y: p.y, draw: () => drawPet(p, now) })),
-      { y: hy, draw: () => { const tq = Math.floor(now / 83) / 12, look = s.look ?? "girl", col = ATTRS[s.attr]?.color ?? "#8a7cff"; const e = cached("hero", `${look}${col}${JSON.stringify(s.outfit ?? {})}${tq}`, () => heroWalkFrame(look, "down", "idle", tq, col)); c.drawImage(e.cv, hx - e.f.ox, hy - e.f.oy); } },
+      { y: hy, draw: () => { const tq = Math.floor(now / 83) / 12, look = s.look ?? "girl", col = ATTRS[s.attr]?.color ?? "#8a7cff"; const e = cached("hero", `${look}${col}${JSON.stringify(s.outfit ?? {})}${tq}`, () => heroWalkFrame(look, "down", "idle", tq, col)); const q = petScale(); c.drawImage(e.cv, hx - e.f.ox * q, hy - e.f.oy * q, e.f.w * q, e.f.h * q); } },
     ].sort((a, b) => a.y - b.y);
     for (const e of list) e.draw();
     // 頁頁飄在主角左邊、床尾板上面
@@ -408,7 +408,7 @@ export async function dormScene(game) {
       const p = petHit(pets.room, lx, ly, now);
       if (p) { petHappy(p, now); return; }
       if (inBox(DOOR)) { setTab("balcony"); return; }
-      { const hx = cellX(HERO_CELL.x), hy = cellFoot(HERO_CELL.y) + 1; if (inBox({ x: hx - 13, y: hy - 42, w: 26, h: 44 })) { wardrobe(); return; } }   // 點自己＝換裝
+      { const hx = cellX(HERO_CELL.x), hy = cellFoot(HERO_CELL.y) + 1; const hh = Math.round(114 * petScale()); if (inBox({ x: hx - 16, y: hy - hh, w: 32, h: hh + 2 })) { wardrobe(); return; } }   // 點自己＝換裝
       if (inBox({ x: 23, y: 120, w: 98, h: 52 }) || inBox({ x: 96, y: 112, w: 64, h: 66 })) { rest(); return; }       // 點床（或頁頁）＝休息一下
       return;
     }
@@ -518,7 +518,7 @@ export async function dormScene(game) {
     if (tab === "room") {
       const hx = cellX(HERO_CELL.x), hy = cellFoot(HERO_CELL.y) + 1;
       tag("休息", 62, 122, () => rest());
-      tag("換裝", hx, hy - 44, () => wardrobe());
+      tag("換裝", hx, hy - Math.round((OUTFIT.hat ? 126 : 114) * petScale()), () => wardrobe());
       tag("陽台", DOOR.x + DOOR.w / 2, DOOR.y + 2, () => setTab("balcony"));
     } else {
       const st = plantStage(s), pb = potBox(), bb = bowlBox();

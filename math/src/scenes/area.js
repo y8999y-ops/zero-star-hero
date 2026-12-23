@@ -113,7 +113,7 @@ export function areaScene(game, { grade = "g1" } = {}) {
       const [a, b] = span(boss.f0), k = boss.f0.k ?? 1.25;
       boss.x = Math.min(BX, 382 - (b - boss.f0.ox) * k); right = boss.x - (boss.f0.ox - a) * k - 2;
     }
-    const left = PX + 18;
+    const left = PX + 30;                    // 主角伸出去的手和魔杖
     const gap = (right - left - minis.reduce((s2, m) => s2 + m.w, 0)) / 4;
     let x = left + gap;
     for (const m of minis) { m.sp.x = x + m.off; x += m.w + gap; }

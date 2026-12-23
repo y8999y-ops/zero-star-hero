@@ -54,7 +54,7 @@ button, a, input, select, textarea, canvas, [tabindex] { outline: none; }
 .looks { display: flex; gap: 16px; justify-content: center; }
 .looks .card { flex: 0 1 220px; }
 .card { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; font-size: 18px; }
-.heroPreview { width: 96px; height: 150px; image-rendering: pixelated; }
+.heroPreview { width: 105px; height: 150px; image-rendering: pixelated; }
 
 /* ── 劇情、對話 ── */
 .story { justify-content: flex-end; background: linear-gradient(#2a2150, #120d22); }
@@ -1439,7 +1439,7 @@ html:not(.reducemo) .areaunit.next .areatag { animation: atagbob .8s ease-in-out
 .shop2 .scoins { padding: 3px 12px; background: #120d22cc; border: 2px solid #f2c24a; border-radius: 999px; color: #fff3b0; font-weight: 800; font-size: 15px; }
 .shop2 .shopbody { position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); top: 58px; bottom: max(10px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: clamp(150px, 22%, 230px) minmax(0, 1fr); gap: 12px; z-index: 1; }
 .shopleft2 { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 0; }
-.shopleft2 .shoppv { width: 128px !important; height: 200px !important; max-height: 78%; object-fit: contain; image-rendering: pixelated; }
+.shopleft2 .shoppv { max-height: 78%; object-fit: contain; image-rendering: pixelated; }
 .shopme { font-size: 13px; font-weight: 700; color: #6a4a2a; }
 .shop2 .shopright { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .shop2 .shoptabs { flex-wrap: nowrap; overflow-x: auto; gap: 3px; padding-left: 10px; scrollbar-width: none; }

@@ -1,10 +1,10 @@
-// 換裝（src/wear.js、fx/hero-wear.js，企劃書 8b.3）
+// 換裝（src/wear.js、fx/hero-cel.js，企劃書 8b.3）
 import "./setup.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { WEAR, WEAR_SLOTS, SETS, wearOutfit, setOf } from "../src/wear.js";
 import { OUTFIT } from "../fx/hero.js";
-import { heroWalkFrame } from "../fx/hero-walk.js";
+import { heroWalkFrame } from "../fx/hero.js";
 import { checkAll } from "../tools/check-outfits.mjs";
 
 test("換裝：抽一部分組合，每張圖 16 色以內、沒有被格子邊裁掉（全部組合：node tools/check-outfits.mjs）", () => {

@@ -11,7 +11,7 @@ import { sfx } from "../audio.js";
 import { writeSave } from "../save.js";
 import { ATTRS } from "../data.js";
 import { playCutscene } from "../cutscene.js";
-import { heroWalkFrame } from "../../fx/hero-walk.js";
+import { heroWalkFrame } from "../../fx/hero.js";
 import { deanFrame } from "../../fx/dean.js";
 import { pagepageFrame } from "../../fx/pagepage.js";
 import { inkDropFrame } from "../../fx/ink-drop.js";
@@ -56,8 +56,8 @@ export async function openingStory(game, { replay = false, back = "title" } = {}
     const dx = docked ? 322 : 0;
     const ship = D.img("story/ship.png", { x: -130 + dx, y: Y, h: H, z: 2, pixel: true });
     const front = D.img("story/ship.png", { x: -130 + dx, y: Y, h: H, z: 5, clip: "inset(79% 0 0 0)", pixel: true });
-    const kids = { girl: D.sprite((t) => heroWalkFrame("girl", "down", "idle", t, "#8a7cff"), { x: docked ? 164 : -158, y: deck, z: 3, px: 1.1 }),
-      boy: D.sprite((t) => heroWalkFrame("boy", "down", "idle", t, "#8a7cff"), { x: docked ? 220 : -102, y: deck, z: 3, px: 1.1 }) };
+    const kids = { girl: D.sprite((t) => heroWalkFrame("girl", "down", "idle", t, "#8a7cff"), { x: docked ? 164 : -158, y: deck, z: 3, px: 0.48 }),
+      boy: D.sprite((t) => heroWalkFrame("boy", "down", "idle", t, "#8a7cff"), { x: docked ? 220 : -102, y: deck, z: 3, px: 0.48 }) };
     const all = [ship, front, kids.girl, kids.boy];
     for (const a of all) { a.bob(2, 1.6); a.bobP = 0; }
     for (const k of ["girl", "boy"]) kids[k].node.style.filter = chosen ? (chosen === k ? "none" : SILHOUETTE) : SILHOUETTE;
@@ -124,8 +124,8 @@ export async function ceremonyStory(game) {
   const s = game.save;
   await playCutscene(async (D) => {
     await plaza(D);
-    const st = STUDENTS.slice(0, 3).map((x, i) => D.sprite((t) => heroWalkFrame(x.look, "down", "idle", t + i * 0.3, x.attr, x.hair), { x: [70, 120, 270][i], y: GY + 6, z: 4, px: 1.2 }));
-    const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, "#8a7cff"), { x: 150, y: GY + 14, z: 6, px: 1.3 });
+    const st = STUDENTS.slice(0, 3).map((x, i) => D.sprite((t) => heroWalkFrame(x.look, "down", "idle", t + i * 0.3, x.attr, x.hair), { x: [70, 120, 270][i], y: GY + 6, z: 4, px: 0.5 }));
+    const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, "#8a7cff"), { x: 150, y: GY + 14, z: 6, px: 0.55 });
     const dean = D.sprite((t) => deanFrame("idle", t), { x: 420, y: GY + 10, z: 5, px: 0.6 });
     D.caption("春天的共鳴廣場，新生們齊聚一堂。");
     await dean.to({ x: 236 }, 2.2, "out");
@@ -159,7 +159,7 @@ export async function afterResonanceStory(game) {
   const s = game.save, col = ATTRS[s.attr]?.color ?? "#8a7cff";
   await playCutscene(async (D) => {
     await plaza(D);
-    const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 192, y: GY + 12, z: 6, px: 1.3 });
+    const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 192, y: GY + 12, z: 6, px: 0.55 });
     const dean = D.sprite((t) => deanFrame("idle", t), { x: 250, y: GY + 10, z: 5, px: 0.6 });
     D.fx("rise", 192, GY, 40, col);
     D.caption(`井水剛映出${ATTRS[s.attr]?.school ?? ""}的光芒，那一刻——`);
@@ -199,7 +199,7 @@ export async function afterTutorialStory(game, r) {
   const s = game.save, a = ATTRS[s.attr], col = a?.color ?? "#8a7cff";
   await playCutscene(async (D) => {
     await plaza(D, { gray: 0.85 });
-    const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 170, y: GY + 12, z: 6, px: 1.3 });
+    const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 170, y: GY + 12, z: 6, px: 0.55 });
     const page = D.sprite((t) => pagepageFrame("happy", t), { x: 140, y: GY - 30, z: 7, px: 1.35 }).bob(3, 4);
     // 墨水散開：井邊那一塊的顏色先回來一點
     sfx("restore"); D.fx("burst", 262, GY, 30, col); D.fx("rise", 262, GY + 10, 30);
@@ -229,7 +229,7 @@ export async function endingStory(game) {
   await playCutscene(async (D) => {
     // ① 禁書庫：真身一圈一圈縮小，變成一滴墨水
     await D.bg(areaPath("vault", "back"), { fade: 1, pixel: backRatio("vault"), filter: "grayscale(.6) brightness(.8)" });
-    const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 110, y: 170, z: 4, px: 1.3 });
+    const me = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 110, y: 170, z: 4, px: 0.55 });
     const king = D.sprite((t) => inkKingTrueFrame("hurt", t), { x: 270, y: 176, z: 3, px: 0.75 });
     D.caption("最後一道算式成立，墨水大王一圈一圈縮小……");
     sfx("restore");
@@ -260,7 +260,7 @@ export async function endingStory(game) {
     await D.wait(2.2);
     D.caption("");
     const dean = D.sprite((t) => deanFrame("talk", t), { x: 300, y: GY + 10, z: 6, px: 0.6 });
-    const me2 = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 90, y: GY + 12, z: 6, px: 1.3 });
+    const me2 = D.sprite((t) => heroWalkFrame(s.look ?? "girl", "down", "idle", t, col), { x: 90, y: GY + 12, z: 6, px: 0.55 });
     await D.say([D_("從今天起，學院訂下一條新校規——"), D_("「算不完的題目可以先放著，但一定要有人回來算完。」"), N_("——這便是「錯題本」的由來。")]);
     const page = D.sprite((t) => pagepageFrame("happy", t, 3), { x: 96, y: GY - 44, z: 7, px: 1.35 }).bob(3, 4);
     await D.say([P_("花開對了瓣數，鐘塔走對了時間，學院的色彩全回來了！"), P_("謝謝你，小魔數師！以後也要常回學院一起練魔法喔。")]);

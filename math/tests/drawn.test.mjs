@@ -107,14 +107,14 @@ test("院長：站著和說話每一格都乾淨、16 色以內、畫布一樣�
   assert.notDeepEqual(deanFrame("talk", 0).px, deanFrame("talk", 3.01 / 12).px, "張嘴和閉嘴要不一樣");
 });
 
-test("主角的新動作（還沒接進遊戲）：每一格都乾淨、16 色以內、畫布一樣大、循環接得起來；五種屬性都換得了色", async () => {
+test("主角的動作：每一格都乾淨、16 色以內、畫布一樣大、循環接得起來；五種屬性都換得了色", async () => {
   const { heroCel, LOOP } = await import("../fx/hero-cel.js"), { ATTRS } = await import("../src/data.js");
   for (const look of ["girl", "boy"]) for (const view of ["side", "front", "back"]) {
     const ref = heroCel(look, view, "idle", 0), looks = new Set();
     for (const pose of view === "side" ? Object.keys(LOOP) : ["idle", "walk"]) {
       for (let i = 0; i < LOOP[pose]; i++) {
         const f = heroCel(look, view, pose, (i + 0.01) / 12), what = `${look} ${view} ${pose}#${i}`;
-        assert.deepEqual([f.w, f.h, f.ox, f.oy, f.k], [ref.w, ref.h, ref.ox, ref.oy, 0.5], what);
+        assert.deepEqual([f.w, f.h, f.ox, f.oy, f.k], [ref.w, ref.h, ref.ox, ref.oy, 0.625], what);
         assert.ok(f.colors <= 16, `${what} ${f.colors} 色`);
         clean(f, what);
         if (view === "side") { const [x, y] = f.glow; assert.ok(f.px[y * f.w + x], `${what} 杖頭的光要在水晶上`); }
@@ -128,7 +128,7 @@ test("主角的新動作（還沒接進遊戲）：每一格都乾淨、16 色�
   }
 });
 
-test("主角的新換裝（還沒接進遊戲）：每一件單穿＋隨機搭配，三個方向和各種動作都乾淨、16 色以內、不碰畫布邊；套裝光點不蓋到角色", async () => {
+test("主角的換裝：每一件單穿＋隨機搭配，三個方向和各種動作都乾淨、16 色以內、不碰畫布邊；套裝光點不蓋到角色", async () => {
   const { heroCel } = await import("../fx/hero-cel.js"), { WEAR, SETS } = await import("../src/wear.js");
   let seed = 7; const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n;
   const wear = (o) => ({ ...(o.hat ? { hat: { shape: o.hat.shape, color: o.hat.color } } : {}), ...(o.robe ? { robe: { color: o.robe.color, pattern: o.robe.pattern } } : {}), ...(o.cape ? { cape: { color: o.cape.color } } : {}), ...(o.wand ? { wand: o.wand.kind } : {}), ...(o.acc ? { acc: o.acc.kind } : {}) });

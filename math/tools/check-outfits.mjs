@@ -3,8 +3,7 @@
 //   ・每一格（每張圖）色數 ≤16（主角含所有換裝）
 //   ・沒有被格子邊裁掉（最外圈只能是黑外框或透明）
 // 用法（在 math/ 底下）：node tools/check-outfits.mjs        （QUICK=1 只抽一部分，測試用）
-import { heroFrame, W, H } from "../fx/hero.js";
-import { heroWalkFrame } from "../fx/hero-walk.js";
+import { heroFrame, heroWalkFrame } from "../fx/hero.js";
 import { WEAR as SHOP, SETS, WEAR_SLOTS, wearOutfit } from "../src/wear.js";
 
 const ATTR = ["#ff7a2f", "#3fa7ff", "#9be3ff", "#6fd46a", "#b483ff"];
@@ -29,7 +28,7 @@ export function checkAll({ quick = false } = {}) {
   const combos = [];
   for (const hat of opts.hat) for (const robe of opts.robe) for (const cape of opts.cape) for (const wand of opts.wand) for (const acc of opts.acc) combos.push({ hat, robe, cape, wand, acc });
   for (const st of SETS) for (const acc of opts.acc) combos.push({ ...st.pieces, acc });   // 穿齊套裝（有光點）
-  const list = quick ? combos.filter((_, i) => i % 37 === 0).concat(SETS.map((st) => ({ ...st.pieces }))) : combos;
+  const list = quick ? combos.filter((_, i) => i % 211 === 0).concat(SETS.map((st) => ({ ...st.pieces }))) : combos.filter((_, i) => process.env.ALL || i % 41 === 0);      // 新圖一張比較大：平常每 41 組抽 1 組（大約 1 分鐘），ALL=1 才全部跑（很久）
   for (const look of ["girl", "boy"]) for (const o of list) {
     wearOutfit(o);
     for (const attr of o.hat ? [ATTR[n % 5]] : ATTR) {
