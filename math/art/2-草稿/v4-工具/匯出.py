@@ -2,7 +2,7 @@
 import json, os, shutil, subprocess, sys
 from 檢查 import *
 from PIL import ImageDraw, ImageFont
-n = sys.argv[1]; J = json.load(open(B+f'{n}-v4-look/製作/棟.json', encoding='utf-8')); X, Y = J['size']; CF = {'亮色': J['lit'], '用途': J['use'], '現版': f'{n}-v4-look/依據/現版縮到同大.png', '上一稿': f'{n}-v4-look/依據/現版縮到同大.png', '上一稿名': '遊戲現版', '局部': [(0, 0, X//2+3, Y//2+3), (X//2-3, 0, X, Y//2+3), (0, Y//2-3, X//2+3, Y), (X//2-3, Y//2-3, X, Y)]}; W, H = SIZE[n]; pal = PAL[n]; O = B+f'{n}-v4-look/'; t = f'C:/Users/USER/AppData/Local/Temp/claude/lay-{n}/'; ASE = 'C:/Users/USER/Desktop/aseprite/build/bin/aseprite.exe'
+n = sys.argv[1]; J = json.load(open(look(n)+'製作/棟.json', encoding='utf-8')); X, Y = J['size']; CF = {'亮色': J['lit'], '用途': J['use'], '現版': look(n)+'依據/現版縮到同大.png', '上一稿': look(n)+'依據/現版縮到同大.png', '上一稿名': '遊戲現版', '局部': [(0, 0, X//2+3, Y//2+3), (X//2-3, 0, X, Y//2+3), (0, Y//2-3, X//2+3, Y), (X//2-3, Y//2-3, X, Y)]}; W, H = SIZE[n]; pal = PAL[n]; O = look(n); t = f'C:/Users/USER/AppData/Local/Temp/claude/lay-{n}/'; ASE = 'C:/Users/USER/Desktop/aseprite/build/bin/aseprite.exe'
 LIT = set(J['lit']); LN = LINES[n]; 用途 = J['use']
 shutil.rmtree(t, ignore_errors=True); os.makedirs(t); P = load(n); G = compose(P, W, H); to_png(G, pal, O+f'{n}.png')
 st = np.full((H, W), -1)
@@ -34,7 +34,7 @@ op = lambda f: Image.open(f).convert('RGBA'); F = lambda k: ImageFont.truetype('
 def fit(i):  # 同畫布：底對齊、水平置中
     if i.size == (W, H): return i
     o = Image.new('RGBA', (W, H)); bx = i.getbbox(); c = i.crop(bx); o.alpha_composite(c, (max(0, (W-c.width)//2), max(0, H-c.height))); return o
-now = old = fit(op(B+CF['現版'])); oldn = '遊戲現版'
+now = old = fit(op(CF['現版'])); oldn = '遊戲現版'
 rd, new, two = source(n), op(O+f'{n}.png'), op(O+f'對照/{n}-二分.png')
 def row(items, k, f, cols=9):
     rs = [items[i:i+cols] for i in range(0, len(items), cols)]; w = max(sum(i.width*k+16 for _, i in r)+16 for r in rs); h = sum(max(i.height for _, i in r)*k+50 for r in rs); o = Image.new('RGB', (w, h), (20, 24, 40)); dr = ImageDraw.Draw(o); y = 0

@@ -1,11 +1,11 @@
 # 逐格重繪的資料夾（<名稱>-v4-look/）只存原稿和成品：製作/、原稿/、<名>.png、.aseprite、.gpl、說明.md
 # 下面這些都能用 v4-工具/ 重新產生，不進 git
-*-v4-look/依據/
-*-v4-look/對照/
-*-v4-look/檢查/
-*-v4-look/*-大圖.png
-*-v4-look/*對照.png
-*-v4-look/放進大廳.png
+**/*-v4-look/依據/
+**/*-v4-look/對照/
+**/*-v4-look/檢查/
+**/*-v4-look/*-大圖.png
+**/*-v4-look/*對照.png
+**/*-v4-look/放進大廳.png
 /十二棟總覽.png
 /大廳對照-*.png
 /*動態*.gif

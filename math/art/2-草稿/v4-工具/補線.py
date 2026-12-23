@@ -4,12 +4,12 @@ import json, sys
 from collections import Counter
 from 手寫 import *
 from 色盤 import FILES, LINES
-n = sys.argv[1]; W, H = SIZE[n]; F = B+f'{n}-v4-look/製作/9外框.txt'
-P = sum((read_parts(B+f'{n}-v4-look/製作/{f}.txt', W, H) for f in FILES[n] if f != '9外框'), []); G = compose(P, W, H); O = [r[:] for r in G]
+n = sys.argv[1]; W, H = SIZE[n]; F = look(n)+'製作/9外框.txt'
+P = sum((read_parts(look(n)+f'製作/{f}.txt', W, H) for f in FILES[n] if f != '9外框'), []); G = compose(P, W, H); O = [r[:] for r in G]
 LN = (LINES[n]|{'s'})-{'K'}; D4 = ((1, 0), (-1, 0), (0, 1), (0, -1)); D8 = D4+((1, 1), (1, -1), (-1, 1), (-1, -1)); at = lambda x, y: G[y][x] if 0 <= x < W and 0 <= y < H else '.'
 SMALL = H < 100  # 只有小物件用材質選備用色；房子（高 100 以上）照原本的規則，重跑結果不變
 FAM = {**dict.fromkeys('wemuQ', 's'), **dict.fromkeys('ILV', 'T'), **dict.fromkeys('lfrt', 'z')}
-FAM = json.load(open(B+f'{n}-v4-look/製作/棟.json', encoding='utf-8')).get('fam', FAM)  # 人物的顏色代號不同：棟.json 的 fam 自己寫「面色 → 內線色」
+FAM = json.load(open(look(n)+'製作/棟.json', encoding='utf-8')).get('fam', FAM)  # 人物的顏色代號不同：棟.json 的 fam 自己寫「面色 → 內線色」
 def line(x, y):
     c = Counter(at(x+i, y+j) for i, j in D8 if at(x+i, y+j) in LINES[n]-{'K'})
     if not c and SMALL: c = Counter(FAM[k] for i, j in D8 for k in at(x+i, y+j) if FAM.get(k) in LINES[n])  # 旁邊沒有內線：照旁邊的材質選（石→s、墨水→T、葉→z）

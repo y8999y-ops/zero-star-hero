@@ -1,4 +1,4 @@
-// 轉遊戲.py 產生：hero-girl-back 的手寫圖層（原稿在 art/2-草稿/hero-girl-back-v4-look/製作/，要改圖請改原稿再重跑）。每格一個字元：_ 不畫、. 挖空、其他查 pal。
+// 轉遊戲.py 產生：hero-girl-back 的手寫圖層（原稿在 art/2-草稿/ 的 hero-girl-back-v4-look/製作/，要改圖請改原稿再重跑）。每格一個字元：_ 不畫、. 挖空、其他查 pal。
 export default {
   w: 56, h: 113,
   pal: {"K": "#11102e", "n": "#ffdcb8", "p": "#f2a48c", "a": "#4a2232", "b": "#8a4438", "c": "#b9643f", "U": "#b9a8ff", "M": "#8372dc", "D": "#4c3f9c", "N": "#363a7e", "V": "#1d1d4c", "y": "#ffe07a", "g": "#f8b63e", "w": "#fff4dc", "m": "#d9b394", "W": "#ffffff"},

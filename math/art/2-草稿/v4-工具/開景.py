@@ -1,8 +1,9 @@
 # 開景.py 名稱 原圖(相對 math/) 格寬 格高 X0 Y0 寬 高 [現版圖(相對 math/) 現版左上x 現版左上y]
 # 場景層用（原圖自己有像素格的）：照原圖的格子對位。做 依據/原圖裁切.png、依據/縮到遊戲格.png（每格中間取中位數，只拿來對位置）、格線-*.png（每 5 格一線）、現版縮到同大.png
 import sys, os, json, numpy as np
+from 色盤 import look
 from PIL import Image, ImageDraw, ImageFont
-n, src = sys.argv[1:3]; cx, cy, X0, Y0 = map(float, sys.argv[3:7]); W, H = map(int, sys.argv[7:9]); M='C:/Users/USER/Desktop/像素小遊戲/math/'; O=M+f'art/2-草稿/{n}-v4-look/'
+n, src = sys.argv[1:3]; cx, cy, X0, Y0 = map(float, sys.argv[3:7]); W, H = map(int, sys.argv[7:9]); M='C:/Users/USER/Desktop/像素小遊戲/math/'; O=look(n)
 for d in ('製作','檢查','對照','依據'): os.makedirs(O+d, exist_ok=True)
 i=Image.open(M+src).convert('RGB'); a=np.asarray(i); r=np.zeros((H,W,4),np.uint8)
 for y in range(H):

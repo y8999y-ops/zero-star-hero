@@ -11,9 +11,9 @@ export async function hub(x = 0) {
   await at(x);
 }
 export async function at(x) { const p = document.querySelector(".hubpan"), u = document.querySelector("#app").clientHeight / 270; p.scrollLeft = x * u; await W(900); return p.scrollLeft / u; }
-/** 地板：h＝整張圖高幾格；name 不給＝換回遊戲現在的 */
+/** 地板：h＝整張圖高幾格；name 不給＝換回遊戲現在的；已經收進分類的寫「小物件/hub-floor」 */
 export async function floor(name, h = 72, filter = "none") {
   const f = document.querySelector(".hubfloor"), u = document.querySelector("#app").clientHeight / 270;
-  f.style.backgroundImage = name ? `url(${D}${name}-v4-look/${name}.png?${Date.now()})` : "url(/math/assets/hub/floor.jpg)";
+  f.style.backgroundImage = name ? `url(${D}${name}-v4-look/${name.split("/").pop()}.png?${Date.now()})` : "url(/math/assets/hub/floor.jpg)";
   f.style.backgroundSize = `auto ${(name ? h : 22) * u}px`; f.style.filter = name ? filter : ""; f.style.imageRendering = name ? "pixelated" : ""; await W(600);
 }

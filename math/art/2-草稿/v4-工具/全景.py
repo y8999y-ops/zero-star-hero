@@ -1,5 +1,6 @@
 # 全景.py 院長.png 輸出.png [x0 x1]：整條大廳（或一段）前後對照。上＝現在、下＝新稿（還沒畫好的先用舊圖）。座標照 hub.js：U 270、GY 214、SP 1.38、BS 1.2。不是遊戲截圖，天空用漸層代替。
 import sys, os, numpy as np
+from 色盤 import look
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 dean, out = sys.argv[1:3]; M = 'C:/Users/USER/Desktop/像素小遊戲/math/'; op = lambda f: Image.open(f).convert('RGBA'); GY = 214
 B = dict(dock=(100,104,14), dorm=(257,100,8), shop=(385,100,8), well=(520,98,16), library=(750,160,10), fire=(935,128,8), water=(1070,116,10), ice=(1222,116,10), forest=(1380,112,10), thunder=(1530,126,8), greenhouse=(1670,98,10), clock=(1810,168,8))
@@ -16,7 +17,7 @@ def scene(new):
         l = Image.new('RGBA', c.size); s = Image.new('RGBA', c.size); s.paste(Image.new('RGBA', i.size, (20,14,40,90)), (x, y+3*K), i.getchannel('A')); l.paste(i, (x, y), i)
         c.alpha_composite(s.filter(ImageFilter.GaussianBlur(1.5*K))); c.alpha_composite(l)
     for b, (x, h, dy) in B.items():
-        p = M+f'art/2-草稿/{b}-v4-look/{b}.png'; n = new and os.path.exists(p); put(op(p) if n else op(M+f'assets/hub/{b}.png'), x*1.38, h*1.2, GY+dy, n)
+        p = look(b)+f'{b}.png'; n = new and os.path.exists(p); put(op(p) if n else op(M+f'assets/hub/{b}.png'), x*1.38, h*1.2, GY+dy, n)
     d = op(dean)
     for x in (443, 1170, 1586, 2023): put(d, x, d.height, GY+20, True)
     return c.convert('RGB')

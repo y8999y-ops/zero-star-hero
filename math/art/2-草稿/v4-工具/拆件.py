@@ -41,10 +41,10 @@ def pack(cells, name=None):
     return dict(n=name, **o) if name else o
 R = {}
 for n in P:
-    J = json.load(open(B+f'{n}-v4-look/製作/棟.json', encoding='utf-8')); W, H = SIZE[n]; L = []
+    J = json.load(open(look(n)+'製作/棟.json', encoding='utf-8')); W, H = SIZE[n]; L = []
     for f in FILES[n]:
-        for nm, r in read_parts(B+f'{n}-v4-look/製作/{f}.txt', W, H): L.append([nm.rstrip('*'), {(x, y): c for y, q in r.items() for x, c in enumerate(q) if c != '_'}, None])
-    full = compose(sum((read_parts(B+f'{n}-v4-look/製作/{f}.txt', W, H) for f in FILES[n]), []), W, H)
+        for nm, r in read_parts(look(n)+f'製作/{f}.txt', W, H): L.append([nm.rstrip('*'), {(x, y): c for y, q in r.items() for x, c in enumerate(q) if c != '_'}, None])
+    full = compose(sum((read_parts(look(n)+f'製作/{f}.txt', W, H) for f in FILES[n]), []), W, H)
     line = [k for k in L if k[0] in ('外框更正', '外框接縫')]
     ins = []
     for nm, c in P[n].items():

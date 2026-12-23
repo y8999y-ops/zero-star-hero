@@ -1,7 +1,8 @@
 # 送看景.py 名稱 x0 y0 x1 y1：同一塊左到右排 生成原圖｜現在遊戲裡｜新的 → 送看-對照.png；另做 送看-外框比較.png（不加黑框｜加黑框，黑框只加在預覽，不改稿；切口兩側不加框）
 import sys, numpy as np
+from 色盤 import look
 from PIL import Image, ImageDraw, ImageFont
-n = sys.argv[1]; x0, y0, x1, y1 = map(int, sys.argv[2:6]); P = f'C:/Users/USER/Desktop/像素小遊戲/math/art/2-草稿/{n}-v4-look/'; F = ImageFont.truetype('C:/Windows/Fonts/msjhbd.ttc', 34); k = max(4, min(12, 1500//(3*(x1-x0)))); w, h = (x1-x0)*k, (y1-y0)*k
+n = sys.argv[1]; x0, y0, x1, y1 = map(int, sys.argv[2:6]); P = look(n); F = ImageFont.truetype('C:/Windows/Fonts/msjhbd.ttc', 34); k = max(4, min(12, 1500//(3*(x1-x0)))); w, h = (x1-x0)*k, (y1-y0)*k
 src = Image.open(P+'依據/原圖裁切.png').convert('RGB'); now = Image.open(P+'依據/現版縮到同大.png').convert('RGB'); new = Image.open(P+n+'.png').convert('RGBA'); W, H = new.size
 def sky(i):  # 標題頁白天的天空（title-bg.js day.sky 上、中、下三色）
     s = np.array([[0x74, 0xb9, 0xf4], [0x8f, 0xc6, 0xf2], [0xb4, 0xd8, 0xf4]], float); u = np.linspace(0, 1, H)[:, None]; a = np.where(u < .5, s[0]+(s[1]-s[0])*u*2, s[1]+(s[2]-s[1])*(u-.5)*2)

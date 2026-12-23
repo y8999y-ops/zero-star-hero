@@ -2,7 +2,7 @@
 import sys, glob; bad = 0
 from 手寫 import *
 n = sys.argv[1]; W, H = SIZE[n]
-for f in sorted(glob.glob(B+f'{n}-v4-look/製作/[!零二]*.txt')):
+for f in sorted(glob.glob(look(n)+'製作/[!零二]*.txt')):
     seen = set(); nm = ''; ox = oy = 0
     for ln, t in enumerate(open(f, encoding='utf-8'), 1):
         if t[:2] == '==': nm = t[2:].strip(); seen = set(); continue

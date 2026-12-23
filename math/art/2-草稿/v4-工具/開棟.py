@@ -1,7 +1,8 @@
 # 開棟.py：建立一棟的資料夾與對位參考圖。開棟.py 棟 原圖名 現版名 高 → 依據/縮到遊戲格.png、現版縮到同大.png、格線-*.png（每 5 格一線）
 import sys, os, json, numpy as np
+from 色盤 import look
 from PIL import Image, ImageDraw, ImageFont
-n, src, hub, H = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]); M='C:/Users/USER/Desktop/像素小遊戲/math/'; O=M+f'art/2-草稿/{n}-v4-look/'
+n, src, hub, H = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]); M='C:/Users/USER/Desktop/像素小遊戲/math/'; O=look(n)
 for d in ('製作','檢查','對照','依據'): os.makedirs(O+d, exist_ok=True)
 i=Image.open(M+f'art/1-參考原圖/map/{src}.png').convert('RGBA'); i=i.crop(i.getchannel('A').point(lambda v:255 if v>8 else 0).getbbox())
 h=Image.open(M+f'assets/hub/{hub}.png').convert('RGBA'); W=round(h.width*H/h.height); print(n,(W,H),'原圖比',round(i.width/i.height,3),'現版比',round(h.width/h.height,3))

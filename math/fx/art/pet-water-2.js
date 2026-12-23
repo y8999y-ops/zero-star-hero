@@ -1,4 +1,4 @@
-// 轉遊戲.py 產生：pet-water-2 的手寫圖層（原稿在 art/2-草稿/pet-water-2-v4-look/製作/，要改圖請改原稿再重跑）。每格一個字元：_ 不畫、. 挖空、其他查 pal。
+// 轉遊戲.py 產生：pet-water-2 的手寫圖層（原稿在 art/2-草稿/ 的 pet-water-2-v4-look/製作/，要改圖請改原稿再重跑）。每格一個字元：_ 不畫、. 挖空、其他查 pal。
 export default {
   w: 79, h: 91,
   pal: {"K": "#11102e", "W": "#ffffff", "q": "#ff9d8d", "b": "#93c3fa", "B": "#d9f0ff", "d": "#6596e0", "c": "#6cbcf6", "w": "#fff1e2", "m": "#d9c6d0", "v": "#2a4a8c", "e": "#17173e", "C": "#4a93ea"},

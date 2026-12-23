@@ -1,4 +1,4 @@
-// 轉遊戲.py 產生：ink-clock 的手寫圖層（原稿在 art/2-草稿/ink-clock-v4-look/製作/，要改圖請改原稿再重跑）。每格一個字元：_ 不畫、. 挖空、其他查 pal。
+// 轉遊戲.py 產生：ink-clock 的手寫圖層（原稿在 art/2-草稿/ 的 ink-clock-v4-look/製作/，要改圖請改原稿再重跑）。每格一個字元：_ 不畫、. 挖空、其他查 pal。
 export default {
   w: 67, h: 91,
   pal: {"K": "#11102e", "g": "#f3b23a", "y": "#ffdd7a", "o": "#b9722c", "w": "#ffe9c6", "m": "#e3bf90", "i": "#48387a", "q": "#ff9d8d", "W": "#ffffff", "c": "#7a4527", "n": "#2a1626", "v": "#5b332f"},

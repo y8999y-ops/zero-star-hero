@@ -3,7 +3,7 @@
 import sys
 from 手寫 import *
 from 色盤 import FILES
-n, line = sys.argv[1], set(sys.argv[2]); skip = set(sys.argv[3].split(',')) if len(sys.argv) > 3 else set(); W, H = SIZE[n]; D = B+f'{n}-v4-look/製作/'; bad = 0
+n, line = sys.argv[1], set(sys.argv[2]); skip = set(sys.argv[3].split(',')) if len(sys.argv) > 3 else set(); W, H = SIZE[n]; D = look(n)+'製作/'; bad = 0
 def edges(G, name, whole=False):
     global bad; h, w = len(G), len(G[0]); g = lambda x, y: G[y][x] if 0 <= x < w and 0 <= y < h else ('#' if whole and (y >= h or x < 0 or x >= w) else '.')
     e = [(x, y, G[y][x]) for y in range(h) for x in range(w) if G[y][x] not in '._' and any(q in '._' for q in (g(x-1, y), g(x+1, y), g(x, y-1), g(x, y+1)))]; m = [p for p in e if p[2] not in line]

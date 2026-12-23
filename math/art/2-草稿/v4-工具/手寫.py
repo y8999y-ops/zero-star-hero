@@ -4,7 +4,7 @@ import os, re, sys
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from 色盤 import PAL, SIZE, SRC, OFF, B
+from 色盤 import PAL, SIZE, SRC, OFF, B, look
 def stamps(f, D={}):  # 零件：跟這個 txt 同資料夾的 零件.txt
     p = os.path.join(os.path.dirname(f), '零件.txt')
     if p not in D:
@@ -42,7 +42,7 @@ def read_parts(f, W, H):
             continue
         if t[0] == '借':  # 借 棟/檔/構件 dx dy [換色 a=b,…]：把另一棟手寫好的構件搬過來，換成這棟的色
             _, src, dx, dy, *mp = t.split(); mp = dict(m.split('=') for m in mp[0].split(',')) if mp else {}; s, fl, sec = src.split('/')
-            for nm, R in read_parts(B+f'{s}-v4-look/製作/{fl}.txt', *SIZE[s]):
+            for nm, R in read_parts(look(s)+f'製作/{fl}.txt', *SIZE[s]):
                 if nm.rstrip('*') != sec: continue
                 for y, r in R.items():
                     for x, c in enumerate(r):

@@ -3,7 +3,7 @@ import sys
 from 手寫 import *
 from 色盤 import FILES, LINES
 def load(n):
-    W, H = SIZE[n]; return sum((read_parts(B+f'{n}-v4-look/製作/{f}.txt', W, H) for f in FILES[n]), [])
+    W, H = SIZE[n]; return sum((read_parts(look(n)+f'製作/{f}.txt', W, H) for f in FILES[n]), [])
 def report(n, show=True):
     W, H = SIZE[n]; G = compose(load(n), W, H); LINE = LINES[n]
     at = lambda x, y: G[y][x] if 0 <= x < W and 0 <= y < H else '.'

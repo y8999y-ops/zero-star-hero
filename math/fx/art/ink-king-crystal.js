@@ -1,4 +1,4 @@
-// 轉遊戲.py 產生：king-crystal 的手寫圖層（原稿在 art/2-草稿/king-crystal-v4-look/製作/，要改圖請改原稿再重跑）。每格一個字元：_ 不畫、. 挖空、其他查 pal。
+// 轉遊戲.py 產生：king-crystal 的手寫圖層（原稿在 art/2-草稿/ 的 king-crystal-v4-look/製作/，要改圖請改原稿再重跑）。每格一個字元：_ 不畫、. 挖空、其他查 pal。
 export default {
   w: 124, h: 140,
   pal: {"K": "#11102e", "v": "#1d1840", "d": "#2a2048", "D": "#3a2e63", "i": "#4d4088", "I": "#7b62bf", "L": "#c3b0ff", "W": "#ffffff", "m": "#d6c8e4", "c": "#8a45b0", "e": "#140f2c", "a": "#e2fdf5", "b": "#93ead7", "g": "#4ed6c0", "G": "#3aa596", "t": "#1f6f6d"},

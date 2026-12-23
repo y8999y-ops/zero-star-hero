@@ -1,7 +1,8 @@
 # 開物.py 名稱 原圖(map/ 裡的檔名) x0 y0 x1 y1 高 現版名：小物件、人物用（人物：原圖寫 chars/檔名、現版寫完整路徑）。從一張多件的原圖切一件（框不含地上的影子），做 依據/格線-*.png（每 5 格一線）、縮到遊戲格.png（只拿來對位置）、現版縮到同大.png
 import sys, os, json, numpy as np
+from 色盤 import look
 from PIL import Image, ImageDraw, ImageFont
-n, src = sys.argv[1:3]; box = tuple(map(int, sys.argv[3:7])); H = int(sys.argv[7]); M = 'C:/Users/USER/Desktop/像素小遊戲/math/'; O = M+f'art/2-草稿/{n}-v4-look/'
+n, src = sys.argv[1:3]; box = tuple(map(int, sys.argv[3:7])); H = int(sys.argv[7]); M = 'C:/Users/USER/Desktop/像素小遊戲/math/'; O = look(n)
 for d in ('製作', '檢查', '對照', '依據'): os.makedirs(O+d, exist_ok=True)
 i = Image.open(M+f'art/1-參考原圖/{src if "/" in src else "map/"+src}.png').convert('RGBA').crop(box); W = round(i.width*H/i.height); print(n, (W, H), '一格', round(i.height/H, 2), '像素'); i.save(O+'依據/原圖裁切.png')
 q = np.array(i.resize((W*12, H*12), Image.LANCZOS)).astype(float); al = q[..., 3:]/255; pm = np.concatenate([q[..., :3]*al, al], -1).reshape(H, 12, W, 12, 4).mean((1, 3)); r = np.concatenate([pm[..., :3]/np.maximum(pm[..., 3:], 1e-6), (pm[..., 3:] > .5)*255], -1)

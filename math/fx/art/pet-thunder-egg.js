@@ -1,4 +1,4 @@
-// 轉遊戲.py 產生：pet-thunder-egg 的手寫圖層（原稿在 art/2-草稿/pet-thunder-egg-v4-look/製作/，要改圖請改原稿再重跑）。每格一個字元：_ 不畫、. 挖空、其他查 pal。
+// 轉遊戲.py 產生：pet-thunder-egg 的手寫圖層（原稿在 art/2-草稿/ 的 pet-thunder-egg-v4-look/製作/，要改圖請改原稿再重跑）。每格一個字元：_ 不畫、. 挖空、其他查 pal。
 export default {
   w: 32, h: 37,
   pal: {"K": "#11102e", "w": "#fff3dd", "m": "#dfc19a", "W": "#ffffff", "y": "#ffd84a", "g": "#eda51f"},

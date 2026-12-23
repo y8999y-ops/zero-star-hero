@@ -1,4 +1,4 @@
-// 轉遊戲.py 產生：ink-flower 的手寫圖層（原稿在 art/2-草稿/ink-flower-v4-look/製作/，要改圖請改原稿再重跑）。每格一個字元：_ 不畫、. 挖空、其他查 pal。
+// 轉遊戲.py 產生：ink-flower 的手寫圖層（原稿在 art/2-草稿/ 的 ink-flower-v4-look/製作/，要改圖請改原稿再重跑）。每格一個字元：_ 不畫、. 挖空、其他查 pal。
 export default {
   w: 61, h: 86,
   pal: {"K": "#11102e", "p": "#f08fb0", "P": "#ffc0ce", "r": "#cf6a94", "y": "#ffc548", "g": "#cb7b32", "i": "#48387a", "b": "#92deff", "f": "#8db23e", "F": "#587530", "n": "#3c1d2b", "w": "#fff1d8"},
