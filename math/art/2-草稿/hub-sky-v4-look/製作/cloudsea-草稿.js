@@ -29,45 +29,57 @@ export function cloudSeaCanvas(spec = "canvas.seabg") {
  *  畫布用螢幕的實際解析度（最多 3 倍），每層用小數位置貼、跟著螢幕更新，慢慢飄不會一頓一頓（2026-12-01 使用者）。
  *  getOx：大廳左右滑時給捲動量（遊戲格數），每層照遠近跟著動 */
 const TILE = 840, SKY = ["#6fb0ee", "#9cc9f3", "#d4e6fa"], MIST = [226, 237, 251];
-// y 圖貼在第幾列；sp 每秒飄幾格；f 跟著鏡頭動多少；fog [從第幾列開始, 幾列後到最濃, 多濃]：蓋在這一層前面
+// y 圖貼在第幾列；to 畫到第幾列就好（下面被前一層蓋住）；sp 每秒飄幾格；f 跟著鏡頭動多少；fog [從第幾列開始, 幾列後到最濃, 多濃]：蓋在這一層前面
 const DAY = [
   { n: "hi", y: 4, sp: 0.9, f: 0.04 },
   { n: "big", y: 0, sp: 1.5, f: 0.1, fog: [72, 44, 0.42] },
-  { n: "mid", y: 60, sp: 2.6, f: 0.2, fog: [106, 30, 0.34] },
+  { n: "mid", y: 60, to: 142, sp: 2.6, f: 0.2, fog: [106, 30, 0.34] },
   { n: "near", y: 72, sp: 4.4, f: 0.34, fog: [130, 26, 0.3] },
 ];
 const IMG = {};
-let ready = null;
+let ready = null, baked = null;
 const load = async (n) => { for (let i = 0; i < 3 && !IMG[n]; i++) try { const im = new Image(); im.src = new URL(`../assets/hub/sky/${n}.png`, import.meta.url).href; await im.decode(); IMG[n] = im; } catch { await new Promise((r) => setTimeout(r, 400 * (i + 1))); } };
 export const skyArt = () => (ready ??= Promise.all(DAY.map((L) => load(L.n))).then(() => { if (DAY.some((L) => !IMG[L.n])) ready = null; }));
+// 霧只跟第幾列有關、而且蓋在後面所有東西上 → 先把「這一層前面的每一層霧」烤進圖裡，畫的時候只要貼圖（每一格都重蓋三層霧，慢手機會慢一倍）
+const canvasOf = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+function mist(g, w, h, y0, from) {
+  g.globalCompositeOperation = "source-atop";
+  for (const { fog } of DAY.slice(from)) if (fog) for (let y = 0; y < h; y++) { const a = Math.min(1, Math.max(0, (y + y0 + 0.5 - fog[0]) / fog[1])) * fog[2]; if (a > 0) { g.fillStyle = `rgba(${MIST.join(",")},${a})`; g.fillRect(0, y, w, 1); } }
+}
+function bake() {
+  if (baked) return baked;
+  const sky = canvasOf(1, 216), s = sky.getContext("2d"), q = s.createLinearGradient(0, 0, 0, 112); SKY.forEach((c, i) => q.addColorStop(i / 2, c)); s.fillStyle = q; s.fillRect(0, 0, 1, 216); mist(s, 1, 216, 0, 0);
+  const layers = DAY.map((L, i) => { const im = IMG[L.n]; if (!im) return null; const h = Math.min(im.height, (L.to ?? 216) - L.y), c = canvasOf(im.width, h), g = c.getContext("2d"); g.drawImage(im, 0, 0); mist(g, c.width, h, L.y, i); return c; });
+  const out = { sky, layers };
+  if (layers.every(Boolean)) baked = out;
+  return out;
+}
 export function cloudSeaLayer(spec = "canvas.sealayer", { getOx = null } = {}) {
-  const cv = el(spec, { width: 384, height: 216 }), g = cv.getContext("2d");
-  let cw = 0, ch = 0, back = null, fogs = [];
+  const cv = el(spec, { width: 384, height: 216 }), g = cv.getContext("2d", { alpha: false });
+  let cw = 0, ch = 0;
   const fit = () => {
     const dpr = Math.min(3, devicePixelRatio || 1), W = Math.max(1, Math.round((cv.clientWidth || 384) * dpr)), H = Math.max(1, Math.round((cv.clientHeight || 216) * dpr)), k = Math.min(1, 1600 / H);   // 太大的螢幕：畫布最多 1600 高
     const tw = Math.round(W * k), th = Math.round(H * k);
-    if (tw === cw && th === ch) return;
-    cw = cv.width = tw; ch = cv.height = th; const sc = ch / 216;
-    back = g.createLinearGradient(0, 0, 0, 112 * sc); SKY.forEach((c, i) => back.addColorStop(i / 2, c));
-    fogs = DAY.map(({ fog }) => { if (!fog) return null; const q = g.createLinearGradient(0, fog[0] * sc, 0, (fog[0] + fog[1]) * sc), c = MIST.join(","); q.addColorStop(0, `rgba(${c},0)`); q.addColorStop(1, `rgba(${c},${fog[2]})`); return q; });
+    if (tw !== cw || th !== ch) { cw = cv.width = tw; ch = cv.height = th; }
   };
   const draw = (now) => {
     fit();
-    const t = 20 + now / 1000, ox = getOx?.() ?? 0, sc = ch / 216, w = Math.round(TILE * sc);
-    g.imageSmoothingEnabled = false; g.fillStyle = back; g.fillRect(0, 0, cw, ch);
+    const A = bake(), t = 20 + now / 1000, ox = getOx?.() ?? 0, sc = ch / 216, w = Math.round(TILE * sc);
+    g.imageSmoothingEnabled = false; g.drawImage(A.sky, 0, 0, cw, ch);
     DAY.forEach((L, i) => {
-      const im = IMG[L.n]; if (!im) return;
+      const im = A.layers[i]; if (!im) return;
       let x = Math.round(((((-(t * L.sp + ox * L.f)) % TILE) + TILE) % TILE) * sc) - w;                      // 位置取到螢幕像素：移動很細、不糊
       for (; x < cw; x += w) if (x + w > 0) g.drawImage(im, x, Math.round(L.y * sc), w, Math.round(im.height * sc));
-      if (fogs[i]) { g.fillStyle = fogs[i]; g.fillRect(0, Math.floor(L.fog[0] * sc), cw, ch); }
     });
   };
-  let started = false, done = false;                         // 減少動畫：圖載好之後畫一張不動的
+  // 沒有滑動時一秒畫 30 次就夠：最快的雲每秒走二十幾個螢幕像素，每次還是只移動一點點；正在滑就跟著螢幕每一張都畫
+  let started = false, done = false, last = -99, lastOx = null;
   const loop = (now) => {
-    if (!cv.isConnected) { if (started) return; } else { started = true; if (!done) draw(now); }
+    if (!cv.isConnected) { if (started) return; }
+    else { started = true; const ox = getOx?.() ?? 0; if (!done && (ox !== lastOx || now - last > 30)) { last = now; lastOx = ox; draw(now); } }
     if (!done) requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-  skyArt().then(() => { if (reduced()) { if (cv.isConnected) draw(performance.now()); done = true; } });
+  skyArt().then(() => { if (reduced()) { if (cv.isConnected) draw(performance.now()); done = true; } });          // 減少動畫：圖載好之後畫一張不動的
   return cv;
 }
