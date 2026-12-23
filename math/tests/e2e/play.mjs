@@ -81,6 +81,8 @@ async function check(name, fn) {
 const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
 const waitFor = async (expr, sec = 30) => { for (let i = 0; i < sec * 5; i++) { if (await js(expr)) return true; await sleep(200); } throw new Error(`等不到：${expr}`); };
 const open = async (q = "") => { await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/math/?mute${q}` }); await waitFor("!!window.__game && !!document.querySelector('#app > .screen:not(.boot)')", 20); };
+// 按標題頁的「登入」：還沒連上伺服器時這顆鈕是停用的，要等到能按（GitHub 的測試機慢的時候，太早按會沒有反應，2026-12-23）
+const tapLogin = async () => { await waitFor("!!document.querySelector('.titleacct:not(:disabled)')", 20); await js("document.querySelector('.titleacct').click()"); };
 // 打完整場：點掉對話、按第一個能按的答案，直到出現結算畫面
 const PLAY = `(async () => {
   const w = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -142,8 +144,7 @@ await check("標題頁：一顆金色開始、設定和退出在右下角；退�
 });
 
 await check("登入彈窗：學生／老師兩個分頁", async () => {
-  await waitFor("!!document.querySelector('.titleacct')", 10);
-  await js("document.querySelector('.titleacct').click()");
+  await tapLogin();
   await waitFor("document.querySelectorAll('.cloudtab').length === 2", 5);
   await js("document.querySelector('.cloudback').remove()");
 });
@@ -263,8 +264,7 @@ await check("一個帳號只能一台：別台登入後，這台跳「已經在�
   const c = await A("POST", "/api/admin/classes", { code: "E2E", name: "測試班" });
   const st = (await A("POST", "/api/admin/students/bulk", { classId: c.id, rows: [{ group: "1", seat: "01", name: "測試生" }] })).created[0];
   await open();
-  await waitFor("!!document.querySelector('.titleacct')", 10);
-  await js("document.querySelector('.titleacct').click()");
+  await tapLogin();
   await waitFor("!!document.querySelector('.cloudinput')", 5);
   await js(`document.querySelector('.cloudinput').value = '${st.loginCode}'; document.querySelector('.cloudbtns .btn.gold').click(); 1`);
   await waitFor("document.querySelector('.titleacct')?.textContent.includes('測試生')", 10);
@@ -282,8 +282,7 @@ await check("斷網：很快進標題、能打完一場；離線玩的進度在�
   const c = await A("POST", "/api/admin/classes", { code: "OFF", name: "離線班" });
   const st = (await A("POST", "/api/admin/students/bulk", { classId: c.id, rows: [{ group: "1", seat: "02", name: "離線生" }] })).created[0];
   await open();
-  await waitFor("!!document.querySelector('.titleacct')", 10);
-  await js("document.querySelector('.titleacct').click()");
+  await tapLogin();
   await waitFor("!!document.querySelector('.cloudinput')", 5);
   await js(`document.querySelector('.cloudinput').value = '${st.loginCode}'; document.querySelector('.cloudbtns .btn.gold').click(); 1`);
   await waitFor("document.querySelector('.titleacct')?.textContent.includes('離線生')", 10);
