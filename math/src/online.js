@@ -198,19 +198,25 @@ export async function runUpdate(scr = null, target = info?.version) {
   if (!("serviceWorker" in navigator)) return reload();
   const r = reg ?? (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => null));
   if (!r) return reload();
+  let ok = true;
   await new Promise((done) => {
     const fail = setTimeout(done, 90_000);                       // 太久就直接重新載入
     navigator.serviceWorker.addEventListener("message", (e) => {
       if (e.data?.type === "mosu-progress" && e.data.version === target) { scr.progress(e.data.done / e.data.total); scr.say("下載更新中…"); }
     });
     navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(fail); done(); });
-    const watch = (w) => w && w.addEventListener("statechange", () => { if (w.state === "installed") w.postMessage({ type: "mosu-skip" }); });
+    const watch = (w) => w && w.addEventListener("statechange", () => {
+      if (w.state === "installed") w.postMessage({ type: "mosu-skip" });
+      if (w.state === "redundant") { ok = false; clearTimeout(fail); done(); }           // 網站剛換版本、還拿不到新檔案（sw.js）：先玩原本的，下次打開再更新
+    });
     r.addEventListener("updatefound", () => watch(r.installing));
     if (r.waiting) r.waiting.postMessage({ type: "mosu-skip" });
     watch(r.installing);
-    r.update().catch(() => { clearTimeout(fail); done(); });
+    // 網站剛換版本時，問到的可能還是舊的更新程式：每 5 秒再問一次，不要一直乾等（2026-12-23）
+    const ask = () => r.update().then(() => { if (updating && !r.installing && !r.waiting) setTimeout(ask, 5000); }).catch(() => { clearTimeout(fail); done(); });
+    ask();
   });
-  scr.say("更新完成！");
+  scr.say(ok ? "更新完成！" : "先用目前的版本玩。");
   reload();
   await new Promise(() => {});
 }

@@ -44,6 +44,38 @@
   <script>(function () { var t = ["連續答對會累積連擊，連擊越高，魔法越華麗。", "答對一題集一顆數晶，集滿 3 顆，下一題答對自動放大招。", "答錯的題目會記在錯題本，結算時可以看算法。", "大數加減：先把位數對齊，從個位開始算。", "四則運算：先乘除、後加減，有括號先算括號。"]; var e = document.getElementById("pretip"); if (e) e.textContent = t[Math.floor(Math.random() * t.length)]; })();</script>
   <main id="app"></main>
   <div class="rotate"><div class="phone"></div><div>請把手機轉成橫的</div><div class="sub">點一下畫面，自動切成橫向全螢幕</div></div>
+  <!-- 沒載好就自己重新打開（2026-12-23 使用者：「修它」）：網站剛換版本的那一分鐘，拿到的檔案會新舊混在一起，程式起不來，以前就一直停在「載入中…」。
+       現在：告訴玩家正在更新 → 等幾秒 → 清掉裝置裡存的遊戲檔案（存檔不會動）→ 重新打開。試 8 次（大約兩分鐘）還不行，就放一顆按鈕讓玩家自己按。 -->
+  <script>(function () {
+    var KEY = "mosu-boot-retry", WAIT = [3, 5, 8, 12, 15, 20, 20, 20], busy = false, lost = false;
+    // 這次打開試過幾次了（隔 5 分鐘以上重新算）。瀏覽器不給記的話當作試完了：不自動重開，免得停不下來
+    function tries(n) { try { if (n != null) sessionStorage.setItem(KEY, JSON.stringify([n, Date.now()])); var d = JSON.parse(sessionStorage.getItem(KEY) || "[0,0]"); return Date.now() - d[1] < 300000 ? d[0] : 0; } catch (e) { return 99; } }
+    function say(t, press) {
+      var m = document.querySelector("#preboot .ldmsg"), s = document.querySelector("#preboot .ldstage"), b = document.getElementById("preboot-again"); if (!m) return;
+      m.textContent = t; if (b) b.remove(); if (s) s.style.display = press ? "none" : "";
+      if (press) { b = document.createElement("button"); b.id = "preboot-again"; b.textContent = "重新打開"; b.style.cssText = "all:unset;box-sizing:border-box;margin:4px 0 12px;padding:10px 26px;background:#f2c24a;color:#2a1b05;font-size:17px;font-weight:700;border-radius:8px;box-shadow:0 4px 0 #a8781a;cursor:pointer"; b.onclick = press; m.parentNode.insertBefore(b, m.nextSibling); }
+    }
+    function clean() {
+      var sw = navigator.serviceWorker, jobs = [];
+      if (sw && sw.getRegistrations) jobs.push(sw.getRegistrations().then(function (L) { return Promise.all(L.filter(function (r) { return r.scope.indexOf("/math/") > 0; }).map(function (r) { return r.unregister(); })); }));
+      if (window.caches) jobs.push(caches.keys().then(function (L) { return Promise.all(L.filter(function (k) { return k.indexOf("mosu-") === 0; }).map(function (k) { return caches.delete(k); })); }));
+      return Promise.all(jobs).catch(function () {});
+    }
+    // 先確定連得到網站才重開；是因為沒有網路才打不開的話，裝置裡的檔案留著（清掉就更打不開了）
+    function reopen(n) {
+      fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function () { tries(n); return (lost ? Promise.resolve() : clean()).then(function () { location.reload(); }); },
+        function () { lost = true; say("沒有網路，連上以後會自動打開。"); setTimeout(function () { reopen(n); }, 4000); });
+    }
+    function failed() {
+      if (busy || window.__game) return; busy = true; var n = tries();
+      if (navigator.onLine === false) return reopen(n);
+      if (n >= WAIT.length) return say("現在打不開。請過一下再試，或更新瀏覽器。", function () { say("重新打開中…"); reopen(0); });
+      say(n < 3 ? "遊戲正在更新，馬上就好…" : "還在更新，再等一下…"); setTimeout(function () { reopen(n + 1); }, WAIT[n] * 1000);
+    }
+    function main(e) { var t = e.target; return !!t && t.tagName === "SCRIPT" && /(^|\/)src\/main\.js(\?|$)/.test(t.getAttribute("src") || ""); }
+    document.addEventListener("error", function (e) { if (main(e)) failed(); }, true);                                                              // 有檔案拿不到
+    document.addEventListener("load", function (e) { if (main(e)) setTimeout(function () { if (window.__game) tries(0); else failed(); }, 2000); }, true);      // 都拿到了，但新舊對不上、程式沒起來
+  })();</script>
   <script type="module" src="src/preboot-sea.js"></script>
   <script type="module" src="src/main.js"></script>
 </body>

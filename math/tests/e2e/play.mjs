@@ -398,6 +398,25 @@ await check("連線慢：打開時連不上，登入鈕會自己恢復（不用�
   await js("document.querySelector('.cloudback').remove()");
 });
 
+await check("網站剛換版本、拿到的檔案新舊混在一起：不會卡在「載入中」，會自己重新打開", async () => {
+  // 第一次打開：有一個檔案找不到；第二次：拿到舊的檔案（少了新程式要用的東西）；第三次正常
+  let n = 0; const seen = [], hook = (m) => {
+    const d = JSON.parse(m.data); if (d.method !== "Fetch.requestPaused") return; const id = { requestId: d.params.requestId };
+    n++; if (n > 2) return void send("Fetch.continueRequest", id);
+    send("Fetch.fulfillRequest", { ...id, responseCode: n === 1 ? 404 : 200, responseHeaders: [{ name: "content-type", value: "text/javascript" }], body: Buffer.from("export const old = 1;").toString("base64") });
+  };
+  ws.addEventListener("message", hook); await send("Fetch.enable", { patterns: [{ urlPattern: "*/src/fx-prefs.js*" }] });
+  const before = errors.length;
+  try {
+    await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/math/?mute` });
+    for (let i = 0; i < 200; i++) { const t = await js("window.__game ? 'ok' : document.querySelector('#preboot .ldmsg')?.textContent ?? ''").catch(() => ""); if (t && seen.at(-1) !== t) seen.push(t); if (t === "ok") break; await sleep(200); }
+    assert(seen.at(-1) === "ok", `一直打不開，畫面停在「${seen.at(-1)}」`);
+    assert(seen.some((t) => t.includes("正在更新")), `沒有告訴玩家正在更新：${JSON.stringify(seen)}`);
+    await waitFor("!!document.querySelector('.screen.title')", 20);
+    assert(n === 3, `應該第三次就打開（實際 ${n} 次）`);
+  } finally { ws.removeEventListener("message", hook); await send("Fetch.disable"); errors.length = before; }        // 故意弄壞的那兩次會有錯誤訊息，不算
+});
+
 // 版本更新：用打包好的 dist（跟 Cloudflare 一樣）→ 先開一次（裝好更新程式）→ 伺服器換成新版本 → 再開，應該自動更新到新版本
 await check("版本更新：伺服器有新版本 → 下載更新 → 換成新版本", async () => {
   const { execFileSync } = await import("node:child_process");
@@ -415,13 +434,27 @@ await check("版本更新：伺服器有新版本 → 下載更新 → 換成新
   await send("Page.navigate", { url: `http://127.0.0.1:${P2}/math/?mute&app=android&shell=1` });
   await waitFor("!!document.querySelector('.screen.title')", 20);
   await js("sessionStorage.clear(); 1");
-  // 換成新版本
-  const v2 = "e2e" + Date.now().toString(36);
-  const sub = (f, a, b) => fs.writeFileSync(path.join(dist, f), fs.readFileSync(path.join(dist, f), "utf8").replaceAll(a, b));
-  sub("math/version.json", v1, v2); sub("math/index.html", `content="${v1}"`, `content="${v2}"`); sub("math/sw.js", JSON.stringify(v1), JSON.stringify(v2));
-  await sleep(31_000);                                                    // 後台的版本號快取 30 秒
+  // 裝置裡存的遊戲檔案壞了（以前更新時混到舊檔案）：會自己清掉重抓，存檔不能不見
+  const before = errors.length, title = "!!window.__game && !!document.querySelector('.screen.title')";
+  await js(`(async () => { window.__game.save.lv = 7; (await import('/math/src/save.js')).writeSave(window.__game.save, { silent: true }); const c = await caches.open('mosu-${v1}'); await c.put('/math/src/fx-prefs.js', new Response('export const old = 1;', { headers: { 'content-type': 'text/javascript' } })); return 1; })()`);
   await send("Page.navigate", { url: `http://127.0.0.1:${P2}/math/?mute` });
-  await waitFor(`document.querySelector('meta[name=mosu-version]')?.content === '${v2}' && !!document.querySelector('.screen.title')`, 90);
+  await waitFor(title, 40);
+  assert((await js("window.__game.save.lv")) === 7, "存檔不見了");
+  await waitFor("!!navigator.serviceWorker.controller", 60);
+  assert(!(await js(`caches.open('mosu-${v1}').then((c) => c.match('/math/src/fx-prefs.js')).then((r) => (r ? r.text() : '')).then((t) => t.startsWith('export const old'))`)), "壞掉的檔案還留在裝置裡");
+  errors.length = before;
+  // 換成新版本。像真的網站一樣，一開始有些檔案還是舊的（先是更新程式，再來是頁面、更新紀錄），過幾秒才全部換好：舊的不能存進新版本裡
+  const v2 = "e2e" + Date.now().toString(36), file = (f) => path.join(dist, f), read = (f) => fs.readFileSync(file(f), "utf8"), { createHash } = await import("node:crypto");
+  const sha = (s) => createHash("sha256").update(s).digest("hex").slice(0, 16), page = read("math/index.html").replace(`content="${v1}"`, `content="${v2}"`), log = read("math/src/changelog.js") + "\n// 新版本\n";
+  let sw = read("math/sw.js").replace(JSON.stringify(v1), JSON.stringify(v2)); for (const [f, s] of [["math/index.html", page], ["math/src/changelog.js", log]]) sw = sw.replace(sha(read(f)), sha(s));
+  fs.writeFileSync(file("math/version.json"), read("math/version.json").replaceAll(v1, v2));
+  await sleep(31_000);                                                    // 後台的版本號快取 30 秒
+  await js("sessionStorage.clear(); 1");
+  await send("Page.navigate", { url: `http://127.0.0.1:${P2}/math/?mute` });
+  await sleep(4000); fs.writeFileSync(file("math/sw.js"), sw); await sleep(7000); fs.writeFileSync(file("math/index.html"), page); fs.writeFileSync(file("math/src/changelog.js"), log);
+  await waitFor(`document.querySelector('meta[name=mosu-version]')?.content === '${v2}' && ${title}`, 90);
+  await waitFor(`caches.open('mosu-${v2}').then((c) => c.match('/math/src/changelog.js')).then((r) => (r ? r.text() : '')).then((t) => t.includes('// 新版本'))`, 40);
+  assert(await js(`caches.open('mosu-${v2}').then((c) => c.match('/math/')).then((r) => r.text()).then((t) => t.includes('${v2}'))`), "存下來的頁面是舊的");
 });
 
 ws.close(); cleanup();
