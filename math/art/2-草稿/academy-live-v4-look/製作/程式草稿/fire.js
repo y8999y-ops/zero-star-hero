@@ -23,7 +23,7 @@ export default {
     // 塔身的紅磚：靠近火盆的那幾塊偶爾被照亮，竄火的時候一路亮下來
     const lit = 0.68 + 0.2 * noise(q * 2.3, 1) + up * 0.75; for (const b of R.bands(4)) if (b.aux / 80 < lit) R.step(b.i, "sabcde", 1);
     // 樓下的爐洞：每一洞自己一明一暗
-    for (const b of R.bands(2)) { const d = b.aux / 80, z = 0.86 + 0.34 * noise(beat(t, 7, b.grp * 0.37) * (1.5 + b.grp * 0.13) + b.grp * 9, 30 + b.grp) + up * 0.45; let n = 0; for (const s of [0.3, 0.48, 0.66, 0.86]) n += (d < s * z) - (d < s); if (n) R.step(b.i, "abcRrgy", n); }
+    for (const b of R.bands(2)) { const d = b.aux / 80, z = 0.86 + 0.34 * noise(beat(t, 7, b.grp * 0.37) * (1.5 + b.grp * 0.13) + b.grp * 9, 30 + b.grp) + up * 0.45; let n = 0; for (const s of [0.17, 0.36, 0.56, 0.76, 0.97]) n += (d < s * z) - (d < s); if (n) R.step(b.i, "sabcdOrg", n); }
     // 窗裡的光
     for (const b of R.bands(3)) { const v = noise(beat(t, 5, b.grp * 0.7) * (0.8 + (b.grp % 5) * 0.17) + b.grp * 5, 60 + b.grp) + up * 0.4; if (v > 0.7) R.step(b.i, "ArgyW", 1); }
     // 飄在塔裡的火星（在火後面）
@@ -37,7 +37,7 @@ export default {
     flame(R, X, 51, 88 + up * 4, 66 * (1 + k * 0.5), beat(t, 11), 2, BIG);
     each(t, 4, 40, 0.8, 1.2, (a, life, i, h) => { const p = a / life; if (p < 0.7) flame(R, X + (h(0) - 0.5) * 66, 22 - p * 34 - up * 12, 9 * (1 - p), 15 * (1 - p), t, 9 + i, LICK, "Rrgy"); });
     for (const i of R.list(9)) R.buf[i] = R.base[i];          // 火盆的前緣、平台在火的前面
-    TORCHES.forEach(([x, y], n) => { if (n === 1 && R.propOn) return; const T = beat(t * (0.92 + hash(n, 5) * 0.2), 10, n * 0.31) + n * 7.3; flame(R, X + x, y, 22 + up * 3, (24 + 3 * noise(T, n)) * (1 + 0.4 * up), T, n * 3 + 4, TORCH); });
+    TORCHES.forEach(([x, y], n) => { if (n === 1 && R.propOn) return; const T = beat(t * (0.92 + hash(n, 5) * 0.2), 10, n * 0.31) + n * 7.3; const big = y < 200 ? 1.45 : Math.abs(x) === 176 ? 0.8 : 1, g = noise(T * 1.7, n + 9); R.disc(X + x, y - 9 * big, (12 + 2 * g) * big, "r", 0.12); R.disc(X + x, y - 8 * big, (7 + 2 * g) * big, "g", 0.16); flame(R, X + x, y, (19 + up * 3) * big, (25 + 3 * noise(T, n)) * big * (1 + 0.4 * up), T, n * 3 + 4, TORCH); });
   },
   front(R, t) {
     // 地毯上的金火紋：一個接一個亮一下

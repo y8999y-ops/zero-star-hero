@@ -20,7 +20,7 @@ css("academy-room", `
 .ac2.inroom { background: var(--room, #2a2340); }          /* 圖還沒載好時先是那座學院的底色 */
 `);
 const FLOOR = 191;                                          // 主角、教具的腳底在舞台第幾列（舞台 216 列高）
-const BASE = { fire: "#a4606a", water: "#7fd6dc", ice: "#b7b9ec", forest: "#5c4636", thunder: "#3b3a86" };
+const BASE = { fire: "#a4606a", water: "#8fdde4", ice: "#b0b5ec", forest: "#604a34", thunder: "#2c338f" };
 const IMG = {};
 const load = (a) => (IMG[a] ??= Promise.all(ROOMS[a].art.map(async (n) => { const im = new Image(); im.src = new URL(`../assets/academy-live/${a}/${n}.png`, import.meta.url).href; await im.decode(); return [n, im]; })).then(Object.fromEntries).catch(() => { delete IMG[a]; return null; }));
 
@@ -44,7 +44,10 @@ export async function academyRoom(root, academy, { look = "girl", attr = null } 
     // 主角站在清單旁邊空出來的那一塊：平常在左邊；最窄的手機清單靠左，就站右邊；兩邊都不夠就只畫室內
     const panel = root.querySelector(".acpanel"), l = panel ? (panel.offsetLeft * z) / u : w / u, r = panel ? ((panel.offsetLeft + panel.offsetWidth) * z) / u : 0, onLeft = l >= w / u - r;
     const free = onLeft ? l : w / u - r, cx = onLeft ? l / 2 : r + free / 2, gap = Math.min(40, free / 4.4); fits = room.propOn = free > 90;
-    off = Math.round(TW / 2 - cx * C); px = Math.round((cx - gap * 0.75) * C - prop.base.w / 2); hx = cx + gap; hero.style.visibility = fits ? "" : "hidden";
+    off = Math.round(TW / 2 - cx * C);
+    // 教具和主角一定要隔開（平板比較窄）：先照比例站，不夠寬就往兩邊推，但不超出空出來的那一塊
+    const w2 = prop.base.w / 2, d = Math.max(gap * 1.75 * C, w2 + 26), x0 = (onLeft ? 0 : r) * C; let q = cx * C - d * 0.43; q = Math.max(x0 + w2 + 3, Math.min(q, x0 + free * C - 25 - d));
+    px = Math.round(q - w2); hx = (q + d) / C; hero.style.visibility = fits ? "" : "hidden";
     // 被清單蓋住的格子不用算
     const k = (v) => (v * z) / s, B = panel ? [k(panel.offsetLeft) + 6, k(panel.offsetTop) + 6, k(panel.offsetLeft + panel.offsetWidth) - 6, k(panel.offsetTop + panel.offsetHeight) - 6] : [0, 0, 0, 0], key = [off, cols, ...B].map(Math.round).join();
     if (key !== seen) { seen = key; const show = (c, y) => c < cols && !(c > B[0] && c < B[2] && y > B[1] && y < B[3]); room.see((x, y) => { const c = mod(x - off, TW); return show(c, y) || show(c + TW, y); }); }

@@ -1,5 +1,5 @@
 from ad0 import *
-P=dict(s='#47202f',a='#6c2d3b',b='#8b3c45',c='#a84d4d',d='#c26657',e='#db8768',S='#5c2839',k='#98504f',m='#bb6d5f',n='#d88f74',o='#eeb18e',p='#fdd6b0',A='#6d3a4c',B='#824858',C='#97575f',D='#ac6b6a',E='#c28376',R='#cc4327',r='#ee6b2c',g='#ffa23c',y='#ffd566',W='#fff3bf',j='#7d4b29',q='#b87a32')
+P=dict(s='#47202f',a='#6c2d3b',b='#8b3c45',c='#a84d4d',d='#c26657',e='#db8768',S='#5c2839',k='#98504f',m='#bb6d5f',n='#d88f74',o='#eeb18e',p='#fdd6b0',A='#6d3a4c',B='#824858',C='#97575f',D='#ac6b6a',E='#c28376',R='#cc4327',O='#dc6a45',r='#ee6b2c',g='#ffa23c',y='#ffd566',W='#fff3bf',j='#7d4b29',q='#b87a32')
 BR='sabcde'; SR='Skmnop'; FR='ABCDE'; FI='RrgyW'; GO='jjqgyW'
 CURVE=.42
 c=S3(c='B'); flame=lambda *a,**k:None      # 火交給遊戲畫
@@ -245,48 +245,80 @@ for x in range(400,470):       # 底面的影子
 LP=[(302,3),(315,4),(328,4),(341,4),(354,4),(368,4),(381,4),(393,4),(404,3),(413,3),(423,4),(434,3),(443,3),(451,2),(457,2),(462,2),(466,1),(468,1)]
 walk(301,470,lt_,lf,lb,LP,SR,lambda x: 0 if x<440 else -1,lambda x,r,n: 'S' if r<3 else 'a',{309,322,335,348,361,374,387,399,409,418,429,439,448,455})
 c.r(470,148,1,3,'m'); c.r(470,157,1,8,'m'); c.r(471,148,1,3,'S'); c.r(471,157,1,8,'S'); c.r(470,151,1,6,'S')
-# ── 走廊欄杆：小拱、方柱、石球
-c.band(0,720,164,SR,(0,5,5,4,3,2,1,0)); c.r(0,172,720,14,'n')
-for x in range(-4,720,15):
-    for y in range(172,186):
-        for i in range(10):
-            if y>176 or (i-4.5)**2+(y-177)**2<25: c.p(x+i,y,'A' if i<2 or y<174 else 'B' if y<180 else 'C')
-    c.r(x+10,173,1,13,'p'); c.r(x+11,173,2,13,'o'); c.r(x+13,173,1,13,'m'); c.r(x+14,173,1,13,'k')
-c.band(0,720,186,SR,(0,5,4,4,3,3,2,1,0))
+# ── 走廊欄杆：照原圖——兩層石簷、一格一格的小拱、方石柱上一顆金球
+def stoneblk(x,y,w,h,b=0,line=True):         # 一塊方石：上緣亮、左邊受光、右邊暗，角磨圓
+    for j in range(h):
+        for i in range(w):
+            if (i in (0,w-1)) and (j in (0,h-1)): continue
+            u=i/w; e=line and (i in (0,w-1) or j in (0,h-1)); q=4 if j<=1 else 4 if u<.16 else 3 if u<.74 else 2; c.p(x+i,y+j,'S' if e else SR[max(1,min(5,(5 if j==1 and u<.8 else q)+b))])
+def ledge(y,h,rows): c.r(0,y-1,720,1,'S'); c.band(0,720,y,SR,rows); c.r(0,y+h,720,1,'S')
+ledge(165,6,(5,4,4,3,3,2)); c.r(0,172,720,15,'n'); c.r(0,172,720,1,'k'); ledge(187,5,(5,4,3,3,2)); ledge(193,5,(5,4,3,3,2))
+POST=(-196,-67,67,196,-324,324)
+def loggia(x0,x1,n):         # 一段欄杆：n 個小拱
+    s=(x1-x0)/n
+    for k in range(n):
+        a,b=rnd(x0+k*s+2.5),rnd(x0+(k+1)*s-2.5); w=b-a
+        for x in range(a,b):
+            for y in range(173,187):
+                d=abs(x+.5-(a+b)/2)/(w/2); tp=173+(1-math.sqrt(max(0,1-d*d)))*w*.42
+                if y>=tp: c.p(x,y,'S' if y<tp+1 or x==a else 'A' if y<tp+4 or x<a+2 else 'B' if y<182 else 'C')
+        for y in range(173,187): c.p(b,y,'p'); c.p(b+1,y,'o'); c.p(b+3,y,'m'); c.p(b+4,y,'k')
+        c.r(b-1,173,7,1,'o'); c.r(b-1,186,7,1,'m')
+for a,b in zip(sorted(POST),sorted(POST)[1:]): loggia(X+a+10,X+b-10,max(3,rnd((b-a-20)/15.2)))
+loggia(-4,X-324-10,2); loggia(X+324+10,724,2)
 def bpost(x):
-    c.r(x-12,166,24,29,'S'); c.torus(x,160,26,SR,((0,0),(1,4),(1,5),(0,3),(-1,1),(-1,0)))
-    for y in range(166,194):
-        for i in range(-10,11): u=(i+10)/20; c.p(x+i,y,SR[4 if u<.12 else 5 if u<.36 else 4 if u<.6 else 3 if u<.84 else 2])
-    c.r(x-6,171,13,17,'k'); c.r(x-5,172,11,15,'n'); c.r(x-5,172,11,1,'m'); c.r(x-5,186,11,1,'o'); ball(c,x,151,9,'jjqgyW')
-for a in (-196,-67,67,196,-324,324): bpost(X+a)
-# ── 樓下：磚牆、拱洞裡的火光
-c.wall(0,195,720,300,24,10,BR,lambda x,y:2 if y<204 else 3,joint=0,var=5)
-GL='abcRrgy'
-for a,ri,si in ((0,56,37),(-123,42,33),(123,42,33),(-211,29,24),(211,29,24),(-307,38,31),(307,38,31)):
-    cx=X+a; ys=206+si; clip=c.inarch(cx,ys,ri,si,300)
-    c.tag=2; c.grp+=1; c.auxf=lambda x,y: math.hypot((x-cx)/ri,(y-262)/52)
-    c.wall(cx-ri,ys-si,cx+ri+1,300,18,8,GL,lambda x,y:(5 if math.hypot((x-cx)/ri,(y-262)/52)<.30 else 4 if math.hypot((x-cx)/ri,(y-262)/52)<.48 else 3 if math.hypot((x-cx)/ri,(y-262)/52)<.66 else 2 if math.hypot((x-cx)/ri,(y-262)/52)<.86 else 1),clip,joint=0,var=9)
-    c.tag=0; c.auxf=None
-    for y in range(ys-si,300):       # 拱洞左邊、上面的影子
+    stoneblk(x-9,170,18,24); c.r(x-5,173,10,9,'m'); c.r(x-4,174,9,8,'n'); c.r(x-4,174,9,1,'k'); c.r(x-4,181,9,1,'o'); stoneblk(x-11,163,22,7); stoneblk(x-11,183,22,8); ball(c,x,152,9,'jjqgyW'); c.r(x-4,161,9,2,'j'); c.r(x-3,161,3,1,'g')
+for a in POST: bpost(X+a)
+# ── 樓下：紅磚牆、紅石拱、拱洞裡一片柔柔的暖光（遊戲裡一明一暗）
+c.wall(0,199,720,300,24,10,BR,lambda x,y:2 if y<204 else 3,joint=1,var=5); c.r(0,199,720,2,'s')
+GL='sabcdOr'
+ARCHES=((0,54,25),(-122,44,25),(122,44,25),(-216,30,18),(216,30,18),(-309,36,22),(309,36,22))
+for a,ri,si in ARCHES:
+    cx=X+a; ys=237; clip=c.inarch(cx,ys,ri,si,300); c.grp+=1
+    for y in range(ys-si,300):
+        for x in range(cx-ri-1,cx+ri+2):
+            if not clip(x,y): continue
+            j=(y-205)//7; r=(y-205)%7; s=(x-cx+400+(j%2)*7); i_=s//14; bx=cx-400-(j%2)*7+i_*14+7; by=205+j*7+3.5; d=math.hypot((bx-cx)/(ri*1.02),(by-264)/52)+(hs(int(i_)*3+j*7,a+400)-.5)*.05
+            q=6 if d<.17 else 5 if d<.36 else 4 if d<.56 else 3 if d<.76 else 2 if d<.97 else 1; e=r==6 or s%14==0
+            c.tag=2; c.av=min(255,max(0,rnd(d*80))); c.p(x,y,GL[max(1,q-1) if e else q]); c.tag=c.av=0
+    for y in range(ys-si,300):       # 拱洞左上的影子
         for x in range(cx-ri,cx+ri+1):
             if clip(x,y) and not clip(x-4,y-4): c.p(x,y,'s' if not clip(x-2,y-2) else 'a')
-    c.arch(cx,ys,ri+13,si+12,ri,si,SR,n=15 if ri>40 else 11,b=3)
-def torch(x,y):
-    c.band(x-10,x+11,y,GO,(0,4,5,3,2,0)); c.r(x-8,y+6,17,2,'q'); c.r(x-8,y+6,6,2,'g'); c.r(x-6,y+8,13,2,'j'); c.r(x-3,y+10,7,3,'j'); c.r(x-1,y+13,3,7,'s'); c.r(x-4,y+20,9,2,'s'); flame(c,x,y,22,25,FI,x%7)
-def pil(x,w=22):
-    c.torus(x,198,w+6,SR,((2,0),(3,4),(3,5),(3,4),(2,3),(1,2),(0,1),(0,0))); c.shaft(x,206,276,w,SR)
-    c.torus(x,208,w,SR,((1,3),(1,1))); c.torus(x,274,w+2,SR,((1,0),(2,4),(3,4),(3,3),(2,1),(2,0))); c.torus(x,280,w+8,SR,((1,4),(1,4),(1,3)))
-    for y in range(283,300):
-        for i in range(-w//2-5,w//2+6): u=(i+w/2+5)/(w+10); c.p(x+i,y,SR[0 if i in (-w//2-5,w//2+5) else 4 if u<.12 else 5 if u<.36 else 4 if u<.55 else 3 if u<.8 else 2])
-for a in (-176,-66,66,176,-259,259): pil(X+a,16 if abs(a)==176 else 22); torch(X+a,238)
-c.band(0,720,299,SR,(0,5,4,3,1)); c.wall(0,304,720,324,40,11,BR,lambda x,y:3,joint=0)
-# ── 近處的大柱
+    n=15 if ri>50 else 13 if ri>40 else 9; ro,so=ri+9,si+9
+    for y in range(ys-so-1,ys):         # 拱圈：一塊塊紅石
+        for x in range(cx-ro-1,cx+ro+2):
+            dx,dy=x+.5-cx,ys-y-.5; o=(dx/ro)**2+(dy/so)**2; k=(dx/ri)**2+(dy/si)**2
+            if o>1 or k<=1: continue
+            q=math.atan2(dy,dx); f=lambda u,v:1/math.sqrt((math.cos(q)/u)**2+(math.sin(q)/v)**2); R0,R1=f(ri,si),f(ro,so); rr=math.hypot(dx,dy); v=rr-R0; pe=R1-rr; g=math.atan2(dy/((so+si)/2),dx/((ro+ri)/2))/math.pi*n; b_=int(g); u=(g-b_)*math.pi*rr/n
+            c.p(x,y,'s' if pe<1 or v<1 else 'a' if u<1 else 'e' if pe<2.2 or u<2.1 else 'b' if v<2.2 else ('d','c','d','e','d')[(b_*3)%5])
+c.grp=0
+def torch(x,y,k=1.0):         # 深銅的火把碗：寬寬的口、圓底、把手兩邊有小耳
+    w=rnd(9*k)
+    for j in range(rnd(4*k)): 
+        for i in range(-w,w+1): c.p(x+i,y+j,'s' if j in (0,rnd(4*k)-1) or abs(i)==w else 'g' if j==1 and -w*.7<i<w*.1 else 'd' if i<-w*.1 else 'b')
+    y1=y+rnd(4*k); h=rnd(6*k)
+    for j in range(h):
+        z=(w-2)*math.sqrt(max(0,1-(j/(h+.5))**2)); [c.p(x+i,y1+j,'s' if abs(i)>z-1 or j==h-1 else 'd' if -z*.66<i<-z*.36 else 'b' if i<z*.3 else 'a') for i in range(rnd(-z),rnd(z)+1)]
+    y2=y1+h; c.r(x-3,y2-1,7,rnd(8*k)+1,'s'); c.r(x-2,y2,5,rnd(8*k)-1,'b'); c.r(x-1,y2,1,rnd(8*k)-1,'d'); c.r(x-4,y2+2,9,2,'s'); c.r(x-3,y2+2,2,1,'d')
+def pil(x,w=19):         # 方石柱：大柱頭、拱腳石、柱身、兩層底座
+    b=w//2; stoneblk(x-b-5,194,w+10,9); 
+    for j in range(8): k=b+3-j//4; stoneblk(x-k,203+j,k*2+1,2,-1,False); c.p(x-k,203+j,'S'); c.p(x+k,203+j,'S')
+    for y in range(210,284):
+        for i in range(-b,b+1): u=(i+b)/(2*b); c.p(x+i,y,'S' if abs(i)==b else 'o' if u<.14 else 'm' if u<.20 else 'p' if u<.26 else 'o' if u<.62 else 'n' if u<.80 else 'm')
+    c.r(x-b,210,w,2,'k'); stoneblk(x-b-4,238,w+8,9); stoneblk(x-b-2,283,w+4,8); stoneblk(x-b-3,290,w+6,15)
+    for a_,b_ in ((-3,222),(4,262)): c.line(x+a_,b_,x+a_+2,b_+4,'m')
+for a,w in ((-176,13),(176,13),(-66,19),(66,19),(-259,21),(259,21)): pil(X+a,w); torch(X+a,238,.8 if w==13 else 1)
+ledge(300,5,(5,4,3,3,2)); c.wall(0,306,720,324,40,9,BR,lambda x,y:3,joint=0)
+# ── 近處的大柱：一節一節的粗石柱，深銅大火把
 def big(x):
-    c.shaft(x,0,164,32,SR)
-    for y,w in ((4,40),(24,44),(42,52),(148,44)): c.torus(x,y,w,SR,((0,0),(1,4),(2,5),(2,4),(2,4),(2,3),(1,3),(1,2),(0,1),(0,0)))
-    for y,h in ((14,10),(34,8)): c.shaft(x,y,y+h,36,SR)
-    for a,b,h in ((-9,66,10),(6,82,12),(-4,140,7)): c.line(x+a,b,x+a+2,b+h//2,'m'); c.line(x+a+2,b+h//2,x+a,b+h,'n')
-    torch(x,118)
+    def drum_(y0,y1,w):
+        for y in range(y0,y1):
+            for i in range(-w,w+1): u=(i+w)/(2*w); c.p(x+i,y,'S' if abs(i)==w or y==y1-1 else 'p' if y==y0 and u<.8 else 'o' if u<.10 else 'p' if u<.26 else 'o' if u<.54 else 'n' if u<.78 else 'm')
+    for y0,y1,w in ((0,10,19),(10,24,23),(24,34,19),(34,48,23),(48,58,18),(58,66,20)): drum_(y0,y1,w)
+    for y0 in range(66,150,12):
+        for y in range(y0,min(150,y0+12)):
+            for i in range(-16,17): u=(i+16)/32; c.p(x+i,y,'S' if abs(i)==16 else 'a' if y==y0 or (i==(-4 if (y0//12)%2 else 6)) else 'd' if y==y0+1 or u<.16 else 'c' if u<.62 else 'b')
+    drum_(150,157,19); drum_(157,166,21); torch(x,117,1.45)
 for sg in (-1,1): big(X+sg*262)
 # ══ 地面 ══
 G=S3(c='.'); G.r(0,271,720,1,'S'); G.band(0,720,272,SR,(5,5))
@@ -297,18 +329,20 @@ for x in range(720): G.p(x,283,'k'); G.p(x,284,'p')
 for x,y,w in ((66,277,13),(214,287,18),(350,278,12),(500,288,16),(610,277,14)): G.line(x,y,x+w,y+3,'m'); G.line(x+w,y+3,x+w+5,y+1,'m')
 G.band(0,720,293,SR,(1,0)); G.band(0,720,295,GO,(4,3,2,0)); G.r(0,299,720,17,'R'); G.r(0,299,720,2,'b'); G.r(0,314,720,2,'b')
 FM='''
-...........g........g..
-.....g....gg...g...gy..
-....gg..ggyg..gg..ggy..
-...gyg.gyyyg.gyg.ggyyg.
-..gyyggyyyyggyyg.gyyyg.
-.gyyyyyyyyyyyyyggyyyqg.
-.gyyqyyyyqyyyyyyyyyqqg.
-.gyqqyyyqqqyyqqyyyqqg..
-..gqqyyqqqqqyqqqqyqqg..
-...gqqqqqqqqqqqqqqgg...
-.....gggqqqqqqqggg.....
-.........ggggg.........
+..................gg......
+...............ggyg...gg..
+......g......ggyyg..ggyg..
+.....gg.....gyyyg.ggyyg...
+..g.gyg....gyyyygggyyyg...
+.gg.gyyg..gyyyyyyyyyyg....
+.gyggyyygggyyyyyyyyygg.gg.
+ggyygyyyyyyyyyyyyyyyygyyg.
+gyyyyyyyyyyyyyyyyyyyyyyg..
+gyyyyqqyyyyqqqyyyyqqyyqg..
+.gyqqqqqqyqqqqqqyqqqqqqg..
+..gqqqqqqqqqqqqqqqqqqgg...
+...gggqqqqqqqqqqqqggg.....
+......gggggggggggg........
 '''
 for x in range(30,720,120): 
     G.st(FM,x,302); G.st(ST3,x+68,304)
