@@ -1,8 +1,11 @@
 // 介面圖示集（2026-12-10 使用者：介面能用圖就用圖、少放字；圖交給 skill 重畫）。
 // 規範（docs/介面設計規範.md）：像素畫、外輪廓黑（自動包一圈 OUT）、裡面的線不用黑；每張 12 色以內；一格畫成 3×3。
 // 16×16 的字元格，"." 透明；光從左上來，每種顏色 2～3 階。
+// 2026-12-23：36 點以上改用細緻版（icons-hd.js，34×34 逐格手畫）；這裡的 16 格版給 18 點的小圖示用。
 // iconPixels(name, variant) → { w, h, px: 顏色字串陣列（含外框）}，Node 也能用（預覽、測試）；
 // iconURL(name, variant) → data URL（瀏覽器用，快取）；icon(name, { variant, size }) → <img>。
+
+import { HD, HD_PAL, HD_SUB } from "./icons-hd.js";
 
 const OUT = "#0b0818";
 // 共用色盤（每張圖只用到其中一部分）
@@ -722,6 +725,7 @@ const AREA_SYMBOL = {
   jh: ["..zzzz..", ".z....z.", ".z....z.", "zccccccz", "zcaaaacz", "zcaazacz", "zcaaaacz", "zzzzzzzz"],
 };
 
+const grayOf = (hex) => { const n = parseInt(hex.slice(1), 16), l = Math.round(((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.55 + (n & 255) * 0.15) * 0.62 + 40); return `#${[l, l, l + 14].map((v) => Math.min(255, v).toString(16).padStart(2, "0")).join("")}`; };          // 還沒拿到、鎖住的
 /** 一張圖的像素（含自動外框）：variant＝bronze／silver／gold／star（徽章）、g1～jh（五區圓章）、gray（鎖住、沒拿到） */
 export function iconPixels(name, variant = null) {
   let rows = ICONS[name === "area" ? "areaBase" : name === "unit" ? "unitBase" : name];
@@ -744,8 +748,7 @@ export function iconPixels(name, variant = null) {
   }
   if (variant === "gray" || (name === "area" && variant?.endsWith?.("-off"))) {
     if (name === "area") { const A = AREA[variant.replace("-off", "")] ?? AREA.g1; Object.assign(pal, A); (AREA_SYMBOL[variant.replace("-off", "")] ?? []).forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== ".") rows[4 + j][4 + i] = ch; })); }
-    const gray = (hex) => { const n = parseInt(hex.slice(1), 16), l = Math.round(((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.55 + (n & 255) * 0.15) * 0.62 + 40); return `#${[l, l, l + 14].map((v) => Math.min(255, v).toString(16).padStart(2, "0")).join("")}`; };
-    pal = Object.fromEntries(Object.entries(pal).map(([k, v]) => [k, gray(v)]));
+    pal = Object.fromEntries(Object.entries(pal).map(([k, v]) => [k, grayOf(v)]));
   }
   const h = rows.length + 2, w = rows[0].length + 2;
   const px = Array.from({ length: h * w }, () => null);
@@ -758,10 +761,23 @@ export function iconPixels(name, variant = null) {
   return { w, h, px: out };
 }
 
+/** 細緻版的像素（36×36，含外框）：沒有這一張就回傳 null。variant 跟 iconPixels 一樣 */
+export function hdPixels(name, variant = null) {
+  const off = name === "area" && !!variant?.endsWith?.("-off"), key = name === "area" || name === "unit" ? `${name}-${off ? variant.slice(0, -4) : variant}` : name, rows = HD[key];
+  if (!rows) return null;
+  let pal = { ...HD_PAL, ...HD_SUB[key] };
+  if (name === "medal" || name === "medalStar") { const m = METAL[variant ?? "gold"] ?? METAL.gold; if (variant && variant !== "gold") Object.assign(pal, { 7: m.h, 8: m.m, 9: m.d }); }
+  if (off || variant === "gray") pal = Object.fromEntries(Object.entries(pal).map(([k, v]) => [k, grayOf(v)]));
+  const N = 36, px = Array.from({ length: N * N }, () => null), on = (x, y) => (rows[y - 1]?.[x - 1] ?? ".") !== ".";
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) px[y * N + x] = on(x, y) ? pal[rows[y - 1][x - 1]] : on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1) ? "#11102e" : null;
+  return { w: N, h: N, px };
+}
+
 import { css } from "./inject-css.js";
 // 共用樣式：圖示本身、晶幣＋數字、只放圖示的分頁（選到的那一頁才顯示名字）
 css("ui-icons", `
 .uicon { image-rendering: pixelated; image-rendering: crisp-edges; flex: none; display: block; }
+.uicon.hd { image-rendering: auto; }          /* 細緻版：先放大 4 倍再讓瀏覽器縮，任何螢幕倍率格子都一樣寬 */
 .coinv { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 800; }
 .coinv .uicon { display: inline-block; }
 .itab { display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; padding-left: 8px !important; padding-right: 8px !important; }
@@ -769,11 +785,11 @@ css("ui-icons", `
 .itab.on .itname { display: inline; }
 `);
 
-const S = 1, cache = new Map();          // 一格一個點，顯示時用整數倍放大（image-rendering: pixelated）
-export function iconURL(name, variant = null) {
-  const key = `${name}:${variant}`;
+const cache = new Map();          // 16 格版：一格一個點，顯示時用整數倍放大（image-rendering: pixelated）；細緻版：一格 4 個點
+export function iconURL(name, variant = null, hd = false) {
+  const key = `${name}:${variant}:${hd}`;
   if (cache.has(key)) return cache.get(key);
-  const { w, h, px } = iconPixels(name, variant);
+  const fine = hd ? hdPixels(name, variant) : null, { w, h, px } = fine ?? iconPixels(name, variant), S = fine ? 4 : 1;
   const c = document.createElement("canvas"); c.width = w * S; c.height = h * S;
   const g = c.getContext("2d");
   px.forEach((col, i) => { if (col) { g.fillStyle = col; g.fillRect((i % w) * S, Math.floor(i / w) * S, S, S); } });
@@ -795,11 +811,12 @@ export function tabFace(ic, name, size = 36) {
   const n = document.createElement("span"); n.className = "itname"; n.textContent = name;
   return [icon(ic, { size }), n];
 }
-/** <img class="uicon">：size＝顯示幾點（18 格的整數倍：36＝2 倍、54＝3 倍） */
+/** <img class="uicon">：size＝顯示幾點（18 的倍數）。36 點以上用細緻版（icons-hd.js），比較小的用 16 格版，縮小了才看得清楚 */
 export function icon(name, { variant = null, size = 36, alt = "", cls = "" } = {}) {
   const im = document.createElement("img");
-  im.className = `uicon${cls ? " " + cls : ""}`;
-  im.src = iconURL(name, variant);
+  const hd = size >= 36;
+  im.className = `uicon${hd ? " hd" : ""}${cls ? " " + cls : ""}`;
+  im.src = iconURL(name, variant, hd);
   im.alt = alt; if (!alt) im.setAttribute("aria-hidden", "true");
   im.width = size; im.height = size;
   im.draggable = false;

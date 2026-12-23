@@ -122,7 +122,7 @@ export function profilePanel(game, tab = "me", onClose) {
   const body = el("div.pbody");
   const nRev = Object.keys(s.review).length;
   const tabBtns = TABS.map(([id, name, ic]) => el("button.ptab.ptabi", { "aria-label": name, title: name, onclick: () => { if (cur !== id) { sfx("click"); go(id); } } },
-    icon(ic, { size: 36 }), el("span.ptname", {}, name), id === "review" && nRev ? el("span.cnt", {}, `${nRev}`) : null));
+    icon(ic === "me" && game.save.look === "boy" ? "me-boy" : ic, { size: 36 }), el("span.ptname", {}, name), id === "review" && nRev ? el("span.cnt", {}, `${nRev}`) : null));
   const close = () => { p.remove(); onClose?.(); };
   const p = el("div.panel.prof.prof2", {},
     el("div.ptabs", {}, ...tabBtns, el("button.pclose", { "aria-label": "關閉", onclick: () => { sfx("click"); close(); } }, "✕")),
