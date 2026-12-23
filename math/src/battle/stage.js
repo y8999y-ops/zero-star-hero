@@ -141,7 +141,7 @@ export class Stage {
     const host = this.cv.parentElement;
     const box = document.createElement("div"); box.className = A.pixel ? "bghd px" : "bghd";
     // 花園：天空改用程式畫的雲海（2026-12-01 使用者：背景建築取消、雲海要有遠近層次與空氣感）
-    const back = A.kind === "garden" ? cloudSeaLayer("canvas.b.sealayer", { sky: true }) : A.back.cloneNode(); back.className = back.className || "b";
+    const back = A.kind === "garden" ? cloudSeaLayer("canvas.b.sealayer") : A.back.cloneNode(); back.className = back.className || "b";
     const art = document.createElement("div"); art.className = "art";
     // 像素圖的中景左右一直接下去（寬螢幕兩邊不會空一段）；AI 原圖只放一張在中間
     const mid = A.pixel ? document.createElement("div") : A.mid.cloneNode(); mid.className = "m"; if (A.pixel) mid.style.backgroundImage = `url(${A.mid.src})`;

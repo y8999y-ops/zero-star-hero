@@ -158,8 +158,8 @@ export function hubScene(game, { from } = {}) {
   const rank = RANKS[s.rank];
   const pan = el("div.hubpan");
   const world = el("div.hubworld");
-  // 天空：程式畫的雲海（2026-12-01 使用者：背景建築取消、雲海要有遠近層次與空氣感）；左右滑時每層照遠近跟著動
-  const sky = cloudSeaLayer("canvas.sealayer.hubsea", { sky: true, getOx: () => pan.scrollLeft / Math.max(1, app.clientHeight / 216) });
+  // 天空：四層手排的大朵雲（2026-12-23 重畫；2026-12-01 使用者：背景建築取消、雲海要有遠近層次與空氣感）；左右滑時每層照遠近跟著動
+  const sky = cloudSeaLayer("canvas.sealayer.hubsea", { getOx: () => pan.scrollLeft / Math.max(1, app.clientHeight / 216) });
   // 遠近：天空（最慢、最淡）→ 遠處的花園樹籬（慢、淡、霧）→ 霧 → 建築和人（正常）→ 石板廣場 → 最前面的草地
   const far = el("div.hubfar", { style: { backgroundImage: `url(${BHD("mid.png")})` } });
   const haze = el("div.hubhaze");
