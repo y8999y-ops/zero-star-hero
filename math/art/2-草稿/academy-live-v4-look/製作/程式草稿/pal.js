@@ -13,8 +13,8 @@ export const PAL = {
     front: { s: "#7d80c6", d: "#a5a6e0", m: "#c3c3f1", w: "#dbdaf9", l: "#eeedfd", h: "#fdfdff", S: "#7a80cb", A: "#959bdd", B: "#aaaee9", C: "#bcbff2", D: "#cdcff8", k: "#5a90d3", r: "#83b6ee", p: "#abd5f8", P: "#d2edfd", W: "#f4fcff", j: "#b0824a", q: "#d9a75c", g: "#f4cd80", y: "#ffecb8", n: "#5463b8", N: "#404d9c" },
   },
   forest: {
-    back: { s: "#42362d", a: "#514134", b: "#68503b", c: "#815f40", d: "#9c7447", e: "#b68851", f: "#ce9f5d", t: "#e5bb75", T: "#f5da99", z: "#446741", h: "#5e8c48", l: "#82b54f", L: "#aed359", u: "#d7eb87", i: "#afdbb5", I: "#d1edce", w: "#fcf2cf", W: "#fcfbed", y: "#fce184", g: "#f4b652", j: "#bd853d", G: "#538758", H: "#6aa364" },
-    front: { s: "#2c1e19", a: "#3d2a22", b: "#573b29", c: "#744d2f", d: "#936437", e: "#b07b42", f: "#cb9550", t: "#e5b56b", T: "#f8d894", z: "#2e5630", h: "#4c8038", l: "#75ae40", L: "#a7d04c", u: "#d6ec80", i: "#a8d9b4", I: "#cfeed0", w: "#fff4d2", W: "#fffef4", y: "#ffe07c", g: "#f6b044", j: "#b8782c", G: "#3f7a4a", H: "#5a9a58" },
+    back: { s: "#483424", a: "#614832", b: "#795132", c: "#946139", d: "#ae7341", e: "#c6854b", f: "#dc9b51", t: "#efb266", T: "#fbd08b", z: "#3d5637", h: "#5b7d3e", l: "#88a140", L: "#b0c046", u: "#d2dd5e", i: "#aace9f", I: "#cce2b4", w: "#fbe4b6", W: "#fff6dd", y: "#ffd564", g: "#f7a62c", j: "#cc7c28", G: "#618442", H: "#8ea957", m: "#9b806f", M: "#776057" },
+    front: { s: "#3b2719", a: "#563c28", b: "#6f4628", c: "#8c5730", d: "#a86a39", e: "#c27e43", f: "#da964a", t: "#eeae60", T: "#fbcf88", z: "#2f4b2e", h: "#4f7535", l: "#7f9c38", L: "#aabd3e", u: "#cfdd58", i: "#a4cc9e", I: "#c9e2b4", w: "#fbe4b6", W: "#fff7e0", y: "#ffd45e", g: "#f7a122", j: "#c9741e", G: "#557d3a", H: "#86a550", m: "#94796a", M: "#6d5650" },
   },
   thunder: {
     back: { a: "#303070", b: "#383981", c: "#434395", d: "#504caa", s: "#393374", k: "#544a9d", m: "#6658b6", n: "#7a6acc", o: "#9381de", p: "#b0a0ee", q: "#cfc3fa", u: "#5c49ab", v: "#7856c0", w: "#9569d3", x: "#b688e5", A: "#6a4051", B: "#955a5a", C: "#bf7b66", D: "#dda17e", E: "#f2c9a4", y: "#f9df8a", g: "#f0bb5a", W: "#f9f4e3", "1": "#87ddfe", "2": "#d7f2fe" },
