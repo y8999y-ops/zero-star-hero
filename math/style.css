@@ -409,7 +409,6 @@ canvas.mgmentor { width: 80px; height: 120px; image-rendering: pixelated; }
 .screen.hubscr { padding: 0; position: relative; height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none; background: #9fc4e8; }
 /* 背景調低飽和度、加一層霧，越遠越淡（2026-11-25 使用者：背景要有深度、調低飽和度） */
 .hubsky { position: absolute; inset: 0; background-size: auto 100%; background-repeat: repeat-x; filter: saturate(.275) brightness(1.04) contrast(.88); }
-.hubfar { position: absolute; left: 0; right: 0; background-repeat: repeat-x; filter: saturate(.225) brightness(1.08) contrast(.8) blur(.6px); opacity: .9; }
 .hubhaze { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(225, 233, 245, .30) 0%, rgba(225, 233, 245, .12) 45%, rgba(230, 236, 248, .38) 68%, rgba(230, 236, 248, 0) 72%); }
 .hubfloor, .hublawn { position: absolute; left: 0; right: 0; background-repeat: repeat; pointer-events: none; }
 .hubfloor::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 250, 240, .25), rgba(60, 40, 70, .12)); }

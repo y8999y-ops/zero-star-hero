@@ -1,5 +1,5 @@
 // 學院全景（使用者 2026-11-25：改成 2D 橫版、不要大地圖、點選就好；背景、建築、小物件用 AI 原圖）。
-// 一張可以左右滑的學院橫幅：天空（會比前景慢一點，有遠近感）→ 樹籬 → 建築一排 → 石板路。
+// 一張可以左右滑的學院橫幅：天空（會比前景慢一點，有遠近感）→ 雲海裡遠遠的學院 → 建築一排 → 石板路。
 // 點建築、點人、點地上的東西就觸發：許願、院長、書頁、寶箱、墨水小點、布告欄、溫室盆栽；五座學院點了直接進去練數學（scenes/academy.js）。
 // 版面單位：畫面高 270 格（跟以前的地圖畫面一樣），1 格＝畫面高 / 270。建築是逐格重畫的像素（2026-12-22，1 個像素＝1 格，會動，見 hub-live.js）；小物件是原圖平滑縮小；人物、怪物是程式畫的像素（放大、方方的）。
 
@@ -54,7 +54,6 @@ const GY = 214;                // 建築站的線（石板廣場的後緣）；�
 // 2026-12-01 使用者：鏡頭往下移一點、建築在畫面中間（232 → 214）；建築放大 20%、間隔也放大 20%（SP 1.15 → 1.38）
 const SP = 1.38;
 const A = (n) => new URL(`../../assets/hub/${n}`, import.meta.url).href;
-const BHD = (n) => new URL(`../../assets/battle-hd/garden/${n}`, import.meta.url).href;
 
 // 建築：由左到右（浮空船碼頭上岸 → 生活區 → 廣場 → 千頁圖書館 → 五座學院 → 溫室 → 鐘塔 → 花園入口）
 // 2026-11-25 使用者：太擠 → 建築之間留 60～110 格的空地，小物件減少，只放有理由的
@@ -160,9 +159,8 @@ export function hubScene(game, { from } = {}) {
   const pan = el("div.hubpan");
   const world = el("div.hubworld");
   // 天空：四層手排的大朵雲（2026-12-23 重畫；2026-12-01 使用者：背景建築取消、雲海要有遠近層次與空氣感）；左右滑時每層照遠近跟著動
-  const sky = cloudSeaLayer("canvas.sealayer.hubsea", { getOx: () => pan.scrollLeft / Math.max(1, app.clientHeight / 216) });
-  // 遠近：天空（最慢、最淡）→ 遠處的花園樹籬（慢、淡、霧）→ 霧 → 建築和人（正常）→ 石板廣場 → 最前面的草地
-  const far = el("div.hubfar", { style: { backgroundImage: `url(${BHD("mid.png")})` } });
+  const sky = cloudSeaLayer("canvas.sealayer.hubsea", { town: true, getOx: () => pan.scrollLeft / Math.max(1, app.clientHeight / 216) });
+  // 遠近：天空、雲、遠近兩層淡淡的學院建築（都在同一張畫布，見 cloudsea.js）→ 霧 → 建築和人（正常）→ 石板廣場 → 最前面的草地
   const haze = el("div.hubhaze");
   const floor = el("div.hubfloor", { style: { backgroundImage: `url(${A("floor.png")})` } });
   const label = el("div.hublabel", { hidden: true });
@@ -201,7 +199,7 @@ export function hubScene(game, { from } = {}) {
   // 左右兩邊的半透明大箭頭：提示可以左右滑（2026-11-26 使用者）；點了也會滑一段；滑到底那一邊就淡掉
   const arrowL = el("button.hubarrow.l", { "aria-label": "往左看", onclick: () => smoothScroll(pan.scrollLeft - app.clientWidth * 0.6, 500) }, "◀");
   const arrowR = el("button.hubarrow.r", { "aria-label": "往右看", onclick: () => smoothScroll(pan.scrollLeft + app.clientWidth * 0.6, 500) }, "▶");
-  const root = el("div.screen.hubscr", {}, sky, far, haze, pan, arrowL, arrowR, hud, label);
+  const root = el("div.screen.hubscr", {}, sky, haze, pan, arrowL, arrowR, hud, label);
   show(root);
   setTimeout(() => { if (root.isConnected) academyArt(); }, 2500);          // 五座學院的室內（共約 330 KB）：大廳畫好、閒下來再載
   shopArt();                     // 商店、換裝室的圖先載好（約 10 KB），第一次進去才不會閃一下
@@ -294,7 +292,6 @@ export function hubScene(game, { from } = {}) {
   function layout() {
     u = app.clientHeight / U;
     world.style.width = `${PW * SP * u}px`;
-    Object.assign(far.style, { top: `${(GY - 58) * u}px`, height: `${56 * u}px`, backgroundSize: `auto ${56 * u}px` });
     // 地板是平的（2026-11-25 使用者：3D 透視會讓地板變形）；遠近感改用顏色：後面亮、前面暗一點（樣式在 .hubfloor::after）
     // 2026-12-01 使用者：只要白色地磚、不要草地；建築看起來浮空 → 地板往上移（GY-6 → GY-16），一路鋪到畫面最下面
     Object.assign(floor.style, { top: `${(GY - 16) * u}px`, height: "auto", bottom: "0", backgroundSize: `auto ${72 * u}px` });      // 2026-12-22 石板重畫：一張高 72 格，剛好從這裡鋪到畫面底（U＝270）
@@ -305,17 +302,15 @@ export function hubScene(game, { from } = {}) {
       const h = it.h * u, w = h * ratio;
       Object.assign(n.style, { left: `${it.x * u - w / 2}px`, top: `${it.y * u - h}px`, width: `${w}px`, height: `${h}px` });
     }
-    parallax();
+    arrows();
   }
-  // 天空比前景慢（遠近感）
+  // 左右兩邊的箭頭：滑到底那一邊就淡掉（天空、雲、遠處建築的遠近感在 cloudsea.js，自己跟著捲動量動）
   function arrows() {
     const max = pan.scrollWidth - pan.clientWidth, locked = pan.classList.contains("locked");
     arrowL.classList.toggle("off", locked || pan.scrollLeft <= 4);
     arrowR.classList.toggle("off", locked || pan.scrollLeft >= max - 4);
   }
-  function parallax() {
-    arrows(); sky.style.backgroundPosition = `${-pan.scrollLeft * 0.15}px 0`; far.style.backgroundPosition = `${-pan.scrollLeft * 0.45}px 0`; }
-  pan.addEventListener("scroll", () => { parallax(); s.hub = { x: Math.round(pan.scrollLeft / u) }; }, { passive: true });
+  pan.addEventListener("scroll", () => { arrows(); s.hub = { x: Math.round(pan.scrollLeft / u) }; }, { passive: true });
   root.querySelectorAll("img").forEach((im) => { if (!im.complete) im.addEventListener("load", layout, { once: true }); });
   layout();
   // 一開始看哪裡：從哪裡回來就看哪裡；沒有的話是上次的位置；新生是碼頭
